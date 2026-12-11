@@ -72,9 +72,19 @@ export function Experiment() {
       setInitMode(d.spec.rule.init_modes[0] ?? "random");
       setMaxTime(null);
       setMaxSteps(null);
+      const pre = app.preset;
+      if (pre && pre.model === d.spec.id) {
+        setParams({ ...Object.fromEntries(d.spec.params.map((p) => [p.name, p.default])), ...(pre.params ?? {}) });
+        if (pre.count !== undefined) setCount(pre.count);
+        if (pre.maxTime !== undefined) setMaxTime(pre.maxTime);
+        if (pre.kind) setKind(pre.kind);
+        if (pre.n !== undefined) setN(pre.n);
+        if (pre.seed !== undefined) setSeed(pre.seed);
+      }
     }).catch((e: Error) => e.name !== "AbortError" && setErr(e.message));
     return () => c.abort();
-  }, [app.model]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [app.model, app.preset?.key]);
 
   const rule = spec ? (variant === "__default" ? spec.rule : spec.variants[variant] ?? spec.rule) : null;
   const needsNet = spec ? !spec.substrates.includes("none") : false;

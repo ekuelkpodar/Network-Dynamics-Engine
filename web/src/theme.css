@@ -87,10 +87,12 @@ small, .small { font-size: 0.85rem; }
 
 /* shell */
 .app { display: grid; grid-template-rows: auto 1fr; height: 100%; }
-.topbar { display: flex; align-items: center; gap: 20px; padding: 0 20px; background: var(--surface); border-bottom: 1px solid var(--border); min-height: 52px; }
+.topbar { display: flex; align-items: center; gap: 12px; padding: 0 20px; background: var(--surface); border-bottom: 1px solid var(--border); min-height: 52px; }
 .brand { display: flex; align-items: baseline; gap: 8px; white-space: nowrap; }
 .brand span { color: var(--text-2); font-size: 0.85rem; }
-.nav { display: flex; gap: 2px; align-self: stretch; flex: 1; }
+.nav { display: flex; gap: 2px; align-self: stretch; flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.topbar > .btn { flex: none; white-space: nowrap; }
+@media (max-width: 1500px) { .nav .ctx { max-width: 90px; } .nav [role="tab"] { padding: 0 10px; } .brand span { display: none; } }
 .nav [role="tab"] { display: flex; align-items: center; gap: 8px; padding: 0 14px; cursor: pointer; color: var(--text-2); border-bottom: 3px solid transparent; border-top: 3px solid transparent; white-space: nowrap; }
 .nav [role="tab"][data-hovered] { color: var(--text); }
 .nav [role="tab"][data-selected] { color: var(--text); border-bottom-color: var(--accent); font-weight: 600; }
@@ -238,3 +240,10 @@ td.diff { font-weight: 600; background: var(--surface-2); }
 .mini { height: 150px; }
 table.plain td.r + td:not(.r), table.plain th.r + th:not(.r) { padding-left: 20px; }
 .results > .card.flush { position: sticky; top: 0; }
+
+/* guided walkthrough strip, above the page content */
+.guidebar > .row { flex-wrap: wrap; }
+.guidebar { display: flex; gap: 20px; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; padding: 12px 20px; background: var(--accent-soft); border-bottom: 1px solid var(--border); }
+.guidebar .guide-text { flex: 1 1 420px; min-width: 0; max-width: 80ch; display: flex; flex-direction: column; gap: 2px; }
+.guidebar h3 { margin: 0; }
+.guidebar p { margin: 0; }

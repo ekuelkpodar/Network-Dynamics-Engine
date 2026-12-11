@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Button, Tab, TabList, TabPanel, Tabs } from "react-aria-components";
-import type { ExperimentRequest, Job, NetworkInfo } from "./api";
+import { Button, Dialog, Heading, Modal, ModalOverlay, Tab, TabList, TabPanel, Tabs } from "react-aria-components";
+import { get, post, type ExperimentRequest, type Job, type ModelDetail, type NetworkInfo } from "./api";
+import { GUIDES, type Guide, type GuideAction, type Preset } from "./guides";
 import { Experiment } from "./pages/Experiment";
 import { Explorer } from "./pages/Explorer";
 import { LiveRun } from "./pages/LiveRun";
@@ -31,6 +32,11 @@ export function App() {
   const [compare, setCompare] = useState<(string | null)[]>([null, null, null, null]);
   const [explainOpen, setExplainOpen] = useState(false);
   const [explainFor, setExplainFor] = useState<ExplainFor | null>(null);
+  const [preset, setPreset] = useState<(Preset & { key: number }) | null>(null);
+  const [guidesOpen, setGuidesOpen] = useState(false);
+  const [guide, setGuide] = useState<{ guide: Guide; step: number } | null>(null);
+  const [guideBusy, setGuideBusy] = useState(false);
+  const [guideError, setGuideError] = useState("");
 
   useEffect(() => {
     const onHash = () => {
@@ -104,6 +110,41 @@ export function App() {
       setExplainFor(what);
       setExplainOpen(true);
     },
+    preset,
+  };
+  /** Carry out a guide step: build its network, fill in its settings, start its run. */
+  const doGuideAction = async (a: GuideAction) => {
+    setGuideError("");
+    setGuideBusy(true);
+    try {
+      let net = network;
+      if (a.network) {
+        net = await post<NetworkInfo>("/api/networks", a.network);
+        setNetwork(net);
+      }
+      if (a.preset) {
+        const p = a.preset;
+        setModel(p.model);
+        setPreset({ ...p, key: Date.now() });
+        if (a.run) {
+          const detail = await get<ModelDetail>(`/api/models/${p.model}`);
+          const needsNet = !(detail.spec?.substrates ?? []).includes("none");
+          if (needsNet && !net) throw new Error("This step needs the network from an earlier step: go back and build it.");
+          const req: ExperimentRequest = {
+            network_id: needsNet ? net!.id : null, model: p.model, variant: null, params: p.params ?? {},
+            initial: { mode: "random", count: p.count ?? 1, nodes: [] }, seed: p.seed ?? 1,
+            max_time: p.maxTime ?? null, max_steps: null, kind: p.kind ?? "single", n: p.n ?? 200,
+          };
+          state.startRun(req, await post<Job>("/api/runs", req));
+          return;
+        }
+      }
+      go(a.page ?? "experiment");
+    } catch (e) {
+      setGuideError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setGuideBusy(false);
+    }
   };
   const explainDefault = (): ExplainFor | null => {
     if (page === "models" && viewModel) return { model: viewModel };
@@ -131,12 +172,35 @@ export function App() {
             <Tab id="results"><span className="step">5</span>Results</Tab>
             <Tab id="compare"><span className="step">6</span>Compare{nCompare > 0 && <span className="ctx">{nCompare} chosen</span>}</Tab>
           </TabList>
+          <Button className="btn small" onPress={() => setGuidesOpen(true)}>Guides</Button>
           <Button className="btn small" onPress={() => state.explain(explainDefault())}>? Explain</Button>
           <Button className="btn small" onPress={toggleTheme} aria-label={`Switch to ${theme === "light" ? "dark" : "light"} theme`}>
             {theme === "light" ? "☾ Dark" : "☀ Light"}
           </Button>
         </header>
         <main id="main" tabIndex={-1}>
+          {guide && (
+            <section className="guidebar" aria-label={`Guide: ${guide.guide.title}`}>
+              <div className="guide-text">
+                <span className="small muted">{guide.guide.title} · step {guide.step + 1} of {guide.guide.steps.length}</span>
+                <h3>{guide.guide.steps[guide.step]!.title}</h3>
+                <p aria-live="polite">{guide.guide.steps[guide.step]!.text}</p>
+                {guideError && <div className="note bad" role="alert">{guideError}</div>}
+              </div>
+              <div className="row">
+                {guide.guide.steps[guide.step]!.action && (
+                  <Button className="btn primary" isDisabled={guideBusy} onPress={() => doGuideAction(guide.guide.steps[guide.step]!.action!)}>
+                    {guideBusy ? "Working…" : guide.guide.steps[guide.step]!.action!.label}
+                  </Button>
+                )}
+                <Button className="btn" isDisabled={guide.step === 0} onPress={() => { setGuideError(""); setGuide({ ...guide, step: guide.step - 1 }); }}>Back</Button>
+                {guide.step < guide.guide.steps.length - 1
+                  ? <Button className="btn" onPress={() => { setGuideError(""); setGuide({ ...guide, step: guide.step + 1 }); }}>Next step</Button>
+                  : <Button className="btn" onPress={() => setGuide(null)}>Finish</Button>}
+                <Button className="btn quiet small" onPress={() => setGuide(null)}>Leave guide</Button>
+              </div>
+            </section>
+          )}
           <TabPanel id="models" shouldForceMount style={{ display: page === "models" ? undefined : "none" }}><Explorer /></TabPanel>
           <TabPanel id="network" shouldForceMount style={{ display: page === "network" ? undefined : "none" }}><NetworkBuilder /></TabPanel>
           <TabPanel id="experiment" shouldForceMount style={{ display: page === "experiment" ? undefined : "none" }}><Experiment /></TabPanel>
@@ -146,6 +210,27 @@ export function App() {
         </main>
       </Tabs>
       <ExplainPanel what={explainFor} open={explainOpen} onClose={() => setExplainOpen(false)} />
+      <ModalOverlay className="sheet-overlay" isOpen={guidesOpen} onOpenChange={setGuidesOpen} isDismissable>
+        <Modal className="sheet">
+          <Dialog aria-label="Guides">
+            <div className="row" style={{ justifyContent: "space-between" }}>
+              <Heading slot="title" level={2}>Guides</Heading>
+              <Button className="btn small" onPress={() => setGuidesOpen(false)}>Close</Button>
+            </div>
+            <p className="muted">Short tours that set up real experiments for you, one step at a time. You can change any setting along the way or leave at any point.</p>
+            {GUIDES.map((g) => (
+              <div key={g.id} className="card">
+                <h3>{g.title}</h3>
+                <p>{g.summary}</p>
+                <div className="row" style={{ justifyContent: "space-between" }}>
+                  <span className="small muted">{g.steps.length} steps · about {g.minutes} minutes</span>
+                  <Button className="btn primary" onPress={() => { setGuide({ guide: g, step: 0 }); setGuideError(""); setGuidesOpen(false); }}>Start</Button>
+                </div>
+              </div>
+            ))}
+          </Dialog>
+        </Modal>
+      </ModalOverlay>
     </Ctx.Provider>
   );
 }

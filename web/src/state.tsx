@@ -1,5 +1,6 @@
 import { createContext, useContext } from "react";
 import type { ExperimentRequest, Job, NetworkInfo } from "./api";
+import type { Preset } from "./guides";
 
 export type Theme = "light" | "dark";
 export type Page = "models" | "network" | "experiment" | "run" | "results" | "compare";
@@ -32,6 +33,8 @@ export interface AppState {
   compare: (string | null)[];
   toggleCompare: (id: string) => void;
   explain: (what: ExplainFor | null) => void;
+  /** settings a guide wants the Experiment page to show; `key` changes with every request */
+  preset: (Preset & { key: number }) | null;
 }
 
 /** Colour and line style of each Compare slot. */
