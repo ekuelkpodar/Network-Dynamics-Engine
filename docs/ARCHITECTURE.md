@@ -1,0 +1,309 @@
+# UNDE architecture
+
+Status: **proposal, awaiting approval**. Nothing below is built yet.
+Written 2026-12-11 after reading all eleven tabs of the registry workbook and the
+literature survey. Library versions are the ones checked on that date
+(see `DECISIONS.md`).
+
+## 1. The design idea
+
+A registered model = a **dynamic** × a **substrate** × an **engine**.
+
+- A *dynamic* is data: a `ModelSpec` (states, update rule, parameters, defaults,
+  valid substrates, source). It contains no simulation loop.
+- A *substrate* is the structure the dynamic runs on. It exposes one or more
+  *views* (CSR adjacency, contact sequence, layer stack, incidence matrix).
+- An *engine* is the only place a simulation loop lives. It declares which
+  rule types and which substrate views it can execute.
+
+Adding a model should mean adding a spec and a verification test.
+
+## 2. Package layout
+
+```
+pyproject.toml            uv-managed; extras: [api], [docs], [jax], [dev]
+src/unde/
+  registry/               read-only view of the workbook
+    loader.py             xlsx -> typed tables (never writes the workbook)
+    schema.py             RegistryRow, EngineRow, Relation, Alias, Method, Problem, Concept
+  spec/
+    model.py              ModelSpec, ParamSpec, SourceRef, Verification
+    rules_e1.py           rule payloads executed by E1   (one module per engine)
+    rules_e2.py
+    rules_e3.py
+  models/                 the specs themselves, one module per family (a_compartmental.py ...)
+    __init__.py           catalogue: registry ID -> ModelSpec
+  substrates/
+    base.py               Substrate protocol, view capabilities
+    static.py             StaticGraph (CSR, directed/weighted)
+    generators.py         ER, BA, WS, lattice, SBM, configuration model
+    io.py                 edge list, GraphML, NetworkX/igraph conversion
+    metrics.py            degree distribution, components, spectral radius
+    temporal.py multilayer.py higher_order.py adaptive.py     (Phase 4-5)
+  engines/
+    base.py               Engine protocol, Compiled, StopCondition
+    e1_discrete.py  e2_monotone.py  e3_linear.py              (Phase 1)
+    _kernels/             Numba kernels; no model-specific code
+    rng.py                explicit-state PRNG usable inside Numba
+  observables/            prevalence, cascade size/duration, order parameters,
+                          first-activation time, event stream
+  run/
+    config.py             RunConfig, EnsembleConfig (Pydantic, JSON round-trip)
+    runner.py             simulate(), ensemble()
+    results.py            RunResult, EnsembleResult, provenance, save/load
+    export.py             config -> JSON, config -> runnable Python snippet
+  analytic/               closed-form predictions (thresholds, final sizes, stationary laws)
+  extremes/               tails, EVT return levels, early warning, basin stability, splitting
+  problems/               influence maximization, immunization, source detection, ...
+  api/                    FastAPI app, WebSocket streaming, job manager
+  cli.py                  Typer
+web/                      React + TypeScript + Vite front end
+tests/
+  unit/  property/  verification/  benchmarks/
+docs/
+  ARCHITECTURE.md DECISIONS.md STATUS.md REGISTRY_ISSUES.md
+```
+
+## 3. Model spec format
+
+Specs are Pydantic models written in Python (so they are type-checked and can
+reference rule payload classes), and serialise losslessly to JSON for the API
+and UI.
+
+```python
+ModelSpec(
+    id="PM-003", name="SIR", engine="E1",
+    substrates={"static"},                       # what is implemented AND verified, not what the registry hopes
+    rule=CompartmentalRule(                      # engine-specific payload (discriminated union)
+        states=("S", "I", "R"),
+        transitions=(
+            Contact("S", "I", by="I", rate="beta"),      # per S-I edge
+            Spontaneous("I", "R", rate="gamma"),
+        ),
+        clock="continuous",                      # exact event-driven Markov process
+    ),
+    params=(
+        ParamSpec("beta",  meaning="transmission rate per S-I edge", unit="1/time",
+                  bounds=(0, None), default=None, default_origin="none"),
+        ParamSpec("gamma", meaning="recovery rate", unit="1/time",
+                  bounds=(0, None), default=1.0,
+                  default_origin="chosen", default_reason="sets the time unit"),
+    ),
+    source=SourceRef(doi="10.1098/rspa.1927.0118", read="full|abstract|none",
+                     location="section and equation numbers used", notes="..."),
+    analytic=("sir_final_size_mean_field", "epidemic_threshold_spectral"),
+    verification=("tests/verification/test_sir.py::test_final_size", ...),
+    status="implemented-verified",
+)
+```
+
+Rules that matter:
+
+- `default_origin` is one of `source` (with the location in the paper),
+  `chosen` (with a reason), or `none` (the user must supply it). There is no
+  fourth option; a default cannot be silently invented.
+- `source.read` records how much of the paper was actually read. A spec whose
+  source could not be read in full is not written; the row goes to
+  `REGISTRY_ISSUES.md` instead.
+- `substrates` lists only crossings that have their own verification test.
+  The registry's Yes/No substrate columns are shown in the UI as "claimed".
+- `status` is derived by a script that checks the listed verification tests
+  exist and pass; `STATUS.md` is generated, not hand-edited.
+
+### Rule payloads for the Phase 1 engines
+
+| Engine | Payload | Covers |
+| --- | --- | --- |
+| E1 | `CompartmentalRule`: states, spontaneous and contact transitions, clock (`continuous`, `synchronous`, `random-sequential`) | SI, SIS, SIR, SIRS, SEIR, SEIRS, competitive and cooperative epidemics, rumor models |
+| E1 | `LocalUpdateRule`: a named kernel with the fixed signature `(node, state, neighbour states, params, rng) -> new state` | voter, Glauber, majority-vote, q-voter, cellular automata |
+| E2 | `ActivationRule`: `edge-probability`, `weighted-threshold`, `fractional-threshold`, `count-threshold`; threshold distribution; rounds or random edge delays | Independent Cascade, Linear Threshold, Watts, bootstrap, coordination game, Gai-Kapadia |
+| E3 | `LinearRule`: operator (`A`, `D^-1 A`, `L`, `I - L dt`, ...), mode (`iterate`, `expm`, `solve`, `walkers`), affine term | DeGroot, random walk, restart walk, Laplacian diffusion, Friedkin-Johnsen, Leontief |
+
+`LocalUpdateRule` kernels are engine code, not model code: each kernel is a
+generic local rule (copy-a-neighbour, majority, energy-difference flip) that
+several registry rows share. I will count and report how many models needed a
+new kernel, because that number is the honest measure of whether the design
+idea is holding.
+
+## 4. Substrate interface
+
+```python
+class Substrate(Protocol):
+    kind: Literal["static", "temporal", "multilayer", "higher-order", "adaptive"]
+    n_nodes: int
+    def view(self, name: str) -> Any: ...        # "csr", "csr_in", "contacts", "layers", "incidence"
+    def views(self) -> frozenset[str]: ...
+    def fingerprint(self) -> str: ...            # content hash, stored with every result
+```
+
+- `StaticGraph` stores CSR out- and in-adjacency (`int32` indices, optional
+  `float64` weights) as plain NumPy arrays, so Numba kernels read it directly.
+  NetworkX and igraph are used for input, output and generators, never inside
+  a hot loop.
+- An engine declares the views it needs; `simulate()` refuses a model/substrate
+  pair that is not in `ModelSpec.substrates`, with a message saying why.
+- Temporal = time-ordered contact array plus snapshot iterator; multilayer =
+  list of CSR layers plus an inter-layer coupling table; higher-order =
+  incidence CSR (via XGI); adaptive = a mutable edge store with rewiring hooks
+  that the engine calls between updates. These arrive in Phases 4 and 5.
+
+## 5. Engine interface
+
+```python
+class Engine(Protocol):
+    code: str                                             # "E1"
+    def compile(self, spec, substrate, params) -> Compiled: ...     # validate, build arrays
+    def initialise(self, compiled, init, seed) -> State: ...
+    def advance(self, state, until: StopCondition) -> State: ...    # step or run
+    def observe(self, state, observables) -> dict[str, np.ndarray]: ...
+    def finished(self, state) -> bool: ...
+    def run_batch(self, compiled, init, seeds, observables, stop) -> EnsembleResult: ...
+```
+
+- `StopCondition` always carries `max_steps` and `max_time`, plus optional
+  `absorbing=True`. Every run has finite limits, so models with no guaranteed
+  end state (path-vector routing, endemic SIS) stop and report *why* they
+  stopped (`absorbed`, `step-limit`, `time-limit`).
+- `initialise/advance/observe` is the interactive path (Live Run, stepping,
+  scrubbing). `run_batch` is the fast path: the whole ensemble inside one Numba
+  `prange` loop, recording only the requested observables.
+- Both paths run the same kernel. A test asserts that realisation *k* of a
+  batch equals a single run with the *k*-th derived seed.
+
+### Reproducibility
+
+- One integer seed per experiment. Per-realisation seeds come from
+  `numpy.random.SeedSequence(seed).spawn(n)`.
+- Inside Numba, kernels use an explicit-state generator (state passed as an
+  array), not Numba's hidden per-thread generator. Results are therefore
+  identical for any thread count and any scheduling order.
+- Every result stores: full `RunConfig`, substrate fingerprint, registry file
+  hash, `unde` version and git commit, Python, NumPy, SciPy and Numba versions,
+  platform, wall time, and the stop reason.
+
+## 6. Results format
+
+```
+RunResult
+  config: RunConfig              # enough to re-run exactly
+  provenance: Provenance
+  t: float64[T]
+  series: {name: float64[T] or [T, k]}       # prevalence, order parameter, ...
+  node: {name: array[N]}                     # first-activation time, final state
+  events: optional struct array (t, node, from_state, to_state)
+  stop_reason: str
+
+EnsembleResult
+  config, provenance, seeds: uint64[R]
+  scalars: {name: array[R]}                  # cascade size, duration, peak, ...
+  series: {name: array[R, T]} on a common time grid (optional)
+  node: {name: array[R, N]} (optional, off by default: memory)
+```
+
+On disk a result is a directory or zip with `manifest.json` (config,
+provenance, array index) and `arrays.npz`. No extra dependency, readable
+without `unde`.
+
+## 7. Python API, CLI
+
+```python
+import unde
+g = unde.graphs.erdos_renyi(100_000, mean_degree=10, seed=1)
+run = unde.simulate("SIR", g, beta=0.3, gamma=1.0, seeds_infected=5, seed=42)
+run.plot()                                   # prevalence curves
+ens = unde.ensemble("SIR", g, beta=0.3, gamma=1.0, n=100, seed=42)
+ens.cascade_sizes.ccdf()                     # distribution, not one trajectory
+unde.models.search(family="A", engine="E1", status="implemented-verified")
+unde.explain("SIR")                          # mechanism, parameters, source, threshold on g
+```
+
+CLI (Typer): `unde models list|show`, `unde run config.json`,
+`unde ensemble ...`, `unde status`, `unde bench`, `unde serve`.
+
+## 8. HTTP API (Phase 2)
+
+FastAPI. JSON for metadata, binary frames for state.
+
+| Route | Purpose |
+| --- | --- |
+| `GET /models`, `GET /models/{id}` | all 323 rows with status, spec if implemented, relations, aliases, concepts |
+| `GET /glossary` | Concepts tab |
+| `POST /networks` (generate or upload), `GET /networks/{id}`, `/stats`, `/layout` | Network Builder |
+| `POST /experiments/check` | inline warnings (for example position relative to the epidemic threshold) |
+| `POST /runs`, `GET /runs/{id}`, `GET /runs/{id}/export?format=json|py` | start, fetch, reproduce |
+| `WS /runs/{id}/stream` | live frames: time, changed nodes and new states, series point; pause/step/resume messages |
+
+Runs execute in a worker process pool so the event loop never blocks. The
+server computes graph layout once per network and sends positions with it.
+
+## 9. Web UI (Phases 2 and 3)
+
+React 19, TypeScript, Vite; Sigma.js 4 with Graphology for the network canvas;
+ECharts for charts (log-log axes); React Aria Components for accessible
+controls. Screens: Model Explorer, Network Builder, Experiment Builder, Live
+Run, Results and Extremes, Compare, plus an Explain side panel and a Reproduce
+menu on every result.
+
+Progressive disclosure is structural: each screen has a default view with a
+few controls and an "All details" drawer that shows every spec field,
+parameter origin and provenance record. Unimplemented models appear in the
+Explorer with their registry data and a plain "not implemented" badge; they
+cannot be selected in the Experiment Builder.
+
+## 10. Does every model fit an engine?
+
+Counted from the Registry tab: E1 79, E2 19, E3 30, E4 81, E5 19, E6 6, E7 11,
+E8 5, E9 14, E10 13, E11 6, E12 35, E13 5.
+
+Every row can be housed, but not all of them the way the brief hopes. Four
+findings, listed in full in `REGISTRY_ISSUES.md`:
+
+1. **E12 is not declarative.** Its 35 agent models share a scheduler and a
+   spatial index, but each one needs its own rule function. For E12, "a spec
+   plus a test" will not hold; expect a spec plus roughly 30 to 100 lines of
+   rule code per model.
+2. **Seven models need two engines in one loop.** OPA (PM-081), hidden
+   failure (PM-127), Manchester (PM-128), time-domain cascade (PM-130), random
+   fuse (PM-188), traffic-driven epidemic (PM-101) and Physarum (PM-249) call
+   a power-flow, routing or optimisation solve inside a cascade or update
+   loop. Engines must be composable; this is designed in from the start.
+3. **About twenty rows only fit if an engine is defined more broadly than its
+   name.** Examples: E1 "discrete-state" holds continuous-state rows (XY
+   model, kinetic wealth exchange, Bak-Sneppen, q-model); E3 "linear operator"
+   holds max-plus and min-plus recursions (PM-248, PM-300), a complex-valued
+   quantum walk (PM-148) and a thresholded spreading activation (PM-276); E5
+   "point process" holds deterministic hybrid neurons (PM-062, PM-071, PM-121)
+   that need threshold-crossing detection, not thinning.
+4. **A few engine assignments look wrong** and I would ask to move them rather
+   than bend an engine: Diamond-Dybvig (PM-253, an equilibrium model with no
+   network cascade), Yule-Simon (PM-259, an urn process, on the branching
+   engine), Hawkes intensity process (PM-145, a deterministic regression of
+   expected intensity), stochastic metapopulation counts on the ODE engine
+   (PM-159).
+
+None of these affects Phase 1.
+
+## 11. Testing and verification
+
+- `tests/unit`: spec validation, loader, substrates, seed determinism.
+- `tests/property` (Hypothesis): conservation (compartments sum to N; walk
+  probability sums to 1), monotonicity of E2 activation, permutation
+  invariance under node relabelling, batch-equals-single.
+- `tests/verification`: one or more tests per model against a known result,
+  with the tolerance derived from the ensemble's standard error and stated in
+  the test. A verification test is never loosened to pass; a failing one marks
+  the model `implemented-unverified` and is reported.
+- `tests/benchmarks`: the SIR target and one benchmark per engine, with
+  numbers written to `docs/BENCHMARKS.md` together with the machine.
+
+## 12. Phase plan
+
+Each phase ends with a stop, a report and a commit.
+
+| Phase | Scope | Exit criteria |
+| --- | --- | --- |
+| 1 | Registry loader; spec format; static substrate and generators; E1, E2, E3; ensemble runner; results; 12 models: SI, SIS, SIR, Independent Cascade, Linear Threshold, Watts, voter, DeGroot, random walk, restart walk, Laplacian diffusion, plus one of Friedkin-Johnsen or bootstrap threshold | Each model has a spec with a read source and a passing verification test, or is listed as blocked with the reason. `STATUS.md` generated for all 323 IDs. SIR benchmark measured and reported. Lint, types and tests clean. |
+| 2 | FastAPI service, WebSocket streaming; UI skeleton: Model Explorer, Network Builder, Experiment Builder, Live Run | All 323 models browsable; a Phase 1 model runs end to end from the browser on a 10^4-node graph; keyboard navigation and both themes work. |
+| 3 | Extremes toolkit (CCDF, tail exponent with uncertainty, return levels, early-warning indicators, basin stability, multilevel splitting); Results, Compare and Explain views; glossary; Reproduce export | Each estimator verified on synthetic data with a known answer (for example recovering a planted tail exponent; splitting against brute force on a moderately rare event). |
+| 4 | E5, E4, E6, E7, E10 with their highest-priority models; temporal and multilayer substrates | Same per-model rule as Phase 1; the first engine composition (E7 calling a flow solve) working. |
+| 5 | E8, E9, E11, E12, E13; higher-order and adaptive substrates; Problems modules; documentation site; guided walkthroughs | Remaining models triaged into verified, unverified, blocked; nothing left "not started" without a reason. |
