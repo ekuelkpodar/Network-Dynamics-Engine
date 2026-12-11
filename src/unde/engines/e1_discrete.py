@@ -209,14 +209,42 @@ def _init(  # type: ignore[no-untyped-def]
 
 
 @njit(cache=True)
+def _reschedule(  # type: ignore[no-untyped-def]
+    t, indptr, indices, weights, in_indptr, in_indices, in_weights, weighted,
+    sp_ptr, sp_dst, sp_rate, ci_ptr, ci_src, ci_rate, is_target, state, epoch, exit_time, rng,
+):
+    """Draw afresh, at time ``t``, every event that the current node states allow."""
+    cap = 1024
+    ht = np.empty(cap, np.float64)
+    ha = np.empty(cap, np.int64)
+    hb = np.empty(cap, np.int64)
+    hc = np.empty(cap, np.int32)
+    size = 0
+    for u in range(state.shape[0]):
+        su = state[u]
+        if sp_ptr[su + 1] == sp_ptr[su] and ci_ptr[su + 1] == ci_ptr[su]:
+            continue
+        ht, ha, hb, hc, size = _schedule(
+            u, t, False,
+            indptr, indices, weights, in_indptr, in_indices, in_weights, weighted,
+            sp_ptr, sp_dst, sp_rate, ci_ptr, ci_src, ci_rate, is_target,
+            state, epoch, exit_time, ht, ha, hb, hc, size, rng,
+        )
+    return ht, ha, hb, hc, size
+
+
+@njit(cache=True)
 def _advance(  # type: ignore[no-untyped-def]
     t_stop, max_events, act_code,
     indptr, indices, weights, in_indptr, in_indices, in_weights, weighted,
     sp_ptr, sp_dst, sp_rate, ci_ptr, ci_src, ci_dst, ci_rate, is_target,
     state, epoch, exit_time, first_time, counts, ht, ha, hb, hc, rng,
     ic, fc, grid, series, log_t, log_node, log_from, log_to, peak,
+    lvl_code, lvl_count,
 ):
-    """Process events until absorbed (0), ``t_stop`` (1) or ``max_events`` (2).
+    """Process events until absorbed (0), ``t_stop`` (1), ``max_events`` (2) or,
+    when ``lvl_code >= 0``, until state ``lvl_code`` holds at least
+    ``lvl_count`` nodes (3).
 
     ``ic`` = [heap size, events done, grid pointer, log entries];
     ``fc`` = [current time, time of last state change];
@@ -230,6 +258,9 @@ def _advance(  # type: ignore[no-untyped-def]
     log_cap = log_t.shape[0]
     reason = 0
     while size > 0:
+        if lvl_code >= 0 and counts[lvl_code] >= lvl_count:
+            reason = 3
+            break
         t = ht[0]
         if t > t_stop:
             reason = 1
@@ -289,6 +320,8 @@ def _advance(  # type: ignore[no-untyped-def]
         for s in range(counts.shape[0]):
             series[g, s] = counts[s]
         g += 1
+    if reason == 0 and lvl_code >= 0 and counts[lvl_code] >= lvl_count:
+        reason = 3
     ic[0] = size
     ic[1] = n_events
     ic[2] = g
@@ -337,6 +370,7 @@ def _batch(  # type: ignore[no-untyped-def]
             sp_ptr, sp_dst, sp_rate, ci_ptr, ci_src, ci_dst, ci_rate, is_target,
             state, epoch, exit_time, first_time, counts, ht, ha, hb, hc, rng,
             ic, fc, my_grid, my_series, log_t, log_i, log_s, log_s, peak,
+            -1, 0,
         )
         for s in range(n_states):
             final[r, s] = counts[s]
@@ -481,8 +515,15 @@ class DiscreteStateEngine:
         peak = np.array([float(arrays["counts"][d["act_code"]]), 0.0])
         return E1State(compiled, arrays, ic, np.zeros(2), peak, rng)
 
-    def advance(self, state: E1State, stop: StopSpec) -> str:
+    def advance(self, state: E1State, stop: StopSpec, level: tuple[str, int] | None = None) -> str:
+        """Advance until a stop condition.  With ``level=(state name, count)``
+        also stop, returning ``"level"``, as soon as that many nodes are in
+        that state (checked after every event, so the level is never
+        overshot by more than the event that reached it)."""
         d = state.compiled.data
+        lvl_code, lvl_count = -1, 0
+        if level is not None:
+            lvl_code, lvl_count = state.compiled.rule.states.index(level[0]), int(level[1])
         a = state.arrays
         t_stop = math.inf if stop.max_time is None else float(stop.max_time)
         no_grid = np.empty(0, np.float64)
@@ -501,11 +542,43 @@ class DiscreteStateEngine:
                 a["ht"], a["ha"], a["hb"], a["hc"], state.rng,
                 state.ic, state.fc, no_grid, no_series,
                 a["log_t"], a["log_node"], a["log_from"], a["log_to"], state.peak,
+                lvl_code, lvl_count,
             )
             if why != 2 or int(state.ic[1]) >= self._limit(stop):
                 break
-        state.stop_reason = STOP_REASONS[why]
+        state.stop_reason = "level" if why == 3 else STOP_REASONS[why]
         return state.stop_reason
+
+    def clone(self, state: E1State, seed: int) -> E1State:
+        """An independent continuation of ``state``: same node states and
+        clock, a new random stream.
+
+        All waiting times are exponential, so the future of the process
+        depends only on the current node states.  The clone therefore discards
+        every pending event and draws them afresh; its future has the same law
+        as the original's and is independent of it given the present.  The
+        clone's event log starts empty; counts, first-activation times and the
+        peak are carried over.
+        """
+        d = state.compiled.data
+        a = state.arrays
+        rng = seed_state(np.uint64(seed))
+        node_state = a["state"].copy()
+        epoch = np.zeros_like(a["epoch"])
+        exit_time = np.full(node_state.shape[0], math.inf)
+        ht, ha, hb, hc, size = _reschedule(  # type: ignore[call-arg]
+            float(state.fc[0]), *d["graph"], *d["sp"], d["ci_ptr"], d["ci_src"], d["ci_rate"],
+            d["is_target"], node_state, epoch, exit_time, rng,
+        )
+        arrays: dict[str, Any] = dict(
+            state=node_state, epoch=epoch, exit_time=exit_time, first_time=a["first_time"].copy(),
+            counts=a["counts"].copy(), ht=ht, ha=ha, hb=hb, hc=hc,
+            log_t=np.empty(1024, np.float64), log_node=np.empty(1024, np.int32),
+            log_from=np.empty(1024, np.int8), log_to=np.empty(1024, np.int8),
+            initial_state=a["initial_state"], initial_counts=a["initial_counts"],
+        )
+        ic = np.array([size, state.ic[1], 0, 0], np.int64)
+        return E1State(state.compiled, arrays, ic, state.fc.copy(), state.peak.copy(), rng)
 
     def finished(self, state: E1State) -> bool:
         return int(state.ic[0]) == 0

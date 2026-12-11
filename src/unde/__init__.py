@@ -6,8 +6,9 @@
     ens = unde.ensemble("SIR", g, beta=0.3, n=100, seed=42)
 """
 
-from . import analytic, models, observables
+from . import analytic, extremes, models, observables
 from . import substrates as graphs
+from .explain import explain
 from .registry import load_registry
 from .run import (
     EnsembleResult,
@@ -29,6 +30,6 @@ __version__ = "0.1.0"
 
 __all__ = [
     "EnsembleResult", "InitSpec", "LiveEnsemble", "LiveRun", "RunConfig", "RunResult", "StaticGraph", "StopSpec",
-    "analytic", "ensemble", "graphs", "load_registry", "models", "observables", "rerun",
+    "analytic", "ensemble", "explain", "extremes", "graphs", "load_registry", "models", "observables", "rerun",
     "simulate", "to_json", "to_python",
 ]
