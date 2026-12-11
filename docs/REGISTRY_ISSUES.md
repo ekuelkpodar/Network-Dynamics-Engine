@@ -42,9 +42,10 @@ differ from the journal version), Dodds & Watts 2004 and Castellano 2009
 2000 and Hawkes 1971 were found only as copies hosted by third parties; the
 Hawkes scan has garbled equations.
 
-Under the working rule "no source, no implementation", PM-003, PM-015, PM-019,
-PM-045 and PM-046 are blocked until the owner supplies the papers or approves
-a named substitute source.
+Update 2026-12-11: the owner approved substitutes for PM-003 (Pastor-Satorras
+et al. 2015), PM-015 and PM-019 (Kempe et al. 2003); these are implemented and
+marked as using a substitute. **PM-045 Voter and PM-046 DeGroot remain
+blocked**: their sources could not be read and no substitute is approved.
 
 ## 3. Registry row disagrees with its own source
 
@@ -104,3 +105,48 @@ renewal), PM-195 (E5), PM-253 (E2), PM-259 (E6).
   stated distinction.
 - The survey says four models moved to family Z; the Registry tab already
   reflects this.
+
+## 6. Found while implementing Phase 1
+
+6.1 **PM-029 Random Walk with Restart.** Tong et al. 2006 is internally
+inconsistent about the symbol c: Eq. 1 is r = c W r + (1 - c) e, which makes c
+the probability of *continuing*, while the symbol table calls c the "restart
+probability". The implementation avoids the symbol: its parameter `restart` is
+the probability of returning to the start, and the fixed point is
+restart (I - (1 - restart) W)^-1 e. The paper uses the symmetric normalisation
+D^-1/2 W D^-1/2; the registry mechanism ("walk with restart") reads as the
+column-stochastic walk. Both are offered (`normalization`), the walk is the
+default (my choice, because only it is a probability distribution).
+
+6.2 **PM-047 Friedkin-Johnsen.** The registry lists "susceptibilities λ" as
+key parameters, which suggests one value per node. Friedkin and Johnsen 1990
+(Eqs. 4-6) has two scalars, alpha and beta. Scalars are implemented; per-node
+susceptibilities come from later papers that are not the registry source. Read
+from an OCR scan of the 1990 paper.
+
+6.3 **PM-005 SEIR, PM-006 SEIRS.** The registry gives parameters β, σ, γ. The
+source read (Pastor-Satorras et al. 2015, Eq. 5) writes E -> I at rate γ and
+I -> R at rate μ. The implementation uses the registry's names (sigma for
+E -> I, gamma for I -> R); the mapping is stated in the spec.
+
+6.4 **PM-020 Watts.** Read from the PMC HTML, where the equations are images.
+The update rule, vulnerability condition and cascade condition are stated in
+the text and were taken from there. The paper gives no numerical definition of
+a "global" cascade; the verification test uses "more than 10 % of nodes" (my
+choice). Synchronous rounds replace Watts' asynchronous updates (DECISIONS
+D-025).
+
+6.5 **PM-002 SIS and "threshold = 1/λmax".** The source states 1/Λ1 as the
+individual-based mean-field threshold and as a rigorous lower bound (Eqs. 34,
+43), not as the exact threshold of a finite sparse graph. The verification
+test checks what the source supports: certain extinction below the bound, and
+the mean-field endemic level on a complete graph, where mean-field theory is
+asymptotically exact.
+
+6.6 **Parameter defaults.** No source gives numerical rates for SI, SIS, SIR,
+SIRS, SEIR, SEIRS, the restart walk or Friedkin-Johnsen, so those parameters
+have no default and must be supplied. Removal rates default to 1 and the
+diffusion constant to 1, marked "chosen" (they set the unit of time).
+Defaults taken from sources: Independent Cascade p = 0.1 (Kempe et al.,
+experiments use 1 % and 10 %), Linear Threshold weights 1/d_v (Kempe et al.,
+experiments), Watts φ = 0.18 (Watts, Fig. 2).

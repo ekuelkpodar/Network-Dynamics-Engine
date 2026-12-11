@@ -307,3 +307,28 @@ Each phase ends with a stop, a report and a commit.
 | 3 | Extremes toolkit (CCDF, tail exponent with uncertainty, return levels, early-warning indicators, basin stability, multilevel splitting); Results, Compare and Explain views; glossary; Reproduce export | Each estimator verified on synthetic data with a known answer (for example recovering a planted tail exponent; splitting against brute force on a moderately rare event). |
 | 4 | E5, E4, E6, E7, E10 with their highest-priority models; temporal and multilayer substrates | Same per-model rule as Phase 1; the first engine composition (E7 calling a flow solve) working. |
 | 5 | E8, E9, E11, E12, E13; higher-order and adaptive substrates; Problems modules; documentation site; guided walkthroughs | Remaining models triaged into verified, unverified, blocked; nothing left "not started" without a reason. |
+
+## 13. As built in Phase 1 (differences from the proposal above)
+
+- **Layout.** Specs live in one module, `unde/spec.py` (not a `spec/`
+  package); the 13 specs are in `unde/models/catalogue.py`; observables and
+  analytic results are single modules (`observables.py`, `analytic.py`).
+  Numba kernels sit in the engine modules, not in `_kernels/`. `status.py`
+  generates `docs/STATUS.md`. `extremes/`, `problems/`, `api/` and `web/` do
+  not exist yet.
+- **E1** executes `CompartmentalRule` (spontaneous and contact transitions) in
+  exact continuous time only. The synchronous discrete clock and the general
+  local-update rule (needed for voter, majority-vote and similar models) are
+  not implemented.
+- **E2** has three mechanisms: per-edge probability, fraction-of-neighbours
+  threshold, weighted-sum threshold.
+- **E3** has three modes: `iterate` (x <- gain M x + source_gain x0), `flow`
+  (exp(-rate M t) x0 by `scipy.sparse.linalg.expm_multiply`) and `walker`
+  (sampled particle, optional restart). Ensembles of `iterate` and `flow` runs
+  loop serially; they are deterministic apart from random initial values.
+- **Specs** can carry named `variants` (DECISIONS D-021).
+- **Results.** As proposed: `manifest.json` plus `arrays.npz`. A single run
+  keeps the full event stream (E1) or state trajectory (E3, below 5e6
+  numbers); an ensemble keeps scalars per realisation and, on request, time
+  series on a common grid and per-node first-activation times.
+- **Substrate.** Static graphs only, as planned.

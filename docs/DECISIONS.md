@@ -158,9 +158,59 @@ synchronous discrete time available as an explicit option. Chosen because the
 spectral threshold and final-size results used for verification are stated for
 the continuous-time process.
 
+## D-019 Source substitutes approved by the owner (2026-12-11)
+
+The owner approved: Kempe, Kleinberg and Tardos (KDD 2003) as the source for
+PM-015 Independent Cascade and PM-019 Linear Threshold, and Pastor-Satorras et
+al. (Rev. Mod. Phys. 2015) as the source for PM-003 SIR. Each spec records
+`substitute = true` and the registry's own source. PM-045 Voter and PM-046
+DeGroot have no approved substitute and stay blocked.
+
+## D-020 The workbook is bundled with the package
+
+The owner approved committing the registry workbook. A byte-for-byte copy
+lives at `src/unde/registry/data/` and is opened read-only; a unit test checks
+that loading leaves its SHA-256 unchanged. `UNDE_REGISTRY` points the loader
+at another copy. The literature survey is not committed (not asked for).
+
+## D-021 One spec, optional named variants
+
+A registry row sometimes has two readings that share a definition (random
+walk: one sampled walker, or the occupation probability). These are `variants`
+of one spec, each with its own rule payload, not separate models.
+
+## D-022 Engine default step limits
+
+Every engine has a default `max_steps` (E1 5e7 events, E2 1e7 rounds, E3 1e4
+iterations) so that no run is unbounded. The value used is written into the
+saved configuration. Continuous-time linear flow requires an explicit
+`max_time` and raises without one.
+
+## D-023 Seeding of graph generators
+
+igraph generators draw from Python's `random.Random(seed)` installed for the
+duration of the call, so a `(generator, arguments, seed)` triple fixes the
+graph. The triple and a fingerprint of the edge list are stored with every
+run; `rerun` refuses a graph whose fingerprint differs. Reproducing a graph
+across igraph versions is not guaranteed, which is why the fingerprint is
+checked.
+
+## D-024 Lint: line length not enforced
+
+Ruff's E501 is switched off. Numba kernels take long flat argument lists and
+citations are long; wrapping them hurt readability.
+
+## D-025 Synchronous rounds for the Watts model
+
+Watts (2002) updates nodes in random asynchronous order. E2 uses synchronous
+rounds. The final active set is identical for any update order because
+activation is monotone (tested against an asynchronous implementation), but
+activation *times* are in rounds, not in Watts' time units. Recorded in the
+spec notes.
+
 ## Open, needs the owner's decision
 
-- **O-1** Whether to commit the registry workbook and the survey into this
-  repository, which is public.
-- **O-2** Licence for the code.
-- **O-3** How to treat models whose source paper cannot be read in full.
+- **O-1** Resolved, see D-020.
+- **O-2** Licence for the code. Still open; no licence file has been added.
+- **O-3** Resolved for three models, see D-019. Still open for PM-045 and
+  PM-046.
