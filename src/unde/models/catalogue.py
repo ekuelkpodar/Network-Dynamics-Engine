@@ -12,6 +12,7 @@ from ..spec import (
     BranchingRule,
     CompartmentalRule,
     Contact,
+    GroupUpdateRule,
     LinearRule,
     LoadRule,
     ModelSpec,
@@ -667,12 +668,59 @@ INTERDEPENDENT = ModelSpec(
     ),
 )
 
+MAJORITY_RULE = ModelSpec(
+    id="PM-107", name="Majority rule", engine="E1",
+    summary="People meet in small groups, each group adopts the opinion of its majority, and a "
+            "group split in half sides against the proposal.",
+    rule=GroupUpdateRule(update="majority", states=("against", "in favour"), tie="against"),
+    params=(),
+    substrates=("higher-order",),
+    source=SourceRef(
+        registry_source="https://doi.org/10.1140/epjb/e20020045",
+        implemented_from="Galam, 'Minority opinion spreading in random geometry', Eur. Phys. J. B 25, "
+                         "403-406 (2002); read as the author's preprint arXiv:cond-mat/0203553v1 "
+                         "(same paper, same DOI)",
+        url="https://arxiv.org/abs/cond-mat/0203553", read="full",
+        locations="model definition pp. 3-4 (Eqs. 1-3, local majority, tie against the proposal); "
+                  "update map Eq. 4; worked series pp. 5, 7, 9; Table 1; Eqs. 6-7; Figs. 1-2",
+        notes="The registry's parameter 'group size distribution' is the substrate here: the sizes of "
+              "the hyperedges. The paper analyses an infinite population through the map of Eq. 4 and "
+              "reports no simulation; the finite process run here is its verbal definition. Left open "
+              "by the paper and chosen here: (1) how a finite population is divided: the set of group "
+              "sizes is fixed (the paper: people meet again 'in the same cluster configuration') and "
+              "people are reassigned to seats uniformly at random at every cycle; (2) a_i is read as the "
+              "probability that a person, not a group, has size i, as the text before Eq. 4 says. "
+              "Errors in the paper, not followed: Eq. 5 as printed (lower limit N[k/2]) counts minority "
+              "outcomes for odd group sizes, so Eqs. 4 and 5 do not sum to 1; P- = 1 - P+ is used. "
+              "'P+(t+m) = P+Y = 0' on p. 5 should read 1. Three printed series values (0.41, 0.41, "
+              "0.30) differ from exact iteration of Eq. 4 (0.405, 0.415, 0.305) by up to 0.005 beyond "
+              "rounding. The statement that the stable fixed points are always 0 and 1 fails when "
+              "a_1 + 2 a_2 > 1 with larger groups present (unanimity is then unstable). The registry "
+              "also claims static networks; the paper has none and that is not implemented.",
+    ),
+    analytic=("majority_rule_map", "majority_rule_faith_point", "majority_rule_unanimity_is_stable"),
+    verification=(
+        "tests/verification/test_e1_group.py::test_map_reproduces_printed_series",
+        "tests/verification/test_e1_group.py::test_map_is_a_probability_and_symmetric_for_odd_groups",
+        "tests/verification/test_e1_group.py::test_faith_points_match_table_and_text",
+        "tests/verification/test_e1_group.py::test_unanimity_can_be_unstable",
+        "tests/verification/test_e1_group.py::test_exact_small_case_matches_markov_chain",
+        "tests/verification/test_e1_group.py::test_one_cycle_matches_eq4",
+        "tests/verification/test_e1_group.py::test_large_population_follows_printed_series",
+        "tests/verification/test_e1_group.py::test_faith_point_separates_outcomes",
+    ),
+    notes="Runs on a hypergraph in which every node belongs to exactly one group. The run ends when "
+          "everyone holds the same opinion. There are no rate parameters: the outcome depends only on "
+          "the group sizes and the initial number in favour.",
+)
+
 SPECS: tuple[ModelSpec, ...] = (
     SI, SIS, SIR, SIRS, SEIR, SEIRS,
     INDEPENDENT_CASCADE, LINEAR_THRESHOLD, WATTS,
     RANDOM_WALK, RANDOM_WALK_RESTART, LAPLACIAN_DIFFUSION, FRIEDKIN_JOHNSEN,
     BASS, HAWKESN, GALTON_WATSON, MOTTER_LAI,
     SITE_PERCOLATION, BOND_PERCOLATION, K_CORE, INTERDEPENDENT,
+    MAJORITY_RULE,
 )
 
 #: Registry rows that were attempted and could not be implemented, with the reason.

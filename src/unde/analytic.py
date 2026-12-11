@@ -290,3 +290,71 @@ def hawkesn_pure_birth_mean(mu: float, population: int, t: Any) -> NDArray[np.fl
     (kappa = 0) and no seed events: then N_t is a pure birth process with rate
     mu (1 - n/N), whose mean obeys dE/dt = mu (1 - E/N)."""
     return np.asarray(population * (1.0 - np.exp(-mu * np.asarray(t, np.float64) / population)))
+
+
+# -------------------------------------------------------- majority rule
+def majority_rule_map(p: Any, shares: Any, tie_in_favour: bool = False) -> NDArray[np.float64]:
+    """Support after one cycle of discussions, P+(t+1), given support ``p`` now
+    (Galam 2002, Eq. 4), for an infinite population.
+
+    ``shares[k - 1]`` is the probability that a person sits in a group of size
+    ``k``.  A group of size k ends up in favour when more than k/2 of its
+    members were; an even group split in half goes against (the paper's rule)
+    unless ``tie_in_favour``.
+    """
+    from scipy.stats import binom
+
+    x = np.asarray(p, np.float64)
+    out = np.zeros_like(x)
+    for k, a in enumerate(np.asarray(shares, np.float64), 1):
+        if a > 0:
+            need = k // 2 if (k % 2 or not tie_in_favour) else k // 2 - 1  # win with more than `need`
+            out = out + a * binom.sf(need, k, x)
+    return np.asarray(out)
+
+
+def majority_rule_faith_point(shares: Any) -> float:
+    """The unstable fixed point of :func:`majority_rule_map` strictly between
+    0 and 1 (Galam's "faith point"): support below it falls to 0, support
+    above it grows.
+
+    Returns 1.0 when there is no such point and the map lies below the
+    diagonal, so that any support short of unanimity falls to 0 (for example
+    Galam's Eq. 7 with at least half of the people in pairs).  Raises if all
+    groups have one member.
+
+    Support above the faith point grows to 1 when ``shares[0] + 2 * shares[1] < 1``
+    (:func:`majority_rule_unanimity_is_stable`).  Otherwise unanimity is itself
+    unstable and support settles at a second fixed point just below 1; the
+    paper's statement that the stable fixed points are always 0 and 1 does not
+    cover that case.
+    """
+    from scipy.optimize import brentq
+
+    a = np.asarray(shares, np.float64)
+    if a.size == 0 or a[1:].sum() <= 0:
+        raise ValueError("with groups of one member only, every level of support is a fixed point")
+
+    def g(x: float) -> float:
+        return float(majority_rule_map(x, a)) - x
+
+    grid = np.linspace(0.0, 1.0, 4001)[1:-1]
+    vals = majority_rule_map(grid, a) - grid
+    rising = np.flatnonzero((vals[:-1] < 0) & (vals[1:] >= 0))
+    if rising.size > 1:
+        raise ValueError("several unstable fixed points between 0 and 1")
+    if rising.size == 1:
+        i = int(rising[0])
+        return float(grid[i + 1]) if vals[i + 1] == 0 else float(brentq(g, grid[i], grid[i + 1], xtol=1e-14))
+    if np.all(vals < 0):
+        return 1.0
+    raise ValueError("no unstable fixed point between 0 and 1 and the map is not below the diagonal")
+
+
+def majority_rule_unanimity_is_stable(shares: Any) -> bool:
+    """Whether full support (P+ = 1) is a stable fixed point of
+    :func:`majority_rule_map`.  The slope of the map at 1 is
+    ``shares[0] + 2 * shares[1]`` (groups of three or more contribute nothing),
+    so unanimity is stable when that is below 1."""
+    a = np.asarray(shares, np.float64)
+    return bool(a[0] + 2.0 * (a[1] if a.size > 1 else 0.0) < 1.0)

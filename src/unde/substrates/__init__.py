@@ -1,5 +1,5 @@
 """Substrates: the structures dynamics run on: static, multilayer and temporal
-graphs, and the empty substrate for models without a network."""
+graphs, hypergraphs, and the empty substrate for models without a network."""
 
 from . import generators, io, metrics
 from .generators import (
@@ -18,6 +18,7 @@ from .generators import (
     stochastic_block_model,
     watts_strogatz,
 )
+from .higher_order import Hypergraph, equal_groups, gatherings, random_groups
 from .io import from_networkx, read_edgelist, read_graphml, to_networkx
 from .multilayer import MultilayerGraph, multilayer
 from .static import GraphSpec, StaticGraph
@@ -27,15 +28,18 @@ from .wellmixed import NoGraph
 __all__ = [
     "GENERATORS",
     "GraphSpec",
+    "Hypergraph",
     "MultilayerGraph",
     "NoGraph",
     "StaticGraph",
     "TemporalGraph",
     "barabasi_albert",
     "complete",
+    "equal_groups",
     "erdos_renyi",
     "from_networkx",
     "from_spec",
+    "gatherings",
     "generators",
     "interdependent",
     "io",
@@ -44,6 +48,7 @@ __all__ = [
     "multilayer",
     "path",
     "power_law_configuration",
+    "random_groups",
     "random_regular",
     "read_edgelist",
     "read_graphml",

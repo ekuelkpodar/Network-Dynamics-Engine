@@ -27,7 +27,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from starlette.concurrency import run_in_threadpool
 
 from .. import __version__, extremes, models
-from ..engines import ENGINES
+from ..engines import ENGINES, engine_for
 from ..engines.stepped import SteppedEngine
 from ..explain import explain
 from ..models.catalogue import BLOCKED, SPECS
@@ -73,8 +73,10 @@ class _Store[T]:
 class _Network:
     def __init__(self, graph: Any, name: str, labels: list[str] | None = None) -> None:
         self.graph = graph
-        #: what is measured and drawn: the graph itself, or layer A of a multilayer graph
-        self.display: StaticGraph = graph.layers[0] if graph.kind == "multilayer" else graph
+        #: what is measured and drawn: the graph itself, layer A of a multilayer graph, or
+        #: the links between nodes that share a group of a hypergraph
+        self.display: StaticGraph = (graph.layers[0] if graph.kind == "multilayer"
+                                     else graph.projection() if graph.kind == "higher-order" else graph)
         self.name = name
         self.labels = labels
         self.stats: dict[str, Any] | None = None
@@ -130,7 +132,7 @@ class ExperimentRequest(_Body):
 
 # ------------------------------------------------------------------ helpers
 def _rule_info(spec: ModelSpec, r: Any) -> dict[str, Any]:
-    engine = ENGINES[spec.engine]
+    engine = engine_for(spec.engine, r)
     if isinstance(engine, SteppedEngine):
         return {"kind": r.kind, "mode": None, "needs_max_time": engine.needs_max_time,
                 "single_start": False, "init_modes": list(engine.init_modes),
@@ -355,6 +357,11 @@ def create_app(web_dist: str | Path | None = None, data_dir: str | Path | None =
                 net.stats = networks.stats(net.display)
                 net.stats["fingerprint"] = net.graph.fingerprint()
                 net.stats["kind"] = net.graph.kind
+                if net.graph.kind == "higher-order":
+                    sizes, counts = np.unique(net.graph.sizes, return_counts=True)
+                    net.stats["groups"] = {"n_groups": net.graph.n_edges, "sizes": sizes.tolist(),
+                                           "counts": counts.tolist(),
+                                           "partition": net.graph.is_partition()}
                 if net.graph.kind == "multilayer":
                     net.stats["layers"] = [
                         {"name": name, "n_edges": g.n_edges,

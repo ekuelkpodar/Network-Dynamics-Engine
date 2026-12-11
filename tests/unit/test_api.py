@@ -40,7 +40,7 @@ def test_catalogue_lists_all_models_with_states(client: TestClient) -> None:
     for r in rows:
         by_state[r["state"]] = by_state.get(r["state"], 0) + 1
     assert by_state == meta["state_counts"]
-    assert by_state["blocked"] == 4 and by_state["not started"] == 298
+    assert by_state["blocked"] == 4 and by_state["not started"] == 297
     assert len(client.get("/api/glossary").json()) == 155
 
 
@@ -358,6 +358,47 @@ def test_two_layer_network_and_substrate_mismatch(client: TestClient) -> None:
                         seed=9)
     assert done["scalars"]["giant_size"] == ref.scalars["giant_size"]
     assert int(np.count_nonzero(codes == 2)) == ref.scalars["giant_size"]
+
+
+def test_group_network_and_majority_rule(client: TestClient) -> None:
+    shares = [0.2, 0.2, 0.2, 0.2, 0.1, 0.1]
+    r = client.post("/api/networks", json={"generator": "gatherings", "seed": 4,
+                                           "args": {"n": 1200, "shares": shares}})
+    assert r.status_code == 200, r.text
+    net = r.json()
+    assert net["kind"] == "higher-order" and net["reproducible"] and net["n_nodes"] == 1200
+    assert net["groups"] == {"n_groups": 544, "sizes": [1, 2, 3, 4, 5, 6],
+                             "counts": [240, 120, 80, 60, 24, 20], "partition": True}
+    # drawn as links between nodes of the same group
+    assert net["n_edges"] == 120 + 80 * 3 + 60 * 6 + 24 * 10 + 20 * 15
+    assert client.get(f"/api/networks/{net['id']}/layout").status_code == 200
+    detail = client.get("/api/models/PM-107").json()
+    assert detail["spec"]["engine"] == "E1" and detail["spec"]["states"] == ["against", "in favour"]
+    assert detail["spec"]["rule"]["time_label"] == "Cycle" and detail["spec"]["params"] == []
+    body = {"network_id": net["id"], "model": "PM-107", "initial": {"mode": "random", "count": 840}}
+    ok = client.post("/api/experiments/check", json=body).json()
+    assert ok["ok"] and "74.5%" in " ".join(h["text"] for h in ok["hints"])
+    plain = _network(client)
+    bad = client.post("/api/experiments/check", json={**body, "network_id": plain["id"]}).json()
+    assert not bad["ok"] and "network of groups" in bad["errors"][0]
+    overlapping = client.post("/api/networks", json={"generator": "random_groups", "seed": 1, "args": {
+        "n": 100, "n_groups": 50, "size": 3}}).json()
+    assert overlapping["groups"]["partition"] is False
+    assert client.post("/api/runs", json={**body, "network_id": overlapping["id"]}).status_code == 422
+    assert client.post("/api/networks", json={"generator": "equal_groups", "seed": 1, "args": {
+        "n": 10, "size": 4}}).status_code == 422
+    job = client.post("/api/runs", json={**body, "seed": 9}).json()
+    assert job["frame_kind"] == "states" and job["states"] == ["against", "in favour"]
+    init, frames, done = _play(client, job["id"])
+    codes = _arr(init["node"]).copy()
+    assert int(codes.sum()) == 840
+    for f in frames:
+        codes[_arr(f["nodes"])] = _arr(f["codes"])
+        assert np.bincount(codes, minlength=2).tolist() == f["counts"]
+    ref = unde.simulate("PM-107", unde.graphs.gatherings(1200, shares, seed=4), initial=840, seed=9)
+    assert done["stop_reason"] == ref.stop_reason == "absorbed"
+    assert done["scalars"]["cycles"] == ref.scalars["cycles"]
+    assert np.array_equal(codes, ref.node["final_state"])
 
 
 def test_load_cascade_stream_has_the_extra_series(client: TestClient) -> None:

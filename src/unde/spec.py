@@ -253,8 +253,33 @@ class StructuralRule(_Frozen):
     k: str | None = None
 
 
+# ------------------------------------------------- E1 rules: group updates
+class GroupUpdateRule(_Frozen):
+    """All members of a group update together (engine E1, on a hypergraph
+    in which every node belongs to exactly one hyperedge).
+
+    * ``majority``  one step: the opinions are shuffled uniformly at random over
+      the nodes, then all members of every hyperedge take the opinion held by
+      more than half of them; in a hyperedge split exactly in half all take
+      ``tie``.  All hyperedges update at the same time.
+
+    ``states`` are the two opinions; the initially chosen nodes hold ``states[1]``.
+    """
+
+    kind: Literal["group-update"] = "group-update"
+    update: Literal["majority"]
+    states: tuple[str, str]
+    tie: str
+
+    @model_validator(mode="after")
+    def _check(self) -> GroupUpdateRule:
+        if self.states[0] == self.states[1] or self.tie not in self.states:
+            raise ValueError("needs two different states, and tie must be one of them")
+        return self
+
+
 AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProcessRule
-           | BranchingRule | LoadRule | StructuralRule)
+           | BranchingRule | LoadRule | StructuralRule | GroupUpdateRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 
