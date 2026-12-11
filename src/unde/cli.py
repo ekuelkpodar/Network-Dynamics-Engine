@@ -1,0 +1,212 @@
+"""Command line interface: ``unde --help``."""
+
+from __future__ import annotations
+
+import json
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+from typing import Annotated, Any
+
+import typer
+
+app = typer.Typer(no_args_is_help=True, add_completion=False,
+                  help="UNDE: dynamics and extreme events on complex networks.")
+models_app = typer.Typer(no_args_is_help=True, help="Browse the model registry.")
+app.add_typer(models_app, name="models")
+
+
+def _pairs(items: list[str] | None) -> dict[str, Any]:
+    out: dict[str, Any] = {}
+    for item in items or []:
+        if "=" not in item:
+            raise typer.BadParameter(f"expected name=value, got {item!r}")
+        k, v = item.split("=", 1)
+        try:
+            out[k] = json.loads(v)
+        except json.JSONDecodeError:
+            out[k] = v
+    return out
+
+
+def _graph(spec: str, graph_seed: int | None) -> Any:
+    """``generator:arg=value,arg=value`` or a path to an edge list."""
+    import unde
+
+    if ":" not in spec and Path(spec).exists():
+        return unde.graphs.read_edgelist(spec)
+    name, _, rest = spec.partition(":")
+    if name not in unde.graphs.GENERATORS:
+        raise typer.BadParameter(f"unknown generator {name!r}; choose from {sorted(unde.graphs.GENERATORS)}")
+    args = _pairs(rest.split(",") if rest else [])
+    if graph_seed is not None:
+        args["seed"] = graph_seed
+    return unde.graphs.GENERATORS[name](**args)
+
+
+@models_app.command("list")
+def models_list(
+    text: Annotated[str, typer.Argument(help="Text to search for in names and mechanisms.")] = "",
+    engine: Annotated[str | None, typer.Option(help="Engine code, e.g. E1.")] = None,
+    family: Annotated[str | None, typer.Option(help="Family letter or name.")] = None,
+    implemented: Annotated[bool, typer.Option(help="Only models that can be run.")] = False,
+) -> None:
+    """List registry models."""
+    import unde
+
+    done = {s.id for s in unde.models.implemented()}
+    for m in unde.models.search(text, engine=engine, family=family, implemented_only=implemented):
+        mark = "run" if m.id in done else ("blocked" if m.id in unde.models.BLOCKED else "-")
+        typer.echo(f"{m.id}  {m.engine:<3}  {mark:<7}  {m.name}")
+
+
+@models_app.command("show")
+def models_show(name: str) -> None:
+    """Show one model: equations source, parameters, verification."""
+    import unde
+
+    try:
+        s = unde.models.get(name)
+    except KeyError as exc:
+        typer.echo(str(exc).strip('"'))
+        raise typer.Exit(1) from None
+    typer.echo(f"{s.id}  {s.name}  (engine {s.engine})\n\n{s.summary}\n")
+    typer.echo(f"Implemented from: {s.source.implemented_from}\n  {s.source.url}\n  read: "
+               f"{s.source.read}; {s.source.locations}")
+    if s.source.substitute:
+        typer.echo(f"  SUBSTITUTE for the registry source {s.source.registry_source}")
+    typer.echo("\nParameters:")
+    for p in s.params:
+        default = "required (no default in the source)" if p.default is None else (
+            f"default {p.default} ({p.default_origin}" + (f": {p.default_reason}" if p.default_reason else "") + ")")
+        typer.echo(f"  {p.name:<20} {p.meaning}. {default}")
+    if s.variants:
+        typer.echo(f"\nVariants: {', '.join(s.variants)}")
+    typer.echo("\nVerified by:")
+    for t in s.verification:
+        typer.echo(f"  {t}")
+    if s.notes:
+        typer.echo(f"\nNotes: {s.notes}")
+
+
+GraphOpt = Annotated[str, typer.Option("--graph", "-g", help="generator:arg=value,... or an edge-list file, "
+                                       "e.g. erdos_renyi:n=10000,mean_degree=8")]
+ParamOpt = Annotated[list[str] | None, typer.Option("--param", "-p", help="name=value (repeatable).")]
+
+
+@app.command()
+def run(
+    model: str, graph: GraphOpt, param: ParamOpt = None,
+    initial: Annotated[int, typer.Option(help="Number of random seed nodes.")] = 1,
+    seed: Annotated[int, typer.Option(help="Random seed of the run.")] = 0,
+    graph_seed: Annotated[int | None, typer.Option(help="Random seed of the graph generator.")] = None,
+    max_time: Annotated[float | None, typer.Option()] = None,
+    max_steps: Annotated[int | None, typer.Option()] = None,
+    variant: Annotated[str | None, typer.Option()] = None,
+    out: Annotated[Path | None, typer.Option(help="Directory to save the result in.")] = None,
+) -> None:
+    """Run one realisation."""
+    import unde
+
+    res = unde.simulate(model, _graph(graph, graph_seed), _pairs(param), initial=initial, seed=seed,
+                        max_time=max_time, max_steps=max_steps, variant=variant)
+    typer.echo(f"stop: {res.stop_reason}")
+    for k, v in res.scalars.items():
+        typer.echo(f"{k}: {v}")
+    if out:
+        typer.echo(f"saved to {res.save(out)}")
+
+
+@app.command()
+def ensemble(
+    model: str, graph: GraphOpt, param: ParamOpt = None,
+    n: Annotated[int, typer.Option("-n", help="Number of realisations.")] = 100,
+    initial: Annotated[int, typer.Option(help="Number of random seed nodes.")] = 1,
+    seed: Annotated[int, typer.Option()] = 0,
+    graph_seed: Annotated[int | None, typer.Option()] = None,
+    max_time: Annotated[float | None, typer.Option()] = None,
+    max_steps: Annotated[int | None, typer.Option()] = None,
+    variant: Annotated[str | None, typer.Option()] = None,
+    out: Annotated[Path | None, typer.Option(help="Directory to save the result in.")] = None,
+) -> None:
+    """Run many realisations in parallel and summarise their distributions."""
+    import numpy as np
+
+    import unde
+
+    res = unde.ensemble(model, _graph(graph, graph_seed), _pairs(param), n=n, initial=initial,
+                        seed=seed, max_time=max_time, max_steps=max_steps, variant=variant)
+    reasons, counts = np.unique(res.stop_reasons, return_counts=True)
+    typer.echo("stop reasons: " + ", ".join(f"{r} {c}" for r, c in zip(reasons, counts, strict=True)))
+    typer.echo(f"{'':<16}{'mean':>12}{'s.e.':>12}{'min':>12}{'median':>12}{'max':>12}")
+    for k, s in res.summary().items():
+        typer.echo(f"{k:<16}{s['mean']:>12.6g}{s['sem']:>12.3g}{s['min']:>12.6g}"
+                   f"{s['median']:>12.6g}{s['max']:>12.6g}")
+    typer.echo(f"wall time: {res.provenance['wall_seconds']:.3f} s on {res.provenance['threads']} thread(s)")
+    if out:
+        typer.echo(f"saved to {res.save(out)}")
+
+
+@app.command()
+def bench(
+    nodes: Annotated[int, typer.Option()] = 100_000,
+    mean_degree: Annotated[float, typer.Option()] = 10.0,
+    realisations: Annotated[int, typer.Option()] = 100,
+    beta: Annotated[float, typer.Option()] = 0.3,
+    repeats: Annotated[int, typer.Option()] = 3,
+) -> None:
+    """Time the reference workload: SIR ensemble on a sparse random graph."""
+    import numba
+    import numpy as np
+
+    import unde
+
+    all_threads = int(numba.get_num_threads())
+    t0 = time.perf_counter()
+    g = unde.graphs.erdos_renyi(nodes, mean_degree, seed=1)
+    typer.echo(f"graph: {g.n_nodes} nodes, {g.n_edges} edges, built in {time.perf_counter() - t0:.2f} s")
+    t0 = time.perf_counter()
+    unde.ensemble("SIR", unde.graphs.erdos_renyi(1000, 5, seed=1), beta=beta, n=4)
+    typer.echo(f"first call incl. JIT compilation: {time.perf_counter() - t0:.2f} s")
+    for threads in sorted({1, all_threads}):
+        numba.set_num_threads(threads)
+        times = []
+        for r in range(repeats):
+            t0 = time.perf_counter()
+            res = unde.ensemble("SIR", g, beta=beta, gamma=1.0, n=realisations, initial=1, seed=r)
+            times.append(time.perf_counter() - t0)
+        ev = float(res.scalars["n_events"].sum())
+        typer.echo(f"{threads} thread(s): {realisations} realisations in min {min(times):.2f} s, "
+                   f"median {float(np.median(times)):.2f} s  ({ev / min(times) / 1e6:.1f} M events/s; "
+                   f"mean attack rate {float(res.scalars['cascade_size'].mean()) / nodes:.3f})")
+
+
+@app.command()
+def status(
+    write: Annotated[Path | None, typer.Option(help="Write the report here (e.g. docs/STATUS.md).")] = None,
+    tests: Annotated[Path, typer.Option(help="Directory of verification tests.")] = Path("tests/verification"),
+) -> None:
+    """Run the verification tests and report the state of every registry ID."""
+    from unde.status import STATES, model_states, read_junit, render
+
+    with tempfile.TemporaryDirectory() as tmp:
+        report = Path(tmp) / "junit.xml"
+        proc = subprocess.run([sys.executable, "-m", "pytest", str(tests), "-q", "-o",
+                               "junit_family=xunit1", f"--junitxml={report}"], check=False)
+        if not report.exists():
+            typer.echo("pytest produced no report")
+            raise typer.Exit(2)
+        outcomes = read_junit(report)
+    states = model_states(outcomes)
+    for s in STATES:
+        typer.echo(f"{s}: {sum(1 for v in states.values() if v[0] == s)}")
+    if write:
+        write.write_text(render(outcomes))
+        typer.echo(f"wrote {write}")
+    raise typer.Exit(0 if proc.returncode == 0 else 1)
+
+
+if __name__ == "__main__":
+    app()

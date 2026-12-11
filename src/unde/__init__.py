@@ -1,0 +1,32 @@
+"""UNDE: the Universal Network Dynamics Engine.
+
+    import unde
+    g = unde.graphs.erdos_renyi(10_000, mean_degree=10, seed=1)
+    run = unde.simulate("SIR", g, beta=0.3, initial=5, seed=42)
+    ens = unde.ensemble("SIR", g, beta=0.3, n=100, seed=42)
+"""
+
+from . import analytic, models, observables
+from . import substrates as graphs
+from .registry import load_registry
+from .run import (
+    EnsembleResult,
+    InitSpec,
+    RunConfig,
+    RunResult,
+    StopSpec,
+    ensemble,
+    rerun,
+    simulate,
+    to_json,
+    to_python,
+)
+from .substrates import StaticGraph
+
+__version__ = "0.1.0"
+
+__all__ = [
+    "EnsembleResult", "InitSpec", "RunConfig", "RunResult", "StaticGraph", "StopSpec",
+    "analytic", "ensemble", "graphs", "load_registry", "models", "observables", "rerun",
+    "simulate", "to_json", "to_python",
+]
