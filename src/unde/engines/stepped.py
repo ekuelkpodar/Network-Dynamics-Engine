@@ -80,6 +80,10 @@ class SteppedEngine:
     init_modes: tuple[str, ...] = ()
     needs_max_time = False
 
+    def requires_max_time(self, rule: Any) -> bool:
+        """Whether a run of this rule has no natural end and needs a time limit."""
+        return self.needs_max_time
+
     def series_names(self, compiled: Compiled) -> tuple[str, ...]:
         raise NotImplementedError
 

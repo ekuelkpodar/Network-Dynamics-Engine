@@ -11,11 +11,13 @@ import unde
 from unde import ensemble, rerun, simulate
 from unde.engines import structural as sk
 from unde.run import LiveEnsemble, LiveRun
+from unde.run.config import InitSpec
 from unde.run.results import EnsembleResult, RunResult
 from unde.substrates import (
     MultilayerGraph,
     NoGraph,
     TemporalGraph,
+    complete,
     erdos_renyi,
     from_spec,
     interdependent,
@@ -28,6 +30,9 @@ from unde.substrates import (
 CASES = [
     ("PM-024", lambda: None, {}, {"max_time": 15.0}),
     ("PM-146", lambda: None, {"kappa": 2.0}, {}),
+    ("PM-094", lambda: None, {}, {"max_time": 20.0}),
+    ("PM-094", lambda: erdos_renyi(60, 3.0, seed=1), {"alpha_cross": 0.5}, {"max_time": 5.0}),
+    ("PM-058", lambda: erdos_renyi(60, 4.0, seed=1), {"coupling": 0.4}, {"max_time": 10.0}),
     ("PM-082", lambda: None, {}, {"initial": 3, "max_steps": 30}),
     ("PM-078", lambda: erdos_renyi(300, 4.0, seed=1), {"alpha": 0.1}, {"initial": 2}),
     ("PM-073", lambda: erdos_renyi(500, 3.0, seed=1), {"occupation": 0.6}, {}),
@@ -131,6 +136,52 @@ def test_substrate_mismatch_and_bad_input_are_refused() -> None:
         ensemble("PM-073", g, occupation=0.5, n=2, keep_series=True)
     with pytest.raises(ValueError, match="no default"):
         simulate("PM-078", g)
+
+
+def test_hawkes_and_kuramoto_inputs() -> None:
+    g = erdos_renyi(40, 3.0, seed=2)
+    with pytest.raises(ValueError, match="max_time"):
+        simulate("PM-094")
+    with pytest.raises(ValueError, match="must be positive"):
+        simulate("PM-094", lam=0.0, max_time=1.0)
+    with pytest.raises(ValueError, match="one value per node"):
+        simulate("PM-094", lam=[1.0, 2.0], max_time=1.0)
+    with pytest.raises(ValueError, match="one value per node"):
+        simulate("PM-094", g, lam=[1.0, 2.0], max_time=1.0)
+    # no network: one stream, no per-node output; alpha_cross has no effect
+    a = simulate("PM-094", max_time=30.0, seed=4)
+    b = simulate("PM-094", alpha_cross=3.0, max_time=30.0, seed=4)
+    assert a.node == {} and set(a.events) == {"t", "background"}
+    assert np.array_equal(a.events["t"], b.events["t"])
+    assert a.scalars["n_events"] == a.series["events"][-1] == a.events["t"].size
+    # a run stopped at a time limit continues to a later one
+    r = simulate("PM-094", g, alpha_cross=0.5, max_time=4.0, seed=4)
+    assert r.stop_reason == "time-limit" and r.t[-1] == 4.0
+    assert r.node["events"].sum() == r.scalars["n_events"] and r.events["node"].max() < 40
+    assert r.series["intensity"][0] == pytest.approx(40.0)  # 40 streams at the background rate 1
+    with pytest.raises(ValueError, match="max_time"):
+        simulate("PM-058", g, coupling=1.0)
+    with pytest.raises(ValueError, match="not verified on none"):
+        simulate("PM-058", coupling=1.0, max_time=1.0)
+    with pytest.raises(ValueError, match="one value per node"):
+        simulate("PM-058", g, coupling=1.0, frequencies="given", omega=[0.0, 1.0], max_time=1.0)
+    with pytest.raises(ValueError, match="one value per node"):
+        simulate("PM-058", g, coupling=1.0, initial=[0.1, 0.2], max_time=1.0)
+    with pytest.raises(ValueError, match="not available"):
+        simulate("PM-058", g, coupling=1.0, initial=InitSpec(mode="nodes", nodes=[0]), max_time=1.0)
+    k = simulate("PM-058", g, coupling=1.0, max_time=5.0, seed=6)
+    assert set(k.node) == {"phase", "natural_frequency", "mean_frequency"}
+    assert np.all(np.abs(k.node["phase"]) <= np.pi) and k.series["r"].shape == (201,)
+    # same seed, same draw of frequencies and phases; another realisation differs
+    again = simulate("PM-058", g, coupling=1.0, max_time=5.0, seed=6)
+    other = simulate("PM-058", g, coupling=1.0, max_time=5.0, seed=6, realisation=1)
+    assert np.array_equal(k.node["phase"], again.node["phase"])
+    assert not np.array_equal(k.node["natural_frequency"], other.node["natural_frequency"])
+    for dist, check in (("uniform", lambda w: np.all(np.abs(w) <= 0.5)),
+                        ("lorentzian", lambda w: np.median(np.abs(w)) < 2.0)):
+        w = simulate("PM-058", erdos_renyi(400, 3.0, seed=2), coupling=0.0, frequencies=dist,
+                     frequency_width=0.5, max_time=0.1).node["natural_frequency"]
+        assert check(w) and w.std() > 0
 
 
 def test_stop_limits() -> None:
@@ -239,3 +290,8 @@ def test_explain_covers_new_engines() -> None:
     assert "2.4554" in " ".join(unde.explain("PM-080", interdependent(2000, 4.0, seed=1), p=0.7).thresholds)
     assert "dies out with probability 1" in " ".join(unde.explain("PM-082").thresholds)
     assert "T*" in " ".join(unde.explain("PM-024").thresholds)
+    assert "λ/(1 − n) = 1.33" in " ".join(unde.explain("PM-094").thresholds)
+    assert "grows without bound" in " ".join(unde.explain("PM-094", ring(10), alpha_cross=4.0).thresholds)
+    assert "critical value" in " ".join(unde.explain("PM-058", complete(50), coupling=0.1).thresholds)
+    assert "estimates of the critical coupling" in " ".join(
+        unde.explain("PM-058", erdos_renyi(200, 5.0, seed=1), coupling=0.1).thresholds)

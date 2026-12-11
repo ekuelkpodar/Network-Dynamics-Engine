@@ -139,6 +139,40 @@ def how_it_works(spec: ModelSpec, variant: str | None = None) -> list[str]:
 
 def _how_phase4(spec: ModelSpec, rule: Any) -> list[str]:
     """Sentences for the rules of engines E4-E7 and E10."""
+    if isinstance(rule, OdeRule) and rule.system == "kuramoto":
+        return [
+            "Every node is an oscillator. Its state is a phase, an angle that keeps turning.",
+            "Left alone, each oscillator turns at its own natural frequency. The natural "
+            "frequencies are drawn at random from the chosen distribution "
+            f"({_sym(spec, 'frequencies')}, centred on 0, width {_sym(spec, 'frequency_width')}), "
+            "or are the values you give.",
+            "Every link pulls the two oscillators it joins towards each other: an oscillator's "
+            f"speed is its natural frequency plus {_sym(spec, 'coupling')} times the sum, over "
+            "its neighbours, of the sine of (the neighbour's phase minus its own phase), times "
+            "the weight of the link if links have weights. The coupling can be divided by the "
+            "number of nodes or by the mean degree first.",
+            "The run starts from phases drawn uniformly at random around the circle, unless "
+            "you give the starting phases.",
+            "The order parameter r measures how much the oscillators are in step: it is the "
+            "length of the average of all phases seen as points on a circle. 0 means spread "
+            "evenly, 1 means all at the same phase.",
+            "Once frequencies and starting phases are drawn there is no further randomness. "
+            "The equations are integrated numerically to high accuracy up to the time limit you set.",
+        ]
+    if isinstance(rule, PointProcessRule) and rule.process == "hawkes":
+        return [
+            "The model produces events in time. Without a network there is one stream of "
+            "events; on a network every node has its own stream.",
+            f"Every stream has a constant background rate {_sym(spec, 'lam')} of events.",
+            f"Each event raises the rate of its own stream by {_sym(spec, 'alpha')}"
+            f" and, on a network, the rate of every neighbouring node by {_sym(spec, 'alpha_cross')}"
+            " (times the weight of the link if links have weights).",
+            f"Every such rise then fades exponentially at rate {_sym(spec, 'beta')}. The rises "
+            "from different events add up.",
+            "The run starts at time 0 with no earlier events. Event times are sampled exactly, "
+            "one event at a time, not on a time grid. For each event the run records whether it "
+            "came from the background rate or was triggered by earlier events.",
+        ]
     if isinstance(rule, OdeRule):
         return [
             "There is no network: the model follows one number, the fraction F of eventual "
@@ -243,6 +277,49 @@ def _phase4_hints(spec: ModelSpec, graph: Any, p: dict[str, Any]) -> list[str]:
         out.append(f"Sales peak at time T* = ln(q/p)/(p+q) = {ts:.3g} with size m(p+q)²/4q = {ss:.4g}.")
     if spec.id == "PM-024" and float(p["q"]) <= float(p["p"]):
         out.append("With q ≤ p sales are highest at the start and fall from then on.")
+    if spec.id == "PM-094":
+        alpha, cross, beta = float(p["alpha"]), float(p["alpha_cross"]), float(p["beta"])
+        if kind == "static" and graph.n_edges <= 5_000_000:
+            n = analytic.hawkes_network_branching_ratio(graph, alpha, cross, beta)
+            what = (f"The largest eigenvalue of the matrix (α + α× × links)/β is {n:.3g}: it plays "
+                    "the role the branching ratio α/β plays for one stream (our extension of the "
+                    "source's one-stream argument).")
+        else:
+            n = analytic.hawkes_branching_ratio(alpha, beta)
+            what = f"Each event triggers n = α/β = {n:.3g} further events directly on average."
+        if n < 1:
+            what += " That is below 1, so the event rate settles down"
+            if np.isscalar(p["lam"]) and (kind != "static" or cross == 0):
+                rate = analytic.hawkes_stationary_rate(float(p["lam"]), alpha, beta)  # type: ignore[arg-type]
+                what += (f" to λ/(1 − n) = {rate:.3g} per stream, and a share n of all events "
+                         "is triggered by earlier events")
+            what += "."
+        else:
+            what += (" That is 1 or more, so the event rate grows without bound: keep the time "
+                     "limit short.")
+        out.append(what)
+    if spec.id == "PM-058" and kind == "static" and p["frequencies"] != "given" \
+            and float(p["frequency_width"]) > 0 and graph.n_edges > 0:
+        dist, width = str(p["frequencies"]), float(p["frequency_width"])
+        n_nodes = graph.n_nodes
+        scale = {"none": 1.0, "size": 1.0 / n_nodes,
+                 "mean-degree": n_nodes / (2.0 * graph.n_edges)}[str(p["normalisation"])]
+        k = float(p["coupling"]) * scale
+        if graph.weights is None and graph.n_edges == n_nodes * (n_nodes - 1) // 2:
+            kc = analytic.kuramoto_critical_coupling(dist, width) / n_nodes
+            out.append(f"Every pair of nodes is linked. Coupling per link {k:.3g} is "
+                       f"{'above' if k > kc else 'at or below'} the critical value 2/(π g(0) N) = {kc:.3g} "
+                       "(exact for very many oscillators): "
+                       + ("partial synchronisation is expected." if k > kc
+                          else "the oscillators are expected to stay out of step."))
+        elif graph.n_edges <= 5_000_000:
+            est = analytic.kuramoto_network_critical_coupling(graph, dist, width)
+            lo, hi = sorted(est.values())
+            side = "above both" if k > hi else "below both" if k < lo else "between the"
+            out.append(f"Coupling per link {k:.3g} is {side} estimates of the critical coupling: "
+                       f"{est['eigenvalue']:.3g} (2/(π g(0)) divided by the largest adjacency "
+                       f"eigenvalue) and {est['mean-field']:.3g} (2/(π g(0)) × ⟨k⟩/⟨k²⟩). Both are "
+                       "approximations for well-connected networks without communities.")
     if spec.id == "PM-146":
         kappa = float(p["kappa"])
         out.append(f"Each event triggers κ = {kappa:.3g} further events on average at the start. "
@@ -323,6 +400,19 @@ def what_to_watch(spec: ModelSpec, variant: str | None = None) -> list[str]:
             "Across many runs cascade sizes are often split between small ones and ones that "
             "take over most of the network; the average describes neither.",
         ]
+    if isinstance(rule, OdeRule) and rule.system == "kuramoto":
+        return ["r, the order parameter, over time: near 0 the oscillators are out of step, "
+                "near 1 they move together.",
+                "The average of r over the second half of the run, as a summary of where it settles.",
+                "Each node's final phase, and its average speed over the run next to its natural "
+                "frequency: oscillators that have locked together share the same average speed.",
+                "Repeat with stronger coupling: r stays small up to a critical coupling and rises beyond it."]
+    if isinstance(rule, PointProcessRule) and rule.process == "hawkes":
+        return ["Number of events and the average event rate over the run.",
+                "The total event rate over time: bursts follow events.",
+                "How many events came from the background rate and how many were triggered by "
+                "earlier events.",
+                "On a network: how many events each node produced."]
     if isinstance(rule, OdeRule):
         return ["F: the fraction of eventual buyers who have bought so far.",
                 "Sales over time: they rise to a peak and fall when imitation outweighs "
@@ -416,7 +506,7 @@ def explain(model: str | ModelSpec, graph: Any = None,
     spec = model if isinstance(model, ModelSpec) else models.get(model)
     row = load_registry().get(spec.id)
     thresholds: list[str] = []
-    if graph is None and spec.substrates == ("none",):
+    if graph is None and "none" in spec.substrates:
         from .substrates import NoGraph
 
         graph = NoGraph()
