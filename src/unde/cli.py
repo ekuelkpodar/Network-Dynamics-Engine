@@ -150,6 +150,98 @@ def ensemble(
 
 
 @app.command()
+def explain(
+    model: str,
+    graph: Annotated[str | None, typer.Option(
+        help="Optional network, to say where the parameters sit relative to known thresholds.")] = None,
+    param: ParamOpt = None,
+    graph_seed: Annotated[int | None, typer.Option()] = None,
+    variant: Annotated[str | None, typer.Option()] = None,
+) -> None:
+    """Explain an implemented model in plain language."""
+    import unde
+
+    g = _graph(graph, graph_seed) if graph else None
+    typer.echo(str(unde.explain(model, g, _pairs(param), variant)))
+
+
+@app.command()
+def tail(
+    result: Annotated[Path, typer.Argument(help="Directory of a saved ensemble.")],
+    scalar: Annotated[str, typer.Option(help="Which quantity to analyse.")] = "cascade_size",
+    xmin: Annotated[float | None, typer.Option(help="Start of the tail (default: chosen by the fit).")] = None,
+    boot: Annotated[int, typer.Option(help="Bootstrap repetitions for intervals and the p-value.")] = 100,
+) -> None:
+    """Tail of a distribution from a saved ensemble: power-law fit and return levels."""
+    import unde
+    from unde import extremes
+
+    ens = unde.EnsembleResult.load(result)
+    if scalar not in ens.scalars:
+        typer.echo(f"no scalar {scalar!r}; available: {', '.join(sorted(ens.scalars))}")
+        raise typer.Exit(1)
+    x = ens.scalars[scalar]
+    typer.echo(f"{scalar}: {len(x)} realisations, min {x.min():g}, median {float(sorted(x)[len(x) // 2]):g}, max {x.max():g}")
+    try:
+        fit = extremes.fit_power_law(x, xmin=xmin, n_boot=boot)
+        ci = f", {fit.ci_level:.0%} interval {fit.alpha_ci[0]:.3g} to {fit.alpha_ci[1]:.3g}" if fit.alpha_ci else ""
+        typer.echo(f"power-law tail: exponent {fit.alpha:.3g} (s.e. {fit.alpha_se:.2g}{ci}) from "
+                   f"x >= {fit.xmin:g}, {fit.n_tail} of {fit.n} values")
+        if fit.p_value is not None:
+            verdict = "the power law is rejected" if fit.p_value < 0.1 else "the power law is not rejected"
+            typer.echo(f"goodness of fit: p = {fit.p_value:.2f} ({verdict})")
+        for alt in ("lognormal", "exponential"):
+            c = extremes.compare(x, fit, alt)
+            typer.echo(f"against {alt}: log-likelihood ratio {c.loglik_ratio:+.3g}, p = {c.p_value:.3g}, "
+                       f"favours {c.favours}")
+    except ValueError as exc:
+        typer.echo(f"no power-law fit: {exc}")
+    try:
+        gpd = extremes.fit_gpd(x)
+        typer.echo(f"generalised Pareto above {gpd.threshold:g}: shape {gpd.xi:.3g} (s.e. {gpd.xi_se:.2g}), "
+                   f"scale {gpd.sigma:.3g}, {gpd.n_exceed} exceedances")
+        for m in (100, 1_000, 10_000, 100_000):
+            if m * gpd.rate > 1:
+                est, lo, hi = gpd.return_level(m, method="bootstrap", n_boot=200)
+                note = "  (beyond the data)" if m > gpd.n else ""
+                typer.echo(f"  1-in-{m:,} level: {est:.5g}  (95 % interval {lo:.5g} to {hi:.5g}){note}")
+    except ValueError as exc:
+        typer.echo(f"no return levels: {exc}")
+
+
+@app.command()
+def rare(
+    model: str, graph: GraphOpt,
+    target: Annotated[int, typer.Option(help="Number of nodes in the state that defines the event.")],
+    param: ParamOpt = None,
+    state: Annotated[str | None, typer.Option(help="State to count (default: the model's active state).")] = None,
+    n: Annotated[int, typer.Option("-n", help="Trajectories per stage.")] = 1000,
+    repeats: Annotated[int, typer.Option(help="Independent repeats, for the standard error.")] = 10,
+    levels: Annotated[int, typer.Option(help="Number of intermediate levels.")] = 8,
+    initial: Annotated[int, typer.Option(help="Number of random seed nodes.")] = 1,
+    seed: Annotated[int, typer.Option()] = 0,
+    graph_seed: Annotated[int | None, typer.Option()] = None,
+    max_time: Annotated[float | None, typer.Option()] = None,
+) -> None:
+    """Probability of a rare event by multilevel splitting (compartmental models)."""
+    from unde import extremes
+
+    res = extremes.model_rare_event(
+        model, _graph(graph, graph_seed), _pairs(param), target=target, state=state, n=n,
+        repeats=repeats, n_levels=levels, initial=initial, seed=seed, max_time=max_time)
+    typer.echo(res.description)
+    typer.echo(f"probability: {res.probability:.4g}  (standard error {res.standard_error:.2g}, "
+               f"{res.relative_error:.0%} relative)")
+    typer.echo("levels: " + ", ".join(f"{lv:g}" for lv in res.levels))
+    typer.echo("stage success fractions: " + ", ".join(f"{p:.3g}" for p in res.stage_probabilities))
+    typer.echo(f"{res.n_trajectories:,} trajectory segments in {repeats} repeats")
+    if res.stalled_at is not None:
+        typer.echo(f"No trajectory reached level {res.stalled_at:g} in any repeat, so the estimate is 0. "
+                   "That does not mean the event is impossible: use more levels (--levels) or more "
+                   "trajectories per stage (-n).")
+
+
+@app.command()
 def bench(
     nodes: Annotated[int, typer.Option()] = 100_000,
     mean_degree: Annotated[float, typer.Option()] = 10.0,
@@ -213,6 +305,8 @@ def status(
 def serve(
     host: Annotated[str, typer.Option(help="Address to listen on.")] = "127.0.0.1",
     port: Annotated[int, typer.Option()] = 8000,
+    data_dir: Annotated[Path | None, typer.Option(
+        help="Where finished runs are kept. Default: $UNDE_DATA_DIR, else ~/.unde")] = None,
 ) -> None:
     """Start the web interface and API (needs the 'api' extra)."""
     try:
@@ -222,7 +316,7 @@ def serve(
     except ImportError:
         typer.echo("The web service needs extra packages: install with  uv sync --extra api")
         raise typer.Exit(1) from None
-    uvicorn.run(create_app(), host=host, port=port, log_level="info")
+    uvicorn.run(create_app(data_dir=data_dir), host=host, port=port, log_level="info")
 
 
 if __name__ == "__main__":

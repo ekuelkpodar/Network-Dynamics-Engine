@@ -52,3 +52,22 @@ GPU), against `unde serve` on the same machine.
 
 The earlier WebGL (Sigma) view took 36 s for the second row in this
 environment; see DECISIONS D-026.
+
+## Extreme-event toolkit (Phase 3)
+
+Measured 2026-12-11, same 4-core container.
+
+| What | Time | Note |
+|---|---|---|
+| SIR benchmark after adding the level check to the E1 kernel (10^5 nodes, 100 realisations) | 1.88 s min, 2.12 s median on 4 threads; 6.46 s min on 1 thread | no slowdown against Phase 1 (2.08 s min) |
+| Power-law fit with 100 bootstrap refits and the goodness-of-fit test, 20,000 outbreak sizes | 14 s | the fit alone is well under 1 s |
+| Return level with a 200-sample bootstrap interval | under 0.5 s | |
+| Multilevel splitting, SIS on a 30-node complete graph, target probability 1e-5 | 2 s | 12 repeats of 500 trajectories per stage; within 4 standard errors of the exact value |
+| Multilevel splitting, SIR below threshold on 10^4 nodes, probability 1.2e-9 (9 % standard error) | 37 s | 120,000 trajectory segments; brute force would need about 10^11 runs |
+| The same, probability 1.5e-15 (9 % standard error) | 74 s | 200,000 segments |
+| Basin stability, 500 Watts cascades on 10^4 nodes | 1.4 s | |
+| Browser: tail analysis of a 5,000-run ensemble appears | under 1 s | plus about 3 s for the optional fit test |
+
+Splitting on a large graph costs about 0.3 ms per trajectory segment, most of
+it the O(nodes) restart of a cloned state; restarting only the active part
+would remove that. Not done.

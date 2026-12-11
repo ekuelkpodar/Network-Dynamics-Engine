@@ -171,6 +171,7 @@ export interface Job {
   event_driven?: boolean;
   n?: number;
   done?: number;
+  result_id?: string | null;
 }
 
 export type Summary = Record<string, { mean: number; sem: number | null; min: number; median: number; max: number }>;
@@ -180,7 +181,7 @@ export type StreamMessage =
   | { type: "init"; kind: "ensemble"; n: number; done: number }
   | { type: "frame"; kind: string; index: number; t: number; counts?: number[]; nodes?: B64; codes?: B64; values?: B64; stats?: Record<string, number> }
   | { type: "batch"; done: number; n: number; scalars: Record<string, number[]> }
-  | { type: "done"; finished: boolean; stopped: boolean; stop_reason?: string | null; scalars?: Record<string, number | string | string[] | null>; summary?: Summary; stop_reasons?: Record<string, number>; wall_seconds?: number; threads?: number; done?: number; n?: number }
+  | { type: "done"; finished: boolean; stopped: boolean; result_id?: string | null; stop_reason?: string | null; scalars?: Record<string, number | string | string[] | null>; summary?: Summary; stop_reasons?: Record<string, number>; wall_seconds?: number; threads?: number; done?: number; n?: number }
   | { type: "error"; message: string };
 
 export class ApiError extends Error {}
@@ -239,4 +240,102 @@ export function fmt(v: number | null | undefined, digits = 4): string {
   const a = Math.abs(v);
   if (a !== 0 && (a < 1e-3 || a >= 1e7)) return v.toExponential(2);
   return Number(v.toPrecision(digits)).toLocaleString("en-US", { maximumFractionDigits: 6 });
+}
+
+// ---- stored results, extremes, explain (Phase 3) ----
+export interface ResultMeta {
+  id: string;
+  name: string;
+  created: string;
+  kind: "single" | "ensemble";
+  model: string;
+  model_name: string;
+  variant: string | null;
+  network: string;
+  n_nodes: number | null;
+  params: Record<string, unknown>;
+  seed: number;
+  n_realisations: number;
+}
+export interface ResultDetail extends ResultMeta {
+  config: Record<string, unknown> & { init: { mode: string; count: number }; stop: { max_time: number | null; max_steps: number | null }; graph: { generator: string; args: Record<string, unknown>; seed: number | null } | null };
+  provenance: Record<string, unknown>;
+  // single
+  stop_reason?: string;
+  t?: number[];
+  series?: Record<string, number[]>;
+  time_label?: string;
+  // ensemble: scalars are arrays; single: numbers
+  scalars: Record<string, number[] | number | string | string[] | null>;
+  summary?: Summary;
+  stop_reasons?: Record<string, number>;
+}
+export interface TailFit {
+  error?: string;
+  alpha: number;
+  xmin: number;
+  n_tail: number;
+  n: number;
+  discrete: boolean;
+  alpha_se: number;
+  alpha_ci: [number, number] | null;
+  xmin_ci: [number, number] | null;
+  p_value: number | null;
+  n_boot: number;
+  line: { x: number[]; p: number[] };
+  comparisons: { alternative: string; loglik_ratio: number; p_value: number; favours: string }[];
+}
+export interface Extremes {
+  scalar: string;
+  n: number;
+  min: number;
+  max: number;
+  ccdf: { x: number[]; p: number[] };
+  tail: TailFit;
+  empirical_levels: { m: number; value: number }[];
+  gpd: { error?: string; threshold: number; xi: number; xi_se: number | null; sigma: number; n_exceed: number; rate: number; levels: { m: number; estimate: number; low: number | null; high: number | null; extrapolated: boolean }[] };
+  exceed?: { threshold: number; estimate: number; n_hits: number; n: number; interval: [number, number] };
+}
+export interface EarlyWarning {
+  window: number;
+  t: number[];
+  x: number[];
+  t_indicator: number[];
+  indicators: Record<string, (number | null)[]>;
+  tau: Record<string, number | null>;
+  p_value: Record<string, number | null>;
+  n_surrogates: number;
+}
+export interface Explanation {
+  id: string;
+  name: string;
+  summary: string;
+  family: string;
+  engine: string;
+  mechanism: string;
+  steps: string[];
+  parameters: { name: string; symbol: string; meaning: string; default: number | string | null; origin: string; reason: string }[];
+  watch: string[];
+  source: Spec["source"];
+  thresholds: string[];
+  notes: string;
+}
+export interface Concept {
+  Concept: string;
+  Type: string;
+  Definition: string;
+  "Related registry entries": string | null;
+  Source: string | null;
+}
+export const send = <T,>(method: "PATCH" | "DELETE", url: string, body?: unknown): Promise<T> =>
+  fetch(url, { method, headers: { "Content-Type": "application/json" }, body: body === undefined ? undefined : JSON.stringify(body) }).then((r) => handle<T>(r));
+
+export function resultTitle(m: ResultMeta): string {
+  if (m.name) return m.name;
+  const p = Object.entries(m.params).filter(([, v]) => typeof v === "number").map(([k, v]) => `${k} ${v}`).join(", ");
+  return `${m.model_name || m.model}${p ? ` · ${p}` : ""}`;
+}
+export function when(iso: string): string {
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? iso : d.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
 }

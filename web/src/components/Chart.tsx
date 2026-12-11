@@ -77,7 +77,9 @@ export function Chart({ build, deps, label, table, tall }: {
   if (asTable && table) {
     const rows = table.rows.length > 400 ? table.rows.filter((_, i) => i % Math.ceil(table.rows.length / 400) === 0) : table.rows;
     body = (
-      <div style={{ maxHeight: tall ? 320 : 260, overflow: "auto" }} tabIndex={0} role="region" aria-label={`${label}, as a table`}>
+      // the keys make React use separate elements for the table and the chart: the chart
+      // library empties its host element when it is disposed
+      <div key="table" style={{ maxHeight: tall ? 320 : 260, overflow: "auto" }} tabIndex={0} role="region" aria-label={`${label}, as a table`}>
         <table className="plain num">
           <thead><tr>{table.head.map((h, i) => <th key={h} className={i ? "r" : ""}>{h}</th>)}</tr></thead>
           <tbody>
@@ -90,7 +92,7 @@ export function Chart({ build, deps, label, table, tall }: {
       </div>
     );
   } else {
-    body = <div ref={host} className={`chart ${tall ? "tall" : ""}`} role="img" aria-label={label} />;
+    body = <div key="chart" ref={host} className={`chart ${tall ? "tall" : ""}`} role="img" aria-label={label} />;
   }
   return (
     <div className="stack tight">

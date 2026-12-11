@@ -22,7 +22,7 @@ from ..engines.rng import derive_seeds
 from ..spec import ActivationRule, CompartmentalRule, LinearRule, ModelSpec
 from ..substrates.static import StaticGraph
 from .config import RunConfig, StopSpec
-from .results import EnsembleResult
+from .results import EnsembleResult, RunResult
 from .runner import _prepare, _provenance
 
 
@@ -71,6 +71,7 @@ class LiveRun:
         variant: str | None = None,
         n_frames: int = 120,
     ) -> None:
+        self._started = time.perf_counter()
         self.spec, self.engine, self.compiled, cfg = _prepare(
             model, graph, params, initial, seed, max_time, max_steps, variant, {})
         self.config: RunConfig = cfg.model_copy(update={"realisation": realisation})
@@ -227,6 +228,31 @@ class LiveRun:
             if self.rule.mode == "iterate":
                 out.update(n_steps=int(st.step), residual=float(st.residual))
         return out
+
+    SERIES_OF_VALUES = ("min", "max", "std", "sum")
+
+    def series_row(self, frame: Frame) -> list[float]:
+        """The numbers a frame adds to the run's time series: the count of
+        nodes in each state, or (linear models) min, max, std and sum."""
+        if frame.counts is not None:
+            return [float(c) for c in frame.counts]
+        return [frame.stats.get(k, float("nan")) for k in self.SERIES_OF_VALUES]
+
+    def result(self, t: Any, rows: Any) -> RunResult:
+        """The run so far as a :class:`RunResult`, given the frame times and
+        the :meth:`series_row` of every frame.  The series has one point per
+        frame; ``simulate`` with the same configuration gives the same final
+        state on an even time grid, with the full event record."""
+        times = np.asarray(t, np.float64)
+        arr = np.asarray(rows, np.float64).reshape(times.size, -1)
+        labels = self.states or self.SERIES_OF_VALUES
+        series = {name: arr[:, i] for i, name in enumerate(labels)}
+        node = {"final_value" if self.kind == "values" else "final_state": self.node_values()}
+        scalars = self.scalars()
+        if self.states:
+            scalars["states"] = list(self.states)
+        return RunResult(self.config, _provenance(self._started), self.stop_reason or "interrupted",
+                         times, series, node, {}, scalars)
 
     def node_values(self) -> NDArray[Any]:
         """Current per-node state codes (``states``/``walker`` kinds) or values."""

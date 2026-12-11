@@ -7,7 +7,7 @@ import { Check, Pick, Segmented } from "../components/ui";
 import { cssVar, stateColor, stateName, useApp } from "../state";
 
 const SPEEDS: Record<string, number> = { slow: 0.4, normal: 0.06, fast: 0 };
-const STOP_TEXT: Record<string, string> = {
+export const STOP_TEXT: Record<string, string> = {
   absorbed: "Finished: nothing more can change.",
   "time-limit": "Stopped at the time limit.",
   "step-limit": "Stopped at the step limit.",
@@ -23,7 +23,7 @@ const SCALAR_LABEL: Record<string, string> = {
   distinct_nodes: "Distinct nodes visited",
   sum: "Total over nodes",
 };
-function scalarLabel(k: string): string {
+export function scalarLabel(k: string): string {
   if (SCALAR_LABEL[k]) return SCALAR_LABEL[k]!;
   if (k.startsWith("final_")) return `${stateName(k.slice(6))} at the end`;
   if (k.startsWith("peak_time_")) return `Time of peak ${stateName(k.slice(10)).toLowerCase()}`;
@@ -31,14 +31,14 @@ function scalarLabel(k: string): string {
   return k;
 }
 
-function Reproduce({ job }: { job: Job }) {
+export function Reproduce({ base }: { base: string }) {
   const [format, setFormat] = useState("python");
   const [code, setCode] = useState("");
   const [copied, setCopied] = useState(false);
   useEffect(() => {
     setCopied(false);
-    getText(`/api/runs/${job.id}/export?format=${format}`).then(setCode).catch(() => setCode("could not load"));
-  }, [job.id, format]);
+    getText(`${base}/export?format=${format}`).then(setCode).catch(() => setCode("could not load"));
+  }, [base, format]);
   return (
     <details className="more card">
       <summary>Reproduce this run</summary>
@@ -262,15 +262,16 @@ function Single({ job }: { job: Job }) {
               ))}
             </div>
             <p className="small muted">This is one realisation. Run many to see how much the outcome varies.</p>
+            {result.result_id && <div className="row"><Button className="btn" onPress={() => app.openResult(result.result_id!)}>Open in Results</Button><span className="small muted">Saved. Results keeps finished runs for later analysis and comparison.</span></div>}
           </div>
         )}
-        <Reproduce job={job} />
+        <Reproduce base={`/api/runs/${job.id}`} />
       </div>
     </div>
   );
 }
 
-function histogram(values: number[], bins: number): { edges: number[]; counts: number[]; integer: boolean } {
+export function histogram(values: number[], bins: number): { edges: number[]; counts: number[]; integer: boolean } {
   let lo = Infinity, hi = -Infinity, integer = true;
   for (const v of values) { if (v < lo) lo = v; if (v > hi) hi = v; if (!Number.isInteger(v)) integer = false; }
   if (!values.length || lo === hi) return { edges: [lo, hi], counts: [values.length], integer };
@@ -283,6 +284,7 @@ function histogram(values: number[], bins: number): { edges: number[]; counts: n
 }
 
 function Ensemble({ job }: { job: Job }) {
+  const app = useApp();
   const data = useRef<Record<string, number[]>>({});
   const [tick, setTick] = useState(0);
   const [done, setDone] = useState(0);
@@ -366,9 +368,10 @@ function Ensemble({ job }: { job: Job }) {
               </tbody>
             </table>
             <p className="small muted">s.e. is the standard error of the mean: how far the mean would typically move if you repeated the whole ensemble.</p>
+            {result?.result_id && <div className="row"><Button className="btn primary" onPress={() => app.openResult(result.result_id!)}>Tails and rare outcomes in Results</Button></div>}
           </div>
         )}
-        <Reproduce job={job} />
+        <Reproduce base={`/api/runs/${job.id}`} />
       </div>
     </div>
   );

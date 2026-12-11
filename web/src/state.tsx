@@ -2,7 +2,13 @@ import { createContext, useContext } from "react";
 import type { ExperimentRequest, Job, NetworkInfo } from "./api";
 
 export type Theme = "light" | "dark";
-export type Page = "models" | "network" | "experiment" | "run";
+export type Page = "models" | "network" | "experiment" | "run" | "results" | "compare";
+export interface ExplainFor {
+  model: string;
+  params?: Record<string, unknown>;
+  variant?: string | null;
+  networkId?: string | null;
+}
 
 export interface AppState {
   theme: Theme;
@@ -19,7 +25,19 @@ export interface AppState {
   request: ExperimentRequest | null;
   job: Job | null;
   startRun: (req: ExperimentRequest, job: Job) => void;
+  /** saved result shown on the Results page */
+  resultId: string | null;
+  openResult: (id: string | null) => void;
+  /** four fixed slots, so a result keeps its colour while others come and go */
+  compare: (string | null)[];
+  toggleCompare: (id: string) => void;
+  explain: (what: ExplainFor | null) => void;
 }
+
+/** Colour and line style of each Compare slot. */
+export const SLOT_VARS = ["--series-orange", "--series-blue", "--series-aqua", "--series-magenta"];
+export const SLOT_DASH: ("solid" | "dashed" | "dotted" | [number, number, number, number])[] = ["solid", "dashed", "dotted", [10, 3, 2, 3]];
+export const SLOT_LETTER = ["A", "B", "C", "D"];
 
 export const Ctx = createContext<AppState | null>(null);
 

@@ -366,5 +366,49 @@ hints), Live Run (network coloured by state, time series, play, pause, step,
 stop, speed; ensembles with progress, histogram and summary; Reproduce as
 Python or JSON).
 
-Not built yet (Phase 3): saved results and the Results and Extremes view,
-Compare, the Explain panel and glossary view, guided walkthroughs.
+Not built in Phase 2: saved results and the Results and Extremes view,
+Compare, the Explain panel and glossary view (all Phase 3, section 15);
+guided walkthroughs (Phase 5).
+
+## 15. As built in Phase 3
+
+**Extreme-event toolkit** (`unde/extremes/`, DECISIONS D-034, D-035).
+
+| Module | What it gives | Checked against |
+|---|---|---|
+| `tails` | `ccdf`, `fit_power_law` (maximum likelihood, start of tail by KS distance, bootstrap intervals, goodness-of-fit p-value), `compare` (likelihood ratio against exponential and lognormal), `sample_power_law` | planted exponents (continuous, discrete), planted start of tail, NumPy's Zipf sampler, known generating families |
+| `evt` | `fit_gpd` and `fit_gev` with return levels and intervals, `mean_excess`, `block_maxima` | exact quantiles of the generating distribution; interval coverage over 300 samples; Gumbel limit of exponential maxima |
+| `early_warning` | `rolling_indicators`, `detrend`, `early_warning` (Kendall trend, AR(1) surrogate significance) | AR(1) processes with known variance and autocorrelation; a planted slowing-down; false-alarm rate on stationary series |
+| `basin` | `basin_stability`, `model_basin_stability`, `proportion`, `wilson_interval` | a bistable equation with basin 2/3; threshold cascade on a complete graph with an exact tipping count |
+| `splitting` | `multilevel_splitting` (any Markov simulator), `model_rare_event` (E1 models) | gambler's ruin (exact, about 5e-5); SIS on a complete graph (exact birth-death chain, about 1e-5); brute force on a sparse random graph |
+
+Engine support: `DiscreteStateEngine.advance(..., level=(state, count))` stops
+when a state's count reaches a level; `DiscreteStateEngine.clone` restarts a
+state with fresh randomness.
+
+**Explanations** (`unde/explain.py`, D-036): `unde.explain(model, graph=None,
+**params)` returns the rule in plain sentences, the parameters with the origin
+of each default, what to look at, the source, and threshold statements for
+the given network. `unde explain MODEL` on the command line.
+
+**Result store** (`unde/run/store.py`, D-033): `ResultStore(root)` with
+`save`, `list`, `load`, `rename`, `delete`.
+
+**Service additions** (all under `/api`): `results` (list), `results/{id}`
+(GET, PATCH name, DELETE), `results/{id}/export`, `results/{id}/extremes`
+(POST: distribution, tail fit, return levels, share above a level),
+`results/{id}/early-warning` (POST), `explain` (POST). The `done` message of a
+run's stream carries the id of the saved result.
+
+**Front end.** Results (list of saved runs; for an ensemble the outcome
+distribution, tail test and return levels; for a single run the time series
+and early-warning indicators; rename, delete, Reproduce), Compare (up to four
+results: what differs in their settings, overlaid distributions or time
+series, summary with differences), Explain (a side sheet with the model
+explanation and a searchable glossary of the registry's 155 concepts).
+
+**Command line additions**: `unde explain`, `unde tail RESULT_DIR`, `unde rare`.
+
+Not built: guided walkthroughs (Phase 5); basin stability with a varying
+disturbance size and multilevel splitting in the browser (Python and command
+line only).

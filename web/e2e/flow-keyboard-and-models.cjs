@@ -22,8 +22,10 @@ const out = process.env.UNDE_SHOTS ? process.env.UNDE_SHOTS.replace(/\/?$/, '/')
   const focusName = () => page.evaluate(() => { const e = document.activeElement; return (e.getAttribute('aria-label') || e.textContent || e.tagName).trim().slice(0, 40); });
   await key('Tab'); console.log('1st tab stop:', await focusName());
   await key('Tab'); console.log('2nd:', await focusName());         // nav tab
-  await key('Tab'); console.log('3rd:', await focusName());         // theme
-  await key('Tab'); console.log('4th:', await focusName());         // search
+  await key('Tab'); console.log('3rd:', await focusName());         // explain
+  await key('Tab'); console.log('4th:', await focusName());         // theme
+  await key('Tab'); console.log('5th:', await focusName());         // search
+  if (!(await focusName()).startsWith('Search models')) throw new Error('the fifth tab stop should be the model search');
   await page.keyboard.type('watts');
   await page.waitForTimeout(300);
   for (let i = 0; i < 4; i++) { await key('Tab'); if (await page.evaluate(() => !!document.activeElement.closest('.model-list'))) break; }

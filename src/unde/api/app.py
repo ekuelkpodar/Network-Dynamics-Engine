@@ -1,9 +1,10 @@
 """The UNDE web service.
 
 JSON over HTTP for the catalogue, networks and run set-up; a WebSocket per
-run for live frames.  State (networks, runs) is held in memory, bounded, and
-lost on restart: anything worth keeping is reproducible from a run's
-configuration, which every run exposes.
+run for live frames.  Networks and running jobs are held in memory, bounded,
+and lost on restart.  Every run that finishes is written to the result store
+on disk (see :mod:`unde.run.store`), which is what the Results and Compare
+views read.
 """
 
 from __future__ import annotations
@@ -25,11 +26,14 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field
 from starlette.concurrency import run_in_threadpool
 
-from .. import __version__, models
+from .. import __version__, extremes, models
+from ..explain import explain
 from ..models.catalogue import BLOCKED, SPECS
 from ..registry import load_registry
 from ..run import InitSpec, LiveEnsemble, LiveRun, to_json, to_python
 from ..run.live import Frame
+from ..run.results import EnsembleResult, RunResult
+from ..run.store import ResultStore
 from ..spec import ActivationRule, CompartmentalRule, LinearRule, ModelSpec
 from ..status import model_states, stored_outcomes
 from ..substrates import StaticGraph
@@ -85,6 +89,7 @@ class _Job:
         self.history: list[list[float]] = []
         self.lock = threading.Lock()
         self.stopped = False
+        self.result_id: str | None = None
 
 
 # ------------------------------------------------------------------ bodies
@@ -189,11 +194,88 @@ def _clean_dict(v: dict[str, Any]) -> dict[str, Any]:
     return out
 
 
-def create_app(web_dist: str | Path | None = None) -> FastAPI:
+class RenameRequest(_Body):
+    name: str = Field(max_length=200)
+
+
+class ExtremesRequest(_Body):
+    scalar: str
+    xmin: float | None = Field(default=None, gt=0)
+    quantile: float = Field(default=0.9, gt=0, lt=1)
+    n_boot: int = Field(default=0, ge=0, le=500)
+    exceed: float | None = None
+
+
+class EarlyWarningRequest(_Body):
+    series: str
+    window: float = Field(default=0.5, gt=0, lt=1)
+    bandwidth: float | None = Field(default=0.1, gt=0, lt=1)
+    n_surrogates: int = Field(default=200, ge=0, le=1000)
+    until: float | None = None
+    n_points: int = Field(default=400, ge=50, le=5000)
+
+
+class ExplainRequest(_Body):
+    model: str
+    network_id: str | None = None
+    params: dict[str, Any] = Field(default_factory=dict)
+    variant: str | None = None
+
+
+RETURN_PERIODS = (10, 100, 1_000, 10_000, 100_000, 1_000_000)
+
+
+def _extremes(x: np.ndarray, req: ExtremesRequest) -> dict[str, Any]:
+    """Distribution, tail fit and return levels of one scalar of an ensemble."""
+    x = np.asarray(x, np.float64)
+    x = x[np.isfinite(x)]
+    n = int(x.size)
+    vals, p = extremes.ccdf(x)
+    out: dict[str, Any] = {"scalar": req.scalar, "n": n, "ccdf": {"x": vals.tolist(), "p": p.tolist()},
+                           "min": float(x.min()), "max": float(x.max())}
+    try:
+        fit = extremes.fit_power_law(x, xmin=req.xmin, n_boot=req.n_boot, seed=0)
+        xs = np.geomspace(fit.xmin, float(x.max()), 40)
+        if fit.discrete:
+            xs = np.unique(np.round(xs))
+        tail = fit.to_dict()
+        tail["line"] = {"x": xs.tolist(), "p": fit.ccdf(xs).tolist()}
+        tail["comparisons"] = []
+        for alt in ("lognormal", "exponential"):
+            try:
+                tail["comparisons"].append(extremes.compare(x, fit, alt).to_dict())
+            except ValueError:
+                continue
+        out["tail"] = tail
+    except ValueError as exc:
+        out["tail"] = {"error": str(exc)}
+    out["empirical_levels"] = [{"m": m, "value": float(np.quantile(x, 1 - 1 / m))}
+                               for m in RETURN_PERIODS if m * 10 <= n]
+    try:
+        gpd = extremes.fit_gpd(x, quantile=req.quantile)
+        levels = []
+        for m in RETURN_PERIODS:
+            if m * gpd.rate > 1:
+                est, lo, hi = gpd.return_level(m, method="bootstrap", n_boot=200, seed=0)
+                levels.append({"m": m, "estimate": est, "low": lo, "high": hi,
+                               "extrapolated": m > n})
+        g = gpd.to_dict()
+        g["levels"] = levels
+        out["gpd"] = g
+    except ValueError as exc:
+        out["gpd"] = {"error": str(exc)}
+    if req.exceed is not None:
+        b = extremes.proportion(x >= req.exceed)
+        out["exceed"] = {"threshold": req.exceed, **b.to_dict()}
+    return out
+
+
+def create_app(web_dist: str | Path | None = None, data_dir: str | Path | None = None) -> FastAPI:
     app = FastAPI(title="UNDE", version=__version__, docs_url="/api/docs",
                   openapi_url="/api/openapi.json", redoc_url=None)
     nets: _Store[_Network] = _Store(MAX_NETWORKS)
     jobs: _Store[_Job] = _Store(MAX_RUNS)
+    store = ResultStore(Path(data_dir) / "results" if data_dir is not None else None)
     reg = load_registry()
     outcomes = stored_outcomes()
     states = model_states(outcomes)
@@ -341,6 +423,7 @@ def create_app(web_dist: str | Path | None = None) -> FastAPI:
             "id": key, "kind": job.kind, "network_id": job.network_id,
             "model": {"id": run.spec.id, "name": run.spec.name},
             "config": json.loads(to_json(run.config)), "finished": run.finished,
+            "result_id": job.result_id,
         }
         if isinstance(run, LiveRun):
             rule = run.rule
@@ -380,6 +463,133 @@ def create_app(web_dist: str | Path | None = None) -> FastAPI:
         return _clean_dict({"done": job.run.done, "n": job.run.n,
                        "scalars": {k: v.tolist() for k, v in res.scalars.items()},
                        "stop_reasons": res.stop_reasons.tolist(), "summary": res.summary()})
+
+    # -------------------------------------------------------------- stored results
+    def _store_job(job: _Job) -> None:
+        """Write a finished run to the result store (once).  Caller holds job.lock."""
+        if job.result_id is not None or not job.run.finished:
+            return
+        run = job.run
+        result: RunResult | EnsembleResult
+        if isinstance(run, LiveRun):
+            result = run.result(job.history_t, job.history)
+        else:
+            result = run.result()
+        try:
+            net_name = nets.get(job.network_id).name
+        except HTTPException:
+            net_name = ""
+        try:
+            meta = store.save(result, model_name=run.spec.name, network=net_name,
+                              n_nodes=run.compiled.graph.n_nodes)
+        except OSError:
+            return  # the run is still usable live; it just is not kept
+        job.result_id = meta["id"]
+
+    def _stored(key: str) -> tuple[dict[str, Any], RunResult | EnsembleResult]:
+        try:
+            return store.meta(key), store.load(key)
+        except (KeyError, OSError):
+            raise HTTPException(404, "no such saved result") from None
+
+    @app.get("/api/results")
+    def list_results() -> dict[str, Any]:
+        return {"location": str(store.root), "results": store.list()}
+
+    @app.get("/api/results/{key}")
+    def get_result(key: str) -> dict[str, Any]:
+        meta, res = _stored(key)
+        out: dict[str, Any] = {**meta, "config": res.config.model_dump(),
+                               "provenance": res.provenance}
+        if isinstance(res, RunResult):
+            spec = specs.get(res.config.model)
+            rule = spec.rule_for(res.config.variant) if spec else None
+            if isinstance(rule, CompartmentalRule):
+                time_label = "Time"
+            elif isinstance(rule, ActivationRule):
+                time_label = "Round"
+            elif isinstance(rule, LinearRule):
+                time_label = {"walker": "Step", "flow": "Time", "iterate": "Iteration"}[rule.mode]
+            else:
+                time_label = "Time"
+            out.update(stop_reason=res.stop_reason, scalars=res.scalars, t=res.t.tolist(),
+                       series={k: v.tolist() for k, v in res.series.items() if v.ndim == 1},
+                       time_label=time_label)
+        else:
+            reasons, counts = np.unique(res.stop_reasons, return_counts=True)
+            out.update(scalars={k: np.asarray(v).tolist() for k, v in res.scalars.items()},
+                       summary=res.summary(),
+                       stop_reasons=dict(zip(reasons.tolist(), counts.tolist(), strict=True)))
+        return _clean_dict(out)
+
+    @app.patch("/api/results/{key}")
+    def rename_result(key: str, req: RenameRequest) -> dict[str, Any]:
+        try:
+            return store.rename(key, req.name.strip())
+        except KeyError:
+            raise HTTPException(404, "no such saved result") from None
+
+    @app.delete("/api/results/{key}")
+    def delete_result(key: str) -> dict[str, Any]:
+        try:
+            store.delete(key)
+        except KeyError:
+            raise HTTPException(404, "no such saved result") from None
+        return {"deleted": key}
+
+    @app.get("/api/results/{key}/export", response_class=PlainTextResponse)
+    def export_result(key: str, format: Literal["json", "python"] = "json") -> str:
+        _, res = _stored(key)
+        return to_json(res.config) if format == "json" else to_python(res.config)
+
+    @app.post("/api/results/{key}/extremes")
+    def result_extremes(key: str, req: ExtremesRequest) -> dict[str, Any]:
+        _, res = _stored(key)
+        if not isinstance(res, EnsembleResult):
+            raise HTTPException(400, "tail and return-level analysis needs an ensemble")
+        if req.scalar not in res.scalars:
+            raise HTTPException(422, f"no scalar {req.scalar!r}")
+        return _clean_dict(_extremes(np.asarray(res.scalars[req.scalar]), req))
+
+    @app.post("/api/results/{key}/early-warning")
+    def result_early_warning(key: str, req: EarlyWarningRequest) -> dict[str, Any]:
+        _, res = _stored(key)
+        if not isinstance(res, RunResult):
+            raise HTTPException(400, "early-warning indicators need a single run")
+        if req.series not in res.series or res.series[req.series].ndim != 1:
+            raise HTTPException(422, f"no series {req.series!r}")
+        t, y = res.t, np.asarray(res.series[req.series], np.float64)
+        end = float(t[-1]) if req.until is None else min(float(req.until), float(t[-1]))
+        if end <= float(t[0]):
+            raise HTTPException(422, "the chosen end is before the start of the run")
+        # indicators need equal time steps: hold the last recorded value
+        grid = np.linspace(float(t[0]), end, req.n_points)
+        x = y[np.clip(np.searchsorted(t, grid, side="right") - 1, 0, y.size - 1)]
+        if np.ptp(x) == 0:
+            raise HTTPException(422, "the series is constant over this period")
+        try:
+            ew = extremes.early_warning(x, window=req.window, bandwidth=req.bandwidth,
+                                        n_surrogates=req.n_surrogates, seed=0)
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from None
+        return _clean_dict({
+            **ew.to_dict(), "t": grid.tolist(), "x": x.tolist(),
+            "t_indicator": grid[ew.index].tolist(),
+            "indicators": {k: v.tolist() for k, v in ew.indicators.items()},
+        })
+
+    # -------------------------------------------------------------- explain
+    @app.post("/api/explain")
+    def explain_model(req: ExplainRequest) -> dict[str, Any]:
+        try:
+            spec = models.get(req.model)
+        except KeyError:
+            raise HTTPException(404, f"{req.model} is not implemented") from None
+        graph = nets.get(req.network_id).graph if req.network_id else None
+        try:
+            return _clean_dict(explain(spec, graph, req.params, req.variant).to_dict())
+        except (KeyError, ValueError) as exc:
+            raise HTTPException(422, str(exc).strip("'\"")) from None
 
     # -------------------------------------------------------------- live stream
     @app.websocket("/api/runs/{key}/stream")
@@ -443,10 +653,15 @@ def create_app(web_dist: str | Path | None = None) -> FastAPI:
                             return None
                         job.history_t.append(f.t)
                         job.history.append(_series_row(run, f))
-                        return _frame_json(f)
+                        out = _frame_json(f)
+                        if run.finished:
+                            _store_job(job)
+                        return out
                     part = run.step()
                     if part is None:
                         return None
+                    if run.finished:
+                        _store_job(job)
                     return {"type": "batch", "done": run.done, "n": run.n,
                             "scalars": {k: v.tolist() for k, v in part.items()}}
 
@@ -468,7 +683,8 @@ def create_app(web_dist: str | Path | None = None) -> FastAPI:
                 job.stopped = True
             if not ctl.get("gone"):
                 done: dict[str, Any] = {"type": "done", "finished": run.finished,
-                                        "stopped": job.stopped and not run.finished}
+                                        "stopped": job.stopped and not run.finished,
+                                        "result_id": job.result_id}
                 if isinstance(run, LiveRun):
                     done.update(stop_reason=run.stop_reason, scalars=run.scalars())
                 else:

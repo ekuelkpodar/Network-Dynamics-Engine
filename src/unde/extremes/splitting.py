@@ -56,6 +56,19 @@ class SplittingResult:
     description: str = ""
 
     @property
+    def stalled_at(self) -> float | None:
+        """The first level that no trajectory reached in any repeat, if the
+        estimate is zero.  The remedy is more levels (closer together) or more
+        trajectories per stage; a zero estimate here is not evidence that the
+        event is impossible."""
+        if self.probability > 0:
+            return None
+        for level, p in zip(self.levels, self.stage_probabilities, strict=True):
+            if not p > 0:
+                return level
+        return None
+
+    @property
     def relative_error(self) -> float:
         return self.standard_error / self.probability if self.probability > 0 else math.inf
 
@@ -64,7 +77,8 @@ class SplittingResult:
                 "relative_error": self.relative_error, "repeats": self.repeats.tolist(),
                 "stage_probabilities": self.stage_probabilities.tolist(),
                 "levels": list(self.levels), "n_per_stage": self.n_per_stage,
-                "n_trajectories": self.n_trajectories, "description": self.description}
+                "n_trajectories": self.n_trajectories, "description": self.description,
+                "stalled_at": self.stalled_at}
 
 
 def multilevel_splitting(

@@ -382,6 +382,15 @@ def test_splitting_matches_brute_force_on_a_moderately_rare_event() -> None:
     assert res.n_trajectories < 200_000 / 3
 
 
+def test_splitting_reports_where_it_stalled() -> None:
+    """Levels too far apart for the effort: the estimate is 0 and says why."""
+    g = unde.graphs.complete(N_SIS)
+    res = ex.model_rare_event("SIS", g, SIS, target=25, levels=[25], n=50, repeats=2, seed=1)
+    assert res.probability == 0.0 and res.stalled_at == 25
+    ok = ex.model_rare_event("SIS", g, SIS, target=5, n=200, repeats=3, seed=1)
+    assert ok.probability > 0 and ok.stalled_at is None
+
+
 def test_splitting_rejects_other_engines() -> None:
     with pytest.raises(ValueError, match="engine E1"):
         ex.model_rare_event("PM-020", unde.graphs.complete(20), target=10)

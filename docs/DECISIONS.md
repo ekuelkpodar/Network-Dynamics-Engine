@@ -250,8 +250,9 @@ need the process pool; not built.
 ## D-029 Service state is in memory
 
 Networks (12) and runs (40) are kept in bounded least-recently-used stores
-and are lost on restart. Nothing is written to disk by the service. Every run
-exposes its configuration as JSON and as a Python script, which reproduces it.
+and are lost on restart. Every run exposes its configuration as JSON and as a
+Python script, which reproduces it. (Phase 2 wrote nothing to disk; since
+Phase 3 finished runs are saved, see D-033.)
 
 ## D-030 Verification outcomes are recorded in a file
 
@@ -272,6 +273,81 @@ round for cascades, one iteration for linear iterations, 120 time slices for
 continuous flow, and limit/120 steps for a sampled walker. Slicing does not
 change results: a test checks that a live run ends in the same state as
 `simulate` with the same configuration.
+
+## D-033 Finished runs are saved to disk automatically
+
+Compare needs results that outlive a restart. Every run that finishes in the
+service is written to a result store: one directory per result holding
+`manifest.json`, `arrays.npz` (the Phase 1 result format) and `meta.json`.
+Location: `--data-dir`, else `$UNDE_DATA_DIR`, else `~/.unde`. Runs stopped
+by the user are not saved. Nothing is ever deleted automatically; the Results
+page deletes one result at a time after confirmation. There is no size cap:
+an ensemble stores its per-run scalars (a few numbers per realisation), a
+single run stores one row per frame and the final node states.
+A saved single run holds the series at the live frames, not the full event
+log; the stored configuration reproduces the full record with `unde.rerun`.
+Cost to reverse: low.
+
+## D-034 Extreme-event estimators: methods and sources
+
+Implemented from the standard references, cited in each module:
+Clauset, Shalizi and Newman 2009 (power-law tails); Coles 2001 (generalised
+Pareto and GEV, return levels); Dakos et al. 2012 and Scheffer et al. 2009
+(early-warning indicators); Menck et al. 2013 (basin stability); Garvels 2000
+and L'Ecuyer, Demers and Tuffin 2007 (fixed-effort multilevel splitting).
+I did not re-read these papers during this phase: the formulas were written
+from knowledge of them and then checked against synthetic data with known
+answers (`tests/verification/test_extremes.py`). The correctness claim rests
+on those tests, not on a line-by-line comparison with the sources.
+
+Choices that are mine, not the sources':
+
+- Default generalised Pareto threshold: the 90th percentile of the sample.
+- Early-warning detrending bandwidth: a tenth of the series length.
+- When there are more than 200 distinct values, the search for the start of
+  the tail tries 200 evenly ranked candidates instead of all of them.
+- The discrete lognormal alternative is a lognormal rounded to the nearest
+  integer, not the discretisation in Clauset et al.
+- Splitting reports the mean and standard error over independent repeats
+  rather than a variance formula, because the stages are correlated.
+- Return-level intervals in the interface are parametric-bootstrap percentile
+  intervals (200 resamples); the delta-method interval is also available in
+  Python.
+
+## D-035 Splitting restarts by redrawing pending events
+
+Splitting needs independent continuations of one state. E1 keeps its future
+events in a heap of pre-drawn times, so copying the state would copy the
+future. `DiscreteStateEngine.clone` copies the node states and clock and draws
+every pending event afresh. That is exact because all E1 waiting times are
+exponential (memoryless); a test checks clones against an exact hitting
+probability. It would not be valid for a future engine with non-exponential
+waiting times, which must provide its own clone. Splitting is offered for E1
+models only. The E1 kernel gained one comparison per event (the level check).
+
+## D-036 Explanations are generated from the model specification
+
+`unde.explain` and the Explain panel build their text from the same rule
+object the engine executes (transitions, thresholds, operators) plus the
+parameter and source records. No per-model prose is stored, so an explanation
+cannot describe something other than what runs. Models that are not
+implemented show the registry's mechanism text and say so. Glossary
+definitions are the registry's Concepts sheet, unedited.
+
+## D-037 Interface for rare outcomes
+
+- Results shows, for an ensemble: histogram, share of runs at least x (with a
+  fitted tail when there is one), a tested power-law fit, and return levels.
+  Levels rarer than the number of runs are labelled "beyond the data"; levels
+  larger than the network are labelled as impossible.
+- Basin stability in the interface is the "share of runs at least x" with its
+  Wilson interval (initial nodes are random in every realisation). Varying the
+  size of the disturbance, and multilevel splitting, are available from Python
+  and the command line only (`unde rare`).
+- Compare gives each result a fixed slot (letter, colour, line style) so that
+  removing one does not recolour the others; at most four. A fourth series
+  colour (#c2409f) was added and the four-colour palette passes the same
+  colour-vision checks as before in both themes.
 
 ## Open, needs the owner's decision
 

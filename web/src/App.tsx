@@ -5,9 +5,12 @@ import { Experiment } from "./pages/Experiment";
 import { Explorer } from "./pages/Explorer";
 import { LiveRun } from "./pages/LiveRun";
 import { NetworkBuilder } from "./pages/NetworkBuilder";
-import { Ctx, type AppState, type Page, type Theme } from "./state";
+import { ExplainPanel } from "./components/Explain";
+import { Compare } from "./pages/Compare";
+import { Results } from "./pages/Results";
+import { Ctx, type AppState, type ExplainFor, type Page, type Theme } from "./state";
 
-const PAGES: Page[] = ["models", "network", "experiment", "run"];
+const PAGES: Page[] = ["models", "network", "experiment", "run", "results", "compare"];
 
 function readHash(): { page: Page; arg: string | null } {
   const [, p, arg] = location.hash.split("/");
@@ -24,12 +27,17 @@ export function App() {
   const [network, setNetwork] = useState<NetworkInfo | null>(null);
   const [request, setRequest] = useState<ExperimentRequest | null>(null);
   const [job, setJob] = useState<Job | null>(null);
+  const [resultId, setResultId] = useState<string | null>(initial.page === "results" ? initial.arg : null);
+  const [compare, setCompare] = useState<(string | null)[]>([null, null, null, null]);
+  const [explainOpen, setExplainOpen] = useState(false);
+  const [explainFor, setExplainFor] = useState<ExplainFor | null>(null);
 
   useEffect(() => {
     const onHash = () => {
       const h = readHash();
       setPage(h.page);
       if (h.page === "models" && h.arg) setViewModelState(h.arg);
+      if (h.page === "results" && h.arg) setResultId(h.arg);
     };
     window.addEventListener("hashchange", onHash);
     return () => window.removeEventListener("hashchange", onHash);
@@ -73,7 +81,37 @@ export function App() {
       setJob(j);
       go("run");
     },
+    resultId,
+    openResult: (id) => {
+      setResultId(id);
+      setPage("results");
+      history.pushState(null, "", id ? `#/results/${id}` : "#/results");
+    },
+    compare,
+    toggleCompare: (id) =>
+      setCompare((c) => {
+        const next = [...c];
+        const at = next.indexOf(id);
+        if (at >= 0) next[at] = null;
+        else {
+          const free = next.indexOf(null);
+          if (free < 0) return c;
+          next[free] = id;
+        }
+        return next;
+      }),
+    explain: (what) => {
+      setExplainFor(what);
+      setExplainOpen(true);
+    },
   };
+  const explainDefault = (): ExplainFor | null => {
+    if (page === "models" && viewModel) return { model: viewModel };
+    if (page === "run" && job) return { model: job.model.id, params: (job.config["params"] as Record<string, unknown>) ?? {}, variant: (job.config["variant"] as string | null) ?? null, networkId: job.network_id };
+    if (model) return { model, params: request?.model === model ? request.params : {}, networkId: network?.id ?? null };
+    return viewModel ? { model: viewModel } : null;
+  };
+  const nCompare = compare.filter(Boolean).length;
 
   const netLabel = network ? `${network.n_nodes.toLocaleString("en-US")} nodes` : "";
   return (
@@ -90,7 +128,10 @@ export function App() {
             <Tab id="network"><span className="step">2</span>Network{netLabel && <span className="ctx">{netLabel}</span>}</Tab>
             <Tab id="experiment"><span className="step">3</span>Experiment</Tab>
             <Tab id="run"><span className="step">4</span>Live run</Tab>
+            <Tab id="results"><span className="step">5</span>Results</Tab>
+            <Tab id="compare"><span className="step">6</span>Compare{nCompare > 0 && <span className="ctx">{nCompare} chosen</span>}</Tab>
           </TabList>
+          <Button className="btn small" onPress={() => state.explain(explainDefault())}>? Explain</Button>
           <Button className="btn small" onPress={toggleTheme} aria-label={`Switch to ${theme === "light" ? "dark" : "light"} theme`}>
             {theme === "light" ? "☾ Dark" : "☀ Light"}
           </Button>
@@ -100,8 +141,11 @@ export function App() {
           <TabPanel id="network" shouldForceMount style={{ display: page === "network" ? undefined : "none" }}><NetworkBuilder /></TabPanel>
           <TabPanel id="experiment" shouldForceMount style={{ display: page === "experiment" ? undefined : "none" }}><Experiment /></TabPanel>
           <TabPanel id="run"><LiveRun /></TabPanel>
+          <TabPanel id="results"><Results /></TabPanel>
+          <TabPanel id="compare"><Compare /></TabPanel>
         </main>
       </Tabs>
+      <ExplainPanel what={explainFor} open={explainOpen} onClose={() => setExplainOpen(false)} />
     </Ctx.Provider>
   );
 }

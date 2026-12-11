@@ -249,7 +249,7 @@ def fit_power_law(
     if n_boot <= 0:
         return fit
     rng = np.random.default_rng(seed)
-    cand = min(max_candidates, 60)
+    cand = max_candidates  # the same search as for the data, or the intervals would be biased
     alphas, xmins = [], []
     for _ in range(n_boot):
         b = np.sort(rng.choice(v, v.size))

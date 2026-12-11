@@ -16,8 +16,8 @@ from unde.api import create_app
 
 
 @pytest.fixture(scope="module")
-def client() -> TestClient:
-    return TestClient(create_app(web_dist="/nonexistent"))
+def client(tmp_path_factory: pytest.TempPathFactory) -> TestClient:
+    return TestClient(create_app(web_dist="/nonexistent", data_dir=tmp_path_factory.mktemp("data")))
 
 
 def _arr(obj: dict[str, Any]) -> np.ndarray:
@@ -183,3 +183,109 @@ def test_bad_runs_are_rejected(client: TestClient) -> None:
     ):
         assert client.post("/api/runs", json=body).status_code == 422, body
     assert client.post("/api/runs", json={"network_id": "x", "model": "SIR"}).status_code == 404
+
+
+# ------------------------------------------------------------------ stored results
+def test_finished_runs_are_stored_and_survive_a_restart(tmp_path: Any) -> None:
+    client = TestClient(create_app(web_dist="/nonexistent", data_dir=tmp_path))
+    net = _network(client)
+    body = {"network_id": net["id"], "model": "SIR", "params": {"beta": 0.5},
+            "initial": {"mode": "random", "count": 3}, "seed": 17}
+    job = client.post("/api/runs", json=body).json()
+    assert job["result_id"] is None
+    _, frames, done = _play(client, job["id"])
+    rid = done["result_id"]
+    assert rid and client.get(f"/api/runs/{job['id']}").json()["result_id"] == rid
+
+    # a new service on the same directory still has it
+    again = TestClient(create_app(web_dist="/nonexistent", data_dir=tmp_path))
+    listing = again.get("/api/results").json()
+    assert [m["id"] for m in listing["results"]] == [rid]
+    assert listing["results"][0]["model_name"] == "SIR" and listing["results"][0]["kind"] == "single"
+    res = again.get(f"/api/results/{rid}").json()
+    ref = unde.simulate("SIR", unde.graphs.erdos_renyi(1000, 8, seed=3), beta=0.5, initial=3, seed=17)
+    assert res["scalars"]["cascade_size"] == ref.scalars["cascade_size"]
+    assert res["series"]["R"][-1] == ref.scalars["final_R"]
+    assert len(res["t"]) == len(frames) + 1 == len(res["series"]["I"])
+    assert res["time_label"] == "Time" and res["stop_reason"] == "absorbed"
+    assert "unde.rerun" in again.get(f"/api/results/{rid}/export?format=python").text
+
+    assert again.patch(f"/api/results/{rid}", json={"name": "baseline"}).json()["name"] == "baseline"
+    assert again.get("/api/results").json()["results"][0]["name"] == "baseline"
+    assert again.delete(f"/api/results/{rid}").status_code == 200
+    assert again.get(f"/api/results/{rid}").status_code == 404
+    assert again.get("/api/results/..%2F..%2Fetc").status_code == 404
+
+
+def test_stopped_runs_are_not_stored(client: TestClient) -> None:
+    before = len(client.get("/api/results").json()["results"])
+    net = _network(client, n=4000)
+    body = {"network_id": net["id"], "model": "SIS", "params": {"beta": 0.5, "mu": 1.0},
+            "initial": {"mode": "random", "count": 10}, "max_time": 500}
+    job = client.post("/api/runs", json=body).json()
+    with client.websocket_connect(f"/api/runs/{job['id']}/stream") as ws:
+        ws.receive_json()
+        ws.send_json({"cmd": "stop"})
+        while (msg := ws.receive_json())["type"] != "done":
+            pass
+    assert msg["result_id"] is None
+    assert len(client.get("/api/results").json()["results"]) == before
+
+
+def test_ensemble_extremes(client: TestClient) -> None:
+    net = _network(client)
+    body = {"network_id": net["id"], "model": "SIR", "params": {"beta": 0.14},
+            "seed": 5, "kind": "ensemble", "n": 3000}
+    job = client.post("/api/runs", json=body).json()
+    _, _, done = _play(client, job["id"])
+    rid = done["result_id"]
+    res = client.get(f"/api/results/{rid}").json()
+    assert len(res["scalars"]["cascade_size"]) == 3000
+    r = client.post(f"/api/results/{rid}/extremes",
+                    json={"scalar": "cascade_size", "n_boot": 20, "exceed": 100})
+    assert r.status_code == 200, r.text
+    out = r.json()
+    sizes = np.asarray(res["scalars"]["cascade_size"])
+    assert out["n"] == 3000 and out["ccdf"]["p"][0] == 1.0
+    assert out["ccdf"]["x"][-1] == sizes.max()
+    assert out["exceed"]["n_hits"] == int((sizes >= 100).sum())
+    assert out["exceed"]["interval"][0] <= out["exceed"]["estimate"] <= out["exceed"]["interval"][1]
+    assert out["tail"]["discrete"] and out["tail"]["alpha"] > 1 and out["tail"]["p_value"] is not None
+    assert {c["alternative"] for c in out["tail"]["comparisons"]} == {"lognormal", "exponential"}
+    assert out["empirical_levels"][0] == {"m": 10, "value": float(np.quantile(sizes, 0.9))}
+    levels = out["gpd"]["levels"]
+    assert levels and all(lv["low"] <= lv["estimate"] <= lv["high"] for lv in levels)
+    assert [lv["extrapolated"] for lv in levels] == [lv["m"] > 3000 for lv in levels]
+    assert client.post(f"/api/results/{rid}/extremes", json={"scalar": "nope"}).status_code == 422
+    assert client.post(f"/api/results/{rid}/early-warning", json={"series": "I"}).status_code == 400
+
+
+def test_single_run_early_warning(client: TestClient) -> None:
+    net = _network(client)
+    body = {"network_id": net["id"], "model": "SIS", "params": {"beta": 0.3, "mu": 1.0},
+            "initial": {"mode": "random", "count": 50}, "seed": 2, "max_time": 40}
+    job = client.post("/api/runs", json=body).json()
+    _, _, done = _play(client, job["id"])
+    r = client.post(f"/api/results/{done['result_id']}/early-warning",
+                    json={"series": "I", "n_surrogates": 50, "n_points": 300})
+    assert r.status_code == 200, r.text
+    out = r.json()
+    assert len(out["t"]) == len(out["x"]) == 300
+    assert len(out["t_indicator"]) == len(out["indicators"]["variance"]) == 300 - out["window"] + 1
+    assert set(out["tau"]) == set(out["p_value"]) == {"variance", "autocorrelation", "skewness"}
+    assert client.post(f"/api/results/{done['result_id']}/extremes",
+                       json={"scalar": "cascade_size"}).status_code == 400
+
+
+def test_explain(client: TestClient) -> None:
+    net = _network(client)
+    r = client.post("/api/explain", json={"model": "SIR", "network_id": net["id"],
+                                          "params": {"beta": 0.3}})
+    assert r.status_code == 200, r.text
+    out = r.json()
+    assert any("at rate β" in s for s in out["steps"])
+    assert any("epidemic threshold" in s for s in out["thresholds"])
+    assert out["parameters"][0]["symbol"] == "β" and out["source"]["substitute"] is True
+    # without a network, or without a required parameter, there is no threshold statement
+    assert client.post("/api/explain", json={"model": "SIR"}).json()["thresholds"] == []
+    assert client.post("/api/explain", json={"model": "Voter"}).status_code == 404
