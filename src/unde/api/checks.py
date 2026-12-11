@@ -11,12 +11,13 @@ from typing import Any
 import numpy as np
 
 from .. import models
+from ..engines import ENGINES
+from ..engines.stepped import SteppedEngine
 from ..explain import threshold_hints
 from ..spec import LinearRule
-from ..substrates import StaticGraph
 
 
-def check(model: str, graph: StaticGraph, params: dict[str, Any], variant: str | None,
+def check(model: str, graph: Any, params: dict[str, Any], variant: str | None,
           max_time: float | None, max_steps: int | None) -> dict[str, Any]:
     errors: list[str] = []
     hints: list[dict[str, str]] = []
@@ -34,6 +35,16 @@ def check(model: str, graph: StaticGraph, params: dict[str, Any], variant: str |
     except (ValueError, KeyError) as exc:
         return {"ok": False, "errors": [str(exc).strip("'\"")], "hints": []}
 
+    if graph.kind not in spec.substrates:
+        need = {"none": "no network", "static": "an ordinary (single-layer) network",
+                "multilayer": "a network with two layers (build 'Two interdependent random graphs')"}
+        wanted = " or ".join(need.get(k, k) for k in spec.substrates)
+        return {"ok": False, "errors": [f"{spec.name} runs on {wanted}."], "hints": []}
+    engine = ENGINES[spec.engine]
+    if getattr(engine, "needs_max_time", False) and max_time is None:
+        errors.append("This model has no natural end: set a time limit.")
+    if graph.kind == "static" and graph.directed and isinstance(engine, SteppedEngine):
+        errors.append(f"{spec.name} is defined for undirected networks.")
     if isinstance(rule, LinearRule):
         if rule.mode == "flow" and max_time is None:
             errors.append("This model runs in continuous time with no end state: set a time limit.")

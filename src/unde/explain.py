@@ -15,8 +15,19 @@ import numpy as np
 
 from . import analytic, models
 from .registry import load_registry
-from .spec import ActivationRule, CompartmentalRule, Contact, LinearRule, ModelSpec
-from .substrates import StaticGraph, metrics
+from .spec import (
+    ActivationRule,
+    BranchingRule,
+    CompartmentalRule,
+    Contact,
+    LinearRule,
+    LoadRule,
+    ModelSpec,
+    OdeRule,
+    PointProcessRule,
+    StructuralRule,
+)
+from .substrates import metrics
 
 STATE_NAMES = {"S": "susceptible", "I": "infected", "R": "removed", "E": "exposed"}
 
@@ -87,6 +98,8 @@ def how_it_works(spec: ModelSpec, variant: str | None = None) -> list[str]:
             out.append(f"An inactive node becomes active as soon as {infl} is at least {thr}.")
         out.append("Time advances in rounds: all nodes that can activate in a round do so together. "
                    "The run ends in the first round in which nothing changes.")
+    elif isinstance(rule, OdeRule | PointProcessRule | BranchingRule | LoadRule | StructuralRule):
+        out.extend(_how_phase4(spec, rule))
     else:
         assert isinstance(rule, LinearRule)
         op = {
@@ -124,7 +137,121 @@ def how_it_works(spec: ModelSpec, variant: str | None = None) -> list[str]:
     return out
 
 
-def threshold_hints(spec: ModelSpec, graph: StaticGraph, p: dict[str, Any]) -> list[dict[str, str]]:
+def _how_phase4(spec: ModelSpec, rule: Any) -> list[str]:
+    """Sentences for the rules of engines E4-E7 and E10."""
+    if isinstance(rule, OdeRule):
+        return [
+            "There is no network: the model follows one number, the fraction F of eventual "
+            "buyers who have already bought.",
+            f"Someone who has not bought yet buys at rate {_sym(spec, 'p')} + {_sym(spec, 'q')} × F: "
+            f"a constant part ({_sym(spec, 'p')}, innovation) plus a part that grows with the "
+            f"share who have already bought ({_sym(spec, 'q')}, imitation).",
+            f"Sales at any time are {_sym(spec, 'm')} times the rate at which F grows.",
+            "There is no randomness: the same parameters always give the same curve. The "
+            "equation is integrated numerically to high accuracy up to the time limit you set.",
+        ]
+    if isinstance(rule, PointProcessRule):
+        return [
+            "There is no network: the model produces a stream of events in time.",
+            f"Events arrive at a rate with two parts: a constant background {_sym(spec, 'mu')}, "
+            "and a contribution from every earlier event that starts at "
+            f"{_sym(spec, 'kappa')} × {_sym(spec, 'theta')} and decays exponentially at rate "
+            f"{_sym(spec, 'theta')}. Each event therefore triggers {_sym(spec, 'kappa')} further "
+            "events on average while the population is far from used up.",
+            f"The whole rate is multiplied by the share of the population {_sym(spec, 'population')} "
+            "that has not yet produced an event, so it falls to zero as the population is exhausted.",
+            "Event times are sampled exactly, one event at a time, not on a time grid.",
+        ]
+    if isinstance(rule, BranchingRule):
+        return [
+            "There is no network: the model follows the size of successive generations.",
+            "Every individual of a generation independently has 0, 1, 2, ... offspring with the "
+            f"probabilities given in {_sym(spec, rule.offspring)}; the offspring form the next generation.",
+            "The run ends when a generation is empty (the line is extinct) or at the generation limit.",
+        ]
+    if isinstance(rule, LoadRule):
+        return [
+            "One unit of traffic travels between every pair of connected nodes along the "
+            "shortest path between them (split equally if there are several). A node's load is "
+            "the amount passing through it.",
+            f"Each node can carry (1 + {_sym(spec, rule.tolerance)}) times the load it has in the intact network.",
+            "The chosen node(s) are removed. Paths reroute, loads are recomputed, and every node "
+            "now above its capacity fails and is removed, all at once.",
+            "This repeats until no node is overloaded. The damage is measured by G: the size of "
+            "the largest connected part afterwards divided by its size before.",
+        ]
+    assert isinstance(rule, StructuralRule)
+    q = _sym(spec, rule.occupation)
+    if rule.process == "site-percolation":
+        return [f"Every node is kept with probability {q}, independently, and removed otherwise.",
+                "What is left falls into connected pieces. The run reports the largest one."]
+    if rule.process == "bond-percolation":
+        return [f"Every link is kept with probability {q}, independently, and removed otherwise. "
+                "All nodes stay.",
+                "What is left falls into connected pieces. The run reports the largest one."]
+    if rule.process == "k-core":
+        return [f"First every node is kept with probability {q} (1 means no damage).",
+                f"Then every node with fewer than {_sym(spec, rule.k)} remaining neighbours is "
+                "removed. Removing nodes lowers the count for others, so this is repeated until "
+                "every remaining node has enough neighbours.",
+                "What remains is the k-core. It can be empty."]
+    return [
+        "There are two networks, A and B, on the same set of nodes. A node works only if it "
+        "is connected in both.",
+        f"A fraction 1 − {q} of the nodes is removed at the start.",
+        "The remaining nodes fall into clusters in network A. Links of B that join different "
+        "A-clusters are cut. That splits B's clusters, so links of A that join different "
+        "B-clusters are cut, and so on in turn.",
+        "The run ends when nothing splits any more. The largest cluster left is connected in "
+        "both networks; the run reports its size.",
+    ]
+
+
+def _phase4_hints(spec: ModelSpec, graph: Any, p: dict[str, Any]) -> list[str]:
+    out: list[str] = []
+    kind = getattr(graph, "kind", "none")
+    if spec.id in {"PM-073", "PM-074"} and kind == "static":
+        k1, k2 = metrics.degree_moments(graph)
+        if k2 > k1:
+            qc = analytic.bond_percolation_threshold(graph)
+            q = float(p["occupation"])
+            out.append(f"q = {q:.3g} is {'above' if q > qc else 'below'} the percolation threshold "
+                       f"{qc:.3g} = 1/G₁′(1) (estimate for random networks without short loops or "
+                       f"degree correlations): {'a giant component is expected' if q > qc else 'only small pieces are expected'}.")
+    if spec.id == "PM-080" and kind == "multilayer":
+        ka, kb = (2 * g.n_edges / g.n_nodes for g in graph.layers[:2])
+        if abs(ka - kb) <= 0.05 * max(ka, kb) and ka > 0:
+            pc = analytic.mutual_percolation_er_threshold((ka + kb) / 2)
+            pv = float(p["p"])
+            if pc >= 1:
+                out.append(f"With mean degree {ka:.2f} the two networks cannot support each other "
+                           "even with no nodes removed, if they are random graphs (p_c = 2.4554/⟨k⟩ > 1).")
+            else:
+                out.append(f"p = {pv:.3g} is {'above' if pv > pc else 'below'} the collapse threshold "
+                           f"p_c = 2.4554/⟨k⟩ = {pc:.3g}, which holds for two random (Erdős–Rényi) "
+                           "networks of equal mean degree. Below it the system fragments completely; "
+                           "the change at the threshold is abrupt.")
+    if spec.id == "PM-082":
+        t = np.asarray(p["offspring"], float)
+        mean = float(np.arange(t.size) @ t)
+        ext = analytic.galton_watson_ultimate_extinction(t)
+        out.append(f"The mean number of offspring is {mean:.3g}. A line started by one individual "
+                   f"eventually dies out with probability {ext:.3g}"
+                   + (" (certain, because the mean is at most 1)." if mean <= 1 else "."))
+    if spec.id == "PM-024" and float(p["q"]) > float(p["p"]) > 0:
+        ts, ss = analytic.bass_peak(float(p["p"]), float(p["q"]), float(p["m"]))
+        out.append(f"Sales peak at time T* = ln(q/p)/(p+q) = {ts:.3g} with size m(p+q)²/4q = {ss:.4g}.")
+    if spec.id == "PM-024" and float(p["q"]) <= float(p["p"]):
+        out.append("With q ≤ p sales are highest at the start and fall from then on.")
+    if spec.id == "PM-146":
+        kappa = float(p["kappa"])
+        out.append(f"Each event triggers κ = {kappa:.3g} further events on average at the start. "
+                   + ("That is above 1, so a cascade can grow until the population limits it."
+                      if kappa > 1 else "That is at most 1, so cascades stay small."))
+    return out
+
+
+def threshold_hints(spec: ModelSpec, graph: Any, p: dict[str, Any]) -> list[dict[str, str]]:
     """Where the chosen parameters sit relative to known thresholds on this
     network.  Each statement names the approximation it rests on."""
     hints: list[dict[str, str]] = []
@@ -132,6 +259,10 @@ def threshold_hints(spec: ModelSpec, graph: StaticGraph, p: dict[str, Any]) -> l
     def hint(text: str) -> None:
         hints.append({"level": "info", "text": text})
 
+    for text in _phase4_hints(spec, graph, p):
+        hint(text)
+    if getattr(graph, "kind", "none") != "static":
+        return hints
     k1, k2 = metrics.degree_moments(graph)
     tree = "estimate for random networks without short loops or degree correlations"
     if spec.id in {"PM-003", "PM-005"} and k2 > 2 * k1 and float(p["gamma"]) > 0:
@@ -192,6 +323,39 @@ def what_to_watch(spec: ModelSpec, variant: str | None = None) -> list[str]:
             "Across many runs cascade sizes are often split between small ones and ones that "
             "take over most of the network; the average describes neither.",
         ]
+    if isinstance(rule, OdeRule):
+        return ["F: the fraction of eventual buyers who have bought so far.",
+                "Sales over time: they rise to a peak and fall when imitation outweighs "
+                "innovation (q > p); otherwise they fall from the start.",
+                "The time and size of the sales peak."]
+    if isinstance(rule, PointProcessRule):
+        return ["Number of events (cascade size) and when the last one happened.",
+                "The event rate over time: bursts follow events.",
+                "Across many runs: with κ above 1 a run either dies out after a few events or "
+                "takes over most of the population."]
+    if isinstance(rule, BranchingRule):
+        return ["Whether the line died out, and in which generation.",
+                "The size of each generation and the total number of individuals.",
+                "Across many runs: the fraction extinct by each generation. With mean offspring "
+                "above 1 a fraction of lines never dies out and grows without bound."]
+    if isinstance(rule, LoadRule):
+        return ["G: the largest connected part after the cascade, relative to before. 1 means no damage.",
+                "How many nodes failed from overload, and in how many rounds.",
+                "Compare the three ways of choosing the first node: on networks with hubs, "
+                "removing one high-load node does far more damage than removing a random one."]
+    if isinstance(rule, StructuralRule):
+        if rule.process == "k-core":
+            return ["The size of the k-core as a fraction of all nodes.",
+                    "For k of 3 or more the core does not shrink smoothly as damage increases: "
+                    "it disappears suddenly."]
+        if rule.process == "mutual-percolation":
+            return ["The size of the largest cluster connected in both networks, as a fraction of all nodes.",
+                    "The number of stages the collapse took.",
+                    "Vary p: unlike a single network, the system breaks down abruptly at a threshold."]
+        return ["The size of the largest connected piece (giant component) as a fraction of all nodes.",
+                "Vary the probability: below a threshold only small pieces remain; above it one "
+                "piece spans a finite share of the network."]
+    assert isinstance(rule, LinearRule)
     if rule.mode == "walker":
         return ["Nodes visited at least once.", "Where the walker ended.",
                 "How often each node was visited: in the long run proportional to its degree "
@@ -244,7 +408,7 @@ class Explanation:
         return "\n".join(lines)
 
 
-def explain(model: str | ModelSpec, graph: StaticGraph | None = None,
+def explain(model: str | ModelSpec, graph: Any = None,
             params: dict[str, Any] | None = None, variant: str | None = None,
             **param_kwargs: Any) -> Explanation:
     """Explain an implemented model.  With a graph, adds where the parameters
@@ -252,6 +416,10 @@ def explain(model: str | ModelSpec, graph: StaticGraph | None = None,
     spec = model if isinstance(model, ModelSpec) else models.get(model)
     row = load_registry().get(spec.id)
     thresholds: list[str] = []
+    if graph is None and spec.substrates == ("none",):
+        from .substrates import NoGraph
+
+        graph = NoGraph()
     if graph is not None:
         given = {**(params or {}), **param_kwargs}
         try:

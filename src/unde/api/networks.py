@@ -44,6 +44,23 @@ GENERATOR_INFO: list[dict[str, Any]] = [
      "summary": "Every node has exactly the same degree; otherwise random.",
      "fields": [_N, _f("k", "Degree", "int", 4, "Degree of every node (n × k must be even).",
                        min=1)]},
+    {"name": "power_law_configuration", "label": "Scale-free (random, power-law degrees)", "seeded": True,
+     "summary": "Degrees drawn from a power law and wired at random, with no self-loops or repeated "
+                "links. With the largest connected part kept, the result has fewer nodes than asked for.",
+     "fields": [_f("n", "Nodes drawn", "int", 30_000, "Number of nodes before any are dropped.",
+                   min=10, max=MAX_NODES),
+                _f("gamma", "Degree exponent γ", "float", 3.0,
+                   "Degrees follow P(k) ∝ k^−γ. Smaller values mean bigger hubs.", min=1.5, max=10),
+                _f("k_min", "Smallest degree", "int", 1, "No node has fewer links than this.", min=1),
+                _f("giant_only", "Keep only the largest connected part", "bool", True,
+                   "Drop everything not connected to the largest part.")]},
+    {"name": "interdependent", "label": "Two interdependent random graphs", "seeded": True,
+     "summary": "Two random graphs, A and B, on the same nodes. Node i in A and node i in B depend "
+                "on each other. Layer A is the one drawn.",
+     "fields": [_N, _f("mean_degree_a", "Mean degree of A", "float", 4.0,
+                       "Average number of neighbours per node in network A.", min=0),
+                _f("mean_degree_b", "Mean degree of B", "float", 4.0,
+                   "Average number of neighbours per node in network B.", min=0)]},
     {"name": "stochastic_block_model", "label": "Communities (block model)", "seeded": True,
      "summary": "Groups of nodes with dense links inside groups and sparse links between them.",
      "fields": [_f("sizes", "Group sizes", "json", [2500, 2500, 2500, 2500],
@@ -78,7 +95,7 @@ def b64(a: NDArray[Any], dtype: str) -> dict[str, Any]:
     return {"dtype": dtype, "n": int(arr.size), "b64": base64.b64encode(arr.tobytes()).decode()}
 
 
-def build(generator: str, args: dict[str, Any], seed: int | None) -> StaticGraph:
+def build(generator: str, args: dict[str, Any], seed: int | None) -> Any:
     if generator not in _INFO:
         raise ValueError(f"unknown generator {generator!r}")
     info = _INFO[generator]
@@ -98,6 +115,9 @@ def build(generator: str, args: dict[str, Any], seed: int | None) -> StaticGraph
         raise ValueError(f"number of nodes must be between 1 and {MAX_NODES:,}")
     if generator == "complete" and n > 5000:
         raise ValueError("a complete graph is limited to 5,000 nodes here")
+    if generator == "interdependent" and n * max(float(args["mean_degree_a"]),
+                                                float(args["mean_degree_b"])) / 2 > MAX_EDGES:
+        raise ValueError(f"too many edges (limit {MAX_EDGES:,})")
     if generator == "erdos_renyi" and n * float(args["mean_degree"]) / 2 > MAX_EDGES:
         raise ValueError(f"too many edges (limit {MAX_EDGES:,})")
     kwargs = dict(args)

@@ -27,6 +27,8 @@ from pydantic import BaseModel, ConfigDict, Field
 from starlette.concurrency import run_in_threadpool
 
 from .. import __version__, extremes, models
+from ..engines import ENGINES
+from ..engines.stepped import SteppedEngine
 from ..explain import explain
 from ..models.catalogue import BLOCKED, SPECS
 from ..registry import load_registry
@@ -36,7 +38,7 @@ from ..run.results import EnsembleResult, RunResult
 from ..run.store import ResultStore
 from ..spec import ActivationRule, CompartmentalRule, LinearRule, ModelSpec
 from ..status import model_states, stored_outcomes
-from ..substrates import StaticGraph
+from ..substrates import NoGraph, StaticGraph
 from . import checks, networks
 
 MAX_NETWORKS = 12
@@ -69,8 +71,10 @@ class _Store[T]:
 
 
 class _Network:
-    def __init__(self, graph: StaticGraph, name: str, labels: list[str] | None = None) -> None:
+    def __init__(self, graph: Any, name: str, labels: list[str] | None = None) -> None:
         self.graph = graph
+        #: what is measured and drawn: the graph itself, or layer A of a multilayer graph
+        self.display: StaticGraph = graph.layers[0] if graph.kind == "multilayer" else graph
         self.name = name
         self.labels = labels
         self.stats: dict[str, Any] | None = None
@@ -81,7 +85,7 @@ class _Network:
 class _Job:
     """A run and what has been streamed so far."""
 
-    def __init__(self, kind: str, run: LiveRun | LiveEnsemble, network_id: str) -> None:
+    def __init__(self, kind: str, run: LiveRun | LiveEnsemble, network_id: str | None) -> None:
         self.kind = kind
         self.run = run
         self.network_id = network_id
@@ -111,7 +115,8 @@ class UploadRequest(_Body):
 
 
 class ExperimentRequest(_Body):
-    network_id: str
+    #: omitted for models that have no network
+    network_id: str | None = None
     model: str
     variant: str | None = None
     params: dict[str, Any] = Field(default_factory=dict)
@@ -124,29 +129,35 @@ class ExperimentRequest(_Body):
 
 
 # ------------------------------------------------------------------ helpers
-def _spec_json(spec: ModelSpec, outcomes: dict[str, str]) -> dict[str, Any]:
-    rule = spec.rule
-    if isinstance(rule, CompartmentalRule):
-        states, init = list(rule.states), ["random", "nodes"]
-    elif isinstance(rule, ActivationRule):
-        states, init = ["inactive", "active"], ["random", "nodes"]
+def _rule_info(spec: ModelSpec, r: Any) -> dict[str, Any]:
+    engine = ENGINES[spec.engine]
+    if isinstance(engine, SteppedEngine):
+        return {"kind": r.kind, "mode": None, "needs_max_time": engine.needs_max_time,
+                "single_start": False, "init_modes": list(engine.init_modes),
+                "states": list(engine.state_names(r)), "time_label": engine.time_label}
+    mode = r.mode if isinstance(r, LinearRule) else None
+    if isinstance(r, CompartmentalRule):
+        states, label = list(r.states), "Time"
+    elif isinstance(r, ActivationRule):
+        states, label = ["inactive", "active"], "Round"
     else:
-        states = []
-        init = ["random", "nodes"] if rule.mode == "walker" else ["random", "nodes", "random-values"]
+        states, label = [], {"walker": "Step", "flow": "Time", "iterate": "Iteration"}[r.mode]
+    return {"kind": r.kind, "mode": mode,
+            "needs_max_time": mode == "flow",
+            "single_start": mode == "walker",
+            "init_modes": (["random", "nodes"] if mode == "walker" or not isinstance(r, LinearRule)
+                           else ["random", "nodes", "random-values"]),
+            "states": states, "time_label": label}
 
-    def rule_info(r: CompartmentalRule | ActivationRule | LinearRule) -> dict[str, Any]:
-        mode = r.mode if isinstance(r, LinearRule) else None
-        return {"kind": r.kind, "mode": mode,
-                "needs_max_time": mode == "flow",
-                "single_start": mode == "walker",
-                "init_modes": (["random", "nodes"] if mode == "walker" or not isinstance(r, LinearRule)
-                               else ["random", "nodes", "random-values"])}
 
+def _spec_json(spec: ModelSpec, outcomes: dict[str, str]) -> dict[str, Any]:
+    info = _rule_info(spec, spec.rule)
     return {
         "id": spec.id, "name": spec.name, "engine": spec.engine, "summary": spec.summary,
-        "notes": spec.notes, "states": states, "init_modes": init,
-        "rule": rule_info(rule),
-        "variants": {k: rule_info(v) for k, v in spec.variants.items()},
+        "notes": spec.notes, "states": info["states"], "init_modes": info["init_modes"],
+        "substrates": list(spec.substrates),
+        "rule": info,
+        "variants": {k: _rule_info(spec, v) for k, v in spec.variants.items()},
         "params": [p.model_dump() for p in spec.params],
         "source": spec.source.model_dump(),
         "verification": [{"test": t.split("::")[1], "file": t.split("::")[0],
@@ -168,12 +179,6 @@ def _frame_json(f: Frame) -> dict[str, Any]:
     if f.stats:
         out["stats"] = f.stats
     return out
-
-
-def _series_row(run: LiveRun, f: Frame) -> list[float]:
-    if f.counts is not None:
-        return [float(c) for c in f.counts]
-    return [f.stats.get(k, float("nan")) for k in ("min", "max", "std", "sum")]
 
 
 def _clean(v: Any) -> Any:
@@ -347,7 +352,14 @@ def create_app(web_dist: str | Path | None = None, data_dir: str | Path | None =
     def _net_json(key: str, net: _Network) -> dict[str, Any]:
         with net.lock:
             if net.stats is None:
-                net.stats = networks.stats(net.graph)
+                net.stats = networks.stats(net.display)
+                net.stats["fingerprint"] = net.graph.fingerprint()
+                net.stats["kind"] = net.graph.kind
+                if net.graph.kind == "multilayer":
+                    net.stats["layers"] = [
+                        {"name": name, "n_edges": g.n_edges,
+                         "mean_degree": 2 * g.n_edges / max(1, g.n_nodes)}
+                        for name, g in zip(net.graph.names, net.graph.layers, strict=True)]
         return _clean_dict({"id": key, "name": net.name,
                        "spec": net.graph.spec.to_dict() if net.graph.spec else None,
                        "reproducible": net.graph.spec is not None, **net.stats})
@@ -384,21 +396,23 @@ def create_app(web_dist: str | Path | None = None, data_dir: str | Path | None =
         with net.lock:
             if net.layout is None:
                 try:
-                    net.layout = networks.layout(net.graph)
+                    net.layout = networks.layout(net.display)
                 except ValueError as exc:
                     raise HTTPException(413, str(exc)) from None
             return net.layout
 
     # -------------------------------------------------------------- experiments
+    def _graph_of(req: ExperimentRequest) -> Any:
+        return NoGraph() if req.network_id is None else nets.get(req.network_id).graph
+
     @app.post("/api/experiments/check")
     def check_experiment(req: ExperimentRequest) -> dict[str, Any]:
-        net = nets.get(req.network_id)
-        return checks.check(req.model, net.graph, req.params, req.variant, req.max_time,
+        return checks.check(req.model, _graph_of(req), req.params, req.variant, req.max_time,
                             req.max_steps)
 
     @app.post("/api/runs")
     def create_run(req: ExperimentRequest) -> dict[str, Any]:
-        net = nets.get(req.network_id)
+        graph = _graph_of(req)
         try:
             spec = models.get(req.model)
         except KeyError as exc:
@@ -408,9 +422,9 @@ def create_app(web_dist: str | Path | None = None, data_dir: str | Path | None =
         try:
             run: LiveRun | LiveEnsemble
             if req.kind == "single":
-                run = LiveRun(spec, net.graph, req.params, **common)
+                run = LiveRun(spec, graph, req.params, **common)
             else:
-                run = LiveEnsemble(spec, net.graph, req.params, n=req.n, **common)
+                run = LiveEnsemble(spec, graph, req.params, n=req.n, **common)
         except (ValueError, KeyError) as exc:
             raise HTTPException(422, str(exc).strip("'\"")) from None
         job = _Job(req.kind, run, req.network_id)
@@ -426,17 +440,10 @@ def create_app(web_dist: str | Path | None = None, data_dir: str | Path | None =
             "result_id": job.result_id,
         }
         if isinstance(run, LiveRun):
-            rule = run.rule
-            if isinstance(rule, CompartmentalRule):
-                time_label = "Time"
-            elif isinstance(rule, ActivationRule):
-                time_label = "Round"
-            else:
-                time_label = {"walker": "Step", "flow": "Time", "iterate": "Iteration"}[rule.mode]
-            out.update(frame_kind=run.kind, states=list(run.states), time_label=time_label,
-                       event_driven=isinstance(rule, CompartmentalRule),
+            out.update(frame_kind=run.kind, states=list(run.states), time_label=run.time_label,
+                       event_driven=isinstance(run.rule, CompartmentalRule),
                        stop_reason=run.stop_reason, scalars=_clean(run.scalars()),
-                       series_labels=list(run.states) if run.states else ["min", "max", "std", "sum"])
+                       series_labels=list(run.series_labels))
         else:
             out.update(n=run.n, done=run.done)
             if run.done:
@@ -476,7 +483,7 @@ def create_app(web_dist: str | Path | None = None, data_dir: str | Path | None =
         else:
             result = run.result()
         try:
-            net_name = nets.get(job.network_id).name
+            net_name = nets.get(job.network_id).name if job.network_id else "no network"
         except HTTPException:
             net_name = ""
         try:
@@ -503,15 +510,8 @@ def create_app(web_dist: str | Path | None = None, data_dir: str | Path | None =
                                "provenance": res.provenance}
         if isinstance(res, RunResult):
             spec = specs.get(res.config.model)
-            rule = spec.rule_for(res.config.variant) if spec else None
-            if isinstance(rule, CompartmentalRule):
-                time_label = "Time"
-            elif isinstance(rule, ActivationRule):
-                time_label = "Round"
-            elif isinstance(rule, LinearRule):
-                time_label = {"walker": "Step", "flow": "Time", "iterate": "Iteration"}[rule.mode]
-            else:
-                time_label = "Time"
+            time_label = (_rule_info(spec, spec.rule_for(res.config.variant))["time_label"]
+                          if spec else "Time")
             out.update(stop_reason=res.stop_reason, scalars=res.scalars, t=res.t.tolist(),
                        series={k: v.tolist() for k, v in res.series.items() if v.ndim == 1},
                        time_label=time_label)
@@ -633,7 +633,7 @@ def create_app(web_dist: str | Path | None = None, data_dir: str | Path | None =
                     if not job.history:
                         first = run.first()
                         job.history_t.append(first.t)
-                        job.history.append(_series_row(run, first))
+                        job.history.append(run.series_row(first))
                     values = run.node_values()
                 init: dict[str, Any] = {
                     "type": "init", "kind": run.kind, "states": list(run.states),
@@ -652,7 +652,7 @@ def create_app(web_dist: str | Path | None = None, data_dir: str | Path | None =
                         if f is None:
                             return None
                         job.history_t.append(f.t)
-                        job.history.append(_series_row(run, f))
+                        job.history.append(run.series_row(f))
                         out = _frame_json(f)
                         if run.finished:
                             _store_job(job)

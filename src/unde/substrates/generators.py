@@ -15,6 +15,7 @@ from typing import Any
 import igraph as ig
 import numpy as np
 
+from .multilayer import MultilayerGraph
 from .static import GraphSpec, StaticGraph
 
 _LOCK = threading.Lock()
@@ -119,7 +120,49 @@ def star(n: int) -> StaticGraph:
     return StaticGraph.from_edges(n, np.zeros(n - 1, dtype=np.int64), j, spec=GraphSpec("star", {"n": n}))
 
 
-def from_spec(spec: GraphSpec | dict[str, Any]) -> StaticGraph:
+@_register
+def power_law_configuration(n: int, gamma: float, k_min: int = 1, giant_only: bool = True,
+                            seed: int | None = None) -> StaticGraph:
+    """Random simple graph with degrees drawn from P(k) ~ k^-gamma, k_min <= k < n.
+
+    Degrees are sampled independently (the total is made even by redrawing one
+    node), then wired at random with self-loops and repeated edges forbidden.
+    With ``giant_only`` the largest connected component is returned, relabelled
+    0..N'-1, so the graph has fewer than ``n`` nodes.
+    """
+    rng = np.random.default_rng(seed)
+    ks = np.arange(k_min, n)
+    pk = ks.astype(float) ** -gamma
+    pk /= pk.sum()
+    deg = rng.choice(ks, size=n, p=pk)
+    while deg.sum() % 2:
+        deg[rng.integers(n)] = rng.choice(ks, p=pk)
+    g = _seeded(seed, lambda: ig.Graph.Degree_Sequence(deg.tolist(), method="configuration_simple"))
+    if giant_only:
+        g = g.connected_components().giant()
+    spec = GraphSpec("power_law_configuration",
+                     {"n": n, "gamma": gamma, "k_min": k_min, "giant_only": giant_only}, seed)
+    return _from_igraph(g, spec)
+
+
+def interdependent(n: int, mean_degree_a: float, mean_degree_b: float | None = None,
+                   seed: int | None = None) -> MultilayerGraph:
+    """Two independent G(n, m) random graphs, A and B, on the same ``n`` nodes.
+
+    Node ``i`` of A and node ``i`` of B depend on each other.  ``mean_degree_b``
+    defaults to ``mean_degree_a``.  Layer B is drawn with ``seed + 1``.
+    """
+    kb = mean_degree_a if mean_degree_b is None else mean_degree_b
+    a = erdos_renyi(n, mean_degree_a, seed)
+    b = erdos_renyi(n, kb, None if seed is None else seed + 1)
+    spec = GraphSpec("interdependent", {"n": n, "mean_degree_a": mean_degree_a, "mean_degree_b": kb}, seed)
+    return MultilayerGraph((a, b), ("A", "B"), spec)
+
+
+GENERATORS["interdependent"] = interdependent  # type: ignore[assignment]
+
+
+def from_spec(spec: GraphSpec | dict[str, Any]) -> Any:
     """Rebuild a graph from its recorded specification."""
     if isinstance(spec, dict):
         spec = GraphSpec(spec["generator"], dict(spec.get("args", {})), spec.get("seed"))

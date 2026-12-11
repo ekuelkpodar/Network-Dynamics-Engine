@@ -170,7 +170,7 @@ class LinearOperatorEngine:
 
     @staticmethod
     def _vector(compiled: Compiled, init: InitSpec, seed: int) -> NDArray[np.float64]:
-        n = compiled.graph.n_nodes
+        n = int(compiled.graph.n_nodes)
         gen = np.random.default_rng(int(seed))
         if init.mode == "values":
             if init.values is None or len(init.values) != n:

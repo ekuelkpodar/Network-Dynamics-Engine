@@ -12,9 +12,10 @@ from .. import models
 from ..engines import ENGINES, STOP_REASONS
 from ..engines.e3_linear import LinearOperatorEngine
 from ..engines.rng import derive_seeds
+from ..engines.stepped import SteppedEngine
 from ..registry import load_registry
 from ..spec import ActivationRule, CompartmentalRule, ModelSpec
-from ..substrates.static import StaticGraph
+from ..substrates.wellmixed import NoGraph
 from .config import InitSpec, RunConfig, StopSpec
 from .results import EnsembleResult, RunResult, provenance
 
@@ -38,11 +39,13 @@ def _init_spec(initial: Any) -> InitSpec:
 
 
 def _prepare(
-    model: str | ModelSpec, graph: StaticGraph, params: dict[str, Any] | None, initial: Any,
+    model: str | ModelSpec, graph: Any, params: dict[str, Any] | None, initial: Any,
     seed: int, max_time: float | None, max_steps: int | None, variant: str | None,
     extra: dict[str, Any],
 ) -> tuple[ModelSpec, Any, Any, RunConfig]:
     spec = model if isinstance(model, ModelSpec) else models.get(model)
+    if graph is None:
+        graph = NoGraph()
     if graph.kind not in spec.substrates:
         raise ValueError(f"{spec.id} {spec.name} is not verified on {graph.kind} substrates")
     given = dict(params or {})
@@ -71,7 +74,7 @@ def _provenance(started: float) -> dict[str, Any]:
 
 def simulate(
     model: str | ModelSpec,
-    graph: StaticGraph,
+    graph: Any = None,
     params: dict[str, Any] | None = None,
     *,
     initial: Any = None,
@@ -97,6 +100,9 @@ def simulate(
     run_seed = int(derive_seeds(seed, realisation + 1)[realisation])
     state = engine.initialise(compiled, cfg.init, run_seed)
     rule = compiled.rule
+    if isinstance(engine, SteppedEngine):
+        why = engine.advance(state, cfg.stop)
+        return RunResult(cfg, _provenance(started), why, *engine.summarise(state))
     n = graph.n_nodes
     series: dict[str, NDArray[Any]] = {}
     node: dict[str, NDArray[Any]] = {}
@@ -171,7 +177,7 @@ def simulate(
 
 def ensemble(
     model: str | ModelSpec,
-    graph: StaticGraph,
+    graph: Any = None,
     params: dict[str, Any] | None = None,
     *,
     n: int = 100,
@@ -207,7 +213,7 @@ def ensemble(
     )
 
 
-def rerun(config: RunConfig | dict[str, Any], graph: StaticGraph | None = None) -> RunResult | EnsembleResult:
+def rerun(config: RunConfig | dict[str, Any], graph: Any = None) -> RunResult | EnsembleResult:
     """Repeat a run from its stored configuration.
 
     The graph is rebuilt from the configuration when it came from a generator
@@ -216,6 +222,8 @@ def rerun(config: RunConfig | dict[str, Any], graph: StaticGraph | None = None) 
     from ..substrates import from_spec, read_edgelist
 
     cfg = config if isinstance(config, RunConfig) else RunConfig(**config)
+    if graph is None and cfg.graph is not None and cfg.graph["generator"] == "none":
+        graph = NoGraph()
     if graph is None:
         if cfg.graph is None:
             raise ValueError("the configuration does not say how to build the graph; pass it")

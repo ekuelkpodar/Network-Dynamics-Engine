@@ -9,13 +9,18 @@ from __future__ import annotations
 
 from ..spec import (
     ActivationRule,
+    BranchingRule,
     CompartmentalRule,
     Contact,
     LinearRule,
+    LoadRule,
     ModelSpec,
+    OdeRule,
     ParamSpec,
+    PointProcessRule,
     SourceRef,
     Spontaneous,
+    StructuralRule,
 )
 
 _RMP = "Pastor-Satorras, Castellano, Van Mieghem, Vespignani, Rev. Mod. Phys. 87, 925 (2015)"
@@ -411,14 +416,272 @@ FRIEDKIN_JOHNSEN = ModelSpec(
     verification=("tests/verification/test_e3.py::test_friedkin_johnsen_fixed_point",),
 )
 
+# ----------------------------------------------------------------- Phase 4
+_SCAN = ("Read page by page from a scanned copy of the original (page images, no text layer).")
+
+BASS = ModelSpec(
+    id="PM-024", name="Bass Diffusion", engine="E4",
+    summary="Adoption of a new product: some buy independently, others imitate previous buyers.",
+    rule=OdeRule(system="bass", variables=("F",)),
+    params=(
+        ParamSpec(name="p", symbol="p", meaning="coefficient of innovation: purchase rate with no previous buyers",
+                  unit="1/time", lower=0.0, default=0.027877, default_origin="source",
+                  default_reason="Table I, row 'Black and white television' (time in years); "
+                                 "the choice of that row among the eleven products is ours"),
+        ParamSpec(name="q", symbol="q", meaning="coefficient of imitation", unit="1/time", lower=0.0,
+                  default=0.25105, default_origin="source",
+                  default_reason="Table I, row 'Black and white television'"),
+        ParamSpec(name="m", symbol="m", meaning="total number of initial purchases over the life of the product",
+                  lower=0.0, default=96717.0, default_origin="source",
+                  default_reason="Table I, row 'Black and white television' (thousands of units)"),
+    ),
+    substrates=("none",),
+    source=SourceRef(
+        registry_source="https://doi.org/10.1287/mnsc.15.5.215",
+        implemented_from="Bass, 'A new product growth for model consumer durables', Management Science 15(5), 215-227 (1969)",
+        url="https://pdodds.w3.uvm.edu/files/papers/others/1969/bass1969a.pdf", read="sections",
+        locations="pp. 216-218: f(T)/[1-F(T)] = p + q F(T); F(T) closed form; T* and S(T*); "
+                  "Table I (p. 218) and Table 2 (p. 221)",
+        notes=_SCAN + " Pages 215-221 read; the estimation and forecasting sections after p. 221 "
+              "were not needed. The model is aggregate: it has no network.",
+    ),
+    analytic=("bass_fraction", "bass_peak"),
+    verification=(
+        "tests/verification/test_e4.py::test_bass_matches_closed_form",
+        "tests/verification/test_e4.py::test_bass_reproduces_table_2",
+    ),
+)
+
+HAWKESN = ModelSpec(
+    id="PM-146", name="HawkesN (SIR-Hawkes)", engine="E5",
+    summary="A self-exciting stream of events in a finite population: every event raises the rate "
+            "of further events, and the rate falls as the population is used up.",
+    rule=PointProcessRule(process="hawkesn"),
+    params=(
+        ParamSpec(name="mu", symbol="μ", meaning="background event rate", unit="1/time", lower=0.0,
+                  default=0.0, default_origin="source",
+                  default_reason="Sec. 5.1: for cascades 'the background intensity is zero'"),
+        ParamSpec(name="kappa", symbol="κ", meaning="expected number of events triggered by one event "
+                  "while the population is far from exhausted", lower=0.0, default=5.0,
+                  default_origin="source", default_reason="Sec. 5.2 synthetic experiment: kappa = 5"),
+        ParamSpec(name="theta", symbol="θ", meaning="decay rate of an event's influence", unit="1/time",
+                  lower=1e-12, default=0.2, default_origin="source",
+                  default_reason="Sec. 5.2 synthetic experiment: theta = 0.2"),
+        ParamSpec(name="population", symbol="N", meaning="maximum number of events", lower=1.0,
+                  default=100.0, default_origin="source",
+                  default_reason="Sec. 5.2 synthetic experiment: N = 100"),
+        ParamSpec(name="seed_events", symbol="n₀", meaning="events at time 0 that start the stream",
+                  lower=0.0, default=1.0, default_origin="chosen",
+                  default_reason="with mu = 0 nothing happens without a first event; one is the "
+                                 "smallest start (the source's cascades begin with one post)"),
+    ),
+    substrates=("none",),
+    source=SourceRef(
+        registry_source="https://doi.org/10.1145/3178876.3186108",
+        implemented_from="Rizoiu, Mishra, Kong, Carman, Xie, 'SIR-Hawkes: linking epidemic models and "
+                         "Hawkes processes to model diffusions in finite populations', WWW 2018 (arXiv:1711.01679v3)",
+        url="https://arxiv.org/abs/1711.01679", read="sections",
+        locations="Eq. (7): intensity (1 - N_t/N)[mu + sum phi(t - t_j)]; Eq. (8): phi = kappa theta "
+                  "exp(-theta tau); Sec. 5.1-5.2 parameter values; Appendix I Eq. (42): n* = kappa",
+        notes="The paper gives no simulation algorithm; the exact event-by-event sampler is ours and is "
+              "verified against the stated intensity. Seed events count towards N_t. The registry's "
+              "plain Hawkes process (PM-094) is a separate, blocked row.",
+    ),
+    analytic=("hawkesn_pure_birth_mean",),
+    verification=(
+        "tests/verification/test_e5.py::test_hawkesn_time_rescaling",
+        "tests/verification/test_e5.py::test_hawkesn_pure_birth_mean",
+        "tests/verification/test_e5.py::test_hawkesn_large_population_branching",
+        "tests/verification/test_e5.py::test_hawkesn_matches_discretised_simulation",
+    ),
+)
+
+GALTON_WATSON = ModelSpec(
+    id="PM-082", name="Galton–Watson", engine="E6",
+    summary="Each individual independently leaves a random number of offspring; lines die out or grow.",
+    rule=BranchingRule(offspring="offspring"),
+    params=(
+        ParamSpec(name="offspring", symbol="t", kind="vector", lower=0.0, upper=1.0,
+                  meaning="probabilities t_0, t_1, ... of having 0, 1, ... offspring (must sum to 1)",
+                  default=(1 / 3, 1 / 3, 1 / 3), default_origin="source",
+                  default_reason="Watson's first illustration, p. 141: q = 2 and t_0 = t_1 = t_2 = 1/3",
+                  source_symbol="t_0 ... t_q"),
+    ),
+    substrates=("none",),
+    source=SourceRef(
+        registry_source="https://doi.org/10.2307/2841222",
+        implemented_from="Watson & Galton, 'On the probability of the extinction of families', "
+                         "J. Anthropol. Inst. 4, 138-144 (1875)",
+        url="https://pdf.galton.org/essays/1870-1879/galton-1874-jaigi-family-extinction.pdf", read="sections",
+        locations="pp. 139-143: problem statement; f_r(x) = f_{r-1}(f(x)); worked examples "
+                  "(1 + x + x^2)/3 and (3 + x)^5/4^5 with extinction fractions by generation",
+        notes=_SCAN + " Pages 138-143 read. Watson concludes (p. 143) that all surnames tend to "
+              "extinction; that is wrong when the mean number of offspring exceeds 1 and is not "
+              "implemented as a claim. Two of his printed values for the first example differ from "
+              "exact iteration. Both are recorded in docs/REGISTRY_ISSUES.md.",
+    ),
+    analytic=("galton_watson_extinction", "galton_watson_ultimate_extinction"),
+    verification=(
+        "tests/verification/test_e6.py::test_extinction_iteration_reproduces_watson_binomial_table",
+        "tests/verification/test_e6.py::test_extinction_iteration_against_watson_first_example",
+        "tests/verification/test_e6.py::test_simulated_extinction_matches_iteration",
+        "tests/verification/test_e6.py::test_simulated_generation_sizes_match_exact_distribution",
+    ),
+)
+
+_ML_SILENT = ("The paper does not say how a unit is routed when a pair has several shortest paths, "
+              "whether a path counts at its own end nodes, or whether overloaded nodes fail together "
+              "or one at a time. Here the unit is split equally over the shortest paths, all nodes "
+              "over capacity after a recomputation fail together, and the end-node convention is the "
+              "parameter 'endpoints'.")
+
+MOTTER_LAI = ModelSpec(
+    id="PM-078", name="Motter–Lai", engine="E7",
+    summary="Removing a node reroutes shortest paths; nodes pushed above their capacity fail in turn.",
+    rule=LoadRule(load="shortest-path", tolerance="alpha"),
+    params=(
+        ParamSpec(name="alpha", symbol="α", meaning="tolerance: capacity is (1 + α) times the initial load",
+                  lower=0.0),
+        ParamSpec(name="attack", symbol="", kind="choice", choices=("random", "highest-load", "highest-degree"),
+                  meaning="how the initially removed node(s) are chosen", default="random",
+                  default_origin="chosen",
+                  default_reason="the paper studies all three; random breakdown assumes nothing about an attacker"),
+        ParamSpec(name="endpoints", symbol="", kind="choice", choices=("counted", "not-counted"),
+                  meaning="whether a shortest path counts towards the load of its own two end nodes",
+                  default="counted", default_origin="chosen",
+                  default_reason="the paper is silent; with end nodes counted a node of degree 1 has a "
+                                 "non-zero load, as a node that sends and receives should"),
+    ),
+    source=SourceRef(
+        registry_source="https://doi.org/10.1103/physreve.66.065102",
+        implemented_from="Motter & Lai, 'Cascade-based attacks on complex networks', Phys. Rev. E 66, 065102(R) "
+                         "(2002) (arXiv:cond-mat/0301086v1)",
+        url="https://arxiv.org/abs/cond-mat/0301086", read="full",
+        locations="load definition; Eq. (1): C_j = (1 + alpha) L_j; failure when the load 'becomes larger "
+                  "than the capacity'; Eq. (3): G = N'/N; Figs. 1-2 settings and the quantitative statements in the text",
+        notes="Read as the arXiv v1 text; figures could not be read, only their captions. " + _ML_SILENT,
+    ),
+    verification=(
+        "tests/verification/test_e7.py::test_load_matches_igraph_betweenness",
+        "tests/verification/test_e7.py::test_cascade_on_hand_worked_graph",
+        "tests/verification/test_e7.py::test_matches_independent_reference_implementation",
+        "tests/verification/test_e7.py::test_homogeneous_network_does_not_cascade",
+        "tests/verification/test_e7.py::test_scale_free_network_statements",
+    ),
+    notes=_ML_SILENT,
+)
+
+_CALLAWAY = ("Callaway, Newman, Strogatz, Watts, 'Network robustness and fragility: percolation on random "
+             "graphs', Phys. Rev. Lett. 85, 5468 (2000) (arXiv:cond-mat/0007300v2)")
+
+SITE_PERCOLATION = ModelSpec(
+    id="PM-073", name="Site percolation", engine="E10",
+    summary="Each node is kept with a fixed probability; what matters is the largest connected piece left.",
+    rule=StructuralRule(process="site-percolation", occupation="occupation"),
+    params=(ParamSpec(name="occupation", symbol="q", meaning="probability that a node is kept",
+                      lower=0.0, upper=1.0),),
+    source=SourceRef(
+        registry_source="https://doi.org/10.1103/physrevlett.85.5468",
+        implemented_from=_CALLAWAY, url="https://arxiv.org/abs/cond-mat/0007300", read="full",
+        locations="uniform site occupation, Eqs. (5)-(6); threshold Eq. (12): q_c = 1/G_1'(1); "
+                  "giant component Eqs. (14)-(15)",
+        notes="Only uniform occupation is implemented; the paper's degree-dependent occupation "
+              "(Eq. 13, targeted removal) is not.",
+    ),
+    analytic=("poisson_site_percolation", "percolation_giant_fraction"),
+    verification=(
+        "tests/verification/test_e10.py::test_percolation_components_match_scipy[site-percolation]",
+        "tests/verification/test_e10.py::test_site_percolation_matches_generating_function",
+    ),
+)
+
+BOND_PERCOLATION = ModelSpec(
+    id="PM-074", name="Bond percolation", engine="E10",
+    summary="Each edge is kept with a fixed probability; what matters is the largest connected piece left.",
+    rule=StructuralRule(process="bond-percolation", occupation="occupation"),
+    params=(ParamSpec(name="occupation", symbol="q", meaning="probability that an edge is kept",
+                      lower=0.0, upper=1.0),),
+    source=SourceRef(
+        registry_source="https://doi.org/10.1103/physrevlett.85.5468",
+        implemented_from=_CALLAWAY, url="https://arxiv.org/abs/cond-mat/0007300", read="full",
+        locations="uniform bond occupation, Eq. (7) with H_1 from Eq. (5)",
+        notes="The paper prints no separate threshold for bonds; q_c = 1/G_1'(1) follows from its "
+              "Eqs. (5), (7) and (11) and is used only in the verification test.",
+    ),
+    analytic=("poisson_bond_percolation",),
+    verification=(
+        "tests/verification/test_e10.py::test_percolation_components_match_scipy[bond-percolation]",
+        "tests/verification/test_e10.py::test_bond_percolation_matches_generating_function",
+    ),
+)
+
+K_CORE = ModelSpec(
+    id="PM-076", name="k-core percolation", engine="E10",
+    summary="Nodes with fewer than k remaining neighbours are removed again and again; what is left is the k-core.",
+    rule=StructuralRule(process="k-core", occupation="occupation", k="k"),
+    params=(
+        ParamSpec(name="k", symbol="k", meaning="minimum number of neighbours inside the core", lower=1.0),
+        ParamSpec(name="occupation", symbol="p", meaning="probability that a node survives the initial random damage",
+                  lower=0.0, upper=1.0, default=1.0, default_origin="chosen",
+                  default_reason="no damage: the k-core of the graph as given (the source's p = 1 case)"),
+    ),
+    source=SourceRef(
+        registry_source="https://doi.org/10.1103/physrevlett.96.040601",
+        implemented_from="Dorogovtsev, Goltsev, Mendes, 'k-core organization of complex networks', "
+                         "Phys. Rev. Lett. 96, 040601 (2006) (arXiv:cond-mat/0509102v3)",
+        url="https://arxiv.org/abs/cond-mat/0509102", read="full",
+        locations="pruning rule (Introduction); Eqs. (1)-(4); Erdős–Rényi case, Eq. (11)",
+    ),
+    analytic=("poisson_k_core",),
+    verification=(
+        "tests/verification/test_e10.py::test_k_core_matches_igraph_coreness",
+        "tests/verification/test_e10.py::test_k_core_matches_theory_on_poisson_graphs",
+    ),
+)
+
+INTERDEPENDENT = ModelSpec(
+    id="PM-080", name="Interdependent network failure", engine="E10",
+    summary="Two networks whose nodes depend on each other: a failure in one cuts links in the other, back and forth.",
+    rule=StructuralRule(process="mutual-percolation", occupation="p"),
+    params=(ParamSpec(name="p", symbol="p", meaning="fraction of nodes that survive the initial attack "
+                      "(1 - p is the registry's initial removal fraction)", lower=0.0, upper=1.0),),
+    substrates=("multilayer",),
+    source=SourceRef(
+        registry_source="https://doi.org/10.1038/nature08932",
+        implemented_from="Buldyrev, Parshani, Paul, Stanley, Havlin, 'Catastrophic cascade of failures in "
+                         "interdependent networks', Nature 464, 1025 (2010) (arXiv:0907.1182v1)",
+        url="https://arxiv.org/abs/0907.1182", read="full",
+        locations="Sec. II: one-to-one dependency and the stage-by-stage removal of edges joining "
+                  "different clusters of the other network; Sec. IV Eqs. (15)-(22): Erdős–Rényi solution, "
+                  "p_c = 2.4554/<k>, P_inf(p_c) = 1.2564/<k>",
+        notes="Read as the arXiv v1 preprint, not the Nature text. Its abstract gives 2.445 where the body "
+              "gives 2.4554; the body value is used (docs/REGISTRY_ISSUES.md). Node i of one layer depends "
+              "on node i of the other, which is a random pairing when the layers are independent. The "
+              "paper's general case of unequal dependencies is not solved there and not implemented.",
+    ),
+    analytic=("mutual_percolation_er", "mutual_percolation_er_threshold"),
+    verification=(
+        "tests/verification/test_e10.py::test_mutual_percolation_matches_brute_force",
+        "tests/verification/test_e10.py::test_mutual_percolation_matches_er_theory",
+        "tests/verification/test_e10.py::test_mutual_percolation_threshold",
+    ),
+)
+
 SPECS: tuple[ModelSpec, ...] = (
     SI, SIS, SIR, SIRS, SEIR, SEIRS,
     INDEPENDENT_CASCADE, LINEAR_THRESHOLD, WATTS,
     RANDOM_WALK, RANDOM_WALK_RESTART, LAPLACIAN_DIFFUSION, FRIEDKIN_JOHNSEN,
+    BASS, HAWKESN, GALTON_WATSON, MOTTER_LAI,
+    SITE_PERCOLATION, BOND_PERCOLATION, K_CORE, INTERDEPENDENT,
 )
 
 #: Registry rows that were attempted and could not be implemented, with the reason.
 BLOCKED: dict[str, str] = {
     "PM-045": "Voter: source (Holley & Liggett 1975) could not be retrieved; no substitute approved.",
     "PM-046": "DeGroot: source (DeGroot 1974) could not be retrieved; no substitute approved.",
+    "PM-094": "Hawkes process: source (Hawkes 1971, Biometrika) is behind a paywall (HTTP 403); "
+              "no substitute approved. Candidate: Laub, Taimre, Pollett, arXiv:1507.02822.",
+    "PM-058": "Kuramoto: source (Acebrón et al., Rev. Mod. Phys. 2005) is behind a paywall and four "
+              "open copies refused the request; no substitute approved. "
+              "Candidate: Rodrigues, Peron, Ji, Kurths, arXiv:1511.07139.",
 }

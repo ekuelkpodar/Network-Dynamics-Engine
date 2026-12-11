@@ -1,4 +1,5 @@
-"""Substrates: the structures dynamics run on.  Phase 1 provides static graphs."""
+"""Substrates: the structures dynamics run on: static, multilayer and temporal
+graphs, and the empty substrate for models without a network."""
 
 from . import generators, io, metrics
 from .generators import (
@@ -7,6 +8,7 @@ from .generators import (
     complete,
     erdos_renyi,
     from_spec,
+    interdependent,
     lattice,
     path,
     random_regular,
@@ -16,21 +18,29 @@ from .generators import (
     watts_strogatz,
 )
 from .io import from_networkx, read_edgelist, read_graphml, to_networkx
+from .multilayer import MultilayerGraph, multilayer
 from .static import GraphSpec, StaticGraph
+from .temporal import TemporalGraph
+from .wellmixed import NoGraph
 
 __all__ = [
     "GENERATORS",
     "GraphSpec",
+    "MultilayerGraph",
+    "NoGraph",
     "StaticGraph",
+    "TemporalGraph",
     "barabasi_albert",
     "complete",
     "erdos_renyi",
     "from_networkx",
     "from_spec",
     "generators",
+    "interdependent",
     "io",
     "lattice",
     "metrics",
+    "multilayer",
     "path",
     "random_regular",
     "read_edgelist",

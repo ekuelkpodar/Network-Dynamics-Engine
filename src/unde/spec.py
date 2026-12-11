@@ -10,7 +10,7 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-SubstrateKind = Literal["static", "temporal", "multilayer", "higher-order", "adaptive"]
+SubstrateKind = Literal["none", "static", "temporal", "multilayer", "higher-order", "adaptive"]
 Status = Literal["implemented-verified", "implemented-unverified", "blocked", "not-started"]
 
 
@@ -31,11 +31,11 @@ class ParamSpec(_Frozen):
     symbol: str
     meaning: str
     unit: str = ""
-    kind: Literal["scalar", "scalar-or-node-vector", "choice"] = "scalar"
+    kind: Literal["scalar", "scalar-or-node-vector", "vector", "choice"] = "scalar"
     lower: float | None = None
     upper: float | None = None
     choices: tuple[str, ...] = ()
-    default: float | str | None = None
+    default: float | str | tuple[float, ...] | None = None
     default_origin: Literal["source", "chosen", "none"] = "none"
     default_reason: str = ""
     source_symbol: str = ""
@@ -184,7 +184,78 @@ class LinearRule(_Frozen):
     conserves_sum: bool = False
 
 
-Rule = Annotated[CompartmentalRule | ActivationRule | LinearRule, Field(discriminator="kind")]
+# ---------------------------------------------------------------- E4 rules
+class OdeRule(_Frozen):
+    """A system of ordinary differential equations (engine E4).
+
+    ``system`` names a right-hand side registered in the engine:
+
+    * ``bass``  dF/dT = (p + q F)(1 - F), F(0) = 0, for the fraction F of the
+      eventual ``m`` buyers who have bought by time T.
+    """
+
+    kind: Literal["ode"] = "ode"
+    system: Literal["bass"]
+    variables: tuple[str, ...]
+
+
+# ---------------------------------------------------------------- E5 rules
+class PointProcessRule(_Frozen):
+    """A self-exciting point process simulated event by event (engine E5).
+
+    * ``hawkesn``  intensity (1 - N_t / N) [mu + sum_j kappa theta exp(-theta (t - t_j))]
+      over earlier events j, where N_t counts the events so far.
+    """
+
+    kind: Literal["point-process"] = "point-process"
+    process: Literal["hawkesn"]
+
+
+# ---------------------------------------------------------------- E6 rules
+class BranchingRule(_Frozen):
+    """A branching process in generations (engine E6): every individual of a
+    generation independently has k offspring with probability ``offspring[k]``."""
+
+    kind: Literal["branching"] = "branching"
+    offspring: str
+
+
+# ---------------------------------------------------------------- E7 rules
+class LoadRule(_Frozen):
+    """Load redistribution after failures (engine E7).
+
+    * ``shortest-path``  a node's load is the number of shortest paths through
+      it; its capacity is (1 + tolerance) times its initial load; nodes whose
+      load exceeds their capacity are removed and loads are recomputed.
+    """
+
+    kind: Literal["load"] = "load"
+    load: Literal["shortest-path"]
+    tolerance: str
+
+
+# ---------------------------------------------------------------- E10 rules
+class StructuralRule(_Frozen):
+    """A structural process: what remains connected after removals (engine E10).
+
+    * ``site-percolation``    keep each node with probability ``occupation``
+    * ``bond-percolation``    keep each edge with probability ``occupation``
+    * ``k-core``              keep each node with probability ``occupation``, then
+      repeatedly remove nodes with fewer than ``k`` remaining neighbours
+    * ``mutual-percolation``  two layers whose nodes depend on each other one to
+      one; keep each node with probability ``occupation``, then alternately cut,
+      in each layer, the edges that join different clusters of the other layer
+    """
+
+    kind: Literal["structural"] = "structural"
+    process: Literal["site-percolation", "bond-percolation", "k-core", "mutual-percolation"]
+    occupation: str
+    k: str | None = None
+
+
+AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProcessRule
+           | BranchingRule | LoadRule | StructuralRule)
+Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 
 class ModelSpec(_Frozen):
@@ -192,7 +263,7 @@ class ModelSpec(_Frozen):
 
     id: str
     name: str
-    engine: Literal["E1", "E2", "E3"]
+    engine: Literal["E1", "E2", "E3", "E4", "E5", "E6", "E7", "E10"]
     summary: str
     rule: Rule
     variants: dict[str, Rule] = Field(default_factory=dict)
@@ -203,7 +274,7 @@ class ModelSpec(_Frozen):
     verification: tuple[str, ...] = ()
     notes: str = ""
 
-    def rule_for(self, variant: str | None) -> CompartmentalRule | ActivationRule | LinearRule:
+    def rule_for(self, variant: str | None) -> AnyRule:
         """The main rule, or a named alternative formulation of the same model."""
         if variant is None:
             return self.rule
@@ -240,6 +311,8 @@ class ModelSpec(_Frozen):
                 arr = np.asarray(v, dtype=float)
                 if p.kind == "scalar" and arr.ndim != 0:
                     raise ValueError(f"{self.id}: {p.name} must be a number")
+                if p.kind == "vector" and (arr.ndim != 1 or arr.size == 0):
+                    raise ValueError(f"{self.id}: {p.name} must be a list of numbers")
                 if not np.all(np.isfinite(arr)):
                     raise ValueError(f"{self.id}: {p.name} must be finite")
                 if p.lower is not None and np.any(arr < p.lower):

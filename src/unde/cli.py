@@ -35,6 +35,8 @@ def _graph(spec: str, graph_seed: int | None) -> Any:
     """``generator:arg=value,arg=value`` or a path to an edge list."""
     import unde
 
+    if spec == "none":
+        return None
     if ":" not in spec and Path(spec).exists():
         return unde.graphs.read_edgelist(spec)
     name, _, rest = spec.partition(":")
@@ -92,13 +94,14 @@ def models_show(name: str) -> None:
 
 
 GraphOpt = Annotated[str, typer.Option("--graph", "-g", help="generator:arg=value,... or an edge-list file, "
-                                       "e.g. erdos_renyi:n=10000,mean_degree=8")]
+                                       "e.g. erdos_renyi:n=10000,mean_degree=8; omit for models "
+                                       "that have no network")]
 ParamOpt = Annotated[list[str] | None, typer.Option("--param", "-p", help="name=value (repeatable).")]
 
 
 @app.command()
 def run(
-    model: str, graph: GraphOpt, param: ParamOpt = None,
+    model: str, graph: GraphOpt = "none", param: ParamOpt = None,
     initial: Annotated[int, typer.Option(help="Number of random seed nodes.")] = 1,
     seed: Annotated[int, typer.Option(help="Random seed of the run.")] = 0,
     graph_seed: Annotated[int | None, typer.Option(help="Random seed of the graph generator.")] = None,
@@ -121,7 +124,7 @@ def run(
 
 @app.command()
 def ensemble(
-    model: str, graph: GraphOpt, param: ParamOpt = None,
+    model: str, graph: GraphOpt = "none", param: ParamOpt = None,
     n: Annotated[int, typer.Option("-n", help="Number of realisations.")] = 100,
     initial: Annotated[int, typer.Option(help="Number of random seed nodes.")] = 1,
     seed: Annotated[int, typer.Option()] = 0,

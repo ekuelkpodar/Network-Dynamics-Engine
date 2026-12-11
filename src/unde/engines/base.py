@@ -12,7 +12,7 @@ from ..run.config import InitSpec, StopSpec
 from ..spec import ModelSpec
 from ..substrates.static import StaticGraph
 
-STOP_REASONS = ("absorbed", "time-limit", "step-limit")
+STOP_REASONS = ("absorbed", "time-limit", "step-limit", "size-limit")
 
 
 @dataclass
@@ -20,7 +20,7 @@ class Compiled:
     """A model bound to a substrate and parameter values, ready to run."""
 
     spec: ModelSpec
-    graph: StaticGraph
+    graph: Any
     params: dict[str, Any]
     data: dict[str, Any]
     rule: Any = None

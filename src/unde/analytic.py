@@ -173,3 +173,120 @@ def laplacian_relaxation(graph: StaticGraph) -> dict[str, float]:
         vals = np.sort(spla.eigsh(lap.astype(np.float64), k=2, sigma=-1e-6, which="LM",
                                   return_eigenvectors=False))
     return {"lambda_2": float(vals[1])}
+
+
+# ------------------------------------------------- percolation on Poisson graphs
+def _smallest_fixed_point(f: Any, start: float = 0.0, tol: float = 1e-14, max_iter: int = 1_000_000) -> float:
+    """Iterate x <- f(x) from ``start``; for increasing f this converges to the
+    smallest fixed point at or above ``start``."""
+    x = start
+    for _ in range(max_iter):
+        nxt = float(f(x))
+        if abs(nxt - x) < tol:
+            return nxt
+        x = nxt
+    return x
+
+
+def poisson_site_percolation(z: float, q: float) -> float:
+    """Giant-component fraction S (of all vertices) for site percolation with
+    occupation probability ``q`` on a random graph with Poisson degrees of mean
+    ``z``: S = q [1 - G0(u)], u = 1 - q + q G1(u) (Callaway et al. 2000,
+    Eqs. 5, 6, 14, 15 with G0(x) = G1(x) = exp(z (x - 1))).  Infinite-size limit."""
+    u = _smallest_fixed_point(lambda u: 1.0 - q + q * math.exp(z * (u - 1.0)))
+    return q * (1.0 - math.exp(z * (u - 1.0)))
+
+
+def poisson_bond_percolation(z: float, q: float) -> float:
+    """As :func:`poisson_site_percolation` for bond percolation: S = 1 - G0(u)
+    with the same u (Callaway et al. 2000, Eqs. 5 and 7)."""
+    u = _smallest_fixed_point(lambda u: 1.0 - q + q * math.exp(z * (u - 1.0)))
+    return 1.0 - math.exp(z * (u - 1.0))
+
+
+def poisson_k_core(z: float, k: int, p: float = 1.0) -> float:
+    """Fraction M(k) of all vertices in the k-core of a Poisson random graph of
+    mean degree ``z`` after keeping each vertex with probability ``p``
+    (Dorogovtsev, Goltsev, Mendes 2006, Eqs. 4 and 11):
+    R = 1 - p + p Phi_k(R), Phi_k(R) = Gamma[k-1, z(1-R)] / Gamma(k-1),
+    M(k) = p {1 - Gamma[k, z(1-R)] / Gamma(k)}.  The physical solution is the
+    smallest root R (the largest core).  Needs k >= 2.  Infinite-size limit."""
+    if k < 2:
+        raise ValueError("needs k >= 2")
+    r = _smallest_fixed_point(lambda r: 1.0 - p + p * float(gammaincc(k - 1, z * (1.0 - r))))
+    return p * (1.0 - float(gammaincc(k, z * (1.0 - r)))) if r < 1.0 else 0.0
+
+
+def mutual_percolation_er(a: float, b: float, p: float) -> float:
+    """Fraction of all nodes in the mutually connected giant component of two
+    interdependent Erdős–Rényi networks with mean degrees ``a`` and ``b`` after
+    keeping a fraction ``p`` of nodes (Buldyrev et al. 2010, arXiv v1 Eqs. 15-17):
+    f_A = exp[-a p (1 - f_A)(1 - f_B)], f_B = exp[-b p (1 - f_A)(1 - f_B)],
+    P_inf = p (1 - f_A)(1 - f_B).  The physical solution is the one with the
+    smallest f (largest component).  Infinite-size limit."""
+    fa = fb = 0.0
+    for _ in range(1_000_000):
+        s = p * (1.0 - fa) * (1.0 - fb)
+        na, nb = math.exp(-a * s), math.exp(-b * s)
+        if abs(na - fa) + abs(nb - fb) < 1e-14:
+            break
+        fa, fb = na, nb
+    out = p * (1.0 - fa) * (1.0 - fb)
+    return out if out > 1e-9 else 0.0
+
+
+def mutual_percolation_er_threshold(mean_degree: float) -> float:
+    """Critical kept fraction p_c = 2.4554 / <k> for two interdependent
+    Erdős–Rényi networks of equal mean degree (Buldyrev et al. 2010, text after Eq. 22)."""
+    return 2.4554 / mean_degree
+
+
+# ------------------------------------------------------------ branching
+def galton_watson_extinction(offspring: Any, generations: int) -> NDArray[np.float64]:
+    """Probability that a line started by one individual is extinct by
+    generation r = 1..``generations``: m_r = f(m_{r-1}), m_0 = 0, with f the
+    offspring generating function (Watson & Galton 1875: the constant term of
+    f_r(x) = f_{r-1}(f(x)))."""
+    t = np.asarray(offspring, np.float64)
+    out = np.empty(generations)
+    m = 0.0
+    for r in range(generations):
+        m = float(np.polynomial.polynomial.polyval(m, t))
+        out[r] = m
+    return out
+
+
+def galton_watson_ultimate_extinction(offspring: Any) -> float:
+    """Probability of eventual extinction: the smallest non-negative root of
+    x = f(x).  It is 1 when the mean number of offspring is at most 1 and less
+    than 1 otherwise (unless f(x) = x).  Watson's 1875 conclusion that it is
+    always 1 is wrong for mean offspring above 1; see docs/REGISTRY_ISSUES.md."""
+    t = np.asarray(offspring, np.float64)
+    if t.size > 1 and t[1] == 1.0:
+        return 0.0  # exactly one offspring always: the line never dies
+    if float(np.arange(t.size) @ t) <= 1.0:
+        return 1.0  # (sub)critical: certain; fixed-point iteration converges too slowly here
+    return _smallest_fixed_point(lambda x: np.polynomial.polynomial.polyval(x, t), tol=1e-15)
+
+
+# ----------------------------------------------------------------- Bass
+def bass_fraction(p: float, q: float, t: Any) -> NDArray[np.float64]:
+    """F(T) = (1 - e^{-(p+q)T}) / (1 + (q/p) e^{-(p+q)T}) (Bass 1969, p. 218)."""
+    e = np.exp(-(p + q) * np.asarray(t, np.float64))
+    return np.asarray((1.0 - e) / (1.0 + (q / p) * e))
+
+
+def bass_peak(p: float, q: float, m: float) -> tuple[float, float]:
+    """Time and size of the sales peak, for q > p: T* = ln(q/p) / (p+q),
+    S(T*) = m (p+q)^2 / (4q) (Bass 1969, p. 218)."""
+    if q <= p:
+        raise ValueError("an interior peak needs q > p")
+    return math.log(q / p) / (p + q), m * (p + q) ** 2 / (4.0 * q)
+
+
+# -------------------------------------------------------------- HawkesN
+def hawkesn_pure_birth_mean(mu: float, population: int, t: Any) -> NDArray[np.float64]:
+    """E[N_t] = N (1 - e^{-mu t / N}) for HawkesN with no self-excitation
+    (kappa = 0) and no seed events: then N_t is a pure birth process with rate
+    mu (1 - n/N), whose mean obeys dE/dt = mu (1 - E/N)."""
+    return np.asarray(population * (1.0 - np.exp(-mu * np.asarray(t, np.float64) / population)))

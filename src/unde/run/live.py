@@ -19,8 +19,8 @@ from numpy.typing import NDArray
 
 from ..engines import STOP_REASONS
 from ..engines.rng import derive_seeds
+from ..engines.stepped import SteppedEngine
 from ..spec import ActivationRule, CompartmentalRule, LinearRule, ModelSpec
-from ..substrates.static import StaticGraph
 from .config import RunConfig, StopSpec
 from .results import EnsembleResult, RunResult
 from .runner import _prepare, _provenance
@@ -60,7 +60,7 @@ class LiveRun:
     def __init__(
         self,
         model: str | ModelSpec,
-        graph: StaticGraph,
+        graph: Any = None,
         params: dict[str, Any] | None = None,
         *,
         initial: Any = None,
@@ -75,7 +75,8 @@ class LiveRun:
         self.spec, self.engine, self.compiled, cfg = _prepare(
             model, graph, params, initial, seed, max_time, max_steps, variant, {})
         self.config: RunConfig = cfg.model_copy(update={"realisation": realisation})
-        self.graph = graph
+        self.graph = self.compiled.graph
+        graph = self.graph
         run_seed = int(derive_seeds(seed, realisation + 1)[realisation])
         self._state = self.engine.initialise(self.compiled, self.config.init, run_seed)
         self._stop = self.config.stop
@@ -85,9 +86,21 @@ class LiveRun:
         self.stop_reason: str | None = None
         self._cursor = 0  # E1: events already reported
         n = graph.n_nodes
-        if isinstance(self.rule, CompartmentalRule):
+        self.states: tuple[str, ...]
+        self.time_label = "Time"
+        self._stepped = isinstance(self.engine, SteppedEngine)
+        if isinstance(self.engine, SteppedEngine):
+            self.states = self.engine.states(self.compiled)
+            self.kind = "states" if self.states else "series"
+            self.series_labels: tuple[str, ...] = self.engine.series_names(self.compiled)
+            self.time_label = self.engine.time_label
+            self._chunk = self.engine.live_chunk(self._state, self.n_frames)
+            self._shown = None if self._state.codes is None else np.zeros(n, np.int8)
+            if self.engine.needs_max_time and self._stop.max_time is None:
+                raise ValueError("this model has no natural end: give a max_time")
+        elif isinstance(self.rule, CompartmentalRule):
             self.kind = "states"
-            self.states: tuple[str, ...] = self.rule.states
+            self.states = self.rule.states
             self._chunk = max(1, n // 50)
         elif isinstance(self.rule, ActivationRule):
             self.kind = "states"
@@ -103,12 +116,35 @@ class LiveRun:
                 self.states = ()
                 if self.rule.mode == "flow" and self._stop.max_time is None:
                     raise ValueError("continuous-time linear flow has no end state: give a max_time")
+        if not self._stepped:
+            self.series_labels = self.states or self.SERIES_OF_VALUES
+            if isinstance(self.rule, ActivationRule):
+                self.time_label = "Round"
+            elif isinstance(self.rule, LinearRule):
+                self.time_label = {"walker": "Step", "flow": "Time", "iterate": "Iteration"}[self.rule.mode]
+
+    def _stepped_frame(self) -> Frame:
+        """A frame for a stepped engine: the nodes whose state changed since the
+        last frame and the engine's series row."""
+        st = self._state
+        assert isinstance(self.engine, SteppedEngine)
+        stats = dict(zip(self.series_labels, (float(v) for v in st.rows[-1]), strict=True))
+        if st.codes is None:
+            return Frame("series", self.index, float(st.time), stats=stats)
+        assert self._shown is not None
+        nodes = np.flatnonzero(st.codes != self._shown).astype(np.int32)
+        codes = st.codes[nodes].copy()
+        self._shown[nodes] = codes
+        counts = np.bincount(st.codes, minlength=len(self.states)).astype(np.int64)
+        return Frame("states", self.index, float(st.time), counts, nodes, codes, stats=stats)
 
     # ------------------------------------------------------------ frames
     def first(self) -> Frame:
         """The initial condition, as a full frame."""
         st = self._state
         n = self.graph.n_nodes
+        if self._stepped:
+            return self._stepped_frame()
         if isinstance(self.rule, CompartmentalRule):
             state = st.arrays["state"]
             nodes = np.flatnonzero(state != 0).astype(np.int32)
@@ -139,6 +175,12 @@ class LiveRun:
         st, stop = self._state, self._stop
         self.index += 1
         limit = int(stop.max_steps) if stop.max_steps is not None else self.engine.default_max_steps
+        if self._stepped:
+            target = min(limit, st.step + self._chunk)
+            why = self.engine.advance(st, StopSpec(max_time=stop.max_time, max_steps=target))
+            if why != "step-limit" or target >= limit:
+                self.stop_reason = why
+            return self._stepped_frame()
         if isinstance(self.rule, CompartmentalRule):
             done = int(st.ic[1])
             target = min(limit, done + self._chunk)
@@ -205,6 +247,8 @@ class LiveRun:
     def scalars(self) -> dict[str, Any]:
         """Summary numbers for the run so far, named as in ``simulate``."""
         st = self._state
+        if isinstance(self.engine, SteppedEngine):
+            return dict(self.engine.scalars(st))
         out: dict[str, Any] = {"n_nodes": self.graph.n_nodes}
         if isinstance(self.rule, CompartmentalRule):
             a = st.arrays
@@ -234,6 +278,8 @@ class LiveRun:
     def series_row(self, frame: Frame) -> list[float]:
         """The numbers a frame adds to the run's time series: the count of
         nodes in each state, or (linear models) min, max, std and sum."""
+        if self._stepped:
+            return [frame.stats[k] for k in self.series_labels]
         if frame.counts is not None:
             return [float(c) for c in frame.counts]
         return [frame.stats.get(k, float("nan")) for k in self.SERIES_OF_VALUES]
@@ -245,9 +291,12 @@ class LiveRun:
         state on an even time grid, with the full event record."""
         times = np.asarray(t, np.float64)
         arr = np.asarray(rows, np.float64).reshape(times.size, -1)
-        labels = self.states or self.SERIES_OF_VALUES
+        labels = self.series_labels
         series = {name: arr[:, i] for i, name in enumerate(labels)}
-        node = {"final_value" if self.kind == "values" else "final_state": self.node_values()}
+        if isinstance(self.engine, SteppedEngine):
+            node = self.engine.node(self._state)
+        else:
+            node = {"final_value" if self.kind == "values" else "final_state": self.node_values()}
         scalars = self.scalars()
         if self.states:
             scalars["states"] = list(self.states)
@@ -257,6 +306,8 @@ class LiveRun:
     def node_values(self) -> NDArray[Any]:
         """Current per-node state codes (``states``/``walker`` kinds) or values."""
         st = self._state
+        if self._stepped:
+            return np.zeros(0, np.int8) if st.codes is None else np.asarray(st.codes).copy()
         if isinstance(self.rule, CompartmentalRule):
             return np.asarray(st.arrays["state"]).copy()
         if isinstance(self.rule, ActivationRule):
@@ -276,7 +327,7 @@ class LiveEnsemble:
     def __init__(
         self,
         model: str | ModelSpec,
-        graph: StaticGraph,
+        graph: Any = None,
         params: dict[str, Any] | None = None,
         *,
         n: int = 100,
