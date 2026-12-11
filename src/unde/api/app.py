@@ -296,7 +296,7 @@ def create_app(web_dist: str | Path | None = None, data_dir: str | Path | None =
             "version": __version__, "registry_sha256": reg.sha256, "n_models": len(reg.models),
             "state_counts": counts, "verification_known": bool(outcomes),
             "engines": [{"code": e["Code"], "name": e["Engine"], "method": e["Method"],
-                         "models": e["Models"], "implemented": e["Code"] in {"E1", "E2", "E3"}}
+                         "models": e["Models"], "implemented": e["Code"] in ENGINES}
                         for e in reg.engines],
             "families": [f["Family"] for f in reg.families],
             "domains": sorted({d for m in reg.models for d in m.domains}),

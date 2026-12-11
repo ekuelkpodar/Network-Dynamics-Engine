@@ -11,6 +11,7 @@ export const STOP_TEXT: Record<string, string> = {
   absorbed: "Finished: nothing more can change.",
   "time-limit": "Stopped at the time limit.",
   "step-limit": "Stopped at the step limit.",
+  "size-limit": "Stopped: the population grew past the largest size that is tracked.",
 };
 const SCALAR_LABEL: Record<string, string> = {
   cascade_size: "Nodes ever reached",
@@ -22,6 +23,24 @@ const SCALAR_LABEL: Record<string, string> = {
   start_node: "Start node",
   distinct_nodes: "Distinct nodes visited",
   sum: "Total over nodes",
+  G: "Largest component, relative to before (G)",
+  largest_component: "Nodes in the largest component",
+  n_overloaded: "Nodes failed by overload",
+  n_rounds: "Rounds",
+  n_stages: "Stages",
+  giant_size: "Nodes in the giant component",
+  giant_fraction: "Share of nodes in the giant component",
+  core_size: "Nodes in the core",
+  core_fraction: "Share of nodes in the core",
+  n_occupied: "Nodes kept at the start",
+  n_bonds: "Links kept",
+  extinct: "Died out (1 yes, 0 no)",
+  extinction_generation: "Generation of extinction",
+  final_population: "Individuals in the last generation",
+  total_progeny: "Individuals in all generations",
+  generations: "Generations simulated",
+  peak_sales: "Highest sales rate",
+  peak_sales_time: "Time of highest sales rate",
 };
 export function scalarLabel(k: string): string {
   if (SCALAR_LABEL[k]) return SCALAR_LABEL[k]!;
@@ -68,7 +87,7 @@ function ramp(v: number, dark: boolean): string {
 
 function Single({ job }: { job: Job }) {
   const app = useApp();
-  const net = app.network!;
+  const net = job.network_id ? app.network : null;
   const kind = job.frame_kind!;
   const states = job.states ?? [];
   const canvas = useRef<CanvasHandle>(null);
@@ -87,6 +106,12 @@ function Single({ job }: { job: Job }) {
   const fixedRange = useRef<[number, number]>([0, 1]);
   const [error, setError] = useState("");
   const raf = useRef(0);
+  // "states", "walker": node counts (plus, for load cascades, the largest component, also in nodes);
+  // "values": lowest, highest and spread of a node value; "series": quantities with different units
+  const isCounts = kind === "states" || kind === "walker";
+  const isSeries = kind === "series";
+  const labels = kind === "values" ? ["min", "max", "std"] : job.series_labels?.length ? job.series_labels : states;
+  const timeName = job.time_label ?? "Time";
 
   const colorOf = useCallback((i: number): string => {
     const s = nodeState.current;
@@ -149,7 +174,8 @@ function Single({ job }: { job: Job }) {
           canvas.current?.paintAll(colorOf);
         }
         hist.current.t.push(m.t);
-        hist.current.rows.push(m.counts ?? ["min", "max", "std", "sum"].map((k) => m.stats?.[k] ?? NaN));
+        const st = m.stats;
+        hist.current.rows.push(st && labels.every((k) => k in st) ? labels.map((k) => st[k]!) : m.counts ?? ["min", "max", "std", "sum"].map((k) => st?.[k] ?? NaN));
         bump();
       } else if (m.type === "done") {
         setResult(m);
@@ -176,30 +202,39 @@ function Single({ job }: { job: Job }) {
   const h = hist.current;
   const last = h.rows[h.rows.length - 1];
   const tNow = h.t[h.t.length - 1] ?? 0;
-  const isCounts = kind !== "values";
-  const labels = isCounts ? states : ["min", "max", "std"];
-  const timeName = job.time_label ?? "Time";
 
+  const labelOf = (name: string) => (kind !== "values" ? stateName(name) : name === "std" ? "Spread (standard deviation)" : name === "min" ? "Lowest node" : "Highest node");
   const build = (): EOption => {
     const base = baseOption() as Record<string, any>;
     const series = labels.map((name, i) => ({
-      name: isCounts ? stateName(name) : name === "std" ? "Spread (standard deviation)" : name === "min" ? "Lowest node" : "Highest node",
+      name: labelOf(name),
       type: "line", showSymbol: false, step: job.event_driven ? "end" : undefined,
-      lineStyle: { width: 2 }, color: isCounts ? stateColor(name, i) : [cssVar("--series-blue"), cssVar("--series-orange"), cssVar("--series-aqua")][i],
+      lineStyle: { width: 2, type: isCounts && i >= states.length ? "dashed" : "solid" }, color: isCounts ? stateColor(name, i) : [cssVar("--series-blue"), cssVar("--series-orange"), cssVar("--series-aqua")][i],
       data: h.t.map((t, j) => [t, h.rows[j]![i]!]), sampling: "lttb",
     }));
     return {
       ...base,
       grid: { ...base.grid, top: 34 },
       legend: { top: 0, left: 0, icon: "roundRect", itemWidth: 12, itemHeight: 4, textStyle: { color: cssVar("--text"), fontSize: 12 } },
-      xAxis: { ...base.xAxis, type: "value", name: timeName, min: 0 },
+      xAxis: { ...base.xAxis, type: "value", name: timeName, min: 0, minInterval: timeName === "Time" ? 0 : 1 },
       yAxis: { ...base.yAxis, type: "value", name: isCounts ? "Nodes" : "Value on a node", scale: !isCounts },
       series,
     };
   };
 
+  // one quantity per chart: the series of a model without a network have different units
+  const buildOne = (i: number) => (): EOption => {
+    const base = baseOption() as Record<string, any>;
+    return {
+      ...base,
+      xAxis: { ...base.xAxis, type: "value", name: timeName, min: 0, minInterval: timeName === "Time" ? 0 : 1 },
+      yAxis: { ...base.yAxis, type: "value", scale: false },
+      series: [{ name: labelOf(labels[i]!), type: "line", showSymbol: false, lineStyle: { width: 2 }, color: cssVar("--series-blue"), data: h.t.map((t, j) => [t, h.rows[j]![i]!]), sampling: "lttb" }],
+    };
+  };
+
   const table = useMemo(() => ({
-    head: [timeName, ...labels.map((l) => (isCounts ? stateName(l) : l))],
+    head: [timeName, ...labels.map(labelOf)],
     rows: h.t.map((t, j) => [fmt(t), ...labels.map((_, i) => fmt(h.rows[j]![i]!))]),
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }), [tick, job.id]);
@@ -207,6 +242,20 @@ function Single({ job }: { job: Job }) {
   const running = status === "playing" || status === "paused";
   return (
     <div className="cols wide-right">
+      {isSeries ? (
+        <div className="stack">
+          {labels.map((name, i) => (
+            <div key={name} className="card">
+              <div className="row" style={{ justifyContent: "space-between" }}>
+                <h3>{labelOf(name)}</h3>
+                <span className="num small muted">{fmt(last?.[i] ?? 0)} at {timeName.toLowerCase()} {fmt(tNow)}</span>
+              </div>
+              <Chart build={buildOne(i)} deps={[tick, job.id, i]} label={`${labelOf(name)} against ${timeName.toLowerCase()}`}
+                table={{ head: [timeName, labelOf(name)], rows: h.t.map((t, j) => [fmt(t), fmt(h.rows[j]![i]!)]) }} />
+            </div>
+          ))}
+        </div>
+      ) : (
       <div className="card">
         <div className="row" style={{ justifyContent: "space-between" }}>
           <div className="legend" aria-hidden={false}>
@@ -222,9 +271,11 @@ function Single({ job }: { job: Job }) {
           </div>
           <span className="num small muted">{timeName} {fmt(tNow)}</span>
         </div>
-        <NetworkCanvas key={`${net.id}-${job.id}`} ref={canvas} networkId={net.id} drawable={net.drawable} onReady={() => setCanvasReady(true)}
-          label={`The network during the run. ${isCounts ? states.map((s, i) => `${stateName(s)}: ${last?.[i] ?? 0}`).join(", ") : ""}`} />
+        {net && <NetworkCanvas key={`${net.id}-${job.id}`} ref={canvas} networkId={net.id} drawable={net.drawable} onReady={() => setCanvasReady(true)}
+          label={`The network during the run. ${isCounts ? states.map((s, i) => `${stateName(s)}: ${last?.[i] ?? 0}`).join(", ") : ""}`} />}
+        {net?.kind === "multilayer" && <p className="small muted">The picture shows the links of network A. Each node also depends on its partner in network B, which is not drawn.</p>}
       </div>
+      )}
 
       <div className="stack">
         <div className="card">
@@ -248,10 +299,10 @@ function Single({ job }: { job: Job }) {
           </p>
         </div>
 
-        <div className="card">
+        {!isSeries && <div className="card">
           <h3>{isCounts ? "Nodes in each state over time" : "Range of node values over time"}</h3>
           <Chart build={build} deps={[tick, job.id]} label={`${isCounts ? "Number of nodes in each state" : "Lowest, highest and spread of node values"} against ${timeName.toLowerCase()}`} table={table} />
-        </div>
+        </div>}
 
         {result?.scalars && (
           <div className="card">
@@ -381,7 +432,7 @@ export function LiveRun() {
   const app = useApp();
   const { job, request } = app;
   const [busy, setBusy] = useState(false);
-  if (!job || !app.network) {
+  if (!job || (job.network_id && !app.network)) {
     return (
       <div className="page"><div className="card"><div className="empty">
         <h3>Nothing is running</h3>
@@ -400,13 +451,13 @@ export function LiveRun() {
       setBusy(false);
     }
   };
-  const params = Object.entries((job.config["params"] as Record<string, unknown>) ?? {}).map(([k, v]) => `${k} = ${v}`).join(", ");
+  const params = Object.entries((job.config["params"] as Record<string, unknown>) ?? {}).map(([k, v]) => `${k} = ${Array.isArray(v) ? `(${v.map((x) => fmt(x as number)).join(", ")})` : v}`).join(", ");
   return (
     <div className="page">
       <div className="page-head">
         <div>
           <h2>{job.model.name} <span className="muted" style={{ fontWeight: 400 }}>· {job.kind === "single" ? "one realisation" : `${fmt(job.n ?? 0)} realisations`}</span></h2>
-          <p>{params || "No parameters"} · seed {String(job.config["seed"])} · {fmt(app.network.n_nodes)} nodes</p>
+          <p>{params || "No parameters"} · seed {String(job.config["seed"])}{job.network_id && app.network ? ` · ${fmt(app.network.n_nodes)} nodes` : " · no network"}</p>
         </div>
         <div className="row">
           <Button className="btn" onPress={() => app.go("experiment")}>Change settings</Button>

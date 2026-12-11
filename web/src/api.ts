@@ -25,14 +25,16 @@ export interface ParamSpec {
   symbol: string;
   meaning: string;
   unit: string;
-  kind: "scalar" | "scalar-or-node-vector" | "choice";
+  kind: "scalar" | "scalar-or-node-vector" | "vector" | "choice";
   lower: number | null;
   upper: number | null;
   choices: string[];
-  default: number | string | null;
+  default: ParamValue | null;
   default_origin: "source" | "chosen" | "none";
   default_reason: string;
 }
+
+export type ParamValue = number | string | number[];
 
 export interface RuleInfo {
   kind: string;
@@ -40,6 +42,8 @@ export interface RuleInfo {
   needs_max_time: boolean;
   single_start: boolean;
   init_modes: string[];
+  states: string[];
+  time_label: string;
 }
 
 export interface Spec {
@@ -49,6 +53,8 @@ export interface Spec {
   summary: string;
   notes: string;
   states: string[];
+  /** kinds of substrate the model runs on: "static", "multilayer" or "none" (no network) */
+  substrates: string[];
   rule: RuleInfo;
   variants: Record<string, RuleInfo>;
   params: ParamSpec[];
@@ -121,6 +127,8 @@ export interface NetworkInfo {
   degree_distribution: { k: number[]; p: number[] };
   drawable: boolean;
   fingerprint: string;
+  kind: "static" | "multilayer";
+  layers?: { name: string; n_edges: number; mean_degree: number }[];
 }
 
 export interface B64 {
@@ -139,10 +147,10 @@ export interface Layout {
 }
 
 export interface ExperimentRequest {
-  network_id: string;
+  network_id: string | null;
   model: string;
   variant: string | null;
-  params: Record<string, number | string>;
+  params: Record<string, ParamValue>;
   initial: { mode: string; count: number; nodes: number[] };
   seed: number;
   max_time: number | null;
@@ -160,11 +168,11 @@ export interface CheckResult {
 export interface Job {
   id: string;
   kind: "single" | "ensemble";
-  network_id: string;
+  network_id: string | null;
   model: { id: string; name: string };
   config: Record<string, unknown>;
   finished: boolean;
-  frame_kind?: "states" | "values" | "walker";
+  frame_kind?: "states" | "values" | "walker" | "series";
   states?: string[];
   series_labels?: string[];
   time_label?: string;
@@ -177,7 +185,7 @@ export interface Job {
 export type Summary = Record<string, { mean: number; sem: number | null; min: number; median: number; max: number }>;
 
 export type StreamMessage =
-  | { type: "init"; kind: "states" | "values" | "walker"; states: string[]; history_t: number[]; history: number[][]; node: B64 }
+  | { type: "init"; kind: "states" | "values" | "walker" | "series"; states: string[]; history_t: number[]; history: number[][]; node: B64 }
   | { type: "init"; kind: "ensemble"; n: number; done: number }
   | { type: "frame"; kind: string; index: number; t: number; counts?: number[]; nodes?: B64; codes?: B64; values?: B64; stats?: Record<string, number> }
   | { type: "batch"; done: number; n: number; scalars: Record<string, number[]> }
@@ -314,7 +322,7 @@ export interface Explanation {
   engine: string;
   mechanism: string;
   steps: string[];
-  parameters: { name: string; symbol: string; meaning: string; default: number | string | null; origin: string; reason: string }[];
+  parameters: { name: string; symbol: string; meaning: string; default: ParamValue | null; origin: string; reason: string }[];
   watch: string[];
   source: Spec["source"];
   thresholds: string[];

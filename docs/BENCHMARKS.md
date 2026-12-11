@@ -71,3 +71,27 @@ Measured 2026-12-11, same 4-core container.
 Splitting on a large graph costs about 0.3 ms per trajectory segment, most of
 it the O(nodes) restart of a cloned state; restarting only the active part
 would remove that. Not done.
+
+## Phase 4 engines
+
+Measured 2026-12-11, same 4-core container, after a warm-up call (so JIT
+compilation is excluded); minimum of three repeats unless noted.
+
+| What | Time | Note |
+|---|---|---|
+| SIR reference benchmark (regression check) | 2.00 s min, 2.14 s median on 4 threads; 6.83 s min on 1 thread | unchanged against Phase 3 (1.88 s / 6.46 s) within run-to-run variation |
+| Site percolation, 10^5 nodes (mean degree 4), 100 realisations | 0.44 s | |
+| Bond percolation, same | 0.54 s | |
+| k-core (k = 3, 10 % initial damage), same | 0.87 s | |
+| Interdependent failure, two layers of 10^5 nodes, p = 0.7, 100 realisations | 3.1 s | several rounds of component finding per realisation |
+| Motter–Lai, scale-free network of 4,980 nodes, highest-load node removed, α = 0.2 | 0.56 s | one cascade, 3 rounds; every round is an all-pairs shortest-path computation |
+| Motter–Lai, random network of 2,000 nodes, 100 random single-node failures | 10.3 s (one run) | about 0.1 s per realisation; the load computation is parallel inside one realisation, so realisations run one after another |
+| Galton–Watson, 100,000 lines (mean offspring 0.75) | 2.5 s | about 25 µs per line, dominated by per-realisation Python overhead |
+| HawkesN, population 100, 10,000 realisations | 1.5 s | |
+| HawkesN, population 100,000, one realisation | 0.16 s | exact event-by-event sampling |
+| Bass, one run to time 20 | 0.035 s | |
+
+The cost of a load cascade grows as nodes × links per round, so Motter–Lai is
+practical up to roughly 10^4 nodes here; 10^5 nodes would take minutes per
+round. Not optimised further in this phase.
+

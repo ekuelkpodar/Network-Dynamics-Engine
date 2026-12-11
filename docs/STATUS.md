@@ -6,10 +6,10 @@ A model counts as implemented-and-verified only if every verification test liste
 
 | State | Models |
 |---|---|
-| implemented-and-verified | 13 |
+| implemented-and-verified | 21 |
 | implemented-unverified | 0 |
-| blocked | 2 |
-| not started | 308 |
+| blocked | 4 |
+| not started | 298 |
 | total | 323 |
 
 ## Implemented or blocked
@@ -25,12 +25,22 @@ A model counts as implemented-and-verified only if every verification test liste
 | PM-015 | Independent Cascade | E2 | implemented-and-verified | `test_ic_matches_exact_enumeration` (passed)<br>`test_ic_bond_percolation_threshold` (passed) | 2 verification test(s) passed. Substitute source. |
 | PM-019 | Linear Threshold | E2 | implemented-and-verified | `test_lt_matches_live_edge_enumeration` (passed) | 1 verification test(s) passed. Substitute source. |
 | PM-020 | Watts Cascade | E2 | implemented-and-verified | `test_watts_cascade_window` (passed)<br>`test_threshold_final_set_is_order_independent` (passed) | 2 verification test(s) passed. |
+| PM-024 | Bass Diffusion | E4 | implemented-and-verified | `test_bass_matches_closed_form` (passed)<br>`test_bass_reproduces_table_2` (passed) | 2 verification test(s) passed. |
 | PM-027 | Random walk | E3 | implemented-and-verified | `test_random_walk_stationary_distribution` (passed)<br>`test_random_walk_distribution_converges` (passed) | 2 verification test(s) passed. |
 | PM-029 | Random Walk with Restart | E3 | implemented-and-verified | `test_restart_walk_matches_closed_form` (passed)<br>`test_restart_walk_matches_sampled_walker` (passed) | 2 verification test(s) passed. |
 | PM-031 | Graph Laplacian diffusion | E3 | implemented-and-verified | `test_laplacian_diffusion_ring_modes` (passed)<br>`test_laplacian_diffusion_reaches_uniform` (passed) | 2 verification test(s) passed. |
 | PM-045 | Voter | E1 | blocked |  | Voter: source (Holley & Liggett 1975) could not be retrieved; no substitute approved. |
 | PM-046 | DeGroot | E3 | blocked |  | DeGroot: source (DeGroot 1974) could not be retrieved; no substitute approved. |
 | PM-047 | Friedkin–Johnsen | E3 | implemented-and-verified | `test_friedkin_johnsen_fixed_point` (passed) | 1 verification test(s) passed. |
+| PM-058 | Kuramoto | E4 | blocked |  | Kuramoto: source (Acebrón et al., Rev. Mod. Phys. 2005) is behind a paywall and four open copies refused the request; no substitute approved. Candidate: Rodrigues, Peron, Ji, Kurths, arXiv:1511.07139. |
+| PM-073 | Site percolation | E10 | implemented-and-verified | `test_percolation_components_match_scipy[site-percolation]` (passed)<br>`test_site_percolation_matches_generating_function` (passed) | 2 verification test(s) passed. |
+| PM-074 | Bond percolation | E10 | implemented-and-verified | `test_percolation_components_match_scipy[bond-percolation]` (passed)<br>`test_bond_percolation_matches_generating_function` (passed) | 2 verification test(s) passed. |
+| PM-076 | k-core percolation | E10 | implemented-and-verified | `test_k_core_matches_igraph_coreness` (passed)<br>`test_k_core_matches_theory_on_poisson_graphs` (passed) | 2 verification test(s) passed. |
+| PM-078 | Motter–Lai | E7 | implemented-and-verified | `test_load_matches_igraph_betweenness` (passed)<br>`test_cascade_on_hand_worked_graph` (passed)<br>`test_matches_independent_reference_implementation` (passed)<br>`test_homogeneous_network_does_not_cascade` (passed)<br>`test_scale_free_network_statements` (passed) | 5 verification test(s) passed. |
+| PM-080 | Interdependent network failure | E10 | implemented-and-verified | `test_mutual_percolation_matches_brute_force` (passed)<br>`test_mutual_percolation_matches_er_theory` (passed)<br>`test_mutual_percolation_threshold` (passed) | 3 verification test(s) passed. |
+| PM-082 | Galton–Watson | E6 | implemented-and-verified | `test_extinction_iteration_reproduces_watson_binomial_table` (passed)<br>`test_extinction_iteration_against_watson_first_example` (passed)<br>`test_simulated_extinction_matches_iteration` (passed)<br>`test_simulated_generation_sizes_match_exact_distribution` (passed) | 4 verification test(s) passed. |
+| PM-094 | Hawkes process | E5 | blocked |  | Hawkes process: source (Hawkes 1971, Biometrika) is behind a paywall (HTTP 403); no substitute approved. Candidate: Laub, Taimre, Pollett, arXiv:1507.02822. |
+| PM-146 | HawkesN (SIR-Hawkes) | E5 | implemented-and-verified | `test_hawkesn_time_rescaling` (passed)<br>`test_hawkesn_pure_birth_mean` (passed)<br>`test_hawkesn_large_population_branching` (passed)<br>`test_hawkesn_matches_discretised_simulation` (passed) | 4 verification test(s) passed. |
 
 ## All models
 
@@ -59,7 +69,7 @@ A model counts as implemented-and-verified only if every verification test liste
 | PM-021 | Absolute-threshold contagion | B Cascade and threshold | E2 | not started |
 | PM-022 | Stochastic Threshold | B Cascade and threshold | E2 | not started |
 | PM-023 | Competitive Independent Cascade | B Cascade and threshold | E2 | not started |
-| PM-024 | Bass Diffusion | C Aggregate adoption curves | E4 | not started |
+| PM-024 | Bass Diffusion | C Aggregate adoption curves | E4 | implemented-and-verified |
 | PM-025 | Generalized Bass | C Aggregate adoption curves | E4 | not started |
 | PM-026 | Gompertz | C Aggregate adoption curves | E4 | not started |
 | PM-027 | Random walk | D Random walks | E3 | implemented-and-verified |
@@ -93,7 +103,7 @@ A model counts as implemented-and-verified only if every verification test liste
 | PM-055 | Spatial prisoner's dilemma | I Evolutionary games | E1 | not started |
 | PM-056 | Network coordination game | I Evolutionary games | E2 | not started |
 | PM-057 | Evolutionary graph theory | I Evolutionary games | E1 | not started |
-| PM-058 | Kuramoto | J Synchronization | E4 | not started |
+| PM-058 | Kuramoto | J Synchronization | E4 | blocked |
 | PM-059 | Winfree | J Synchronization | E4 | not started |
 | PM-060 | Coupled map lattice | J Synchronization | E4 | not started |
 | PM-061 | Stuart–Landau network | J Synchronization | E4 | not started |
@@ -108,16 +118,16 @@ A model counts as implemented-and-verified only if every verification test liste
 | PM-070 | FitzHugh–Nagumo network | L Biological and neural signalling | E4 | not started |
 | PM-071 | Leaky integrate-and-fire network | L Biological and neural signalling | E5 | not started |
 | PM-072 | Wilson–Cowan | L Biological and neural signalling | E4 | not started |
-| PM-073 | Site percolation | M Percolation | E10 | not started |
-| PM-074 | Bond percolation | M Percolation | E10 | not started |
+| PM-073 | Site percolation | M Percolation | E10 | implemented-and-verified |
+| PM-074 | Bond percolation | M Percolation | E10 | implemented-and-verified |
 | PM-075 | Directed percolation | M Percolation | E10 | not started |
-| PM-076 | k-core percolation | M Percolation | E10 | not started |
+| PM-076 | k-core percolation | M Percolation | E10 | implemented-and-verified |
 | PM-077 | Invasion percolation | M Percolation | E10 | not started |
-| PM-078 | Motter–Lai | N Cascading failure | E7 | not started |
+| PM-078 | Motter–Lai | N Cascading failure | E7 | implemented-and-verified |
 | PM-079 | Fiber bundle | N Cascading failure | E7 | not started |
-| PM-080 | Interdependent network failure | N Cascading failure | E10 | not started |
+| PM-080 | Interdependent network failure | N Cascading failure | E10 | implemented-and-verified |
 | PM-081 | OPA power grid | N Cascading failure | E7 | not started |
-| PM-082 | Galton–Watson | O Branching and avalanches | E6 | not started |
+| PM-082 | Galton–Watson | O Branching and avalanches | E6 | implemented-and-verified |
 | PM-083 | Multitype branching | O Branching and avalanches | E6 | not started |
 | PM-084 | Continuous-time branching | O Branching and avalanches | E6 | not started |
 | PM-085 | Branching random walk | O Branching and avalanches | E6 | not started |
@@ -129,7 +139,7 @@ A model counts as implemented-and-verified only if every verification test liste
 | PM-091 | Elliott–Golub–Jackson | P Financial and economic contagion | E11 | not started |
 | PM-092 | Leontief input–output | P Financial and economic contagion | E3 | not started |
 | PM-093 | ARIO | P Financial and economic contagion | E4 | not started |
-| PM-094 | Hawkes process | Q Self-exciting point processes | E5 | not started |
+| PM-094 | Hawkes process | Q Self-exciting point processes | E5 | blocked |
 | PM-095 | Marked Hawkes | Q Self-exciting point processes | E5 | not started |
 | PM-096 | Spatiotemporal Hawkes | Q Self-exciting point processes | E5 | not started |
 | PM-097 | Nonlinear Hawkes | Q Self-exciting point processes | E5 | not started |
@@ -181,7 +191,7 @@ A model counts as implemented-and-verified only if every verification test liste
 | PM-143 | Reinforced Poisson process | Q Self-exciting point processes | E5 | not started |
 | PM-144 | SEISMIC | Q Self-exciting point processes | E5 | not started |
 | PM-145 | Hawkes intensity process | Q Self-exciting point processes | E5 | not started |
-| PM-146 | HawkesN (SIR-Hawkes) | Q Self-exciting point processes | E5 | not started |
+| PM-146 | HawkesN (SIR-Hawkes) | Q Self-exciting point processes | E5 | implemented-and-verified |
 | PM-147 | Insulated heat diffusion | E Diffusion | E3 | not started |
 | PM-148 | Continuous-time quantum walk | D Random walks | E3 | not started |
 | PM-149 | DC power flow | R Physical flow | E13 | not started |

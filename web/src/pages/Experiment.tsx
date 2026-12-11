@@ -1,21 +1,39 @@
 import { useEffect, useMemo, useState } from "react";
 import { Button, Input, Label, TextField } from "react-aria-components";
-import { fmt, get, post, type CheckResult, type ExperimentRequest, type Job, type ModelDetail, type ModelRow, type ParamSpec, type Spec } from "../api";
+import { fmt, get, post, type CheckResult, type ExperimentRequest, type Job, type ModelDetail, type ModelRow, type ParamSpec, type ParamValue, type Spec } from "../api";
 import { Num, Pick, Segmented } from "../components/ui";
 import { useApp } from "../state";
 
-function ParamField({ p, value, onChange }: { p: ParamSpec; value: number | string | null; onChange: (v: number | string | null) => void }) {
+/** A list of numbers typed as text, such as "0.2, 0.5, 0.3". */
+function VectorField({ p, value, onChange, help }: { p: ParamSpec; value: number[] | null; onChange: (v: number[] | null) => void; help: string }) {
+  const [text, setText] = useState(value ? value.join(", ") : "");
+  const parse = (s: string): number[] | null => {
+    const parts = s.split(/[\s,;]+/).filter(Boolean).map(Number);
+    return parts.length > 0 && parts.every((v) => Number.isFinite(v)) ? parts : null;
+  };
+  return (
+    <TextField className="field" value={text} isInvalid={value === null} onChange={(s) => { setText(s); onChange(parse(s)); }}>
+      <Label>{p.meaning.charAt(0).toUpperCase() + p.meaning.slice(1)} <span className="muted mono">{p.symbol || p.name}</span></Label>
+      <Input className="input mono" />
+      <span className="help">Numbers separated by commas. {help}</span>
+    </TextField>
+  );
+}
+
+function ParamField({ p, value, onChange }: { p: ParamSpec; value: ParamValue | null; onChange: (v: ParamValue | null) => void }) {
+  const shown = Array.isArray(p.default) ? p.default.map((v) => fmt(v)).join(", ") : p.default;
   const origin =
     p.default === null
       ? "No default: the source paper gives no value, so you choose."
       : p.default_origin === "source"
-        ? `Default ${p.default} is from the source paper${p.default_reason ? ` (${p.default_reason})` : ""}.`
-        : `Default ${p.default} was chosen by UNDE${p.default_reason ? `: ${p.default_reason}` : ""}.`;
+        ? `Default ${shown} is from the source paper${p.default_reason ? ` (${p.default_reason})` : ""}.`
+        : `Default ${shown} was chosen by UNDE${p.default_reason ? `: ${p.default_reason}` : ""}.`;
   const range = p.lower !== null && p.upper !== null ? ` Between ${p.lower} and ${p.upper}.` : p.lower !== null ? ` At least ${p.lower}.` : "";
   const label = <>{p.meaning.charAt(0).toUpperCase() + p.meaning.slice(1)} <span className="muted mono">{p.symbol || p.name}</span></>;
   if (p.kind === "choice") {
     return <Pick label={p.meaning.charAt(0).toUpperCase() + p.meaning.slice(1)} value={value === null ? null : String(value)} onChange={onChange} options={p.choices.map((c) => ({ id: c, label: c }))} help={origin} />;
   }
+  if (p.kind === "vector") return <VectorField p={p} value={Array.isArray(value) ? value : null} onChange={onChange} help={origin} />;
   return <Num label={label} value={typeof value === "number" ? value : null} onChange={onChange} min={p.lower ?? undefined} max={p.upper ?? undefined} required help={`${origin}${range}${p.unit ? ` Unit: ${p.unit}.` : ""}`} />;
 }
 
@@ -24,7 +42,7 @@ export function Experiment() {
   const [runnable, setRunnable] = useState<ModelRow[]>([]);
   const [spec, setSpec] = useState<Spec | null>(null);
   const [variant, setVariant] = useState("__default");
-  const [params, setParams] = useState<Record<string, number | string | null>>({});
+  const [params, setParams] = useState<Record<string, ParamValue | null>>({});
   const [initMode, setInitMode] = useState("random");
   const [count, setCount] = useState<number | null>(1);
   const [nodesText, setNodesText] = useState("0");
@@ -51,7 +69,7 @@ export function Experiment() {
       setSpec(d.spec);
       setVariant("__default");
       setParams(Object.fromEntries(d.spec.params.map((p) => [p.name, p.default])));
-      setInitMode("random");
+      setInitMode(d.spec.rule.init_modes[0] ?? "random");
       setMaxTime(null);
       setMaxSteps(null);
     }).catch((e: Error) => e.name !== "AbortError" && setErr(e.message));
@@ -59,22 +77,24 @@ export function Experiment() {
   }, [app.model]);
 
   const rule = spec ? (variant === "__default" ? spec.rule : spec.variants[variant] ?? spec.rule) : null;
-  const net = app.network;
+  const needsNet = spec ? !spec.substrates.includes("none") : false;
+  const net = needsNet ? app.network : null;
+  const hasStart = (rule?.init_modes.length ?? 0) > 0;
 
   const nodes = useMemo(() => nodesText.split(/[\s,;]+/).filter(Boolean).map(Number), [nodesText]);
   const nodesValid = nodes.length > 0 && nodes.every((v) => Number.isInteger(v) && v >= 0 && (!net || v < net.n_nodes));
   const missing = spec ? spec.params.filter((p) => params[p.name] === null || params[p.name] === undefined).map((p) => p.name) : [];
 
   const request: ExperimentRequest | null = useMemo(() => {
-    if (!spec || !net || !rule) return null;
-    const clean: Record<string, number | string> = {};
+    if (!spec || !rule || (needsNet && !net)) return null;
+    const clean: Record<string, ParamValue> = {};
     for (const [k, v] of Object.entries(params)) if (v !== null && v !== undefined) clean[k] = v;
     return {
-      network_id: net.id, model: spec.id, variant: variant === "__default" ? null : variant, params: clean,
-      initial: { mode: initMode, count: rule.single_start ? 1 : Math.max(1, count ?? 1), nodes: initMode === "nodes" && nodesValid ? nodes : [] },
+      network_id: net ? net.id : null, model: spec.id, variant: variant === "__default" ? null : variant, params: clean,
+      initial: { mode: initMode, count: rule.single_start ? 1 : Math.max(1, count ?? 1), nodes: hasStart && initMode === "nodes" && nodesValid ? nodes : [] },
       seed: seed ?? 0, max_time: maxTime, max_steps: maxSteps, kind: kind as "single" | "ensemble", n: Math.max(1, n ?? 1),
     };
-  }, [spec, net, rule, params, variant, initMode, count, nodes, nodesValid, seed, maxTime, maxSteps, kind, n]);
+  }, [spec, net, needsNet, hasStart, rule, params, variant, initMode, count, nodes, nodesValid, seed, maxTime, maxSteps, kind, n]);
 
   useEffect(() => {
     if (!request || missing.length) return setCheck(null);
@@ -88,7 +108,7 @@ export function Experiment() {
 
   const problems: string[] = [];
   if (missing.length) problems.push(`Set a value for: ${missing.join(", ")}.`);
-  if (initMode === "nodes" && !nodesValid) problems.push(`Starting nodes must be whole numbers from 0 to ${net ? net.n_nodes - 1 : "n − 1"}.`);
+  if (hasStart && initMode === "nodes" && !nodesValid) problems.push(`Starting nodes must be whole numbers from 0 to ${net ? net.n_nodes - 1 : "n − 1"}.`);
   if (rule?.needs_max_time && maxTime === null) problems.push("This model has no end state: set a time limit.");
   if (check && !check.ok) for (const e of check.errors) if (!problems.includes(e)) problems.push(e);
 
@@ -106,19 +126,12 @@ export function Experiment() {
     }
   };
 
-  if (!net) {
-    return (
-      <div className="page"><div className="card"><div className="empty">
-        <h3>Build a network first</h3>
-        <p>An experiment needs a network to run on.</p>
-        <Button className="btn primary" onPress={() => app.go("network")}>Go to the network builder</Button>
-      </div></div></div>
-    );
-  }
 
   const variantOptions = spec ? [{ id: "__default", label: spec.rule.mode === "walker" ? "One sampled walker" : spec.rule.mode === "iterate" ? "Exact probabilities" : "Standard" }, ...Object.entries(spec.variants).map(([k, v]) => ({ id: k, label: v.mode === "walker" ? "One sampled walker" : v.mode === "iterate" ? "Exact probabilities" : k }))] : [];
-  const seedWord = rule?.kind === "compartmental" ? "initially infected nodes" : rule?.kind === "activation" ? "initially active nodes" : rule?.single_start ? "starting node" : "starting nodes";
-  const timeUnit = rule?.kind === "compartmental" || rule?.mode === "flow" ? "model time" : "steps";
+  const seedWord = rule?.kind === "compartmental" ? "initially infected nodes" : rule?.kind === "activation" ? "initially active nodes" : rule?.kind === "load" ? "nodes removed at the start" : rule?.kind === "branching" ? "founding individuals" : rule?.single_start ? "starting node" : "starting nodes";
+  const stepped = rule !== null && !["compartmental", "activation", "linear"].includes(rule.kind);
+  const timeUnit = rule?.kind === "compartmental" || rule?.mode === "flow" || rule?.kind === "ode" || rule?.kind === "point-process" ? "model time" : stepped ? `${rule.time_label.toLowerCase()}s` : "steps";
+  const twoLayer = spec?.substrates.includes("multilayer") && !spec.substrates.includes("static");
   const initOptions = (rule?.init_modes ?? ["random"]).map((m) => ({ id: m, label: m === "random" ? "Chosen at random" : m === "nodes" ? "Nodes I pick" : "Random value on every node" }));
 
   return (
@@ -126,7 +139,7 @@ export function Experiment() {
       <div className="page-head">
         <div>
           <h2>Experiment builder</h2>
-          <p>Choose a model and its settings. The network is the one you built: {fmt(net.n_nodes)} nodes, mean degree {fmt(net.mean_degree)}.</p>
+          <p>Choose a model and its settings. {net ? `The network is the one you built: ${fmt(net.n_nodes)} nodes, mean degree ${fmt(net.mean_degree)}.` : spec && !needsNet ? "This model describes a whole population and needs no network." : "Models that run on a network use the one from the network builder."}</p>
         </div>
       </div>
       <div className="cols wide-right">
@@ -138,7 +151,15 @@ export function Experiment() {
             {spec && Object.keys(spec.variants).length > 0 && <Segmented label="What to compute" value={variant} onChange={setVariant} options={variantOptions} />}
           </div>
 
-          {spec && rule && (
+          {spec && needsNet && !net && (
+            <div className="card"><div className="empty">
+              <h3>This model needs a network</h3>
+              <p>{twoLayer ? "It runs on two networks whose nodes depend on each other. Build one with the type \"Two interdependent random graphs\"." : "Build the network it will run on first."}</p>
+              <Button className="btn primary" onPress={() => app.go("network")}>Go to the network builder</Button>
+            </div></div>
+          )}
+
+          {spec && rule && (!needsNet || net) && (
             <>
               <div className="card">
                 <h3>Parameters</h3>
@@ -146,22 +167,22 @@ export function Experiment() {
                 {spec.params.map((p) => <ParamField key={p.name} p={p} value={params[p.name] ?? null} onChange={(v) => setParams({ ...params, [p.name]: v })} />)}
               </div>
 
-              <div className="card">
+              {hasStart && <div className="card">
                 <h3>Starting condition</h3>
-                <Segmented label={`How to choose the ${seedWord}`} value={initMode} onChange={setInitMode} options={initOptions} />
+                {initOptions.length > 1 && <Segmented label={`How to choose the ${seedWord}`} value={initMode} onChange={setInitMode} options={initOptions} />}
                 {initMode === "random" && !rule.single_start && (
-                  <Num label={`Number of ${seedWord}`} value={count} onChange={setCount} min={1} max={net.n_nodes} integer required
-                    help={rule.kind === "linear" ? "One unit is shared equally among these nodes." : "Drawn afresh in every realisation, from the run's seed."} />
+                  <Num label={`Number of ${seedWord}`} value={count} onChange={setCount} min={1} max={net ? net.n_nodes : undefined} integer required
+                    help={rule.kind === "linear" ? "One unit is shared equally among these nodes." : rule.kind === "branching" ? "Each founds an independent family line." : rule.kind === "load" ? "Chosen at random, or the highest-ranked nodes if the parameter above asks for a targeted attack." : "Drawn afresh in every realisation, from the run's seed."} />
                 )}
                 {initMode === "nodes" && (
                   <TextField className="field" value={nodesText} onChange={setNodesText} isInvalid={!nodesValid}>
                     <Label>{rule.single_start ? "Node number" : "Node numbers"}</Label>
                     <Input className="input mono" />
-                    <span className="help">Nodes are numbered from 0 to {fmt(net.n_nodes - 1)}. Separate several with commas.</span>
+                    <span className="help">Nodes are numbered from 0 to {fmt((net?.n_nodes ?? 1) - 1)}. Separate several with commas.</span>
                   </TextField>
                 )}
                 {initMode === "random-values" && <p className="small muted">Every node starts with an independent value between 0 and 1, drawn from the run's seed.</p>}
-              </div>
+              </div>}
 
               <details className="more card">
                 <summary>Stopping and seed</summary>
@@ -181,7 +202,7 @@ export function Experiment() {
             <h3>Run</h3>
             <Segmented label="What to run" value={kind} onChange={setKind} options={[{ id: "single", label: "One realisation, live" }, { id: "ensemble", label: "Many realisations" }]} />
             {kind === "single"
-              ? <p className="small muted">Watch one run unfold on the network. A single run of a random process is one possible outcome, not the typical one.</p>
+              ? <p className="small muted">{rule?.kind === "ode" ? "This model has no randomness: one run is the whole answer." : `Watch one run unfold${net ? " on the network" : ""}. A single run of a random process is one possible outcome, not the typical one.`}</p>
               : <Num label="Number of realisations" value={n} onChange={setN} min={1} max={100000} integer required help="Independent runs with different random numbers. Shows the spread of outcomes, including rare large ones." />}
             {problems.map((p) => <div key={p} className="note bad" role="alert">{p}</div>)}
             {err && <div className="note bad" role="alert">{err}</div>}

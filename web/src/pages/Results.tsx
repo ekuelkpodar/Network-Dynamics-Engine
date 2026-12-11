@@ -93,8 +93,20 @@ function SingleView({ result }: { result: ResultDetail }) {
   const series = result.series ?? {};
   const t = result.t ?? [];
   const states = Array.isArray(result.scalars["states"]) ? (result.scalars["states"] as string[]) : null;
-  const names = states ?? Object.keys(series).filter((k) => k !== "sum");
+  const isValues = !states && "min" in series && "max" in series;
+  // quantities with different units (models without a network) get one chart each
+  const separate = !states && !isValues;
+  const names = states ? [...states, ...Object.keys(series).filter((k) => !states.includes(k))] : Object.keys(series).filter((k) => k !== "sum");
   const tl = result.time_label ?? "Time";
+  const buildOne = (n: string) => (): EOption => {
+    const base = baseOption() as Record<string, any>;
+    return {
+      ...base,
+      xAxis: { ...base.xAxis, type: "value", name: tl, min: 0 },
+      yAxis: { ...base.yAxis, type: "value" },
+      series: [{ name: seriesName(n), type: "line", showSymbol: false, lineStyle: { width: 2 }, sampling: "lttb", color: cssVar("--series-blue"), data: t.map((x, j) => [x, series[n]![j]]) }],
+    };
+  };
   const build = (): EOption => {
     const base = baseOption() as Record<string, any>;
     const other = [cssVar("--series-blue"), cssVar("--series-orange"), cssVar("--series-aqua")];
@@ -103,19 +115,27 @@ function SingleView({ result }: { result: ResultDetail }) {
       xAxis: { ...base.xAxis, type: "value", name: tl, min: 0 },
       yAxis: { ...base.yAxis, type: "value", name: states ? "Nodes" : "Value on a node", scale: !states },
       series: names.map((n, i) => ({
-        name: seriesName(n), type: "line", showSymbol: false, lineStyle: { width: 2 }, sampling: "lttb",
+        name: seriesName(n), type: "line", showSymbol: false, lineStyle: { width: 2, type: states && i >= states.length ? "dashed" : "solid" }, sampling: "lttb",
         color: states ? stateColor(n, i) : other[i % 3], data: t.map((x, j) => [x, series[n]![j]]),
       })),
     };
   };
   return (
     <>
-      <div className="card">
+      {separate && names.map((n, i) => (
+        <div key={n} className="card">
+          <h3>{seriesName(n)} over time</h3>
+          <Chart build={buildOne(n)} deps={[result.id, n]} label={`${seriesName(n)} against ${tl.toLowerCase()}`}
+            table={{ head: [tl, seriesName(n)], rows: t.map((x, j) => [fmt(x), fmt(series[n]![j])]) }} />
+          {i === names.length - 1 && <p className="small muted">{STOP_TEXT[result.stop_reason ?? ""] ?? ""} One point per frame of the live run.</p>}
+        </div>
+      ))}
+      {!separate && <div className="card">
         <h3>{states ? "Nodes in each state over time" : "Range of node values over time"}</h3>
         <Chart build={build} deps={[result.id]} label={`${names.map(seriesName).join(", ")} against ${tl.toLowerCase()}`}
           table={{ head: [tl, ...names.map(seriesName)], rows: t.map((x, j) => [fmt(x), ...names.map((n) => fmt(series[n]![j]))]) }} />
         <p className="small muted">{STOP_TEXT[result.stop_reason ?? ""] ?? ""} One point per frame of the live run.</p>
-      </div>
+      </div>}
       <div className="card">
         <h3>Result</h3>
         <div className="stats">

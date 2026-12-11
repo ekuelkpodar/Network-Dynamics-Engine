@@ -8,11 +8,14 @@ run on a **substrate** (a network), by one of 13 generic **engines**. The
 catalogue of 323 models comes from the registry workbook bundled with the
 package.
 
-**State: Phase 3 of 5.** 13 models are implemented and verified against known
-results, on static networks, with engines E1 (discrete-state update), E2
-(monotone activation) and E3 (linear operator). A web interface lets you
-browse all 323 models, build a network, set up an experiment, watch it run,
-study the rare outcomes of an ensemble and compare saved results. See
+**State: Phase 4 of 5.** 21 models are implemented and verified against known
+results, with eight of the 13 engines: E1 (discrete-state update), E2
+(monotone activation), E3 (linear operator), E4 (ODE), E5 (point processes),
+E6 (branching), E7 (load redistribution) and E10 (percolation and other
+structural processes). Substrates: static networks, two-layer interdependent
+networks, and no network at all for whole-population models. A web interface
+lets you browse all 323 models, build a network, set up an experiment, watch
+it run, study the rare outcomes of an ensemble and compare saved results. See
 `docs/STATUS.md` for every model.
 
 ## Install and try
@@ -42,6 +45,31 @@ print(unde.to_python(run.config))      # a script that repeats the run
 
 Every run takes an explicit seed, stores its full configuration and library
 versions, and gives the same result for any number of threads.
+
+## Percolation, cascading failure, and models without a network
+
+```python
+import unde
+
+g = unde.graphs.erdos_renyi(100_000, mean_degree=4, seed=1)
+unde.simulate("Site percolation", g, occupation=0.5, seed=1).scalars["giant_fraction"]
+unde.ensemble("k-core percolation", g, k=3, occupation=0.9, n=100, seed=1).summary()["core_fraction"]
+
+sf = unde.graphs.power_law_configuration(30_000, gamma=3.0, k_min=1, giant_only=True, seed=1)
+run = unde.simulate("Motter–Lai", sf, alpha=0.2, attack="highest-load")   # overload cascade
+run.scalars["G"]                       # largest component after / before
+
+two = unde.graphs.interdependent(50_000, mean_degree_a=4, mean_degree_b=4, seed=1)
+unde.simulate("Interdependent network failure", two, p=0.7, seed=1).scalars["giant_fraction"]
+
+# models of a whole population take no graph
+unde.simulate("Bass Diffusion", max_time=20).series["sales"]
+unde.ensemble("Galton–Watson", offspring=(0.2, 0.3, 0.5), n=10_000, seed=1).summary()["extinct"]
+unde.simulate("HawkesN (SIR-Hawkes)", kappa=5, theta=0.2, population=100, seed=1).events["t"]
+```
+
+On the command line a model without a network needs no `-g`:
+`uv run unde run PM-024 --max-time 20`.
 
 ## Rare and extreme outcomes
 
@@ -94,7 +122,7 @@ uv run mypy src
 uv run unde status --write docs/STATUS.md
 uv run unde bench
 cd web && npm run build      # type-checks and builds the front end
-node web/e2e/flow-mouse.cjs  # browser tests (three scripts in web/e2e); need Playwright and a running service
+node web/e2e/flow-mouse.cjs  # browser tests (four scripts in web/e2e); need Playwright and a running service
 ```
 
 ## Documents

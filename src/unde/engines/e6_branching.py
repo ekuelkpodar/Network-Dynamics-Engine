@@ -24,11 +24,14 @@ class BranchingEngine(SteppedEngine):
     substrate_kinds = ("none",)
     init_modes = ("random",)
 
-    def _check(self, spec: ModelSpec, graph: Any, params: dict[str, Any], rule: Any) -> dict[str, Any]:
+    def check_params(self, spec: ModelSpec, params: dict[str, Any], rule: Any) -> None:
         assert isinstance(rule, BranchingRule)
         t = np.asarray(params[rule.offspring], np.float64)
         if np.any(t < 0) or abs(t.sum() - 1.0) > 1e-9:
             raise ValueError(f"{spec.id}: offspring probabilities must be non-negative and sum to 1")
+
+    def _check(self, spec: ModelSpec, graph: Any, params: dict[str, Any], rule: Any) -> dict[str, Any]:
+        t = np.asarray(params[rule.offspring], np.float64)
         return {"t": t / t.sum(), "k": np.arange(t.size, dtype=np.int64)}
 
     def series_names(self, compiled: Compiled) -> tuple[str, ...]:

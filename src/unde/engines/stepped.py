@@ -52,8 +52,14 @@ class SteppedEngine:
     substrate_kinds: tuple[str, ...] = ("static",)
 
     # ---- hooks -----------------------------------------------------------
+    def check_params(self, spec: ModelSpec, params: dict[str, Any], rule: Any) -> None:
+        """Raise ``ValueError`` for parameter values the model does not allow.
+
+        Cheap (no graph work), so that an interface can call it while the user types.
+        """
+
     def _check(self, spec: ModelSpec, graph: Any, params: dict[str, Any], rule: Any) -> dict[str, Any]:
-        """Validate and precompute; returns ``Compiled.data``."""
+        """Precompute; returns ``Compiled.data``.  Runs after :meth:`check_params`."""
         return {}
 
     def _begin(self, state: SteppedState, init: InitSpec) -> None:
@@ -101,6 +107,7 @@ class SteppedEngine:
         if graph.directed:
             raise ValueError(f"{spec.id} {spec.name} is defined for undirected graphs")
         rule = spec.rule_for(variant)
+        self.check_params(spec, params, rule)
         data = self._check(spec, graph, params, rule)
         return Compiled(spec, graph, params, data, rule)
 

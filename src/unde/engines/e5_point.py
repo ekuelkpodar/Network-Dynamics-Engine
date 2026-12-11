@@ -33,13 +33,16 @@ class PointProcessEngine(SteppedEngine):
     time_label = "Time"
     substrate_kinds = ("none",)
 
-    def _check(self, spec: ModelSpec, graph: Any, params: dict[str, Any], rule: Any) -> dict[str, Any]:
+    def check_params(self, spec: ModelSpec, params: dict[str, Any], rule: Any) -> None:
         assert isinstance(rule, PointProcessRule)
         n, seeds = float(params["population"]), float(params["seed_events"])
         if n != int(n) or seeds != int(seeds):
             raise ValueError(f"{spec.id}: population and seed_events must be whole numbers")
         if seeds > n:
             raise ValueError(f"{spec.id}: more seed events than the population")
+
+    def _check(self, spec: ModelSpec, graph: Any, params: dict[str, Any], rule: Any) -> dict[str, Any]:
+        n, seeds = float(params["population"]), float(params["seed_events"])
         return {"N": int(n), "seeds": int(seeds), "mu": float(params["mu"]),
                 "kappa": float(params["kappa"]), "theta": float(params["theta"])}
 
@@ -91,7 +94,7 @@ class PointProcessEngine(SteppedEngine):
 
     def scalars(self, state: SteppedState) -> dict[str, Any]:
         d = state.data
-        return {"n_events": int(d["n"]), "cascade_size": int(d["n"]),
+        return {"n_events": int(d["n"]),
                 "duration": float(d["times"][-1]) if d["times"] else 0.0}
 
     def events(self, state: SteppedState) -> dict[str, NDArray[Any]]:

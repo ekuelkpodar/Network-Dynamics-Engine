@@ -1,6 +1,15 @@
 {
   "generated": "2026-12-11",
   "outcomes": {
+    "tests/verification/test_e10.py::test_bond_percolation_matches_generating_function": "passed",
+    "tests/verification/test_e10.py::test_k_core_matches_igraph_coreness": "passed",
+    "tests/verification/test_e10.py::test_k_core_matches_theory_on_poisson_graphs": "passed",
+    "tests/verification/test_e10.py::test_mutual_percolation_matches_brute_force": "passed",
+    "tests/verification/test_e10.py::test_mutual_percolation_matches_er_theory": "passed",
+    "tests/verification/test_e10.py::test_mutual_percolation_threshold": "passed",
+    "tests/verification/test_e10.py::test_percolation_components_match_scipy[bond-percolation]": "passed",
+    "tests/verification/test_e10.py::test_percolation_components_match_scipy[site-percolation]": "passed",
+    "tests/verification/test_e10.py::test_site_percolation_matches_generating_function": "passed",
     "tests/verification/test_e1_exact.py::test_matches_exact_markov_chain[PM-001]": "passed",
     "tests/verification/test_e1_exact.py::test_matches_exact_markov_chain[PM-002]": "passed",
     "tests/verification/test_e1_exact.py::test_matches_exact_markov_chain[PM-003]": "passed",
@@ -23,6 +32,21 @@
     "tests/verification/test_e3.py::test_random_walk_distribution_converges": "passed",
     "tests/verification/test_e3.py::test_random_walk_stationary_distribution": "passed",
     "tests/verification/test_e3.py::test_restart_walk_matches_closed_form": "passed",
-    "tests/verification/test_e3.py::test_restart_walk_matches_sampled_walker": "passed"
+    "tests/verification/test_e3.py::test_restart_walk_matches_sampled_walker": "passed",
+    "tests/verification/test_e4.py::test_bass_matches_closed_form": "passed",
+    "tests/verification/test_e4.py::test_bass_reproduces_table_2": "passed",
+    "tests/verification/test_e5.py::test_hawkesn_large_population_branching": "passed",
+    "tests/verification/test_e5.py::test_hawkesn_matches_discretised_simulation": "passed",
+    "tests/verification/test_e5.py::test_hawkesn_pure_birth_mean": "passed",
+    "tests/verification/test_e5.py::test_hawkesn_time_rescaling": "passed",
+    "tests/verification/test_e6.py::test_extinction_iteration_against_watson_first_example": "passed",
+    "tests/verification/test_e6.py::test_extinction_iteration_reproduces_watson_binomial_table": "passed",
+    "tests/verification/test_e6.py::test_simulated_extinction_matches_iteration": "passed",
+    "tests/verification/test_e6.py::test_simulated_generation_sizes_match_exact_distribution": "passed",
+    "tests/verification/test_e7.py::test_cascade_on_hand_worked_graph": "passed",
+    "tests/verification/test_e7.py::test_homogeneous_network_does_not_cascade": "passed",
+    "tests/verification/test_e7.py::test_load_matches_igraph_betweenness": "passed",
+    "tests/verification/test_e7.py::test_matches_independent_reference_implementation": "passed",
+    "tests/verification/test_e7.py::test_scale_free_network_statements": "passed"
   }
 }

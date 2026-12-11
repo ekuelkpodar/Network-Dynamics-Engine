@@ -45,6 +45,11 @@ def check(model: str, graph: Any, params: dict[str, Any], variant: str | None,
         errors.append("This model has no natural end: set a time limit.")
     if graph.kind == "static" and graph.directed and isinstance(engine, SteppedEngine):
         errors.append(f"{spec.name} is defined for undirected networks.")
+    if isinstance(engine, SteppedEngine):
+        try:
+            engine.check_params(spec, p, rule)
+        except ValueError as exc:
+            errors.append(str(exc).removeprefix(f"{spec.id}: ").capitalize() + ".")
     if isinstance(rule, LinearRule):
         if rule.mode == "flow" and max_time is None:
             errors.append("This model runs in continuous time with no end state: set a time limit.")

@@ -33,6 +33,15 @@ def read_junit(path: str | Path) -> dict[str, str]:
             elif child.tag == "skipped":
                 outcome = "skipped"
         out[f"{file}::{case.get('name')}"] = outcome
+    # A spec may list a parametrised test by its bare name, meaning every case of it:
+    # the bare name passes only if all cases passed, and takes the worst outcome otherwise.
+    groups: dict[str, list[str]] = {}
+    for node, outcome in out.items():
+        if "[" in node:
+            groups.setdefault(node.split("[", 1)[0], []).append(outcome)
+    for bare, results in groups.items():
+        if bare not in out:
+            out[bare] = next((o for o in ("failed", "skipped") if o in results), "passed")
     return out
 
 

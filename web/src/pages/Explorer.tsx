@@ -64,7 +64,7 @@ function Detail({ id }: { id: string }) {
           </div>
         </div>
         {spec && (
-          <Button className="btn primary" onPress={() => { app.setModel(row.id); app.go(app.network ? "experiment" : "network"); }}>
+          <Button className="btn primary" onPress={() => { app.setModel(row.id); app.go(app.network || spec.substrates.includes("none") ? "experiment" : "network"); }}>
             Use this model →
           </Button>
         )}

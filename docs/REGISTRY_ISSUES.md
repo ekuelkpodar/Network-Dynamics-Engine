@@ -150,3 +150,70 @@ diffusion constant to 1, marked "chosen" (they set the unit of time).
 Defaults taken from sources: Independent Cascade p = 0.1 (Kempe et al.,
 experiments use 1 % and 10 %), Linear Threshold weights 1/d_v (Kempe et al.,
 experiments), Watts φ = 0.18 (Watts, Fig. 2).
+
+## 7. Found while implementing Phase 4
+
+7.1 **PM-094 Hawkes process: blocked.** The registry source (Hawkes 1971,
+Biometrika, doi:10.1093/biomet/58.1.83) returns HTTP 403 and no open copy was
+found. Not implemented. Candidate substitute, not used without approval:
+Laub, Taimre, Pollett, "Hawkes Processes", arXiv:1507.02822. The registry's
+separate row PM-146 (HawkesN) has an open source and is implemented.
+
+7.2 **PM-058 Kuramoto: blocked.** The registry source (Acebrón et al., Rev.
+Mod. Phys. 77, 137, 2005) is paywalled and four open copies refused the
+request. Not implemented. Candidate substitute, not used without approval:
+Rodrigues, Peron, Ji, Kurths, "The Kuramoto model in complex networks",
+arXiv:1511.07139.
+
+7.3 **PM-082 Galton–Watson: errors in the 1875 source.** (a) For the first
+worked example, (1 + x + x²)/3, Watson prints extinction fractions .64113 and
+.67528 for the fourth and fifth generations; exact iteration of his own
+formula gives .63242 and .67746. His first three values, and the whole table
+for the second example (3 + x)⁵/4⁵, agree with exact iteration. The test
+checks the values that agree and records the two that do not. (b) Watson
+concludes that every surname eventually dies out. That holds only when the
+mean number of offspring is at most 1; the correct statement (smallest fixed
+point of the generating function) is what the engine is verified against.
+
+7.4 **PM-024 Bass: the paper's tables disagree with each other.** Peak times
+and peak sales computed from the parameters in Table I differ from the
+"predicted" columns of Table 2 by up to 0.27 years and 0.15 million units,
+more than rounding. The test holds the implementation to the closed form
+exactly and to Table 2 only within those margins. Defaults are the
+black-and-white television row of Table I; choosing that row out of eleven
+products is mine.
+
+7.5 **PM-080 Interdependent networks.** The arXiv v1 abstract gives the
+threshold as 2.445/⟨k⟩; the body derives 2.4554/⟨k⟩. The body value is used
+and is what simulation reproduces. The Nature text was not read.
+
+7.6 **PM-078 Motter–Lai.** Three conventions the paper does not state had to
+be chosen (DECISIONS D-040). The figures could not be read, only captions and
+text. One statement in the text is **not confirmed**: that at α = 1 an attack
+on the highest-load or highest-degree node of a scale-free network reduces G
+by more than 20 %. Measured here on networks in the paper's Fig. 1 setting (γ = 3, mean
+degree about 2, largest component of about 5000 nodes), over 5 networks and
+the 5 highest-ranked triggers each: G = 0.82 (load) and 0.85 (degree), with a
+standard error of 0.04. That is consistent with
+"about 20 %" but not with "more than"; the test does not assert it. The
+other statements (no cascade on a homogeneous network; random failures
+harmless on scale-free networks; attacks at small α destroy most of the
+network) are reproduced.
+
+7.7 **PM-074 Bond percolation.** Callaway et al. print the threshold for site
+percolation (Eq. 12) only. The bond threshold used in the verification test
+follows from their Eqs. (5), (7) and (11); it is derived, not quoted.
+
+7.8 **PM-073 Site percolation.** The registry row covers the paper's general
+case. Only uniform occupation is implemented; degree-dependent occupation
+(targeted removal, Eq. 13) is not.
+
+7.9 **PM-086 BTW sandpile.** The source (Bak, Tang, Wiesenfeld 1987) was read
+from a scan and is clear (a site with z > K loses 4 and each neighbour gains
+1; open boundaries). It was not implemented in this phase because its engine
+(E8) is scheduled for Phase 5.
+
+7.10 **Temporal substrate.** Built and unit-tested as a data structure, but
+no registry model was verified on it in this phase, so nothing in STATUS.md
+depends on it.
+

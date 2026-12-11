@@ -289,3 +289,88 @@ def test_explain(client: TestClient) -> None:
     # without a network, or without a required parameter, there is no threshold statement
     assert client.post("/api/explain", json={"model": "SIR"}).json()["thresholds"] == []
     assert client.post("/api/explain", json={"model": "Voter"}).status_code == 404
+
+
+# ---- Phase 4: models without a network, two-layer networks, stepped engines
+def test_model_without_a_network_runs_and_matches_python_api(client: TestClient) -> None:
+    detail = client.get("/api/models/PM-024").json()
+    assert detail["spec"]["substrates"] == ["none"]
+    assert detail["spec"]["rule"]["init_modes"] == [] and detail["spec"]["rule"]["needs_max_time"]
+    body = {"network_id": None, "model": "PM-024", "max_time": 12.0}
+    assert client.post("/api/experiments/check", json=body).json()["ok"]
+    no_limit = client.post("/api/experiments/check", json={"network_id": None, "model": "PM-024"})
+    assert not no_limit.json()["ok"]
+    job = client.post("/api/runs", json=body).json()
+    assert job["frame_kind"] == "series" and job["network_id"] is None
+    assert job["series_labels"] == ["F", "adopters", "sales"]
+    init, frames, done = _play(client, job["id"])
+    assert init["kind"] == "series" and done["finished"] and done["stop_reason"] == "time-limit"
+    assert all(f["kind"] == "series" and set(f["stats"]) == {"F", "adopters", "sales"} for f in frames)
+    ref = unde.simulate("PM-024", max_time=12.0)
+    assert done["scalars"]["final_F"] == pytest.approx(ref.scalars["final_F"], rel=1e-9)
+    stored = client.get(f"/api/results/{done['result_id']}").json()
+    assert stored["network"] == "no network" and len(stored["series"]["F"]) == len(stored["t"])
+    script = client.get(f"/api/runs/{job['id']}/export", params={"format": "python"}).text
+    scope: dict[str, Any] = {}
+    exec(compile(script, "<export>", "exec"), scope)  # the exported script must run as it is
+
+
+def test_vector_parameter_is_checked_and_run(client: TestClient) -> None:
+    bad = {"network_id": None, "model": "PM-082", "params": {"offspring": [0.2, 0.3, 0.6]}}
+    res = client.post("/api/experiments/check", json=bad).json()
+    assert not res["ok"] and "sum to 1" in res["errors"][0]
+    assert client.post("/api/runs", json=bad).status_code == 422
+    good = {"network_id": None, "model": "PM-082", "params": {"offspring": [0.5, 0.25, 0.25]},
+            "initial": {"mode": "random", "count": 1}, "seed": 4, "kind": "ensemble", "n": 400}
+    job = client.post("/api/runs", json=good).json()
+    _init, _batches, done = _play(client, job["id"])
+    assert done["finished"] and done["summary"]["extinct"]["mean"] == 1.0  # mean offspring 0.75
+
+
+def test_two_layer_network_and_substrate_mismatch(client: TestClient) -> None:
+    single = _network(client)
+    r = client.post("/api/networks", json={"generator": "interdependent", "seed": 2, "args": {
+        "n": 2000, "mean_degree_a": 4, "mean_degree_b": 4}})
+    assert r.status_code == 200, r.text
+    two = r.json()
+    assert two["kind"] == "multilayer" and [x["name"] for x in two["layers"]] == ["A", "B"]
+    assert single["kind"] == "static"
+    assert client.get(f"/api/networks/{two['id']}/layout").status_code == 200
+    body = {"network_id": single["id"], "model": "PM-080", "params": {"p": 0.8}}
+    res = client.post("/api/experiments/check", json=body).json()
+    assert not res["ok"] and "two layers" in res["errors"][0]
+    assert client.post("/api/runs", json=body).status_code == 422
+    wrong = client.post("/api/experiments/check", json={
+        "network_id": two["id"], "model": "SIR", "params": {"beta": 0.5}}).json()
+    assert not wrong["ok"]
+    none = client.post("/api/experiments/check", json={
+        "network_id": None, "model": "SIR", "params": {"beta": 0.5}}).json()
+    assert not none["ok"]
+    body["network_id"] = two["id"]
+    job = client.post("/api/runs", json={**body, "seed": 9}).json()
+    assert job["frame_kind"] == "states" and len(job["states"]) == 3
+    init, frames, done = _play(client, job["id"])
+    codes = _arr(init["node"]).copy()
+    for f in frames:
+        codes[_arr(f["nodes"])] = _arr(f["codes"])
+        assert np.bincount(codes, minlength=3).tolist() == f["counts"]
+    ref = unde.simulate("PM-080", unde.graphs.interdependent(2000, 4, 4, seed=2), p=0.8,
+                        seed=9)
+    assert done["scalars"]["giant_size"] == ref.scalars["giant_size"]
+    assert int(np.count_nonzero(codes == 2)) == ref.scalars["giant_size"]
+
+
+def test_load_cascade_stream_has_the_extra_series(client: TestClient) -> None:
+    net = _network(client, n=300, mean_degree=4)
+    body = {"network_id": net["id"], "model": "PM-078", "seed": 3,
+            "params": {"alpha": 0.05, "attack": "highest-load"}}
+    job = client.post("/api/runs", json=body).json()
+    assert job["series_labels"][-1] == "largest component" and len(job["states"]) == 3
+    _init, frames, done = _play(client, job["id"])
+    assert all(set(job["series_labels"]) == set(f["stats"]) for f in frames)
+    assert 0 < done["scalars"]["G"] <= 1
+    picked = client.post("/api/experiments/check", json={
+        **body, "initial": {"mode": "nodes", "nodes": [1]}}).json()
+    assert picked["ok"]  # the run itself refuses picked nodes with a targeted attack
+    assert client.post("/api/runs", json={**body, "initial": {"mode": "nodes", "nodes": [1]}}
+                       ).status_code == 422

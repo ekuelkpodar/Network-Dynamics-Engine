@@ -412,3 +412,77 @@ explanation and a searchable glossary of the registry's 155 concepts).
 Not built: guided walkthroughs (Phase 5); basin stability with a varying
 disturbance size and multilevel splitting in the browser (Python and command
 line only).
+
+## 16. As built in Phase 4
+
+Five more engines, each with its highest-priority models that could be
+implemented from a readable source (eight models; two are blocked, see
+REGISTRY_ISSUES section 7).
+
+| Engine | Module | Models | Rule payload |
+|---|---|---|---|
+| E4 ODE and mean-field | `engines/e4_ode.py` | Bass Diffusion (PM-024) | `OdeRule(system, variables)` |
+| E5 Point processes | `engines/e5_point.py` | HawkesN (PM-146) | `PointProcessRule(process)` |
+| E6 Branching and trees | `engines/e6_branching.py` | Galton–Watson (PM-082) | `BranchingRule(offspring)` |
+| E7 Load and flow | `engines/e7_load.py` | Motter–Lai (PM-078) | `LoadRule(load, tolerance)` |
+| E10 Structural | `engines/e10_structural.py` | Site percolation (PM-073), Bond percolation (PM-074), k-core (PM-076), Interdependent failure (PM-080) | `StructuralRule(process, occupation, k)` |
+
+**Stepped engines** (`engines/stepped.py`). The five engines share one base
+class, `SteppedEngine`. A subclass supplies `check_params` (cheap parameter
+validation, also called by the service while the user types), `_check`
+(precomputation), `_begin`, `_step`, `_row` (one row of the time series per
+step), `series_names`, `state_names`, `scalars`, and optionally `node` and
+`events`. The base class supplies `compile`, `initialise`, `advance`,
+`summarise`, `run_batch` and the live-run path, so a new engine of this kind
+needs no change to the runner, the service or the front end. Class attributes
+say what the engine needs: `substrate_kinds`, `init_modes`, `needs_max_time`,
+`time_label`, `threaded`. Randomness is one NumPy PCG64 stream per
+realisation, seeded from (run seed, realisation index) (D-039).
+
+**Structural kernels** (`engines/structural.py`, Numba): connected components
+of a node-masked or edge-masked graph, optionally restricted to groups;
+k-core pruning; shortest-path load (Brandes' algorithm over ordered pairs,
+accumulated in 16 fixed blocks so the sum does not depend on the thread
+count).
+
+**Engine composition.** E7 is the first engine that calls another engine's
+kernels: every round of a Motter–Lai cascade recomputes the load and the
+largest component with the structural kernels that E10 uses. This differs
+from the plan in section 12, which named "E7 calling a flow solve": no model
+that needs a flow solve (power-grid DC flow, PM-079) was implemented in this
+phase, so that composition is not built.
+
+**Substrates.**
+
+- `substrates/wellmixed.py`: `NoGraph` (kind `"none"`), for models that have
+  no network. `simulate("PM-024", max_time=20)` takes no graph.
+- `substrates/multilayer.py`: `MultilayerGraph(layers, names)` (kind
+  `"multilayer"`), layers on a common node set; node i of one layer
+  corresponds to node i of the others. Generator `interdependent`.
+- `substrates/temporal.py`: `TemporalGraph` (time-stamped contacts, window
+  snapshots, earliest-arrival times). **No verified model runs on it yet**; it
+  is tested as a data structure only.
+- New generator `power_law_configuration` (scale-free random graphs, used by
+  the Motter–Lai verification).
+
+`ModelSpec.substrates` now decides what a model accepts; the runner, the
+service and the interface refuse a mismatch with a plain message.
+
+**Results.** Ensembles of stepped engines return scalars only (no per-node
+arrays). Stop reasons gained `"size-limit"` (branching population above
+10^15).
+
+**Service and front end.** `network_id` may be null; job and result JSON
+carry `series_labels` and `time_label`; live frames of kind `"series"` carry
+numbers only. The Experiment page works without a network for models that
+need none, hides the starting condition where a model has none, and takes a
+list of numbers for vector parameters. Live Run and Results draw one chart
+per quantity when the quantities have different units (one axis per chart),
+and node counts on one chart otherwise. The Network page builds two-layer
+networks and says which layer is drawn.
+
+Not built in Phase 4: any model on the temporal substrate; Hawkes (PM-094)
+and Kuramoto (PM-058), blocked on their sources; the BTW sandpile (PM-086),
+whose source is readable but which belongs to E8; degree-targeted percolation
+(Callaway Eq. 13); a flow solve.
+

@@ -46,8 +46,14 @@ class StructuralEngine(SteppedEngine):
     threaded = True
     substrate_kinds = ("static", "multilayer")
 
-    def _check(self, spec: ModelSpec, graph: Any, params: dict[str, Any], rule: Any) -> dict[str, Any]:
+    def check_params(self, spec: ModelSpec, params: dict[str, Any], rule: Any) -> None:
         assert isinstance(rule, StructuralRule)
+        if rule.process == "k-core":
+            assert rule.k is not None
+            if float(params[rule.k]) != int(params[rule.k]):
+                raise ValueError(f"{spec.id}: k must be a whole number")
+
+    def _check(self, spec: ModelSpec, graph: Any, params: dict[str, Any], rule: Any) -> dict[str, Any]:
         q = float(params[rule.occupation])
         data: dict[str, Any] = {"q": q, "process": rule.process}
         if rule.process == "mutual-percolation":
@@ -65,10 +71,7 @@ class StructuralEngine(SteppedEngine):
             data["upper"] = np.flatnonzero(rows < indices)
         if rule.process == "k-core":
             assert rule.k is not None
-            k = float(params[rule.k])
-            if k != int(k):
-                raise ValueError(f"{spec.id}: k must be a whole number")
-            data["k"] = int(k)
+            data["k"] = int(params[rule.k])
         return data
 
     def state_names(self, rule: Any) -> tuple[str, ...]:
@@ -146,15 +149,15 @@ class StructuralEngine(SteppedEngine):
             d.update(n_kept=int(alive.sum()), group=zeros, n_groups=1 if alive.any() else 0)
             if not alive.any():
                 return "absorbed"
-            return None
-        layer = (state.step - 1) % 2  # stage 1 looks at layer A, stage 2 at layer B, ...
+        # the first stage removes nodes and looks at layer A, the second looks at layer B, ...
+        layer = state.step % 2
         lp, li = c.data["layers"][layer]
         label, sizes = sk.components(lp, li, alive, d["group"])
         codes[alive] = 1
         d["giant"] = _mark_giant(codes, label, sizes)
         # the new clusters refine the old ones, so an equal count means nothing split;
-        # stage 1 has nothing to compare with and stage 2 must still look at layer B
-        settled = state.step >= 2 and int(sizes.size) == d["n_groups"]
+        # the first stage has nothing to compare with and the second must still look at layer B
+        settled = state.step >= 1 and int(sizes.size) == d["n_groups"]
         d.update(group=label, n_groups=int(sizes.size))
         if settled:
             return "absorbed"

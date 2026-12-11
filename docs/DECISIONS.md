@@ -349,9 +349,83 @@ definitions are the registry's Concepts sheet, unedited.
   colour (#c2409f) was added and the four-colour palette passes the same
   colour-vision checks as before in both themes.
 
+## D-038 Sources in Phase 4: preprints of the same paper, scans, and no new substitutes
+
+- Where the registry's DOI is paywalled but the authors' arXiv version of the
+  *same paper* is open, the arXiv version was read and the spec says which
+  version (Motter–Lai cond-mat/0301086v1, Callaway et al. cond-mat/0007300v2,
+  Dorogovtsev et al. cond-mat/0509102v3, Buldyrev et al. 0907.1182v1, Rizoiu
+  et al. 1711.01679v3). These are not marked as substitutes, because the work
+  is the one the registry cites; a preprint can still differ from the printed
+  text, and one such difference was found (REGISTRY_ISSUES 7.5). If the owner
+  wants these treated as substitutes, that is a one-line change per spec.
+- Bass 1969 and Watson & Galton 1875 exist only as scans without a text
+  layer. They were read page by page as images; the pages read are listed in
+  each spec.
+- The approval given for Phase 1 substitutes (D-019) was for three named
+  models. It was not extended: where only a *different* paper is available
+  (Hawkes 1971, the Kuramoto review), the model is blocked and a candidate is
+  named for the owner to approve.
+
+## D-039 Random numbers in the stepped engines
+
+E4-E7 and E10 draw from NumPy's PCG64, one generator per realisation seeded
+with (run seed, realisation index), instead of the counter-based Numba
+streams of E1-E3. Their random work is vectorised (one draw per node, edge or
+generation), so NumPy is as fast and simpler. Results are identical for any
+thread count because no stream is shared. A run made with these engines is
+reproducible with the same NumPy major version; the version is in the
+provenance.
+
+## D-040 Motter–Lai: what the paper leaves open
+
+The paper does not say (a) how one unit is routed when a pair has several
+shortest paths, (b) whether a path counts at its own end nodes, (c) whether
+overloaded nodes fail together or one by one. Chosen: (a) split equally over
+the shortest paths (betweenness, which is what "the total number of shortest
+paths passing through" becomes when paths are not unique); (b) a parameter,
+`endpoints`, default "counted"; (c) all nodes above capacity after a
+recomputation fail together. A node fails when its load exceeds capacity by
+more than a relative 1e-9, so that rounding in a recomputed but unchanged
+load cannot cause a failure. These are stated in the model's notes and
+appear in the Explain panel.
+
+## D-041 HawkesN sampler
+
+The source defines the intensity but gives no simulation algorithm. With an
+exponential kernel the state (number of events, summed excitation A) is
+Markov and A decays deterministically between events, so the time to the
+next event can be sampled exactly by inverting the integrated intensity. No
+thinning and no time step. `seed_events` (default 1, chosen) are events at
+time 0 that count towards the population, because with zero background rate
+nothing would ever happen.
+
+## D-042 Other Phase 4 choices
+
+- **E4 integration**: SciPy DOP853, relative tolerance 1e-10, reported at 200
+  equal intervals up to the time limit. Bass has a closed form; the solver is
+  used so that the next ODE model needs only a right-hand side, and the
+  closed form is the verification.
+- **Interdependent networks**: node i of layer A depends on node i of layer
+  B. The generator draws the two layers independently, which makes this a
+  random one-to-one pairing, as in the source.
+- **Branching size limit**: a run stops with `size-limit` when a generation
+  exceeds 10^15 individuals, well inside exact integer arithmetic.
+- **Ensembles of stepped engines** return scalars only.
+- **Display of states** for the structural models (vacant / occupied / giant,
+  and so on) is for the interface; the verified quantities are the scalars.
+- **Interface**: quantities with different units are never drawn on one
+  axis; a model without a network gets one small chart per quantity.
+
 ## Open, needs the owner's decision
 
 - **O-1** Resolved, see D-020.
 - **O-2** Licence for the code. Still open; no licence file has been added.
 - **O-3** Resolved for three models, see D-019. Still open for PM-045 and
   PM-046.
+- **O-4** Hawkes (PM-094) and Kuramoto (PM-058): approve the candidate
+  substitute sources named in REGISTRY_ISSUES section 7, supply the originals,
+  or leave blocked.
+- **O-5** Whether arXiv versions of the registry's own papers should be
+  marked as substitutes (D-038).
+
