@@ -1,0 +1,251 @@
+"""Declarative model specifications.
+
+A :class:`ModelSpec` is data.  It names the engine that executes it and carries
+an engine-specific *rule* payload; it contains no simulation loop.
+"""
+
+from __future__ import annotations
+
+from typing import Annotated, Literal
+
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+SubstrateKind = Literal["static", "temporal", "multilayer", "higher-order", "adaptive"]
+Status = Literal["implemented-verified", "implemented-unverified", "blocked", "not-started"]
+
+
+class _Frozen(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+
+class ParamSpec(_Frozen):
+    """One model parameter.
+
+    ``default_origin`` says where the default comes from: ``source`` (taken from
+    the source paper, with ``default_reason`` giving the location), ``chosen``
+    (picked by the implementers, with the reason), or ``none`` (no default; the
+    caller must supply a value).
+    """
+
+    name: str
+    symbol: str
+    meaning: str
+    unit: str = ""
+    kind: Literal["scalar", "scalar-or-node-vector", "choice"] = "scalar"
+    lower: float | None = None
+    upper: float | None = None
+    choices: tuple[str, ...] = ()
+    default: float | str | None = None
+    default_origin: Literal["source", "chosen", "none"] = "none"
+    default_reason: str = ""
+    source_symbol: str = ""
+
+    @model_validator(mode="after")
+    def _check(self) -> ParamSpec:
+        if self.default_origin == "none" and self.default is not None:
+            raise ValueError(f"{self.name}: a default needs an origin")
+        if self.default_origin != "none":
+            if self.default is None:
+                raise ValueError(f"{self.name}: origin given without a default")
+            if not self.default_reason:
+                raise ValueError(f"{self.name}: a default needs a stated reason or location")
+        if self.kind == "choice" and not self.choices:
+            raise ValueError(f"{self.name}: a choice parameter needs choices")
+        return self
+
+
+class SourceRef(_Frozen):
+    """Where the implementation comes from and how much of it was read."""
+
+    registry_source: str
+    implemented_from: str
+    url: str
+    read: Literal["full", "sections"]
+    locations: str
+    substitute: bool = False
+    notes: str = ""
+
+
+# ---------------------------------------------------------------- E1 rules
+class Spontaneous(_Frozen):
+    """A node in ``src`` moves to ``dst`` at a constant rate."""
+
+    src: str
+    dst: str
+    rate: str
+
+
+class Contact(_Frozen):
+    """A node in ``src`` moves to ``dst`` at ``rate`` per in-neighbour in state ``by``."""
+
+    src: str
+    dst: str
+    by: str
+    rate: str
+
+
+class CompartmentalRule(_Frozen):
+    """Continuous-time Markov compartmental dynamics on node states (engine E1)."""
+
+    kind: Literal["compartmental"] = "compartmental"
+    states: tuple[str, ...]
+    transitions: tuple[Spontaneous | Contact, ...]
+    seed_state: str
+    activation_state: str
+
+    @model_validator(mode="after")
+    def _check(self) -> CompartmentalRule:
+        known = set(self.states)
+        for t in self.transitions:
+            used = {t.src, t.dst} | ({t.by} if isinstance(t, Contact) else set())
+            if not used <= known:
+                raise ValueError(f"transition uses unknown state: {sorted(used - known)}")
+            if t.src == t.dst:
+                raise ValueError("a transition must change the state")
+        if {self.seed_state, self.activation_state} - known:
+            raise ValueError("seed_state and activation_state must be states")
+        return self
+
+
+# ---------------------------------------------------------------- E2 rules
+class ActivationRule(_Frozen):
+    """Monotone activation in discrete rounds (engine E2).
+
+    ``edge-probability``: a newly active node gets one chance to activate each
+    inactive out-neighbour, succeeding with probability ``probability``.
+
+    ``threshold``: a node activates once the influence of its active
+    in-neighbours is at least its threshold.  Influence is either the fraction
+    of in-neighbours that are active (``inverse-in-degree``) or the sum of
+    in-edge weights (``edge-weight``), fixed by the spec or selected by the
+    choice parameter ``influence_param``.  For ``edge-probability`` the choice
+    parameter ``probability_source_param`` selects a uniform probability or
+    the edge weights.  Thresholds are drawn uniformly on [0, 1]
+    per node per realisation (``uniform01``) or given by a parameter.
+    """
+
+    kind: Literal["activation"] = "activation"
+    mechanism: Literal["edge-probability", "threshold"]
+    probability: str | None = None
+    influence: Literal["inverse-in-degree", "edge-weight", "parameter"] | None = None
+    influence_param: str | None = None
+    probability_source_param: str | None = None
+    thresholds: Literal["uniform01", "parameter"] | None = None
+    threshold_param: str | None = None
+
+    @model_validator(mode="after")
+    def _check(self) -> ActivationRule:
+        if self.mechanism == "edge-probability":
+            if self.probability is None:
+                raise ValueError("edge-probability needs a probability parameter")
+        else:
+            if self.influence is None or self.thresholds is None:
+                raise ValueError("threshold mechanism needs influence and thresholds")
+            if self.thresholds == "parameter" and self.threshold_param is None:
+                raise ValueError("parameter thresholds need threshold_param")
+        return self
+
+
+# ---------------------------------------------------------------- E3 rules
+class LinearRule(_Frozen):
+    """Linear dynamics of a node vector (engine E3).
+
+    ``operator`` names a matrix M built from the graph (A is the adjacency
+    matrix with A[i, j] the weight of edge i -> j, D the diagonal of
+    out-strengths):
+
+    * ``T-left``      x <- x T, with T = D^-1 A; stored as M = T^T (column-stochastic).
+    * ``W-row``       x <- W x, with W = D^-1 A (row-stochastic).
+    * ``W-sym``       x <- W x, with W = D^-1/2 A D^-1/2.
+    * ``L-left``      x <- x L, with L = D - A; stored as M = L^T.
+    * ``parameter``   one of the above, selected by the choice parameter
+      ``operator_param`` (``random-walk`` = T-left, ``row`` = W-row,
+      ``symmetric`` = W-sym).
+
+    ``mode``:
+
+    * ``iterate``  x(n+1) = gain * M x(n) + source_gain * x(0)
+    * ``flow``     dx/dt = -rate * M x
+    * ``walker``   sample one walker moving with T (restart to its start node
+      with probability ``restart``, if given)
+
+    ``gain`` and ``source_gain`` are a number, a parameter name, or
+    ``"1-<parameter>"``.
+    """
+
+    kind: Literal["linear"] = "linear"
+    operator: Literal["T-left", "W-row", "W-sym", "L-left", "parameter"]
+    operator_param: str | None = None
+    mode: Literal["iterate", "flow", "walker"]
+    gain: str = "1"
+    source_gain: str = "0"
+    rate: str | None = None
+    restart: str | None = None
+    conserves_sum: bool = False
+
+
+Rule = Annotated[CompartmentalRule | ActivationRule | LinearRule, Field(discriminator="kind")]
+
+
+class ModelSpec(_Frozen):
+    """A registered model: a dynamic, the engine that runs it, and its provenance."""
+
+    id: str
+    name: str
+    engine: Literal["E1", "E2", "E3"]
+    summary: str
+    rule: Rule
+    variants: dict[str, Rule] = Field(default_factory=dict)
+    params: tuple[ParamSpec, ...]
+    substrates: tuple[SubstrateKind, ...] = ("static",)
+    source: SourceRef
+    analytic: tuple[str, ...] = ()
+    verification: tuple[str, ...] = ()
+    notes: str = ""
+
+    def rule_for(self, variant: str | None) -> CompartmentalRule | ActivationRule | LinearRule:
+        """The main rule, or a named alternative formulation of the same model."""
+        if variant is None:
+            return self.rule
+        if variant not in self.variants:
+            raise KeyError(f"{self.id} has no variant {variant!r}; has {sorted(self.variants)}")
+        return self.variants[variant]
+
+    def param(self, name: str) -> ParamSpec:
+        for p in self.params:
+            if p.name == name:
+                return p
+        raise KeyError(f"{self.id} has no parameter {name!r}")
+
+    def resolve_params(self, given: dict[str, object]) -> dict[str, object]:
+        """Fill defaults, reject unknown or missing parameters, check bounds."""
+        import numpy as np
+
+        names = {p.name for p in self.params}
+        unknown = set(given) - names
+        if unknown:
+            raise ValueError(f"{self.id}: unknown parameter(s) {sorted(unknown)}; has {sorted(names)}")
+        out: dict[str, object] = {}
+        for p in self.params:
+            if p.name in given:
+                v = given[p.name]
+            elif p.default is not None:
+                v = p.default
+            else:
+                raise ValueError(f"{self.id}: parameter {p.name!r} ({p.meaning}) has no default")
+            if p.kind == "choice":
+                if v not in p.choices:
+                    raise ValueError(f"{self.id}: {p.name} must be one of {p.choices}")
+            else:
+                arr = np.asarray(v, dtype=float)
+                if p.kind == "scalar" and arr.ndim != 0:
+                    raise ValueError(f"{self.id}: {p.name} must be a number")
+                if not np.all(np.isfinite(arr)):
+                    raise ValueError(f"{self.id}: {p.name} must be finite")
+                if p.lower is not None and np.any(arr < p.lower):
+                    raise ValueError(f"{self.id}: {p.name} must be >= {p.lower}")
+                if p.upper is not None and np.any(arr > p.upper):
+                    raise ValueError(f"{self.id}: {p.name} must be <= {p.upper}")
+                v = float(arr) if arr.ndim == 0 else arr
+            out[p.name] = v
+        return out
