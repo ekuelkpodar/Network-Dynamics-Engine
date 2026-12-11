@@ -11,3 +11,4 @@ junit.xml
 web/node_modules/
 web/dist/
 .claude/worktrees/
+site/
