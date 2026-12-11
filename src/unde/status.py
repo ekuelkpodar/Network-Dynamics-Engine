@@ -12,6 +12,7 @@ import xml.etree.ElementTree as ET
 from datetime import date
 from pathlib import Path
 
+from . import triage
 from .models.catalogue import BLOCKED, SPECS
 from .registry import load_registry
 
@@ -71,6 +72,7 @@ def model_states(outcomes: dict[str, str]) -> dict[str, tuple[str, str]]:
     """Registry ID -> (state, note)."""
     result: dict[str, tuple[str, str]] = {}
     specs = {s.id: s for s in SPECS}
+    engines_used = {s.engine for s in SPECS}
     for row in load_registry().models:
         if row.id in specs:
             spec = specs[row.id]
@@ -85,7 +87,8 @@ def model_states(outcomes: dict[str, str]) -> dict[str, tuple[str, str]]:
         elif row.id in BLOCKED:
             result[row.id] = ("blocked", BLOCKED[row.id])
         else:
-            result[row.id] = ("not started", "")
+            result[row.id] = ("not started", triage.reason(row.id, row.engine, row.source,
+                                                           row.engine in engines_used))
     return result
 
 
@@ -120,6 +123,28 @@ def render(outcomes: dict[str, str]) -> str:
         tests = "<br>".join(f"`{t.split('::')[1]}` ({outcomes.get(t, 'not run')})"
                             for t in specs[row.id].verification) if row.id in specs else ""
         lines.append(f"| {row.id} | {row.name} | {row.engine} | {state} | {tests} | {note} |")
+    waiting = [r for r in reg.models if states[r.id][0] == "not started"]
+    access = {r.id: triage.source_access(r.source)[0] for r in waiting}
+    retrieved = triage._access().get("retrieved", "")
+    lines += [
+        "", "## Not started: why", "",
+        "No model is left without a reason. A model is only built from a source that was read, "
+        "so the first question for every remaining row is whether its source can be read. The "
+        f"access column comes from OpenAlex metadata (retrieved {retrieved}); it says whether an "
+        "open copy is *listed*, which is neither a guarantee that it can be fetched nor proof "
+        "that none exists.",
+        "",
+        "| Source access | Models |", "|---|---|",
+        *[f"| {label} | {sum(1 for v in access.values() if v == key)} |"
+          for key, label in (("open", "open copy listed, not yet read"),
+                             ("closed", "no open copy listed"),
+                             ("unknown", "no DOI or not found"))],
+        "",
+        "| ID | Model | Engine | Priority | Why not started |", "|---|---|---|---|---|",
+    ]
+    for row in sorted(waiting, key=lambda r: (-(r.priority_score or 0), r.id)):
+        score = "" if row.priority_score is None else f"{row.priority_score:g}"
+        lines.append(f"| {row.id} | {row.name} | {row.engine} | {score} | {states[row.id][1]} |")
     lines += ["", "## All models", "", "| ID | Model | Family | Engine | State |", "|---|---|---|---|---|"]
     for row in reg.models:
         lines.append(f"| {row.id} | {row.name} | {row.family} | {row.engine} | {states[row.id][0]} |")

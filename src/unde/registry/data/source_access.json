@@ -1,0 +1,2155 @@
+{
+ "dois": {
+  "10.1006/game.1993.1023": {
+   "is_oa": true,
+   "oa_status": "hybrid",
+   "oa_url": "https://doi.org/10.1006/game.1993.1023",
+   "version": "publishedVersion",
+   "year": 1993
+  },
+  "10.1006/jeth.1996.0014": {
+   "is_oa": false,
+   "oa_status": "closed",
+   "oa_url": null,
+   "version": null,
+   "year": 1996
+  },
+  "10.1006/jeth.1996.0108": {
+   "is_oa": false,
+   "oa_status": "closed",
+   "oa_url": null,
+   "version": null,
+   "year": 1996
+  },
+  "10.1006/jtbi.1996.0233": {
+   "is_oa": true,
+   "oa_status": "green",
+   "oa_url": "https://ora.ox.ac.uk/objects/uuid:d18e2570-90fd-47d5-94ad-3a4df1c0fe4c/files/m2ef212904472d6a54ada5220be6df958",
+   "version": "submittedVersion",
+   "year": 1996
+  },
+  "10.1006/jtbi.2002.2530": {
+   "is_oa": true,
+   "oa_status": "green",
+   "oa_url": "https://arxiv.org/pdf/cond-mat/0104116",
+   "version": "submittedVersion",
+   "year": 2002
+  },
+  "10.1006/jtbi.2002.3065": {
+   "is_oa": false,
+   "oa_status": "closed",
+   "oa_url": null,
+   "version": null,
+   "year": 2002
+  },
+  "10.1007/978-3-540-77105-0_31": {
+   "is_oa": false,
+   "oa_status": "closed",
+   "oa_url": null,
+   "version": null,
+   "year": 2007
+  },
+  "10.1007/bf00199471": {
+   "is_oa": false,
+   "oa_status": "closed",
+   "oa_url": null,
+   "version": null,
+   "year": 1995
+  },
+  "10.1007/bf00280169": {
+   "is_oa": false,
+   "oa_status": "closed",
+   "oa_url": null,
+   "version": null,
+   "year": 1988
+  },
+  "10.1007/bf00337259": {
+   "is_oa": false,
+   "oa_status": "closed",
+   "oa_url": null,
+   "version": null,
+   "year": 1977
+  },
+  "10.1007/bf01060069": {
+   "is_oa": false,
+   "oa_status": "closed",
+   "oa_url": null,
+   "version": null,
+   "year": 1992
+  },
+  "10.1007/bf02186476": {
+   "is_oa": true,
+   "oa_status": "green",
+   "oa_url": "https://dspace.mit.edu/bitstream/1721.1/2982/1/P-1653-17168586.pdf",
+   "version": "submittedVersion",
+   "year": 1988
+  },
+  "10.1007/bf02392040": {
+   "is_oa": true,
+   "oa_status": "bronze",
+   "oa_url": "https://projecteuclid.org/journals/acta-mathematica/volume-131/issue-none/Random-difference-equations-and-Renewal-theory-for-products-of-random/10.1007/BF02392040.pdf",
+   "version": "publishedVersion",
+   "year": 1973
+  },
+  "10.1007/s100510070114": {
+   "is_oa": true,
+   "oa_status": "green",
+   "oa_url": "https://arxiv.org/pdf/cond-mat/0001432",
+   "version": "acceptedVersion",
+   "year": 2000
+  },
+  "10.1007/s10115-013-0646-6": {
+   "is_oa": true,
+   "oa_status": "green",
+   "oa_url": "https://zenodo.org/record/3412245",
+   "version": "submittedVersion",
+   "year": 2013
+  },
+  "10.1007/s10955-013-0733-9": {
+   "is_oa": true,
+   "oa_status": "green",
+   "oa_url": "https://arxiv.org/pdf/1212.5505",
+   "version": "submittedVersion",
+   "year": 2013
+  },
+  "10.1007/s11538-010-9507-6": {
+   "is_oa": false,
+   "oa_status": "closed",
+   "oa_url": null,
+   "version": null,
+   "year": 2010
+  },
+  "10.1016/0004-3702(86)90072-x": {
+   "is_oa": false,
+   "oa_status": "closed",
+   "oa_url": null,
+   "version": null,
+   "year": 1986
+  },
+  "10.1016/0022-5193(67)90051-3": {
+   "is_oa": false,
+   "oa_status": "closed",
+   "oa_url": null,
+   "version": null,
+   "year": 1967
+  },
+  "10.1016/0022-5193(69)90015-0": {
+   "is_oa": false,
+   "oa_status": "closed",
+   "oa_url": null,
+   "version": null,
+   "year": 1969
+  },
+  "10.1016/0025-5564(78)90077-9": {
+   "is_oa": true,
+   "oa_status": "green",
+   "oa_url": "http://www.dklevine.com/archive/refs4457.pdf",
+   "version": "submittedVersion",
+   "year": 1978
+  },
+  "10.1016/0035-5054(93)90023-v": {
+   "is_oa": false,
+   "oa_status": "closed",
+   "oa_url": null,
+   "version": null,
+   "year": 1993
+  },
+  "10.1016/0040-5809(70)90039-0": {
+   "is_oa": false,
+   "oa_status": "closed",
+   "oa_url": null,
+   "version": null,
+   "year": 1970
+  },
+  "10.1016/0167-2789(85)90012-0": {
+   "is_oa": false,
+   "oa_status": "closed",
+   "oa_url": null,
+   "version": null,
+   "year": 1985
+  },
+  "10.1016/0167-2789(91)90129-w": {
+   "is_oa": false,
+   "oa_status": "closed",
+   "oa_url": null,
+   "version": null,
+   "year": 1991
+  },
+  "10.1016/0191-2615(94)90002-7": {
+   "is_oa": false,
+   "oa_status": "closed",
+   "oa_url": null,
+   "version": null,
+   "year": 1994
+  },
+  "10.1016/0304-4149(79)90008-5": {
+   "is_oa": true,
+   "oa_status": "bronze",
+   "oa_url": "https://doi.org/10.1016/0304-4149(79)90008-5",
+   "version": "publishedVersion",
+   "year": 1979
+  },
+  "10.1016/0378-4371(95)00064-e": {
+   "is_oa": false,
+   "oa_status": "closed",
+   "oa_url": null,
+   "version": null,
+   "year": 1995
+  },
+  "10.1016/j.automatica.2019.05.059": {
+   "is_oa": true,
+   "oa_status": "bronze",
+   "oa_url": "https://www.sciencedirect.com/science/article/pii/S0005109819302870",
+   "version": "publishedVersion",
+   "year": 2019
+  },
+  "10.1016/j.envsoft.2017.06.022": {
+   "is_oa": true,
+   "oa_status": "bronze",
+   "oa_url": "https://www.sciencedirect.com/science/article/am/pii/S1364815216309501",
+   "version": "acceptedVersion",
+   "year": 2017
+  },
+  "10.1016/j.geb.2012.06.001": {
+   "is_oa": true,
+   "oa_status": "green",
+   "oa_url": "https://economics.sas.upenn.edu/sites/default/files/filevault/working-papers/10-005.pdf",
+   "version": "submittedVersion",
+   "year": 2012
+  },
+  "10.1016/j.jbankfin.2014.05.021": {
+   "is_oa": true,
+   "oa_status": "green",
+   "oa_url": "https://arxiv.org/pdf/1210.5987",
+   "version": "submittedVersion",
+   "year": 2014
+  },
+  "10.1016/j.jedc.2003.04.002": {
+   "is_oa": true,
+   "oa_status": "green",
+   "oa_url": "https://cris.maastrichtuniversity.nl/files/786012/guid-7f6e0aea-60c7-494c-b8ce-3a0836ec63d0-ASSET1.0.pdf",
+   "version": "submittedVersion",
+   "year": 2003
+  },
+  "10.1016/j.jedc.2007.01.004": {
+   "is_oa": true,
+   "oa_status": "green",
+   "oa_url": "https://doi.org/10.7916/d83x8hgs",
+   "version": null,
+   "year": 2007
+  },
+  "10.1016/j.jedc.2010.06.019": {
+   "is_oa": true,
+   "oa_status": "green",
+   "oa_url": "https://doi.org/10.7916/d82n5c4f",
+   "version": null,
+   "year": 2010
+  },
+  "10.1016/j.jedc.2014.09.015": {
+   "is_oa": true,
+   "oa_status": "hybrid",
+   "oa_url": "https://www.sciencedirect.com/science/article/pii/S0165188914002371/pdf",
+   "version": "publishedVersion",
+   "year": 2014
+  },
+  "10.1016/j.jet.2006.06.006": {
+   "is_oa": true,
+   "oa_status": "green",
+   "oa_url": "http://hdl.handle.net/10161/1943",
+   "version": "submittedVersion",
+   "year": 2006
+  },
+  "10.1016/j.jfineco.2014.11.006": {
+   "is_oa": true,
+   "oa_status": "green",
+   "oa_url": "https://tse-fr.eu/sites/default/files/medias/doc/wp/2011/wp_idei_700.pdf",
+   "version": "submittedVersion",
+   "year": 2014
+  },
+  "10.1016/j.jmoneco.2011.05.005": {
+   "is_oa": false,
+   "oa_status": "closed",
+   "oa_url": null,
+   "version": null,
+   "year": 2011
+  },
+  "10.1016/j.jtbi.2006.07.015": {
+   "is_oa": true,
+   "oa_status": "green",
+   "oa_url": "https://eprints.lib.hokudai.ac.jp/repo/huscap/all/28041/JTB244-4.pdf",
+   "version": "acceptedVersion",
+   "year": 2006
+  },
+  "10.1016/j.physa.2007.05.061": {
+   "is_oa": true,
+   "oa_status": "green",
+   "oa_url": "https://www.econstor.eu/bitstream/10419/60522/1/519347641.pdf",
+   "version": "submittedVersion",
+   "year": 2007
+  },
+  "10.1016/j.physa.2011.12.008": {
+   "is_oa": false,
+   "oa_status": "closed",
+   "oa_url": null,
+   "version": null,
+   "year": 2011
+  },
+  "10.1016/j.physa.2012.01.046": {
+   "is_oa": true,
+   "oa_status": "green",
+   "oa_url": "https://arxiv.org/pdf/1102.0902",
+   "version": "submittedVersion",
+   "year": 2012
+  },
+  "10.1016/j.physrep.2011.01.002": {
+   "is_oa": true,
+   "oa_status": "green",
+   "oa_url": "https://arxiv.org/pdf/1101.2572",
+   "version": "submittedVersion",
+   "year": 2011
+  },
+  "10.1016/j.physrep.2017.07.007": {
+   "is_oa": true,
+   "oa_status": "hybrid",
+   "oa_url": "https://doi.org/10.1016/j.physrep.2017.07.007",
+   "version": "publishedVersion",
+   "year": 2017
+  },
+  "10.1016/j.tcs.2007.02.046": {
+   "is_oa": true,
+   "oa_status": "bronze",
+   "oa_url": "https://doi.org/10.1016/j.tcs.2007.02.046",
+   "version": "publishedVersion",
+   "year": 2007
+  },
+  "10.1016/j.trb.2008.02.002": {
+   "is_oa": true,
+   "oa_status": "bronze",
+   "oa_url": "https://www.sciencedirect.com/science/article/pii/S0191261508000180",
+   "version": "publishedVersion",
+   "year": 2008
+  },
+  "10.1016/j.trb.2009.04.002": {
+   "is_oa": false,
+   "oa_status": "closed",
+   "oa_url": null,
+   "version": null,
+   "year": 2009
+  },
+  "10.1016/j.trc.2010.01.002": {
+   "is_oa": false,
+   "oa_status": "closed",
+   "oa_url": null,
+   "version": null,
+   "year": 2010
+  },
+  "10.1016/s0006-3495(61)86902-6": {
+   "is_oa": true,
+   "oa_status": "bronze",
+   "oa_url": "https://doi.org/10.1016/s0006-3495(61)86902-6",
+   "version": "publishedVersion",
+   "year": 1961
+  },
+  "10.1016/s0006-3495(72)86068-5": {
+   "is_oa": true,
+   "oa_status": "bronze",
+   "oa_url": "https://doi.org/10.1016/s0006-3495(72)86068-5",
+   "version": "publishedVersion",
+   "year": 1972
+  },
+  "10.1016/s0006-3495(81)84782-0": {
+   "is_oa": true,
+   "oa_status": "bronze",
+   "oa_url": "https://doi.org/10.1016/s0006-3495(81)84782-0",
+   "version": "publishedVersion",
+   "year": 1981
+  },
+  "10.1016/s0022-5193(87)80029-2": {
+   "is_oa": false,
+   "oa_status": "closed",
+   "oa_url": null,
+   "version": null,
+   "year": 1987
+  },
+  "10.1016/s0165-1889(98)00011-6": {
+   "is_oa": false,
+   "oa_status": "closed",
+   "oa_url": null,
+   "version": null,
+   "year": 1998
+  },
+  "10.1016/s0165-1889(98)00081-5": {
+   "is_oa": true,
+   "oa_status": "green",
+   "oa_url": "https://papers.ssrn.com/sol3/papers.cfm?abstract_id=187151",
+   "version": "submittedVersion",
+   "year": 1999
+  },
+  "10.1016/s0370-1573(98)00006-4": {
+   "is_oa": true,
+   "oa_status": "bronze",
+   "oa_url": "https://www.sciencedirect.com/science/article/pii/S0370157398000064",
+   "version": "publishedVersion",
+   "year": 1998
+  },
+  "10.1016/s0370-1573(98)00029-5": {
+   "is_oa": false,
+   "oa_status": "closed",
+   "oa_url": null,
+   "version": null,
+   "year": 1998
+  },
+  "10.1016/s0378-4371(00)00205-3": {
+   "is_oa": true,
+   "oa_status": "green",
+   "oa_url": "https://arxiv.org/pdf/cond-mat/0002374",
+   "version": "submittedVersion",
+   "year": 2000
+  },
+  "10.1016/s0378-4371(01)00141-8": {
+   "is_oa": true,
+   "oa_status": "green",
+   "oa_url": "https://arxiv.org/pdf/cond-mat/0102397",
+   "version": "submittedVersion",
+   "year": 2001
+  },
+  "10.1016/s0378-4371(97)00419-6": {
+   "is_oa": true,
+   "oa_status": "green",
+   "oa_url": "https://arxiv.org/pdf/adap-org/9708006",
+   "version": "submittedVersion",
+   "year": 1997
+  },
+  "10.1017/s0021900200104644": {
+   "is_oa": false,
+   "oa_status": "closed",
+   "oa_url": null,
+   "version": null,
+   "year": 1977
+  },
+  "10.1017/s0269964805050023": {
+   "is_oa": false,
+   "oa_status": "closed",
+   "oa_url": null,
+   "version": null,
+   "year": 2005
+  },
+  "10.1017/s1365100500015029": {
+   "is_oa": true,
+   "oa_status": "green",
+   "oa_url": "https://arxiv.org/pdf/cond-mat/9712318",
+   "version": "submittedVersion",
+   "year": 2000
+  },
+  "10.1023/a:1008925309027": {
+   "is_oa": false,
+   "oa_status": "closed",
+   "oa_url": null,
+   "version": null,
+   "year": 2000
+  },
+  "10.1023/a:1011122126881": {
+   "is_oa": false,
+   "oa_status": "closed",
+   "oa_url": null,
+   "version": null,
+   "year": 2001
+  },
+  "10.1037/0033-295x.82.6.407": {
+   "is_oa": false,
+   "oa_status": "closed",
+   "oa_url": null,
+   "version": null,
+   "year": 1975
+  },
+  "10.1037/0033-295x.97.3.362": {
+   "is_oa": false,
+   "oa_status": "closed",
+   "oa_url": null,
+   "version": null,
+   "year": 1990
+  },
+  "10.1038/17290": {
+   "is_oa": false,
+   "oa_status": "closed",
+   "oa_url": null,
+   "version": null,
+   "year": 1999
+  },
+  "10.1038/2041118a0": {
+   "is_oa": false,
+   "oa_status": "closed",
+   "oa_url": null,
+   "version": null,
+   "year": 1964
+  },
+  "10.1038/238413a0": {
+   "is_oa": false,
+   "oa_status": "closed",
+   "oa_url": null,
+   "version": null,
+   "year": 1972
+  },
+  "10.1038/31225": {
+   "is_oa": false,
+   "oa_status": "closed",
+   "oa_url": null,
+   "version": null,
+   "year": 1998
+  },
+  "10.1038/35002125": {
+   "is_oa": false,
+   "oa_status": "closed",
+   "oa_url": null,
+   "version": null,
+   "year": 2000
+  },
+  "10.1038/35022643": {
+   "is_oa": false,
+   "oa_status": "closed",
+   "oa_url": null,
+   "version": null,
+   "year": 2000
+  },
+  "10.1038/35106555": {
+   "is_oa": true,
+   "oa_status": "green",
+   "oa_url": "https://hdl.handle.net/2027.42/62686",
+   "version": "submittedVersion",
+   "year": 2001
+  },
+  "10.1038/359826a0": {
+   "is_oa": false,
+   "oa_status": "closed",
+   "oa_url": null,
+   "version": null,
+   "year": 1992
+  },
+  "10.1038/424900a": {
+   "is_oa": false,
+   "oa_status": "closed",
+   "oa_url": null,
+   "version": null,
+   "year": 2003
+  },
+  "10.1038/990101": {
+   "is_oa": false,
+   "oa_status": "closed",
+   "oa_url": null,
+   "version": null,
+   "year": 1999
+  },
+  "10.1038/nature03204": {
+   "is_oa": false,
+   "oa_status": "closed",
+   "oa_url": null,
+   "version": null,
+   "year": 2005
+  },
+  "10.1038/nature03459": {
+   "is_oa": true,
+   "oa_status": "green",
+   "oa_url": "https://arxiv.org/pdf/cond-mat/0505371",
+   "version": "submittedVersion",
+   "year": 2005
+  },
+  "10.1038/nature06095": {
+   "is_oa": true,
+   "oa_status": "green",
+   "oa_url": "https://arxiv.org/pdf/0709.0217",
+   "version": "submittedVersion",
+   "year": 2007
+  },
+  "10.1038/nature06940": {
+   "is_oa": false,
+   "oa_status": "closed",
+   "oa_url": null,
+   "version": null,
+   "year": 2008
+  },
+  "10.1038/nature07950": {
+   "is_oa": false,
+   "oa_status": "closed",
+   "oa_url": null,
+   "version": null,
+   "year": 2009
+  },
+  "10.1038/nature08932": {
+   "is_oa": true,
+   "oa_status": "green",
+   "oa_url": "https://arxiv.org/pdf/0907.1182",
+   "version": "submittedVersion",
+   "year": 2010
+  },
+  "10.1038/nphys1760": {
+   "is_oa": true,
+   "oa_status": "green",
+   "oa_url": "https://arxiv.org/pdf/1010.0436",
+   "version": "submittedVersion",
+   "year": 2010
+  },
+  "10.1038/nphys2819": {
+   "is_oa": false,
+   "oa_status": "closed",
+   "oa_url": null,
+   "version": null,
+   "year": 2013
+  },
+  "10.1038/nphys289": {
+   "is_oa": true,
+   "oa_status": "green",
+   "oa_url": "https://arxiv.org/pdf/q-bio/0601037",
+   "version": "submittedVersion",
+   "year": 2006
+  },
+  "10.1038/nphys560": {
+   "is_oa": true,
+   "oa_status": "green",
+   "oa_url": "https://arxiv.org/pdf/cond-mat/0703129",
+   "version": "submittedVersion",
+   "year": 2007
+  },
+  "10.1038/s41467-017-01190-3": {
+   "is_oa": true,
+   "oa_status": "gold",
+   "oa_url": "https://www.nature.com/articles/s41467-017-01190-3.pdf",
+   "version": "publishedVersion",
+   "year": 2017
+  },
+  "10.1038/s41467-019-09311-w": {
+   "is_oa": true,
+   "oa_status": "gold",
+   "oa_url": "https://www.nature.com/articles/s41467-019-09311-w.pdf",
+   "version": "publishedVersion",
+   "year": 2019
+  },
+  "10.1038/s41893-019-0351-x": {
+   "is_oa": true,
+   "oa_status": "green",
+   "oa_url": "https://mpra.ub.uni-muenchen.de/82920/7/MPRA_paper_82920.pdf",
+   "version": "submittedVersion",
+   "year": 2019
+  },
+  "10.1038/srep00335": {
+   "is_oa": true,
+   "oa_status": "gold",
+   "oa_url": "https://www.nature.com/articles/srep00335.pdf",
+   "version": "publishedVersion",
+   "year": 2012
+  },
+  "10.1038/srep00541": {
+   "is_oa": true,
+   "oa_status": "gold",
+   "oa_url": "https://www.nature.com/articles/srep00541.pdf",
+   "version": "publishedVersion",
+   "year": 2012
+  },
+  "10.1038/srep01159": {
+   "is_oa": true,
+   "oa_status": "gold",
+   "oa_url": "https://www.nature.com/articles/srep01159.pdf",
+   "version": "publishedVersion",
+   "year": 2013
+  },
+  "10.1046/j.1461-0248.2002.00354.x": {
+   "is_oa": true,
+   "oa_status": "green",
+   "oa_url": "https://doi.org/10.5281/zenodo.13412613",
+   "version": null,
+   "year": 2002
+  },
+  "10.1051/jp1:1992238": {
+   "is_oa": true,
+   "oa_status": "green",
+   "oa_url": "https://hal.science/jpa-00246652v1/file/ajp-jp1v2p1705.pdf",
+   "version": "submittedVersion",
+   "year": 1992
+  },
+  "10.1051/jp1:1992277": {
+   "is_oa": true,
+   "oa_status": "green",
+   "oa_url": "https://hal.science/jpa-00246697v1/file/ajp-jp1v2p2221.pdf",
+   "version": "submittedVersion",
+   "year": 1992
+  },
+  "10.1051/jphyslet:019850046013058500": {
+   "is_oa": true,
+   "oa_status": "green",
+   "oa_url": "https://hal.science/jpa-00232564v1/file/ajp-jphyslet_1985_46_13_585_0.pdf",
+   "version": "submittedVersion",
+   "year": 1985
+  },
+  "10.1057/palgrave.jors.2600523": {
+   "is_oa": false,
+   "oa_status": "closed",
+   "oa_url": null,
+   "version": null,
+   "year": 1998
+  },
+  "10.1061/(asce)1076-0342(2001)7:1(1)": {
+   "is_oa": false,
+   "oa_status": "closed",
+   "oa_url": null,
+   "version": null,
+   "year": 2001
+  },
+  "10.1063/1.1505810": {
+   "is_oa": true,
+   "oa_status": "green",
+   "oa_url": "https://minds.wisconsin.edu/bitstream/1793/10882/1/file_1.pdf",
+   "version": "submittedVersion",
+   "year": 2002
+  },
+  "10.1063/1.1703954": {
+   "is_oa": false,
+   "oa_status": "closed",
+   "oa_url": null,
+   "version": null,
+   "year": 1963
+  },
+  "10.1063/1.1704269": {
+   "is_oa": false,
+   "oa_status": "closed",
+   "oa_url": null,
+   "version": null,
+   "year": 1965
+  },
+  "10.1063/1.445022": {
+   "is_oa": false,
+   "oa_status": "closed",
+   "oa_url": null,
+   "version": null,
+   "year": 1983
+  },
+  "10.1073/pnas.0403823101": {
+   "is_oa": true,
+   "oa_status": "green",
+   "oa_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC516577/",
+   "version": "publishedVersion",
+   "year": 2004
+  },
+  "10.1073/pnas.0409157102": {
+   "is_oa": true,
+   "oa_status": "green",
+   "oa_url": "https://europepmc.org/articles/PMC548562",
+   "version": "publishedVersion",
+   "year": 2005
+  },
+  "10.1073/pnas.0704916104": {
+   "is_oa": true,
+   "oa_status": "green",
+   "oa_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC2077036/",
+   "version": "publishedVersion",
+   "year": 2007
+  },
+  "10.1073/pnas.0800332105": {
+   "is_oa": true,
+   "oa_status": "green",
+   "oa_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC2587567/",
+   "version": "publishedVersion",
+   "year": 2008
+  },
+  "10.1073/pnas.0803571105": {
+   "is_oa": true,
+   "oa_status": "green",
+   "oa_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC2533172/",
+   "version": "publishedVersion",
+   "year": 2008
+  },
+  "10.1073/pnas.082090499": {
+   "is_oa": true,
+   "oa_status": "green",
+   "oa_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC122850/",
+   "version": "publishedVersion",
+   "year": 2002
+  },
+  "10.1073/pnas.0907121106": {
+   "is_oa": true,
+   "oa_status": "green",
+   "oa_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC2761312/",
+   "version": "publishedVersion",
+   "year": 2009
+  },
+  "10.1073/pnas.092080199": {
+   "is_oa": true,
+   "oa_status": "green",
+   "oa_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC128592/",
+   "version": "publishedVersion",
+   "year": 2002
+  },
+  "10.1073/pnas.1116502109": {
+   "is_oa": true,
+   "oa_status": "green",
+   "oa_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3341012/",
+   "version": "publishedVersion",
+   "year": 2012
+  },
+  "10.1073/pnas.2102139118": {
+   "is_oa": true,
+   "oa_status": "green",
+   "oa_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8685667/",
+   "version": "publishedVersion",
+   "year": 2021
+  },
+  "10.1073/pnas.252512799": {
+   "is_oa": true,
+   "oa_status": "green",
+   "oa_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC139294/",
+   "version": "publishedVersion",
+   "year": 2002
+  },
+  "10.1073/pnas.34.12.601": {
+   "is_oa": true,
+   "oa_status": "green",
+   "oa_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC1079176/pdf/pnas01713-0051.pdf",
+   "version": "publishedVersion",
+   "year": 1948
+  },
+  "10.1073/pnas.79.8.2554": {
+   "is_oa": true,
+   "oa_status": "green",
+   "oa_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC346238/",
+   "version": "publishedVersion",
+   "year": 1982
+  },
+  "10.1073/pnas.93.19.10078": {
+   "is_oa": true,
+   "oa_status": "green",
+   "oa_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC38339/",
+   "version": "publishedVersion",
+   "year": 1996
+  },
+  "10.1073/pnas.93.4.1591": {
+   "is_oa": true,
+   "oa_status": "green",
+   "oa_url": "https://europepmc.org/articles/PMC39986",
+   "version": "publishedVersion",
+   "year": 1996
+  },
+  "10.1073/pnas.96.11.6060": {
+   "is_oa": true,
+   "oa_status": "green",
+   "oa_url": "http://europepmc.org/articles/PMC26835",
+   "version": "publishedVersion",
+   "year": 1999
+  },
+  "10.1080/00018730050198152": {
+   "is_oa": true,
+   "oa_status": "green",
+   "oa_url": "https://arxiv.org/pdf/cond-mat/0001070",
+   "version": "submittedVersion",
+   "year": 2000
+  },
+  "10.1080/00221686909500264": {
+   "is_oa": false,
+   "oa_status": "closed",
+   "oa_url": null,
+   "version": null,
+   "year": 1969
+  },
+  "10.1080/0022250x.1971.9989794": {
+   "is_oa": false,
+   "oa_status": "closed",
+   "oa_url": null,
+   "version": null,
+   "year": 1971
+  },
+  "10.1080/0022250x.1990.9990069": {
+   "is_oa": true,
+   "oa_status": "green",
+   "oa_url": "https://escholarship.org/content/qt2r82w1vs/qt2r82w1vs.pdf?t=rsfoxf",
+   "version": "submittedVersion",
+   "year": 1990
+  },
+  "10.1080/01621459.1974.10480137": {
+   "is_oa": false,
+   "oa_status": "closed",
+   "oa_url": null,
+   "version": null,
+   "year": 1974
+  },
+  "10.1080/01621459.1988.10478560": {
+   "is_oa": false,
+   "oa_status": "closed",
+   "oa_url": null,
+   "version": null,
+   "year": 1988
+  },
+  "10.1086/226707": {
+   "is_oa": false,
+   "oa_status": "closed",
+   "oa_url": null,
+   "version": null,
+   "year": 1978
+  },
+  "10.1086/261155": {
+   "is_oa": true,
+   "oa_status": "green",
+   "oa_url": "https://knowledge.uchicago.edu/record/4957/files/Bank-Runs-Deposit-Insurance-and-Liquidity.pdf",
+   "version": "submittedVersion",
+   "year": 1983
+  },
+  "10.1086/261849": {
+   "is_oa": true,
+   "oa_status": "green",
+   "oa_url": "http://www.dklevine.com/archive/refs41193.pdf",
+   "version": "submittedVersion",
+   "year": 1992
+  },
+  "10.1086/262109": {
+   "is_oa": true,
+   "oa_status": "green",
+   "oa_url": "http://www.dklevine.com/archive/fc-sim~1.pdf",
+   "version": "submittedVersion",
+   "year": 2000
+  },
+  "10.1086/282272": {
+   "is_oa": false,
+   "oa_status": "closed",
+   "oa_url": null,
+   "version": null,
+   "year": 1963
+  },
+  "10.1086/521848": {
+   "is_oa": false,
+   "oa_status": "closed",
+   "oa_url": null,
+   "version": null,
+   "year": 2007
+  },
+  "10.1088/0305-4470/16/14/028": {
+   "is_oa": true,
+   "oa_status": "bronze",
+   "oa_url": "https://iopscience.iop.org/article/10.1088/0305-4470/16/14/028/pdf",
+   "version": "publishedVersion",
+   "year": 1983
+  },
+  "10.1088/0305-4470/24/7/009": {
+   "is_oa": false,
+   "oa_status": "closed",
+   "oa_url": null,
+   "version": null,
+   "year": 1991
+  },
+  "10.1088/0305-4470/38/19/r01": {
+   "is_oa": true,
+   "oa_status": "green",
+   "oa_url": "https://arxiv.org/pdf/cond-mat/0501338",
+   "version": "submittedVersion",
+   "year": 2005
+  },
+  "10.1088/1742-5468/2006/06/p06014": {
+   "is_oa": true,
+   "oa_status": "bronze",
+   "oa_url": "https://iopscience.iop.org/article/10.1088/1742-5468/2006/06/P06014/pdf",
+   "version": "publishedVersion",
+   "year": 2006
+  },
+  "10.1089/cmb.2010.0265": {
+   "is_oa": false,
+   "oa_status": "closed",
+   "oa_url": null,
+   "version": null,
+   "year": 2011
+  },
+  "10.1093/besa/15.3.237": {
+   "is_oa": false,
+   "oa_status": "closed",
+   "oa_url": null,
+   "version": null,
+   "year": 1969
+  },
+  "10.1093/biomet/42.3-4.425": {
+   "is_oa": false,
+   "oa_status": "closed",
+   "oa_url": null,
+   "version": null,
+   "year": 1955
+  },
+  "10.1093/biomet/58.1.83": {
+   "is_oa": false,
+   "oa_status": "closed",
+   "oa_url": null,
+   "version": null,
+   "year": 1971
+  },
+  "10.1093/brain/awu133": {
+   "is_oa": true,
+   "oa_status": "green",
+   "oa_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4107736/",
+   "version": "publishedVersion",
+   "year": 2014
+  },
+  "10.1093/genetics/49.4.561": {
+   "is_oa": true,
+   "oa_status": "green",
+   "oa_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC1210594/pdf/561.pdf",
+   "version": "publishedVersion",
+   "year": 1964
+  },
+  "10.1093/qjmam/4.2.129": {
+   "is_oa": false,
+   "oa_status": "closed",
+   "oa_url": null,
+   "version": null,
+   "year": 1951
+  },
+  "10.1098/rsif.2014.0694": {
+   "is_oa": true,
+   "oa_status": "green",
+   "oa_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4223898/",
+   "version": "publishedVersion",
+   "year": 2014
+  },
+  "10.1098/rspa.1927.0118": {
+   "is_oa": true,
+   "oa_status": "diamond",
+   "oa_url": "https://royalsocietypublishing.org/doi/pdf/10.1098/rspa.1927.0118",
+   "version": "publishedVersion",
+   "year": 1927
+  },
+  "10.1098/rspa.1955.0089": {
+   "is_oa": false,
+   "oa_status": "closed",
+   "oa_url": null,
+   "version": null,
+   "year": 1955
+  },
+  "10.1098/rspa.2009.0410": {
+   "is_oa": true,
+   "oa_status": "green",
+   "oa_url": "https://doi.org/10.2139/ssrn.1577043",
+   "version": "submittedVersion",
+   "year": 2010
+  },
+  "10.1098/rspb.1984.0024": {
+   "is_oa": false,
+   "oa_status": "closed",
+   "oa_url": null,
+   "version": null,
+   "year": 1984
+  },
+  "10.1098/rspb.1996.0229": {
+   "is_oa": false,
+   "oa_status": "closed",
+   "oa_url": null,
+   "version": null,
+   "year": 1996
+  },
+  "10.1098/rstb.1952.0012": {
+   "is_oa": false,
+   "oa_status": "closed",
+   "oa_url": null,
+   "version": null,
+   "year": 1952
+  },
+  "10.1098/rstl.1825.0026": {
+   "is_oa": true,
+   "oa_status": "green",
+   "oa_url": "https://publikationen.ub.uni-frankfurt.de/files/11331/E001728041.pdf",
+   "version": "submittedVersion",
+   "year": 1825
+  },
+  "10.1103/j1zg-ddqv": {
+   "is_oa": true,
+   "oa_status": "green",
+   "oa_url": "https://arxiv.org/pdf/2507.11521",
+   "version": "submittedVersion",
+   "year": 2026
+  },
+  "10.1103/physrev.145.224": {
+   "is_oa": false,
+   "oa_status": "closed",
+   "oa_url": null,
+   "version": null,
+   "year": 1966
+  },
+  "10.1103/physreva.46.r6124": {
+   "is_oa": true,
+   "oa_status": "green",
+   "oa_url": "https://arxiv.org/pdf/cond-mat/9206001",
+   "version": "submittedVersion",
+   "year": 1992
+  },
+  "10.1103/physreve.101.042311": {
+   "is_oa": true,
+   "oa_status": "bronze",
+   "oa_url": "https://link.aps.org/pdf/10.1103/PhysRevE.101.042311",
+   "version": "publishedVersion",
+   "year": 2020
+  },
+  "10.1103/physreve.51.1035": {
+   "is_oa": false,
+   "oa_status": "closed",
+   "oa_url": null,
+   "version": null,
+   "year": 1995
+  },
+  "10.1103/physreve.51.4282": {
+   "is_oa": true,
+   "oa_status": "green",
+   "oa_url": "https://arxiv.org/pdf/cond-mat/9805244",
+   "version": "submittedVersion",
+   "year": 1995
+  },
+  "10.1103/physreve.53.4673": {
+   "is_oa": true,
+   "oa_status": "green",
+   "oa_url": "https://arxiv.org/pdf/cond-mat/9511105",
+   "version": "submittedVersion",
+   "year": 1996
+  },
+  "10.1103/physreve.58.193": {
+   "is_oa": false,
+   "oa_status": "closed",
+   "oa_url": null,
+   "version": null,
+   "year": 1998
+  },
+  "10.1103/physreve.62.1805": {
+   "is_oa": true,
+   "oa_status": "green",
+   "oa_url": "https://arxiv.org/pdf/cond-mat/0002177",
+   "version": "submittedVersion",
+   "year": 2000
+  },
+  "10.1103/physreve.65.066109": {
+   "is_oa": true,
+   "oa_status": "green",
+   "oa_url": "https://arxiv.org/pdf/cond-mat/0204120",
+   "version": "submittedVersion",
+   "year": 2002
+  },
+  "10.1103/physreve.66.065102": {
+   "is_oa": true,
+   "oa_status": "green",
+   "oa_url": "https://arxiv.org/pdf/cond-mat/0301086",
+   "version": "submittedVersion",
+   "year": 2002
+  },
+  "10.1103/physreve.69.045104": {
+   "is_oa": true,
+   "oa_status": "green",
+   "oa_url": "https://arxiv.org/pdf/cond-mat/0309141",
+   "version": "submittedVersion",
+   "year": 2004
+  },
+  "10.1103/physreve.71.016103": {
+   "is_oa": true,
+   "oa_status": "green",
+   "oa_url": "https://arxiv.org/pdf/cond-mat/0412658",
+   "version": "submittedVersion",
+   "year": 2005
+  },
+  "10.1103/physreve.77.036111": {
+   "is_oa": true,
+   "oa_status": "green",
+   "oa_url": "https://arxiv.org/pdf/0707.0756",
+   "version": "submittedVersion",
+   "year": 2008
+  },
+  "10.1103/physreve.80.041129": {
+   "is_oa": true,
+   "oa_status": "green",
+   "oa_url": "https://upcommons.upc.edu/bitstream/2117/7723/1/e041129%20nonlinear%20q-voter%20model.pdf",
+   "version": "publishedVersion",
+   "year": 2009
+  },
+  "10.1103/physreve.84.036106": {
+   "is_oa": true,
+   "oa_status": "green",
+   "oa_url": "https://arxiv.org/pdf/1105.3424",
+   "version": "submittedVersion",
+   "year": 2011
+  },
+  "10.1103/physreve.86.056110": {
+   "is_oa": true,
+   "oa_status": "green",
+   "oa_url": "https://arxiv.org/pdf/1206.2898",
+   "version": "submittedVersion",
+   "year": 2012
+  },
+  "10.1103/physreve.90.032809": {
+   "is_oa": true,
+   "oa_status": "green",
+   "oa_url": "https://arxiv.org/pdf/1506.06167",
+   "version": "submittedVersion",
+   "year": 2014
+  },
+  "10.1103/physrevlett.100.218701": {
+   "is_oa": true,
+   "oa_status": "green",
+   "oa_url": "https://arxiv.org/pdf/0704.1952",
+   "version": "submittedVersion",
+   "year": 2008
+  },
+  "10.1103/physrevlett.102.160602": {
+   "is_oa": true,
+   "oa_status": "green",
+   "oa_url": "https://www.research.ed.ac.uk/files/4414463/B_Waclaw_localization.pdf",
+   "version": "publishedVersion",
+   "year": 2009
+  },
+  "10.1103/physrevlett.106.188701": {
+   "is_oa": true,
+   "oa_status": "green",
+   "oa_url": "https://arxiv.org/pdf/1102.1789",
+   "version": "submittedVersion",
+   "year": 2011
+  },
+  "10.1103/physrevlett.109.205703": {
+   "is_oa": true,
+   "oa_status": "green",
+   "oa_url": "https://arxiv.org/pdf/1206.2550",
+   "version": "submittedVersion",
+   "year": 2012
+  },
+  "10.1103/physrevlett.110.088701": {
+   "is_oa": true,
+   "oa_status": "green",
+   "oa_url": "https://arxiv.org/pdf/1207.4914",
+   "version": "submittedVersion",
+   "year": 2013
+  },
+  "10.1103/physrevlett.110.108701": {
+   "is_oa": true,
+   "oa_status": "green",
+   "oa_url": "https://repository.tudelft.nl/file/File_be848575-71e8-4acb-a80c-0a43d8307afe",
+   "version": "submittedVersion",
+   "year": 2013
+  },
+  "10.1103/physrevlett.111.128701": {
+   "is_oa": true,
+   "oa_status": "green",
+   "oa_url": "https://arxiv.org/pdf/1306.4136",
+   "version": "submittedVersion",
+   "year": 2013
+  },
+  "10.1103/physrevlett.111.198701": {
+   "is_oa": true,
+   "oa_status": "green",
+   "oa_url": "https://arxiv.org/pdf/1301.0244",
+   "version": "submittedVersion",
+   "year": 2013
+  },
+  "10.1103/physrevlett.116.240601": {
+   "is_oa": true,
+   "oa_status": "green",
+   "oa_url": "https://arxiv.org/pdf/1605.05161",
+   "version": "submittedVersion",
+   "year": 2016
+  },
+  "10.1103/physrevlett.124.048301": {
+   "is_oa": true,
+   "oa_status": "green",
+   "oa_url": "https://arxiv.org/pdf/1906.12325",
+   "version": "submittedVersion",
+   "year": 2020
+  },
+  "10.1103/physrevlett.35.1792": {
+   "is_oa": false,
+   "oa_status": "closed",
+   "oa_url": null,
+   "version": null,
+   "year": 1975
+  },
+  "10.1103/physrevlett.47.1400": {
+   "is_oa": false,
+   "oa_status": "closed",
+   "oa_url": null,
+   "version": null,
+   "year": 1981
+  },
+  "10.1103/physrevlett.53.1244": {
+   "is_oa": false,
+   "oa_status": "closed",
+   "oa_url": null,
+   "version": null,
+   "year": 1984
+  },
+  "10.1103/physrevlett.53.311": {
+   "is_oa": false,
+   "oa_status": "closed",
+   "oa_url": null,
+   "version": null,
+   "year": 1984
+  },
+  "10.1103/physrevlett.56.2553": {
+   "is_oa": false,
+   "oa_status": "closed",
+   "oa_url": null,
+   "version": null,
+   "year": 1986
+  },
+  "10.1103/physrevlett.56.889": {
+   "is_oa": true,
+   "oa_status": "green",
+   "oa_url": "https://zenodo.org/records/1233849",
+   "version": "submittedVersion",
+   "year": 1986
+  },
+  "10.1103/physrevlett.59.381": {
+   "is_oa": false,
+   "oa_status": "closed",
+   "oa_url": null,
+   "version": null,
+   "year": 1987
+  },
+  "10.1103/physrevlett.61.259": {
+   "is_oa": false,
+   "oa_status": "closed",
+   "oa_url": null,
+   "version": null,
+   "year": 1988
+  },
+  "10.1103/physrevlett.64.821": {
+   "is_oa": false,
+   "oa_status": "closed",
+   "oa_url": null,
+   "version": null,
+   "year": 1990
+  },
+  "10.1103/physrevlett.68.1244": {
+   "is_oa": false,
+   "oa_status": "closed",
+   "oa_url": null,
+   "version": null,
+   "year": 1992
+  },
+  "10.1103/physrevlett.69.1629": {
+   "is_oa": false,
+   "oa_status": "closed",
+   "oa_url": null,
+   "version": null,
+   "year": 1992
+  },
+  "10.1103/physrevlett.70.3347": {
+   "is_oa": true,
+   "oa_status": "green",
+   "oa_url": "https://arxiv.org/pdf/cond-mat/9210018",
+   "version": "submittedVersion",
+   "year": 1993
+  },
+  "10.1103/physrevlett.71.4083": {
+   "is_oa": false,
+   "oa_status": "closed",
+   "oa_url": null,
+   "version": null,
+   "year": 1993
+  },
+  "10.1103/physrevlett.75.1226": {
+   "is_oa": true,
+   "oa_status": "green",
+   "oa_url": "https://arxiv.org/pdf/cond-mat/0611743",
+   "version": "submittedVersion",
+   "year": 1995
+  },
+  "10.1103/physrevlett.77.5079": {
+   "is_oa": true,
+   "oa_status": "green",
+   "oa_url": "https://arxiv.org/pdf/cond-mat/9611019",
+   "version": "submittedVersion",
+   "year": 1996
+  },
+  "10.1103/physrevlett.81.5684": {
+   "is_oa": true,
+   "oa_status": "green",
+   "oa_url": "https://arxiv.org/pdf/adap-org/9809003",
+   "version": "submittedVersion",
+   "year": 1998
+  },
+  "10.1103/physrevlett.84.6114": {
+   "is_oa": true,
+   "oa_status": "green",
+   "oa_url": "https://arxiv.org/pdf/cond-mat/0003215",
+   "version": "submittedVersion",
+   "year": 2000
+  },
+  "10.1103/physrevlett.85.5468": {
+   "is_oa": true,
+   "oa_status": "green",
+   "oa_url": "https://arxiv.org/pdf/cond-mat/0007300",
+   "version": "submittedVersion",
+   "year": 2000
+  },
+  "10.1103/physrevlett.91.028701": {
+   "is_oa": true,
+   "oa_status": "green",
+   "oa_url": "https://arxiv.org/pdf/cond-mat/0304670",
+   "version": "submittedVersion",
+   "year": 2003
+  },
+  "10.1103/physrevlett.92.218701": {
+   "is_oa": true,
+   "oa_status": "green",
+   "oa_url": "https://arxiv.org/pdf/cond-mat/0403699",
+   "version": "submittedVersion",
+   "year": 2004
+  },
+  "10.1103/physrevlett.96.040601": {
+   "is_oa": true,
+   "oa_status": "green",
+   "oa_url": "https://arxiv.org/pdf/cond-mat/0509102",
+   "version": "submittedVersion",
+   "year": 2006
+  },
+  "10.1103/physrevlett.99.188701": {
+   "is_oa": true,
+   "oa_status": "green",
+   "oa_url": "https://arxiv.org/pdf/cond-mat/0702691",
+   "version": "submittedVersion",
+   "year": 2007
+  },
+  "10.1103/physrevresearch.4.023213": {
+   "is_oa": true,
+   "oa_status": "gold",
+   "oa_url": "https://link.aps.org/pdf/10.1103/PhysRevResearch.4.023213",
+   "version": "publishedVersion",
+   "year": 2022
+  },
+  "10.1103/physrevx.5.021028": {
+   "is_oa": true,
+   "oa_status": "gold",
+   "oa_url": "https://link.aps.org/pdf/10.1103/PhysRevX.5.021028",
+   "version": "publishedVersion",
+   "year": 2015
+  },
+  "10.1103/revmodphys.54.235": {
+   "is_oa": false,
+   "oa_status": "closed",
+   "oa_url": null,
+   "version": null,
+   "year": 1982
+  },
+  "10.1103/revmodphys.55.601": {
+   "is_oa": false,
+   "oa_status": "closed",
+   "oa_url": null,
+   "version": null,
+   "year": 1983
+  },
+  "10.1103/revmodphys.77.137": {
+   "is_oa": false,
+   "oa_status": "closed",
+   "oa_url": null,
+   "version": null,
+   "year": 2005
+  },
+  "10.1103/revmodphys.82.499": {
+   "is_oa": true,
+   "oa_status": "green",
+   "oa_url": "https://arxiv.org/pdf/0808.1375",
+   "version": "submittedVersion",
+   "year": 2010
+  },
+  "10.1103/revmodphys.87.925": {
+   "is_oa": true,
+   "oa_status": "green",
+   "oa_url": "https://upcommons.upc.edu/bitstream/2117/77005/3/1408.2701v2.pdf",
+   "version": "acceptedVersion",
+   "year": 2015
+  },
+  "10.1109/3477.484436": {
+   "is_oa": false,
+   "oa_status": "closed",
+   "oa_url": null,
+   "version": null,
+   "year": 1996
+  },
+  "10.1109/71.963420": {
+   "is_oa": false,
+   "oa_status": "closed",
+   "oa_url": null,
+   "version": null,
+   "year": 2001
+  },
+  "10.1109/9.182479": {
+   "is_oa": false,
+   "oa_status": "closed",
+   "oa_url": null,
+   "version": null,
+   "year": 1992
+  },
+  "10.1109/90.993304": {
+   "is_oa": false,
+   "oa_status": "closed",
+   "oa_url": null,
+   "version": null,
+   "year": 2002
+  },
+  "10.1109/cdc.2007.4434303": {
+   "is_oa": false,
+   "oa_status": "closed",
+   "oa_url": null,
+   "version": null,
+   "year": 2007
+  },
+  "10.1109/cdc.2011.6161471": {
+   "is_oa": false,
+   "oa_status": "closed",
+   "oa_url": null,
+   "version": null,
+   "year": 2011
+  },
+  "10.1109/icdm.2006.70": {
+   "is_oa": false,
+   "oa_status": "closed",
+   "oa_url": null,
+   "version": null,
+   "year": 2006
+  },
+  "10.1109/icnn.1995.488968": {
+   "is_oa": false,
+   "oa_status": "closed",
+   "oa_url": null,
+   "version": null,
+   "year": 2002
+  },
+  "10.1109/p2p.2013.6688704": {
+   "is_oa": false,
+   "oa_status": "closed",
+   "oa_url": null,
+   "version": null,
+   "year": 2013
+  },
+  "10.1109/sfcs.2003.1238221": {
+   "is_oa": false,
+   "oa_status": "closed",
+   "oa_url": null,
+   "version": null,
+   "year": 2004
+  },
+  "10.1109/tac.1982.1102980": {
+   "is_oa": false,
+   "oa_status": "closed",
+   "oa_url": null,
+   "version": null,
+   "year": 1982
+  },
+  "10.1109/tac.2007.895842": {
+   "is_oa": false,
+   "oa_status": "closed",
+   "oa_url": null,
+   "version": null,
+   "year": 2007
+  },
+  "10.1109/tac.2008.2009515": {
+   "is_oa": false,
+   "oa_status": "closed",
+   "oa_url": null,
+   "version": null,
+   "year": 2009
+  },
+  "10.1109/tac.2012.2224251": {
+   "is_oa": false,
+   "oa_status": "closed",
+   "oa_url": null,
+   "version": null,
+   "year": 2012
+  },
+  "10.1109/tc.1980.1675516": {
+   "is_oa": false,
+   "oa_status": "closed",
+   "oa_url": null,
+   "version": null,
+   "year": 1980
+  },
+  "10.1109/tcns.2017.2781467": {
+   "is_oa": true,
+   "oa_status": "green",
+   "oa_url": "https://arxiv.org/pdf/1705.02239",
+   "version": "submittedVersion",
+   "year": 2017
+  },
+  "10.1109/tit.2006.874516": {
+   "is_oa": false,
+   "oa_status": "closed",
+   "oa_url": null,
+   "version": null,
+   "year": 2006
+  },
+  "10.1109/tnn.2003.820440": {
+   "is_oa": false,
+   "oa_status": "closed",
+   "oa_url": null,
+   "version": null,
+   "year": 2003
+  },
+  "10.1109/tpwrs.2016.2578259": {
+   "is_oa": true,
+   "oa_status": "hybrid",
+   "oa_url": "https://ieeexplore.ieee.org/ielx7/59/7857816/07501508.pdf",
+   "version": "publishedVersion",
+   "year": 2016
+  },
+  "10.1111/1467-937x.00059": {
+   "is_oa": true,
+   "oa_status": "green",
+   "oa_url": "https://repub.eur.nl/pub/1362/eeb19960111120062.pdf",
+   "version": "submittedVersion",
+   "year": 1998
+  },
+  "10.1111/1467-937x.00121": {
+   "is_oa": false,
+   "oa_status": "closed",
+   "oa_url": null,
+   "version": null,
+   "year": 2000
+  },
+  "10.1111/1467-9469.00115": {
+   "is_oa": false,
+   "oa_status": "closed",
+   "oa_url": null,
+   "version": null,
+   "year": 1998
+  },
+  "10.1111/1468-0262.00054": {
+   "is_oa": true,
+   "oa_status": "green",
+   "oa_url": "https://doi.org/10.7907/4e2kf-nme71",
+   "version": null,
+   "year": 1999
+  },
+  "10.1111/1468-0262.00153": {
+   "is_oa": true,
+   "oa_status": "green",
+   "oa_url": "https://repositori.upf.edu/bitstreams/094646c1-413d-45e2-98f3-b81442c9c07c/download",
+   "version": "submittedVersion",
+   "year": 2000
+  },
+  "10.1111/j.1461-0248.2006.00978.x": {
+   "is_oa": false,
+   "oa_status": "closed",
+   "oa_url": null,
+   "version": null,
+   "year": 2006
+  },
+  "10.1111/j.1468-0262.2006.00709.x": {
+   "is_oa": true,
+   "oa_status": "green",
+   "oa_url": "https://papers.ssrn.com/sol3/Delivery.cfm/SSRN_ID560641_code347008.pdf?abstractid=560641&mirid=1",
+   "version": "submittedVersion",
+   "year": 2006
+  },
+  "10.1111/j.1539-6924.2008.01046.x": {
+   "is_oa": false,
+   "oa_status": "closed",
+   "oa_url": null,
+   "version": null,
+   "year": 2008
+  },
+  "10.1113/jphysiol.1952.sp004764": {
+   "is_oa": true,
+   "oa_status": "green",
+   "oa_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC1392413/",
+   "version": "publishedVersion",
+   "year": 1952
+  },
+  "10.1126/science.1144581": {
+   "is_oa": true,
+   "oa_status": "green",
+   "oa_url": "https://arxiv.org/pdf/0708.2090",
+   "version": "submittedVersion",
+   "year": 2007
+  },
+  "10.1126/science.1167782": {
+   "is_oa": false,
+   "oa_status": "closed",
+   "oa_url": null,
+   "version": null,
+   "year": 2009
+  },
+  "10.1126/science.1178250": {
+   "is_oa": true,
+   "oa_status": "green",
+   "oa_url": "https://doi.org/10.5167/uzh-31902",
+   "version": null,
+   "year": 2009
+  },
+  "10.1126/science.1210361": {
+   "is_oa": false,
+   "oa_status": "closed",
+   "oa_url": null,
+   "version": null,
+   "year": 2011
+  },
+  "10.1126/science.1237825": {
+   "is_oa": true,
+   "oa_status": "green",
+   "oa_url": "https://arxiv.org/pdf/1306.3293",
+   "version": "submittedVersion",
+   "year": 2013
+  },
+  "10.1126/science.274.5293.1724": {
+   "is_oa": false,
+   "oa_status": "closed",
+   "oa_url": null,
+   "version": null,
+   "year": 1996
+  },
+  "10.1126/science.291.5501.114": {
+   "is_oa": false,
+   "oa_status": "closed",
+   "oa_url": null,
+   "version": null,
+   "year": 2001
+  },
+  "10.1137/0134040": {
+   "is_oa": false,
+   "oa_status": "closed",
+   "oa_url": null,
+   "version": null,
+   "year": 1978
+  },
+  "10.1137/0150098": {
+   "is_oa": false,
+   "oa_status": "closed",
+   "oa_url": null,
+   "version": null,
+   "year": 1990
+  },
+  "10.1137/1.9781611972818.33": {
+   "is_oa": true,
+   "oa_status": "green",
+   "oa_url": "https://hdl.handle.net/2117/11184",
+   "version": "submittedVersion",
+   "year": 2011
+  },
+  "10.1137/s0036139997332099": {
+   "is_oa": false,
+   "oa_status": "closed",
+   "oa_url": null,
+   "version": null,
+   "year": 2000
+  },
+  "10.1140/epjb/e20020045": {
+   "is_oa": true,
+   "oa_status": "green",
+   "oa_url": "https://arxiv.org/pdf/cond-mat/0203553",
+   "version": "submittedVersion",
+   "year": 2002
+  },
+  "10.1140/epjb/e2008-00098-8": {
+   "is_oa": true,
+   "oa_status": "green",
+   "oa_url": "https://arxiv.org/pdf/0705.1305",
+   "version": "submittedVersion",
+   "year": 2008
+  },
+  "10.1142/s0129183100000936": {
+   "is_oa": true,
+   "oa_status": "green",
+   "oa_url": "https://arxiv.org/pdf/cond-mat/0101130",
+   "version": "submittedVersion",
+   "year": 2000
+  },
+  "10.1142/s0129183108012339": {
+   "is_oa": true,
+   "oa_status": "green",
+   "oa_url": "https://arxiv.org/pdf/0711.1199",
+   "version": "submittedVersion",
+   "year": 2008
+  },
+  "10.1142/s0218202508003029": {
+   "is_oa": false,
+   "oa_status": "closed",
+   "oa_url": null,
+   "version": null,
+   "year": 2008
+  },
+  "10.1142/s0219024900000115": {
+   "is_oa": true,
+   "oa_status": "green",
+   "oa_url": "https://arxiv.org/pdf/cond-mat/9810071",
+   "version": "submittedVersion",
+   "year": 2000
+  },
+  "10.1142/s0219199707002551": {
+   "is_oa": true,
+   "oa_status": "green",
+   "oa_url": "https://arxiv.org/pdf/math/0610550",
+   "version": "submittedVersion",
+   "year": 2007
+  },
+  "10.1142/s0219525900000078": {
+   "is_oa": true,
+   "oa_status": "green",
+   "oa_url": "https://hal.inrae.fr/hal-02580278v1/file/Deffuant2001.pdf",
+   "version": "submittedVersion",
+   "year": 2000
+  },
+  "10.1143/jpsj.22.431": {
+   "is_oa": false,
+   "oa_status": "closed",
+   "oa_url": null,
+   "version": null,
+   "year": 1967
+  },
+  "10.1143/ptp.72.480": {
+   "is_oa": false,
+   "oa_status": "closed",
+   "oa_url": null,
+   "version": null,
+   "year": 1984
+  },
+  "10.1143/ptp.75.1105": {
+   "is_oa": true,
+   "oa_status": "bronze",
+   "oa_url": "https://academic.oup.com/ptp/article-pdf/75/5/1105/5232662/75-5-1105.pdf",
+   "version": "publishedVersion",
+   "year": 1986
+  },
+  "10.1145/1250790.1250844": {
+   "is_oa": false,
+   "oa_status": "closed",
+   "oa_url": null,
+   "version": null,
+   "year": 2007
+  },
+  "10.1145/1478462.1478502": {
+   "is_oa": false,
+   "oa_status": "closed",
+   "oa_url": null,
+   "version": null,
+   "year": 1970
+  },
+  "10.1145/2187836.2187975": {
+   "is_oa": false,
+   "oa_status": "closed",
+   "oa_url": null,
+   "version": null,
+   "year": 2012
+  },
+  "10.1145/2501025.2501027": {
+   "is_oa": false,
+   "oa_status": "closed",
+   "oa_url": null,
+   "version": null,
+   "year": 2013
+  },
+  "10.1145/2783258.2783401": {
+   "is_oa": true,
+   "oa_status": "green",
+   "oa_url": "https://arxiv.org/pdf/1506.02594",
+   "version": "submittedVersion",
+   "year": 2015
+  },
+  "10.1145/3038912.3052650": {
+   "is_oa": true,
+   "oa_status": "hybrid",
+   "oa_url": "https://doi.org/10.1145/3038912.3052650",
+   "version": "publishedVersion",
+   "year": 2017
+  },
+  "10.1145/3178876.3186108": {
+   "is_oa": true,
+   "oa_status": "hybrid",
+   "oa_url": "https://dl.acm.org/ft_gateway.cfm?id=3186108&type=pdf",
+   "version": "publishedVersion",
+   "year": 2018
+  },
+  "10.1145/3199524.3199559": {
+   "is_oa": true,
+   "oa_status": "green",
+   "oa_url": "http://resolver.tudelft.nl/uuid:67893e67-e313-413e-9623-99c76cc3c4a8",
+   "version": "submittedVersion",
+   "year": 2018
+  },
+  "10.1145/37402.37406": {
+   "is_oa": false,
+   "oa_status": "closed",
+   "oa_url": null,
+   "version": null,
+   "year": 1987
+  },
+  "10.1145/586110.586130": {
+   "is_oa": false,
+   "oa_status": "closed",
+   "oa_url": null,
+   "version": null,
+   "year": 2002
+  },
+  "10.1145/956750.956769": {
+   "is_oa": false,
+   "oa_status": "closed",
+   "oa_url": null,
+   "version": null,
+   "year": 2003
+  },
+  "10.1162/jeea.2005.3.2-3.556": {
+   "is_oa": true,
+   "oa_status": "green",
+   "oa_url": "https://doi.org/10.2139/ssrn.824166",
+   "version": "submittedVersion",
+   "year": 2005
+  },
+  "10.1175/1520-0469(1998)055<0399:osfswo>2.0.co;2": {
+   "is_oa": false,
+   "oa_status": "closed",
+   "oa_url": null,
+   "version": null,
+   "year": 1998
+  },
+  "10.1177/0022002797041002001": {
+   "is_oa": false,
+   "oa_status": "closed",
+   "oa_url": null,
+   "version": null,
+   "year": 1997
+  },
+  "10.1209/0295-5075/104/50001": {
+   "is_oa": true,
+   "oa_status": "bronze",
+   "oa_url": "https://iopscience.iop.org/article/10.1209/0295-5075/104/50001/pdf",
+   "version": "publishedVersion",
+   "year": 2013
+  },
+  "10.1209/epl/i2005-10080-8": {
+   "is_oa": true,
+   "oa_status": "bronze",
+   "oa_url": "https://iopscience.iop.org/article/10.1209/epl/i2005-10080-8/pdf",
+   "version": "publishedVersion",
+   "year": 2005
+  },
+  "10.1214/07-ps094": {
+   "is_oa": true,
+   "oa_status": "gold",
+   "oa_url": "https://projecteuclid.org/journals/probability-surveys/volume-4/issue-none/A-survey-of-random-processes-with-reinforcement/10.1214/07-PS094.pdf",
+   "version": "publishedVersion",
+   "year": 2007
+  },
+  "10.1214/17-sts629": {
+   "is_oa": true,
+   "oa_status": "bronze",
+   "oa_url": "https://projecteuclid.org/journals/statistical-science/volume-33/issue-3/A-Review-of-Self-Exciting-Spatio-Temporal-Point-Processes-and/10.1214/17-STS629.pdf",
+   "version": "publishedVersion",
+   "year": 2018
+  },
+  "10.1214/aoap/1034625252": {
+   "is_oa": true,
+   "oa_status": "bronze",
+   "oa_url": "https://projecteuclid.org/journals/annals-of-applied-probability/volume-7/issue-1/Epidemics-with-two-levels-of-mixing/10.1214/aoap/1034625252.pdf",
+   "version": "publishedVersion",
+   "year": 1997
+  },
+  "10.1214/aoap/1177005872": {
+   "is_oa": true,
+   "oa_status": "bronze",
+   "oa_url": "https://projecteuclid.org/journals/annals-of-applied-probability/volume-1/issue-3/Loss-Networks/10.1214/aoap/1177005872.pdf",
+   "version": "publishedVersion",
+   "year": 1991
+  },
+  "10.1214/aoms/1177699266": {
+   "is_oa": true,
+   "oa_status": "diamond",
+   "oa_url": "https://projecteuclid.org/journals/annals-of-mathematical-statistics/volume-37/issue-5/A-Limit-Theorem-for-Multidimensional-Galton-Watson-Processes/10.1214/aoms/1177699266.pdf",
+   "version": "publishedVersion",
+   "year": 1966
+  },
+  "10.1214/aop/1065725193": {
+   "is_oa": true,
+   "oa_status": "bronze",
+   "oa_url": "https://projecteuclid.org/journals/annals-of-probability/volume-24/issue-3/Stability-of-nonlinear-Hawkes-processes/10.1214/aop/1065725193.pdf",
+   "version": "publishedVersion",
+   "year": 1996
+  },
+  "10.1214/aop/1176996306": {
+   "is_oa": true,
+   "oa_status": "bronze",
+   "oa_url": "https://projecteuclid.org/journals/annals-of-probability/volume-3/issue-4/Ergodic-Theorems-for-Weakly-Interacting-Infinite-Systems-and-the-Voter/10.1214/aop/1176996306.pdf",
+   "version": "publishedVersion",
+   "year": 1975
+  },
+  "10.1257/0002828041464542": {
+   "is_oa": false,
+   "oa_status": "closed",
+   "oa_url": null,
+   "version": null,
+   "year": 2004
+  },
+  "10.1257/aer.104.10.3115": {
+   "is_oa": true,
+   "oa_status": "green",
+   "oa_url": "https://doi.org/10.2139/ssrn.2175056",
+   "version": "submittedVersion",
+   "year": 2014
+  },
+  "10.1287/mksc.13.3.203": {
+   "is_oa": false,
+   "oa_status": "closed",
+   "oa_url": null,
+   "version": null,
+   "year": 1994
+  },
+  "10.1287/mnsc.1120.1569": {
+   "is_oa": true,
+   "oa_status": "green",
+   "oa_url": "https://doi.org/10.2139/ssrn.1932911",
+   "version": "submittedVersion",
+   "year": 2012
+  },
+  "10.1287/mnsc.15.5.215": {
+   "is_oa": false,
+   "oa_status": "closed",
+   "oa_url": null,
+   "version": null,
+   "year": 1969
+  },
+  "10.1287/mnsc.43.4.546": {
+   "is_oa": false,
+   "oa_status": "closed",
+   "oa_url": null,
+   "version": null,
+   "year": 1997
+  },
+  "10.1287/mnsc.47.2.236.9835": {
+   "is_oa": false,
+   "oa_status": "closed",
+   "oa_url": null,
+   "version": null,
+   "year": 2001
+  },
+  "10.1287/opre.5.4.518": {
+   "is_oa": false,
+   "oa_status": "closed",
+   "oa_url": null,
+   "version": null,
+   "year": 1957
+  },
+  "10.1287/opre.6.3.419": {
+   "is_oa": false,
+   "oa_status": "closed",
+   "oa_url": null,
+   "version": null,
+   "year": 1958
+  },
+  "10.1287/orsc.2.1.71": {
+   "is_oa": true,
+   "oa_status": "green",
+   "oa_url": "https://papers.ssrn.com/sol3/papers.cfm?abstract_id=1504464",
+   "version": "submittedVersion",
+   "year": 1991
+  },
+  "10.1371/journal.pone.0000758": {
+   "is_oa": true,
+   "oa_status": "gold",
+   "oa_url": "https://doi.org/10.1371/journal.pone.0000758",
+   "version": "publishedVersion",
+   "year": 2007
+  },
+  "10.1371/journal.pone.0033785": {
+   "is_oa": true,
+   "oa_status": "gold",
+   "oa_url": "https://journals.plos.org/plosone/article/file?id=10.1371/journal.pone.0033785&type=printable",
+   "version": "publishedVersion",
+   "year": 2012
+  },
+  "10.1371/journal.pone.0074516": {
+   "is_oa": true,
+   "oa_status": "gold",
+   "oa_url": "https://journals.plos.org/plosone/article/file?id=10.1371/journal.pone.0074516&type=printable",
+   "version": "publishedVersion",
+   "year": 2013
+  },
+  "10.1371/journal.ppat.1002588": {
+   "is_oa": true,
+   "oa_status": "gold",
+   "oa_url": "https://journals.plos.org/plospathogens/article/file?id=10.1371/journal.ppat.1002588&type=printable",
+   "version": "publishedVersion",
+   "year": 2012
+  },
+  "10.1609/aaai.v28i1.8739": {
+   "is_oa": true,
+   "oa_status": "diamond",
+   "oa_url": "https://doi.org/10.1609/aaai.v28i1.8739",
+   "version": "publishedVersion",
+   "year": 2014
+  },
+  "10.1680/ipeds.1952.11259": {
+   "is_oa": false,
+   "oa_status": "closed",
+   "oa_url": null,
+   "version": null,
+   "year": 1952
+  },
+  "10.1785/bssa0570030341": {
+   "is_oa": false,
+   "oa_status": "closed",
+   "oa_url": null,
+   "version": null,
+   "year": 1967
+  },
+  "10.2140/pjm.2004.216.229": {
+   "is_oa": true,
+   "oa_status": "bronze",
+   "oa_url": "https://msp.org/pjm/2004/216-2/pjm-v216-n2-p03-s.pdf",
+   "version": "publishedVersion",
+   "year": 2004
+  },
+  "10.2307/1927837": {
+   "is_oa": false,
+   "oa_status": "closed",
+   "oa_url": null,
+   "version": null,
+   "year": 1936
+  },
+  "10.2307/2265698": {
+   "is_oa": true,
+   "oa_status": "green",
+   "oa_url": "https://zenodo.org/records/10753172/files/Kot%20et%20al.,%201996.pdf",
+   "version": null,
+   "year": 1996
+  },
+  "10.2307/2841222": {
+   "is_oa": false,
+   "oa_status": "closed",
+   "oa_url": null,
+   "version": null,
+   "year": 1875
+  },
+  "10.2307/3933": {
+   "is_oa": false,
+   "oa_status": "closed",
+   "oa_url": null,
+   "version": null,
+   "year": 1978
+  },
+  "10.23919/ien.2023.0039": {
+   "is_oa": true,
+   "oa_status": "diamond",
+   "oa_url": "https://ieeexplore.ieee.org/ielx7/9732629/10376470/10376472.pdf",
+   "version": "publishedVersion",
+   "year": 2023
+  },
+  "10.3402/tellusa.v13i2.9491": {
+   "is_oa": true,
+   "oa_status": "hybrid",
+   "oa_url": "https://doi.org/10.3402/tellusa.v13i2.9491",
+   "version": "publishedVersion",
+   "year": 1961
+  },
+  "10.3982/ecta9623": {
+   "is_oa": true,
+   "oa_status": "green",
+   "oa_url": "https://dspace.mit.edu/bitstream/1721.1/72578/1/Acemoglu_The%20Network.pdf",
+   "version": "submittedVersion",
+   "year": 2012
+  },
+  "10.4324/9780429494116-24": {
+   "is_oa": false,
+   "oa_status": "closed",
+   "oa_url": null,
+   "version": null,
+   "year": 2018
+  }
+ },
+ "from": "OpenAlex (api.openalex.org), fields open_access and best_oa_location",
+ "not_found": [
+  "10.1111/j.2153-3490.1961.tb00079.x",
+  "10.2139/ssrn.483603",
+  "10.2307/3213258",
+  "10.48550/arxiv.2507.11521"
+ ],
+ "note": "Metadata only: says whether an open copy is listed, not that it was read. Publisher-hosted copies were often not retrievable from the build environment.",
+ "retrieved": "2026-12-11"
+}

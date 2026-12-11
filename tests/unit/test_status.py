@@ -29,3 +29,25 @@ def test_parametrised_test_passes_only_if_every_case_passed(tmp_path: Path) -> N
     assert out[f + "test_one_fails"] == "failed" and out[f + "test_one_fails[a]"] == "passed"
     assert out[f + "test_one_skipped"] == "skipped"
     assert f + "test_missing" not in out
+
+
+def test_every_unstarted_model_has_a_reason() -> None:
+    from unde.status import model_states, render, stored_outcomes
+
+    states = model_states(stored_outcomes())
+    waiting = {k: note for k, (state, note) in states.items() if state == "not started"}
+    assert all(note.strip() for note in waiting.values())
+    text = render(stored_outcomes())
+    assert "## Not started: why" in text
+    assert all(f"| {k} |" in text.split("## Not started: why")[1] for k in waiting)
+
+
+def test_source_access_classes() -> None:
+    from unde import triage
+
+    assert triage.source_access(None)[0] == "unknown"
+    assert triage.source_access("see the survey")[0] == "unknown"
+    assert triage.source_access("https://doi.org/10.48550/arXiv.2507.11521")[0] == "open"
+    assert triage.source_access("https://doi.org/10.0000/not-a-real-doi")[0] == "unknown"
+    text = triage.reason("PM-188", "E13", None, engine_has_models=False)
+    assert "second engine" in text and "E13" in text
