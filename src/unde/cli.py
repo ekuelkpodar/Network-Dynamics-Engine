@@ -189,7 +189,7 @@ def status(
     tests: Annotated[Path, typer.Option(help="Directory of verification tests.")] = Path("tests/verification"),
 ) -> None:
     """Run the verification tests and report the state of every registry ID."""
-    from unde.status import STATES, model_states, read_junit, render
+    from unde.status import STATES, model_states, read_junit, render, store_outcomes
 
     with tempfile.TemporaryDirectory() as tmp:
         report = Path(tmp) / "junit.xml"
@@ -204,8 +204,25 @@ def status(
         typer.echo(f"{s}: {sum(1 for v in states.values() if v[0] == s)}")
     if write:
         write.write_text(render(outcomes))
+        store_outcomes(outcomes)
         typer.echo(f"wrote {write}")
     raise typer.Exit(0 if proc.returncode == 0 else 1)
+
+
+@app.command()
+def serve(
+    host: Annotated[str, typer.Option(help="Address to listen on.")] = "127.0.0.1",
+    port: Annotated[int, typer.Option()] = 8000,
+) -> None:
+    """Start the web interface and API (needs the 'api' extra)."""
+    try:
+        import uvicorn
+
+        from unde.api import create_app
+    except ImportError:
+        typer.echo("The web service needs extra packages: install with  uv sync --extra api")
+        raise typer.Exit(1) from None
+    uvicorn.run(create_app(), host=host, port=port, log_level="info")
 
 
 if __name__ == "__main__":

@@ -16,6 +16,13 @@ dependencies = [
     "typer>=0.15",
 ]
 
+[project.optional-dependencies]
+api = [
+    "fastapi>=0.115",
+    "uvicorn>=0.32",
+    "websockets>=13",
+]
+
 [project.scripts]
 unde = "unde.cli:app"
 
@@ -27,6 +34,7 @@ dev = [
     "mypy>=1.13",
     "pandas-stubs",
     "scipy-stubs",
+    "httpx>=0.27",
 ]
 
 [build-system]

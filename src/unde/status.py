@@ -15,6 +15,9 @@ from pathlib import Path
 from .models.catalogue import BLOCKED, SPECS
 from .registry import load_registry
 
+#: outcomes of the last `unde status --write` run, shipped so the service can report states
+OUTCOMES_FILE = Path(__file__).parent / "registry" / "data" / "verification.json"
+
 STATES = ("implemented-and-verified", "implemented-unverified", "blocked", "not started")
 
 
@@ -31,6 +34,28 @@ def read_junit(path: str | Path) -> dict[str, str]:
                 outcome = "skipped"
         out[f"{file}::{case.get('name')}"] = outcome
     return out
+
+
+def stored_outcomes() -> dict[str, str]:
+    """Outcomes recorded by the last ``unde status --write``; empty if never run.
+
+    With no record, implemented models are reported as implemented-unverified.
+    """
+    import json
+
+    if not OUTCOMES_FILE.exists():
+        return {}
+    data = json.loads(OUTCOMES_FILE.read_text())
+    return dict(data.get("outcomes", {}))
+
+
+def store_outcomes(outcomes: dict[str, str]) -> None:
+    import json
+
+    listed = {t for s in SPECS for t in s.verification}
+    OUTCOMES_FILE.write_text(json.dumps(
+        {"generated": date.today().isoformat(),
+         "outcomes": {t: outcomes.get(t, "not run") for t in sorted(listed)}}, indent=2) + "\n")
 
 
 def model_states(outcomes: dict[str, str]) -> dict[str, tuple[str, str]]:

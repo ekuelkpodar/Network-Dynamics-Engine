@@ -12,6 +12,8 @@ from .registry import load_registry
 from .run import (
     EnsembleResult,
     InitSpec,
+    LiveEnsemble,
+    LiveRun,
     RunConfig,
     RunResult,
     StopSpec,
@@ -26,7 +28,7 @@ from .substrates import StaticGraph
 __version__ = "0.1.0"
 
 __all__ = [
-    "EnsembleResult", "InitSpec", "RunConfig", "RunResult", "StaticGraph", "StopSpec",
+    "EnsembleResult", "InitSpec", "LiveEnsemble", "LiveRun", "RunConfig", "RunResult", "StaticGraph", "StopSpec",
     "analytic", "ensemble", "graphs", "load_registry", "models", "observables", "rerun",
     "simulate", "to_json", "to_python",
 ]
