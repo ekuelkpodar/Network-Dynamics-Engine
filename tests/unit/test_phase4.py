@@ -34,6 +34,8 @@ CASES = [
     ("PM-074", lambda: erdos_renyi(500, 3.0, seed=1), {"occupation": 0.6}, {}),
     ("PM-076", lambda: erdos_renyi(500, 6.0, seed=1), {"k": 3, "occupation": 0.8}, {}),
     ("PM-080", lambda: interdependent(500, 4.0, seed=1), {"p": 0.9}, {}),
+    ("PM-064", lambda: None, {"eta": 2.0, "L": 5.0}, {"initial": 100, "max_steps": 40}),
+    ("PM-049", lambda: None, {"epsilon": 0.1}, {"initial": 200}),
 ]
 IDS = [c[0] for c in CASES]
 

@@ -17,6 +17,7 @@ from . import analytic, models
 from .registry import load_registry
 from .spec import (
     ActivationRule,
+    AgentRule,
     BranchingRule,
     CompartmentalRule,
     Contact,
@@ -100,6 +101,8 @@ def how_it_works(spec: ModelSpec, variant: str | None = None) -> list[str]:
                    "The run ends in the first round in which nothing changes.")
     elif isinstance(rule, OdeRule | PointProcessRule | BranchingRule | LoadRule | StructuralRule):
         out.extend(_how_phase4(spec, rule))
+    elif isinstance(rule, AgentRule):
+        out.extend(_how_agents(spec, rule))
     else:
         assert isinstance(rule, LinearRule)
         op = {
@@ -207,8 +210,56 @@ def _how_phase4(spec: ModelSpec, rule: Any) -> list[str]:
     ]
 
 
+def _how_agents(spec: ModelSpec, rule: AgentRule) -> list[str]:
+    """Steps of the agent models (engine E12), one branch per rule function."""
+    if rule.model == "vicsek":
+        eta, v, r, box = (_sym(spec, k) for k in ("eta", "v", "r", "L"))
+        return [
+            f"There is no network. The particles (as many as you ask for) start at random places in a "
+            f"square of side {box}, each heading in a random direction. The square has no walls: a "
+            "particle that leaves on one side comes back in on the opposite side.",
+            f"Every time step, each particle looks at all particles within distance {r} of it, itself "
+            "included, and finds their average heading: it adds up their directions as arrows of equal "
+            "length and takes the direction of the total.",
+            f"Its new heading is that average plus a random error, drawn evenly between -{eta}/2 and "
+            f"+{eta}/2. With {eta} = 0 there is no error; with {eta} = 2π the new heading is completely random.",
+            f"All particles do this at the same moment, and each moves a distance {v} along the heading "
+            "it had before the update. The speed never changes, only the direction.",
+            "The run reports the order parameter: the length of the average of all heading arrows. It is 1 "
+            "when every particle moves the same way and close to 0 when directions are scattered. The model "
+            "has no end state, so the run stops at the step limit.",
+        ]
+    eps = _sym(spec, "epsilon")
+    return [
+        "There is no network: every agent can hear every other. Each agent holds an opinion, a number. "
+        "By default the opinions start as random numbers between 0 and 1.",
+        f"Every period, each agent looks for all agents whose opinion differs from its own by at most "
+        f"{eps} (itself included) and adopts the plain average of those opinions. Opinions further away "
+        "are ignored completely.",
+        "All agents do this at the same moment, using the opinions of the period before.",
+        f"Once two neighbouring opinions are more than {eps} apart they can never influence each other "
+        "again, so the population can break into groups. Within a group opinions merge into one value.",
+        "The run ends when no opinion changes any more, which always happens after a finite number of periods.",
+    ]
+
+
 def _phase4_hints(spec: ModelSpec, graph: Any, p: dict[str, Any]) -> list[str]:
     out: list[str] = []
+    if spec.id == "PM-064":
+        eta = float(p["eta"])
+        if eta == 0.0:
+            out.append("With no noise, particles that can see each other end up moving the same way: the "
+                       "order parameter rises towards 1 (groups that never meet can keep different directions).")
+        elif eta >= 2 * np.pi:
+            out.append("At η = 2π every new heading is completely random, so nothing is passed on between "
+                       "particles. The order parameter stays near 1/√N (root mean square exactly 1/√N), "
+                       "which is what N unrelated directions give.")
+    if spec.id == "PM-049":
+        eps = float(p["epsilon"])
+        out.append(f"Agents whose opinions are more than ε = {eps:.3g} apart ignore each other. In the "
+                   "source's example runs with 625 agents and random start opinions between 0 and 1, "
+                   "38 different opinions survive at ε = 0.01, two camps at ε = 0.15 and a single "
+                   "shared opinion at ε = 0.25.")
     kind = getattr(graph, "kind", "none")
     if spec.id in {"PM-073", "PM-074"} and kind == "static":
         k1, k2 = metrics.degree_moments(graph)
@@ -343,6 +394,20 @@ def what_to_watch(spec: ModelSpec, variant: str | None = None) -> list[str]:
                 "How many nodes failed from overload, and in how many rounds.",
                 "Compare the three ways of choosing the first node: on networks with hubs, "
                 "removing one high-load node does far more damage than removing a random one."]
+    if isinstance(rule, AgentRule):
+        if rule.model == "vicsek":
+            return ["The order parameter over time: 1 means all particles move in the same direction, "
+                    "values near 0 mean no common direction.",
+                    "Its average over the second half of the run (the first half is left out so that the "
+                    "random start does not count).",
+                    "Vary the noise η at a fixed number of particles and box size: the order parameter "
+                    "falls from 1 towards 1/√N as η grows, and the fall gets sharper in larger systems."]
+        return ["How many different opinions are left at the end: one means consensus, two is polarisation, "
+                "many is fragmentation.",
+                "The number of opinion groups over time (groups are separated by gaps wider than ε): "
+                "it can only grow, because a gap never closes.",
+                "The number of periods until nothing changed.",
+                "Vary ε: larger confidence bounds leave fewer opinions."]
     if isinstance(rule, StructuralRule):
         if rule.process == "k-core":
             return ["The size of the k-core as a fraction of all nodes.",

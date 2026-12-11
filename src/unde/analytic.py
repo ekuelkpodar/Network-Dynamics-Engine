@@ -290,3 +290,31 @@ def hawkesn_pure_birth_mean(mu: float, population: int, t: Any) -> NDArray[np.fl
     (kappa = 0) and no seed events: then N_t is a pure birth process with rate
     mu (1 - n/N), whose mean obeys dE/dt = mu (1 - E/N)."""
     return np.asarray(population * (1.0 - np.exp(-mu * np.asarray(t, np.float64) / population)))
+
+
+# --------------------------------------------------------------- Vicsek
+def vicsek_random_headings_order(n: int) -> tuple[float, float]:
+    """Order parameter v_a = |sum of N unit vectors| / N when the N headings are
+    independent and uniform on the circle, which is the Vicsek model at maximal
+    noise (eta = 2 pi), at every step and whatever the positions.
+
+    Returns (root mean square, mean).  E[v_a^2] = 1/N exactly, for every N (the
+    cross terms of the squared sum vanish).  The mean, sqrt(pi / (4N)), is the
+    large-N value: v_a sqrt(N) then follows a Rayleigh distribution.
+    """
+    return 1.0 / math.sqrt(n), math.sqrt(math.pi / (4.0 * n))
+
+
+def vicsek_order_upper_bound(eta: float, n: int) -> float:
+    """Upper bound on the root mean square (hence on the mean) of the Vicsek
+    order parameter at any step after the first: sqrt(s^2 + (1 - s^2) / N) with
+    s = sin(eta/2) / (eta/2).
+
+    Each heading is a direction phi_i fixed by the previous step plus an
+    independent angle uniform on [-eta/2, eta/2], whose mean unit vector has
+    length s.  Averaging over the noise, E[v_a^2] = s^2 |m|^2 + (1 - s^2)/N,
+    where m is the mean of the unit vectors of the phi_i and |m| <= 1.  The
+    bound is reached when all particles share one phi (perfect local agreement).
+    """
+    s = 1.0 if eta == 0 else math.sin(eta / 2.0) / (eta / 2.0)
+    return math.sqrt(s * s + (1.0 - s * s) / n)

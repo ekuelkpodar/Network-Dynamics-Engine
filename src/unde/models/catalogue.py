@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from ..spec import (
     ActivationRule,
+    AgentRule,
     BranchingRule,
     CompartmentalRule,
     Contact,
@@ -667,12 +668,103 @@ INTERDEPENDENT = ModelSpec(
     ),
 )
 
+VICSEK = ModelSpec(
+    id="PM-064", name="Vicsek", engine="E12",
+    summary="Particles move at constant speed and keep turning to the average heading of the "
+            "particles near them, with some random error.",
+    rule=AgentRule(model="vicsek"),
+    params=(
+        ParamSpec(name="eta", symbol="η", meaning="noise: every new heading is off by a random angle "
+                  "between -η/2 and +η/2", unit="radians", lower=0.0, upper=6.283185307179586),
+        ParamSpec(name="L", symbol="L", meaning="side of the square the particles move in "
+                  "(what leaves on one side re-enters on the opposite side)", unit="length", lower=0.0),
+        ParamSpec(name="v", symbol="v", meaning="distance a particle travels per time step", unit="length",
+                  lower=0.0, default=0.03, default_origin="source",
+                  default_reason="'We used v = 0.03 in the simulations we report on' (text after Eq. 2; Fig. 1 caption)"),
+        ParamSpec(name="r", symbol="r", meaning="interaction radius: a particle averages over the particles "
+                  "at most this far away", unit="length", lower=0.0, default=1.0, default_origin="source",
+                  default_reason="the source uses the interaction radius as its unit of length, r = 1"),
+    ),
+    substrates=("none",),
+    source=SourceRef(
+        registry_source="https://doi.org/10.1103/physrevlett.75.1226",
+        implemented_from="Vicsek, Czirók, Ben-Jacob, Cohen, Shochet, 'Novel type of phase transition in a system "
+                         "of self-driven particles', Phys. Rev. Lett. 75, 1226 (1995) (arXiv:cond-mat/0611743v1)",
+        url="https://arxiv.org/abs/cond-mat/0611743", read="full",
+        locations="Eq. (1): position update with the velocity of time t; Eq. (2) and the sentence after it: "
+                  "new heading = direction of the mean of sin and cos over the particles within r (the particle "
+                  "itself included) plus a uniform random angle in [-η/2, η/2]; Eq. (3): order parameter v_a; "
+                  "initial condition (random positions and headings), r = 1, Δt = 1, v = 0.03: the paragraph "
+                  "around Eqs. (1)-(2); Fig. 2a and its caption (N and L of each curve)",
+        notes="Read as the arXiv v1 text, which is the authors' copy of the PRL paper. The source gives no "
+              "values for η, N or L that could serve as defaults (they are what it varies), so η and L have "
+              "none and N is the run's count. The text states its critical-noise estimate 'for ρ = 0.4' while "
+              "the systems of Fig. 2a all have ρ = N/L² = 4; the engine does not use that estimate. The numbers "
+              "of Fig. 2a are not reproduced: at ρ = 4 this implementation of Eq. (2) gives higher v_a than "
+              "the figure (N = 40, η = 2.7: 0.71 against 0.60) and matches it only with noise 1.2 times wider "
+              "than the figure's axis says; see test_vicsek_order_falls_with_noise. The source "
+              "does not say what the mean heading is when the summed vector is exactly zero (it cannot be for "
+              "a particle alone and has probability zero otherwise): the code then uses heading 0. The source "
+              "does not say over which time steps v_a was averaged; 'late_mean_order_parameter' averages over "
+              "the second half of the run, which is our choice.",
+    ),
+    analytic=("vicsek_random_headings_order", "vicsek_order_upper_bound"),
+    verification=(
+        "tests/verification/test_e12.py::test_cell_list_neighbours_equal_brute_force",
+        "tests/verification/test_e12.py::test_vicsek_trajectory_identical_with_brute_force_search",
+        "tests/verification/test_e12.py::test_vicsek_matches_independent_implementation",
+        "tests/verification/test_e12.py::test_vicsek_two_particles_by_hand",
+        "tests/verification/test_e12.py::test_vicsek_zero_noise_aligns",
+        "tests/verification/test_e12.py::test_vicsek_maximal_noise_is_random_headings",
+        "tests/verification/test_e12.py::test_vicsek_noise_is_uniform_on_the_stated_interval",
+        "tests/verification/test_e12.py::test_vicsek_order_falls_with_noise",
+    ),
+)
+
+HEGSELMANN_KRAUSE = ModelSpec(
+    id="PM-049", name="Hegselmann–Krause", engine="E12",
+    summary="Everyone repeatedly replaces their opinion by the average of all opinions close enough to their own.",
+    rule=AgentRule(model="hegselmann-krause"),
+    params=(ParamSpec(name="epsilon", symbol="ε", meaning="confidence bound: an agent takes into account "
+                      "exactly the opinions that differ from its own by at most ε", lower=0.0),),
+    substrates=("none",),
+    source=SourceRef(
+        registry_source="Hegselmann & Krause 2002 (JASSS, no DOI)",
+        implemented_from="Hegselmann, Krause, 'Opinion dynamics and bounded confidence: models, analysis and "
+                         "simulation', Journal of Artificial Societies and Social Simulation 5(3), paper 2 (2002)",
+        url="https://www.jasss.org/5/3/2.html", read="sections",
+        locations="Sec. 2, Eq. (2.3) and model (BC): equal-weight average over I(i, x) = {j : |x_i - x_j| ≤ ε}, "
+                  "simultaneous updating; Sec. 3 D: Properties I-IV and the remarks on five and six agents, "
+                  "Result 6 (stabilisation in finite time); Sec. 4.1: random start profile on [0, 1], runs "
+                  "'until the dynamics becomes stable', Figs. 4, 5, 7, 8 (regular start profiles)",
+        notes="Read: Secs. 1, 2, 3 D and 4.1 of the journal's own PDF. Not read closely: Secs. 3 A-C (the "
+              "linear models), 4.2-4.3 and the appendix. Only the uniform, symmetric confidence bound of "
+              "Secs. 2-3 is implemented; the asymmetric (ε_l, ε_r) and opinion-dependent bounds of "
+              "Secs. 4.2-4.3 are not. The registry row claims network substrates and speaks of 'neighbours'; "
+              "in the source every agent can hear every other and the only restriction is the confidence "
+              "bound, so the model runs without a network. The source prints no value of ε that could serve "
+              "as a default. A 'regular' start profile is not defined by formula in the source; the tests "
+              "use equally spaced opinions from 0 to 1 inclusive. Whether two opinions exactly ε apart hear "
+              "each other ('≤' in Eq. 2.3) is decided in floating point: it is exact for numbers that are "
+              "exact in binary, and can go either way for decimal fractions such as 0.3 - 0.1 against 0.2.",
+    ),
+    verification=(
+        "tests/verification/test_e12.py::test_hk_matches_exact_rational_reference",
+        "tests/verification/test_e12.py::test_hk_two_agents_by_hand",
+        "tests/verification/test_e12.py::test_hk_small_groups_property_iv",
+        "tests/verification/test_e12.py::test_hk_order_and_splits_properties_i_ii",
+        "tests/verification/test_e12.py::test_hk_regular_profiles_of_the_source",
+        "tests/verification/test_e12.py::test_hk_random_start_examples_of_fig_2",
+    ),
+)
+
 SPECS: tuple[ModelSpec, ...] = (
     SI, SIS, SIR, SIRS, SEIR, SEIRS,
     INDEPENDENT_CASCADE, LINEAR_THRESHOLD, WATTS,
     RANDOM_WALK, RANDOM_WALK_RESTART, LAPLACIAN_DIFFUSION, FRIEDKIN_JOHNSEN,
     BASS, HAWKESN, GALTON_WATSON, MOTTER_LAI,
     SITE_PERCOLATION, BOND_PERCOLATION, K_CORE, INTERDEPENDENT,
+    VICSEK, HEGSELMANN_KRAUSE,
 )
 
 #: Registry rows that were attempted and could not be implemented, with the reason.
