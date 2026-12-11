@@ -82,6 +82,6 @@ def check(model: str, graph: StaticGraph, params: dict[str, Any], variant: str |
                  f"{'inside' if inside else 'outside'} that window. The condition is exact only "
                  "for Poisson random graphs.")
     if spec.source.substitute:
-        hint("info", "Implemented from a substitute source, because the registry's own source "
-             "could not be read. See the model's details.")
+        hint("info", "Implemented from a substitute source: the registry's own source could not "
+             "be read or does not define this process. See the model's details.")
     return {"ok": not errors, "errors": errors, "hints": hints}

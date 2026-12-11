@@ -343,7 +343,15 @@ def create_app(web_dist: str | Path | None = None) -> FastAPI:
             "config": json.loads(to_json(run.config)), "finished": run.finished,
         }
         if isinstance(run, LiveRun):
-            out.update(frame_kind=run.kind, states=list(run.states),
+            rule = run.rule
+            if isinstance(rule, CompartmentalRule):
+                time_label = "Time"
+            elif isinstance(rule, ActivationRule):
+                time_label = "Round"
+            else:
+                time_label = {"walker": "Step", "flow": "Time", "iterate": "Iteration"}[rule.mode]
+            out.update(frame_kind=run.kind, states=list(run.states), time_label=time_label,
+                       event_driven=isinstance(rule, CompartmentalRule),
                        stop_reason=run.stop_reason, scalars=_clean(run.scalars()),
                        series_labels=list(run.states) if run.states else ["min", "max", "std", "sum"])
         else:

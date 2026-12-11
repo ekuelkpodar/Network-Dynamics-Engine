@@ -8,10 +8,11 @@ run on a **substrate** (a network), by one of 13 generic **engines**. The
 catalogue of 323 models comes from the registry workbook bundled with the
 package.
 
-**State: Phase 1 of 5.** 13 models are implemented and verified against known
+**State: Phase 2 of 5.** 13 models are implemented and verified against known
 results, on static networks, with engines E1 (discrete-state update), E2
-(monotone activation) and E3 (linear operator). There is no web interface
-yet. See `docs/STATUS.md` for every model.
+(monotone activation) and E3 (linear operator). A web interface lets you
+browse all 323 models, build a network, set up an experiment and watch it
+run. See `docs/STATUS.md` for every model.
 
 ## Install and try
 
@@ -41,6 +42,19 @@ print(unde.to_python(run.config))      # a script that repeats the run
 Every run takes an explicit seed, stores its full configuration and library
 versions, and gives the same result for any number of threads.
 
+## Web interface
+
+```
+uv sync --extra api
+cd web && npm install && npm run build && cd ..
+uv run unde serve            # then open http://127.0.0.1:8000
+```
+
+Four steps across the top: pick a model, build a network, set up the
+experiment, watch it run. Everything works from the keyboard, in a light or a
+dark theme. For front-end development run `npm run dev` in `web/` next to
+`unde serve`.
+
 ## Checks
 
 ```
@@ -49,6 +63,8 @@ uv run ruff check .
 uv run mypy src
 uv run unde status --write docs/STATUS.md
 uv run unde bench
+cd web && npm run build      # type-checks and builds the front end
+node web/e2e/flow-mouse.cjs  # browser tests; need Playwright and a running service
 ```
 
 ## Documents

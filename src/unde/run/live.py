@@ -267,7 +267,8 @@ class LiveEnsemble:
         self.config: RunConfig = cfg.model_copy(update={"n_realisations": n})
         self.n = n
         self.seeds = derive_seeds(seed, n)
-        self.batch = batch or max(4, min(64, n // 20))
+        self._adaptive = batch is None
+        self.batch = batch or 4
         self.done = 0
         self._scalars: dict[str, list[NDArray[Any]]] = {}
         self._reasons: list[NDArray[np.int64]] = []
@@ -282,8 +283,14 @@ class LiveEnsemble:
         if self.finished:
             return None
         a, b = self.done, min(self.n, self.done + self.batch)
+        began = time.perf_counter()
         out = self.engine.run_batch(self.compiled, self.config.init, self.seeds[a:b],
                                     self.config.stop)
+        if self._adaptive:
+            # aim for batches of about a quarter of a second, so progress is visible and a
+            # caller is never blocked for long; batch size does not affect the results
+            per_run = (time.perf_counter() - began) / (b - a)
+            self.batch = int(min(4096, max(1, 0.25 / max(per_run, 1e-6))))
         for k, v in out.scalars.items():
             self._scalars.setdefault(k, []).append(np.asarray(v))
         self._reasons.append(np.asarray(out.stop_reason))

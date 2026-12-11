@@ -37,3 +37,18 @@ once.
 - Other measured timings from the test suite: 20,000 subcritical SIR runs on
   50,000 nodes in about 7 s; 2,000 Independent Cascade runs on 50,000 nodes
   above threshold in under 2 s.
+
+## Web interface (Phase 2)
+
+Measured 2026-12-11 with headless Chromium in the same 4-core container (no
+GPU), against `unde serve` on the same machine.
+
+| Step | Time |
+|---|---|
+| Build a 10,000-node, 40,000-link random network, with statistics | 0.2 s |
+| Layout and first drawing of that network | 0.4 s from pressing Build |
+| Live SIR run on it (beta 0.3, gamma 1; 14,721 events in about 75 frames) at Normal speed | 5 s, of which about 4.5 s is the deliberate pause between frames |
+| Ensemble of 200 SIR runs on it, streamed with progress | 0.35 s of compute |
+
+The earlier WebGL (Sigma) view took 36 s for the second row in this
+environment; see DECISIONS D-026.

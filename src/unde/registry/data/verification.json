@@ -1,0 +1,28 @@
+{
+  "generated": "2026-12-11",
+  "outcomes": {
+    "tests/verification/test_e1_exact.py::test_matches_exact_markov_chain[PM-001]": "passed",
+    "tests/verification/test_e1_exact.py::test_matches_exact_markov_chain[PM-002]": "passed",
+    "tests/verification/test_e1_exact.py::test_matches_exact_markov_chain[PM-003]": "passed",
+    "tests/verification/test_e1_exact.py::test_matches_exact_markov_chain[PM-004]": "passed",
+    "tests/verification/test_e1_exact.py::test_matches_exact_markov_chain[PM-005]": "passed",
+    "tests/verification/test_e1_exact.py::test_matches_exact_markov_chain[PM-006]": "passed",
+    "tests/verification/test_e1_exact.py::test_si_complete_graph_time_to_full_infection": "passed",
+    "tests/verification/test_e1_thresholds.py::test_seir_final_size_equals_sir": "passed",
+    "tests/verification/test_e1_thresholds.py::test_sir_final_size_dense_random_graph": "passed",
+    "tests/verification/test_e1_thresholds.py::test_sir_threshold_random_graph": "passed",
+    "tests/verification/test_e1_thresholds.py::test_sis_spectral_threshold": "passed",
+    "tests/verification/test_e2.py::test_ic_bond_percolation_threshold": "passed",
+    "tests/verification/test_e2.py::test_ic_matches_exact_enumeration": "passed",
+    "tests/verification/test_e2.py::test_lt_matches_live_edge_enumeration": "passed",
+    "tests/verification/test_e2.py::test_threshold_final_set_is_order_independent": "passed",
+    "tests/verification/test_e2.py::test_watts_cascade_window": "passed",
+    "tests/verification/test_e3.py::test_friedkin_johnsen_fixed_point": "passed",
+    "tests/verification/test_e3.py::test_laplacian_diffusion_reaches_uniform": "passed",
+    "tests/verification/test_e3.py::test_laplacian_diffusion_ring_modes": "passed",
+    "tests/verification/test_e3.py::test_random_walk_distribution_converges": "passed",
+    "tests/verification/test_e3.py::test_random_walk_stationary_distribution": "passed",
+    "tests/verification/test_e3.py::test_restart_walk_matches_closed_form": "passed",
+    "tests/verification/test_e3.py::test_restart_walk_matches_sampled_walker": "passed"
+  }
+}

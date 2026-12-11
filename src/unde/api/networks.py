@@ -195,9 +195,20 @@ def layout(g: StaticGraph) -> dict[str, Any]:
         finally:
             ig.set_random_number_generator(random)
         xy = np.asarray(lay.coords, dtype=np.float64).reshape(n, 2)
-    xy = xy - xy.mean(axis=0)
-    scale = float(np.abs(xy).max()) or 1.0
+    # Centre and scale on the largest connected part, so that small detached parts (which a
+    # force layout flings far away) do not shrink it to a dot; they are pulled in to the rim.
+    from scipy.sparse.csgraph import connected_components
+
+    _, labels = connected_components(g.to_scipy(), directed=False)
+    main = labels == np.bincount(labels).argmax()
+    xy = xy - np.median(xy[main], axis=0)
+    radius = np.hypot(xy[:, 0], xy[:, 1])
+    scale = float(np.percentile(radius[main], 99)) or float(radius.max()) or 1.0
     xy = xy / scale
+    radius = radius / scale
+    far = radius > 1.15
+    xy[far] *= (1.15 / radius[far])[:, None]
+    xy = xy / 1.15
     total = int(src.size)
     if total > MAX_DRAW_EDGES:
         pick = np.random.default_rng(0).choice(total, MAX_DRAW_EDGES, replace=False)

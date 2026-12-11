@@ -8,3 +8,5 @@ __pycache__/
 dist/
 results/
 junit.xml
+web/node_modules/
+web/dist/

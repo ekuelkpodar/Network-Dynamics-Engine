@@ -332,3 +332,39 @@ Each phase ends with a stop, a report and a commit.
   numbers); an ensemble keeps scalars per realisation and, on request, time
   series on a common grid and per-node first-activation times.
 - **Substrate.** Static graphs only, as planned.
+
+## 14. As built in Phase 2
+
+**Service** (`unde/api/`, needs the `api` extra; `unde serve`). Routes, all
+under `/api`: `meta`, `models`, `models/{id}`, `glossary`, `generators`,
+`networks` (POST), `networks/upload` (POST), `networks/{id}`,
+`networks/{id}/layout`, `experiments/check` (POST), `runs` (POST),
+`runs/{id}`, `runs/{id}/export?format=json|python`, `runs/{id}/scalars`, and
+the WebSocket `runs/{id}/stream`. Interactive API documentation is at
+`/api/docs`. Differences from section 8: threads instead of a process pool
+and JSON frames instead of binary ones (DECISIONS D-028); state in memory
+(D-029).
+
+**Stream protocol.** The server sends `init` (full node state and the series
+so far, so a client can reconnect), then `frame` messages (time, counts per
+state, and either the nodes that changed with their new states, or the full
+value vector), then `done` (stop reason and summary). Ensembles send `batch`
+messages with the scalars of the realisations just finished. The client may
+send `pause`, `resume`, `step`, `stop` and `speed`.
+
+**Live layer** (`unde/run/live.py`). `LiveRun` and `LiveEnsemble` drive the
+same engines through `initialise`, `advance` and `observe` in slices.
+
+**Front end** (`web/`). React 19, TypeScript 6, Vite 8, React Aria Components
+for controls, ECharts for charts, and a Canvas 2D network view (D-026). Four
+screens in one page: Model Explorer (all 323 models, search and filters,
+detail with parameters, source, verification outcomes and the full registry
+row), Network Builder (ten generators or an uploaded edge list; statistics,
+degree distribution, picture), Experiment Builder (form generated from the
+model spec, with the origin of every default; inline checks and threshold
+hints), Live Run (network coloured by state, time series, play, pause, step,
+stop, speed; ensembles with progress, histogram and summary; Reproduce as
+Python or JSON).
+
+Not built yet (Phase 3): saved results and the Results and Extremes view,
+Compare, the Explain panel and glossary view, guided walkthroughs.

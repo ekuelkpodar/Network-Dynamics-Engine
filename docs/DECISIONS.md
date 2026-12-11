@@ -208,6 +208,71 @@ activation is monotone (tested against an asynchronous implementation), but
 activation *times* are in rounds, not in Watts' time units. Recorded in the
 spec notes.
 
+## D-026 Network canvas: own Canvas 2D renderer, not Sigma.js (reverses part of D-016)
+
+Sigma 4.1 was built first, as planned, and measured in headless Chromium in
+this container, which has no GPU and renders WebGL in software: about 4 s per
+frame at 2,000 nodes and about 30 s at 10,000 nodes, growing with the number
+of nodes even with no links, and unchanged by Sigma's antialiasing and picking
+settings. A CPU profile put the time in native rendering, not JavaScript. I
+could not measure it on a GPU, where it is probably fine, but a display that
+can take half a minute on machines without working WebGL is not acceptable
+for the default view.
+
+The replacement draws links on one 2-D canvas (redrawn only when the view
+changes) and nodes on another (redrawn when colours change), with wheel, drag
+and keyboard zoom and pan. Measured in the same environment: a 10,000-node,
+40,000-link network is on screen 0.4 s after pressing Build, and a live SIR
+run on it plays at the frame rate the server sends. Drawing is capped at
+50,000 nodes and 60,000 links (a random sample of links beyond that).
+`sigma`, `graphology` and `@react-sigma/core` are not dependencies.
+Cost to reverse: low; the component has a three-method interface.
+
+## D-027 Layout on the server
+
+Node positions are computed once per network by igraph's Fruchterman-Reingold
+layout (grid variant above 2,000 nodes; 0.15 s for 10,000 nodes), centred and
+scaled on the largest connected part. Rings, paths and 2-D lattices use their
+natural coordinates. igraph's DrL layout was tried and took 72 s for 10,000
+nodes. Positions are for display only and are not stored with runs.
+
+## D-028 Runs execute in server threads; frames are JSON (changes ARCHITECTURE section 8)
+
+The proposal said a process pool and binary frames. Built instead: each run
+lives in the server process and is advanced one slice at a time in a worker
+thread; frames are JSON with typed arrays as base64. Simpler, and enough for
+one user on one machine. Consequence: the Numba kernels hold the Python GIL,
+so while a slice is being computed the server answers nothing else. Slices
+are short by construction (single runs: about 2 % of nodes' worth of events;
+ensembles: batches sized to take about 0.25 s). A multi-user deployment would
+need the process pool; not built.
+
+## D-029 Service state is in memory
+
+Networks (12) and runs (40) are kept in bounded least-recently-used stores
+and are lost on restart. Nothing is written to disk by the service. Every run
+exposes its configuration as JSON and as a Python script, which reproduces it.
+
+## D-030 Verification outcomes are recorded in a file
+
+`unde status --write` stores the outcome of every listed verification test in
+`src/unde/registry/data/verification.json`. The service reads it to label
+models; with no record, implemented models are shown as unverified, never as
+verified.
+
+## D-031 The built front end is not committed
+
+`web/dist` is produced by `npm run build` and ignored by git. `unde serve`
+serves it if present and says how to build it if not.
+
+## D-032 Live stepping
+
+Live runs advance in slices: about n/50 events for compartmental models, one
+round for cascades, one iteration for linear iterations, 120 time slices for
+continuous flow, and limit/120 steps for a sampled walker. Slicing does not
+change results: a test checks that a live run ends in the same state as
+`simulate` with the same configuration.
+
 ## Open, needs the owner's decision
 
 - **O-1** Resolved, see D-020.

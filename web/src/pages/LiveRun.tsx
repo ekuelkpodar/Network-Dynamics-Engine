@@ -1,0 +1,417 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Button } from "react-aria-components";
+import { decode, fmt, getText, post, streamUrl, type Job, type StreamMessage, type Summary } from "../api";
+import { baseOption, Chart, type EOption } from "../components/Chart";
+import { NetworkCanvas, type CanvasHandle } from "../components/NetworkCanvas";
+import { Check, Pick, Segmented } from "../components/ui";
+import { cssVar, stateColor, stateName, useApp } from "../state";
+
+const SPEEDS: Record<string, number> = { slow: 0.4, normal: 0.06, fast: 0 };
+const STOP_TEXT: Record<string, string> = {
+  absorbed: "Finished: nothing more can change.",
+  "time-limit": "Stopped at the time limit.",
+  "step-limit": "Stopped at the step limit.",
+};
+const SCALAR_LABEL: Record<string, string> = {
+  cascade_size: "Nodes ever reached",
+  duration: "Time of last change",
+  n_events: "Events",
+  n_steps: "Iterations",
+  residual: "Last change per step",
+  final_node: "Final node",
+  start_node: "Start node",
+  distinct_nodes: "Distinct nodes visited",
+  sum: "Total over nodes",
+};
+function scalarLabel(k: string): string {
+  if (SCALAR_LABEL[k]) return SCALAR_LABEL[k]!;
+  if (k.startsWith("final_")) return `${stateName(k.slice(6))} at the end`;
+  if (k.startsWith("peak_time_")) return `Time of peak ${stateName(k.slice(10)).toLowerCase()}`;
+  if (k.startsWith("peak_")) return `Peak ${stateName(k.slice(5)).toLowerCase()}`;
+  return k;
+}
+
+function Reproduce({ job }: { job: Job }) {
+  const [format, setFormat] = useState("python");
+  const [code, setCode] = useState("");
+  const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    setCopied(false);
+    getText(`/api/runs/${job.id}/export?format=${format}`).then(setCode).catch(() => setCode("could not load"));
+  }, [job.id, format]);
+  return (
+    <details className="more card">
+      <summary>Reproduce this run</summary>
+      <div className="stack">
+        <p className="small muted">Everything needed to repeat this run exactly: model, parameters, network recipe and seeds.</p>
+        <div className="row" style={{ justifyContent: "space-between" }}>
+          <Segmented label="Format" value={format} onChange={setFormat} options={[{ id: "python", label: "Python script" }, { id: "json", label: "JSON" }]} />
+          <Button className="btn small" onPress={() => navigator.clipboard?.writeText(code).then(() => setCopied(true))}>{copied ? "Copied ✓" : "Copy"}</Button>
+        </div>
+        <pre className="code" tabIndex={0}>{code}</pre>
+      </div>
+    </details>
+  );
+}
+
+function ramp(v: number, dark: boolean): string {
+  // sequential blue, light -> dark (reversed on the dark theme so that high values stand out)
+  const stops = dark
+    ? [[14, 61, 126], [35, 112, 205], [106, 171, 241], [204, 227, 253]]
+    : [[204, 227, 253], [106, 171, 241], [35, 112, 205], [14, 61, 126]];
+  const x = (Math.round(Math.min(1, Math.max(0, v)) * 31) / 31) * (stops.length - 1);
+  const i = Math.min(stops.length - 2, Math.floor(x));
+  const f = x - i;
+  const a = stops[i]!, b = stops[i + 1]!;
+  return `rgb(${Math.round(a[0]! + f * (b[0]! - a[0]!))},${Math.round(a[1]! + f * (b[1]! - a[1]!))},${Math.round(a[2]! + f * (b[2]! - a[2]!))})`;
+}
+
+function Single({ job }: { job: Job }) {
+  const app = useApp();
+  const net = app.network!;
+  const kind = job.frame_kind!;
+  const states = job.states ?? [];
+  const canvas = useRef<CanvasHandle>(null);
+  const ws = useRef<WebSocket | null>(null);
+  const nodeState = useRef<Int8Array | Float32Array | null>(null);
+  const range = useRef<[number, number]>([0, 1]);
+  const walker = useRef<number>(-1);
+  const hist = useRef<{ t: number[]; rows: number[][] }>({ t: [], rows: [] });
+  const [tick, setTick] = useState(0);
+  const [status, setStatus] = useState<"connecting" | "playing" | "paused" | "done" | "stopped" | "error">("connecting");
+  const [speed, setSpeed] = useState("normal");
+  const [result, setResult] = useState<Extract<StreamMessage, { type: "done" }> | null>(null);
+  const [canvasReady, setCanvasReady] = useState(false);
+  const [follow, setFollow] = useState(true);
+  const followRef = useRef(true);
+  const fixedRange = useRef<[number, number]>([0, 1]);
+  const [error, setError] = useState("");
+  const raf = useRef(0);
+
+  const colorOf = useCallback((i: number): string => {
+    const s = nodeState.current;
+    if (!s) return cssVar("--node-neutral");
+    if (kind === "values") {
+      const [lo, hi] = range.current;
+      return ramp(hi > lo ? (s[i]! - lo) / (hi - lo) : 0.5, app.theme === "dark");
+    }
+    if (kind === "walker" && i === walker.current) return cssVar("--series-blue");
+    return stateColor(states[s[i]!] ?? "", s[i]!, true);
+  }, [kind, states, app.theme]);
+
+  const repaintAll = useCallback(() => canvas.current?.paintAll(colorOf), [colorOf]);
+  useEffect(() => { if (canvasReady) repaintAll(); }, [canvasReady, repaintAll]);
+
+  const bump = () => {
+    if (raf.current) return;
+    raf.current = window.setTimeout(() => { raf.current = 0; setTick((t) => t + 1); }, 120);
+  };
+
+  useEffect(() => {
+    const sock = new WebSocket(streamUrl(job.id));
+    ws.current = sock;
+    sock.onmessage = (ev) => {
+      const m = JSON.parse(ev.data as string) as StreamMessage;
+      if (m.type === "init" && m.kind !== "ensemble") {
+        const arr = decode(m.node);
+        nodeState.current = arr as Int8Array | Float32Array;
+        if (kind === "values") {
+          let lo = Infinity, hi = -Infinity;
+          for (const v of arr) { if (v < lo) lo = v; if (v > hi) hi = v; }
+          range.current = [lo, hi];
+          fixedRange.current = [lo, hi];
+          const lastRow = m.history[m.history.length - 1];
+          if (followRef.current && lastRow && m.history.length > 1) range.current = [lastRow[0]!, lastRow[1]!];
+        }
+        hist.current = { t: [...m.history_t], rows: m.history.map((r) => [...r]) };
+        sock.send(JSON.stringify({ cmd: "speed", delay: SPEEDS[speed] }));
+        setStatus("playing");
+        repaintAll();
+        bump();
+      } else if (m.type === "frame") {
+        const s = nodeState.current;
+        if (!s) return;
+        if (m.kind === "states" && m.nodes && m.codes) {
+          const nodes = decode(m.nodes), codes = decode(m.codes);
+          for (let i = 0; i < nodes.length; i++) s[nodes[i]!] = codes[i]!;
+          canvas.current?.paint(nodes, (i) => stateColor(states[codes[i]!] ?? "", codes[i]!, true));
+        } else if (m.kind === "walker" && m.nodes) {
+          const nodes = decode(m.nodes);
+          const prev = walker.current;
+          for (let i = 0; i < nodes.length; i++) s[nodes[i]!] = 1;
+          walker.current = nodes.length ? nodes[nodes.length - 1]! : prev;
+          canvas.current?.paint(nodes, () => stateColor("visited", 1, true));
+          if (prev >= 0) canvas.current?.paint([prev], [stateColor("visited", 1, true)]);
+          if (walker.current >= 0) canvas.current?.paint([walker.current], [cssVar("--series-blue")]);
+        } else if (m.kind === "values" && m.values) {
+          nodeState.current = decode(m.values) as Float32Array;
+          if (followRef.current && m.stats) range.current = [m.stats["min"] ?? 0, m.stats["max"] ?? 1];
+          canvas.current?.paintAll(colorOf);
+        }
+        hist.current.t.push(m.t);
+        hist.current.rows.push(m.counts ?? ["min", "max", "std", "sum"].map((k) => m.stats?.[k] ?? NaN));
+        bump();
+      } else if (m.type === "done") {
+        setResult(m);
+        setStatus(m.finished ? "done" : "stopped");
+        bump();
+      } else if (m.type === "error") {
+        setError(m.message);
+        setStatus("error");
+      }
+    };
+    sock.onerror = () => { setError("The connection to the service was lost."); setStatus("error"); };
+    return () => { sock.onmessage = null; sock.onerror = null; sock.close(); window.clearTimeout(raf.current); raf.current = 0; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [job.id]);
+
+  const setFollowing = (v: boolean) => {
+    setFollow(v);
+    followRef.current = v;
+    const lastRow = hist.current.rows[hist.current.rows.length - 1];
+    range.current = v && lastRow ? [lastRow[0]!, lastRow[1]!] : fixedRange.current;
+    repaintAll();
+  };
+  const send = (cmd: string, extra: object = {}) => ws.current?.readyState === 1 && ws.current.send(JSON.stringify({ cmd, ...extra }));
+  const h = hist.current;
+  const last = h.rows[h.rows.length - 1];
+  const tNow = h.t[h.t.length - 1] ?? 0;
+  const isCounts = kind !== "values";
+  const labels = isCounts ? states : ["min", "max", "std"];
+  const timeName = job.time_label ?? "Time";
+
+  const build = (): EOption => {
+    const base = baseOption() as Record<string, any>;
+    const series = labels.map((name, i) => ({
+      name: isCounts ? stateName(name) : name === "std" ? "Spread (standard deviation)" : name === "min" ? "Lowest node" : "Highest node",
+      type: "line", showSymbol: false, step: job.event_driven ? "end" : undefined,
+      lineStyle: { width: 2 }, color: isCounts ? stateColor(name, i) : [cssVar("--series-blue"), cssVar("--series-orange"), cssVar("--series-aqua")][i],
+      data: h.t.map((t, j) => [t, h.rows[j]![i]!]), sampling: "lttb",
+    }));
+    return {
+      ...base,
+      grid: { ...base.grid, top: 34 },
+      legend: { top: 0, left: 0, icon: "roundRect", itemWidth: 12, itemHeight: 4, textStyle: { color: cssVar("--text"), fontSize: 12 } },
+      xAxis: { ...base.xAxis, type: "value", name: timeName, min: 0 },
+      yAxis: { ...base.yAxis, type: "value", name: isCounts ? "Nodes" : "Value on a node", scale: !isCounts },
+      series,
+    };
+  };
+
+  const table = useMemo(() => ({
+    head: [timeName, ...labels.map((l) => (isCounts ? stateName(l) : l))],
+    rows: h.t.map((t, j) => [fmt(t), ...labels.map((_, i) => fmt(h.rows[j]![i]!))]),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }), [tick, job.id]);
+
+  const running = status === "playing" || status === "paused";
+  return (
+    <div className="cols wide-right">
+      <div className="card">
+        <div className="row" style={{ justifyContent: "space-between" }}>
+          <div className="legend" aria-hidden={false}>
+            {isCounts ? states.map((s, i) => (
+              <span key={s} className="item"><span className="swatch" style={{ background: stateColor(s, i, true) }} />{stateName(s)} <b className="num">{fmt(last?.[i] ?? 0)}</b></span>
+            )) : (
+              <span className="item"><span className="num">{fmt(range.current[0], 3)}</span><span className="ramp" style={{ background: `linear-gradient(90deg, ${ramp(0, app.theme === "dark")}, ${ramp(0.5, app.theme === "dark")}, ${ramp(1, app.theme === "dark")})` }} /><span className="num">{fmt(range.current[1], 3)}</span> value on each node</span>
+            )}
+            {!isCounts && (
+              <Check checked={follow} onChange={setFollowing}>Stretch colours to the current range</Check>
+            )}
+            {kind === "walker" && <span className="item"><span className="swatch" style={{ background: cssVar("--series-blue") }} />Walker now</span>}
+          </div>
+          <span className="num small muted">{timeName} {fmt(tNow)}</span>
+        </div>
+        <NetworkCanvas key={`${net.id}-${job.id}`} ref={canvas} networkId={net.id} drawable={net.drawable} onReady={() => setCanvasReady(true)}
+          label={`The network during the run. ${isCounts ? states.map((s, i) => `${stateName(s)}: ${last?.[i] ?? 0}`).join(", ") : ""}`} />
+      </div>
+
+      <div className="stack">
+        <div className="card">
+          <div className="row" style={{ justifyContent: "space-between" }}>
+            <div className="row">
+              <Button className="btn primary" isDisabled={!running} onPress={() => { if (status === "playing") { send("pause"); setStatus("paused"); } else { send("resume"); setStatus("playing"); } }}>
+                {status === "playing" ? "❚❚ Pause" : "▶ Play"}
+              </Button>
+              <Button className="btn" isDisabled={status !== "paused"} onPress={() => send("step")}>Step</Button>
+              <Button className="btn" isDisabled={!running} onPress={() => send("stop")}>Stop</Button>
+            </div>
+            <Segmented label="Speed" value={speed} onChange={(v) => { setSpeed(v); send("speed", { delay: SPEEDS[v] }); }} options={[{ id: "slow", label: "Slow" }, { id: "normal", label: "Normal" }, { id: "fast", label: "Fast" }]} />
+          </div>
+          <p className="small" role="status">
+            {status === "connecting" && "Connecting…"}
+            {status === "playing" && "Running."}
+            {status === "paused" && "Paused. Press Step to advance one slice."}
+            {status === "done" && (STOP_TEXT[result?.stop_reason ?? ""] ?? "Finished.")}
+            {status === "stopped" && "Stopped by you before the end."}
+            {status === "error" && <span className="note bad">{error}</span>}
+          </p>
+        </div>
+
+        <div className="card">
+          <h3>{isCounts ? "Nodes in each state over time" : "Range of node values over time"}</h3>
+          <Chart build={build} deps={[tick, job.id]} label={`${isCounts ? "Number of nodes in each state" : "Lowest, highest and spread of node values"} against ${timeName.toLowerCase()}`} table={table} />
+        </div>
+
+        {result?.scalars && (
+          <div className="card">
+            <h3>Result</h3>
+            <div className="stats">
+              {Object.entries(result.scalars).filter(([k, v]) => typeof v === "number" && k !== "n_nodes").map(([k, v]) => (
+                <div key={k} className="stat"><div className="v">{fmt(v as number)}</div><div className="k">{scalarLabel(k)}</div></div>
+              ))}
+            </div>
+            <p className="small muted">This is one realisation. Run many to see how much the outcome varies.</p>
+          </div>
+        )}
+        <Reproduce job={job} />
+      </div>
+    </div>
+  );
+}
+
+function histogram(values: number[], bins: number): { edges: number[]; counts: number[]; integer: boolean } {
+  let lo = Infinity, hi = -Infinity, integer = true;
+  for (const v of values) { if (v < lo) lo = v; if (v > hi) hi = v; if (!Number.isInteger(v)) integer = false; }
+  if (!values.length || lo === hi) return { edges: [lo, hi], counts: [values.length], integer };
+  let nb = bins;
+  let width = (hi - lo) / nb;
+  if (integer) { width = Math.max(1, Math.ceil((hi - lo + 1) / bins)); nb = Math.ceil((hi - lo + 1) / width); }
+  const counts = new Array<number>(nb).fill(0);
+  for (const v of values) counts[Math.min(nb - 1, Math.floor((v - lo) / width))]!++;
+  return { edges: Array.from({ length: nb + 1 }, (_, i) => lo + i * width), counts, integer };
+}
+
+function Ensemble({ job }: { job: Job }) {
+  const data = useRef<Record<string, number[]>>({});
+  const [tick, setTick] = useState(0);
+  const [done, setDone] = useState(0);
+  const [status, setStatus] = useState<"running" | "done" | "stopped" | "error">("running");
+  const [result, setResult] = useState<Extract<StreamMessage, { type: "done" }> | null>(null);
+  const [metric, setMetric] = useState("");
+  const ws = useRef<WebSocket | null>(null);
+  const total = job.n ?? 0;
+
+  useEffect(() => {
+    data.current = {};
+    const sock = new WebSocket(streamUrl(job.id));
+    ws.current = sock;
+    sock.onmessage = (ev) => {
+      const m = JSON.parse(ev.data as string) as StreamMessage;
+      if (m.type === "batch") {
+        for (const [k, v] of Object.entries(m.scalars)) (data.current[k] ??= []).push(...v);
+        setDone(m.done);
+        setTick((t) => t + 1);
+      } else if (m.type === "done") {
+        setResult(m);
+        setStatus(m.finished ? "done" : "stopped");
+      } else if (m.type === "error") setStatus("error");
+    };
+    sock.onerror = () => setStatus("error");
+    return () => { sock.onmessage = null; sock.onerror = null; sock.close(); };
+  }, [job.id]);
+
+  const metrics = Object.keys(data.current);
+  const chosen = metric && metrics.includes(metric) ? metric : metrics.includes("cascade_size") ? "cascade_size" : metrics[0] ?? "";
+  const values = data.current[chosen] ?? [];
+  const hist = useMemo(() => histogram(values, 40), [tick, chosen]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const build = (): EOption => {
+    const base = baseOption() as Record<string, any>;
+    const centers = hist.counts.map((c, i) => [(hist.edges[i]! + hist.edges[i + 1]!) / 2, c]);
+    const w = hist.edges.length > 1 ? hist.edges[1]! - hist.edges[0]! : 1;
+    return {
+      ...base,
+      tooltip: { ...base.tooltip, formatter: (items: any[]) => { const i = items[0].dataIndex as number; const a = hist.edges[i]!, b = hist.edges[i + 1]!; const rangeText = hist.integer && w === 1 ? fmt(a) : `${fmt(a)} to ${fmt(hist.integer ? b - 1 : b)}`; return `${scalarLabel(chosen)}: ${rangeText}<br/>${items[0].value[1]} realisations`; } },
+      xAxis: { ...base.xAxis, type: "value", name: scalarLabel(chosen), scale: true },
+      yAxis: { ...base.yAxis, type: "value", name: "Realisations", minInterval: 1 },
+      series: [{ type: "bar", data: centers, color: cssVar("--series-blue"), barMaxWidth: 24, barCategoryGap: "8%", itemStyle: { borderRadius: [4, 4, 0, 0] } }],
+    };
+  };
+  const summary: Summary | undefined = result?.summary;
+  return (
+    <div className="cols wide-right">
+      <div className="stack">
+        <div className="card">
+          <div className="row" style={{ justifyContent: "space-between" }}>
+            <h3>{status === "running" ? "Running" : status === "done" ? "Finished" : status === "stopped" ? "Stopped early" : "Connection lost"}</h3>
+            <div className="row">
+              <span className="num" role="status">{fmt(done)} of {fmt(total)} realisations</span>
+              <Button className="btn small" isDisabled={status !== "running"} onPress={() => ws.current?.send(JSON.stringify({ cmd: "stop" }))}>Stop</Button>
+            </div>
+          </div>
+          <div className="progress" role="progressbar" aria-valuemin={0} aria-valuemax={total} aria-valuenow={done} aria-label="Realisations completed"><div style={{ width: `${total ? (100 * done) / total : 0}%` }} /></div>
+          {result?.wall_seconds !== undefined && <p className="small muted">Took {fmt(result.wall_seconds, 3)} s on {result.threads} thread{result.threads === 1 ? "" : "s"}. {Object.entries(result.stop_reasons ?? {}).map(([k, v]) => `${v} ${k === "absorbed" ? "ran to the end" : `stopped at the ${k.replace("-", " ")}`}`).join(", ")}.</p>}
+        </div>
+        <div className="card">
+          <div className="row" style={{ justifyContent: "space-between", alignItems: "flex-end" }}>
+            <h3>Spread of outcomes</h3>
+            {metrics.length > 1 && <div style={{ minWidth: 240 }}><Pick label="Quantity" value={chosen} onChange={setMetric} options={metrics.map((m) => ({ id: m, label: scalarLabel(m) }))} /></div>}
+          </div>
+          <Chart tall build={build} deps={[tick, chosen, job.id]} label={`Histogram of ${scalarLabel(chosen)} over ${values.length} realisations`}
+            table={{ head: [scalarLabel(chosen), "Realisations"], rows: hist.counts.map((c, i) => [`${fmt(hist.edges[i]!)} to ${fmt(hist.edges[i + 1]!)}`, c]) }} />
+          <p className="small muted">Each realisation is one independent run. Two separate humps usually mean the process either dies out early or takes off.</p>
+        </div>
+      </div>
+      <div className="stack">
+        {summary && (
+          <div className="card">
+            <h3>Summary</h3>
+            <table className="plain num">
+              <thead><tr><th>Quantity</th><th className="r">Mean</th><th className="r">± s.e.</th><th className="r">Median</th><th className="r">Min</th><th className="r">Max</th></tr></thead>
+              <tbody>
+                {Object.entries(summary).map(([k, s]) => (
+                  <tr key={k}><td>{scalarLabel(k)}</td><td className="r">{fmt(s.mean)}</td><td className="r">{fmt(s.sem, 2)}</td><td className="r">{fmt(s.median)}</td><td className="r">{fmt(s.min)}</td><td className="r">{fmt(s.max)}</td></tr>
+                ))}
+              </tbody>
+            </table>
+            <p className="small muted">s.e. is the standard error of the mean: how far the mean would typically move if you repeated the whole ensemble.</p>
+          </div>
+        )}
+        <Reproduce job={job} />
+      </div>
+    </div>
+  );
+}
+
+export function LiveRun() {
+  const app = useApp();
+  const { job, request } = app;
+  const [busy, setBusy] = useState(false);
+  if (!job || !app.network) {
+    return (
+      <div className="page"><div className="card"><div className="empty">
+        <h3>Nothing is running</h3>
+        <p>Set up an experiment and press Run to watch it here.</p>
+        <Button className="btn primary" onPress={() => app.go(app.network ? "experiment" : "network")}>{app.network ? "Go to the experiment builder" : "Start with a network"}</Button>
+      </div></div></div>
+    );
+  }
+  const again = async (newSeed: boolean) => {
+    if (!request) return;
+    setBusy(true);
+    try {
+      const req = newSeed ? { ...request, seed: request.seed + 1 } : request;
+      app.startRun(req, await post<Job>("/api/runs", req));
+    } finally {
+      setBusy(false);
+    }
+  };
+  const params = Object.entries((job.config["params"] as Record<string, unknown>) ?? {}).map(([k, v]) => `${k} = ${v}`).join(", ");
+  return (
+    <div className="page">
+      <div className="page-head">
+        <div>
+          <h2>{job.model.name} <span className="muted" style={{ fontWeight: 400 }}>· {job.kind === "single" ? "one realisation" : `${fmt(job.n ?? 0)} realisations`}</span></h2>
+          <p>{params || "No parameters"} · seed {String(job.config["seed"])} · {fmt(app.network.n_nodes)} nodes</p>
+        </div>
+        <div className="row">
+          <Button className="btn" onPress={() => app.go("experiment")}>Change settings</Button>
+          <Button className="btn" isDisabled={busy} onPress={() => again(false)}>Run again</Button>
+          <Button className="btn" isDisabled={busy} onPress={() => again(true)}>Run with a new seed</Button>
+        </div>
+      </div>
+      {job.kind === "single" ? <Single key={job.id} job={job} /> : <Ensemble key={job.id} job={job} />}
+    </div>
+  );
+}
