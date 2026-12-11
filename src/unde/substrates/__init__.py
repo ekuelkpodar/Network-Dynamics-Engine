@@ -1,7 +1,8 @@
-"""Substrates: the structures dynamics run on: static, multilayer and temporal
-graphs, and the empty substrate for models without a network."""
+"""Substrates: the structures dynamics run on: static, multilayer, temporal and
+adaptive graphs, and the empty substrate for models without a network."""
 
 from . import generators, io, metrics
+from .adaptive import ActivityDrivenGraph, activity_driven
 from .generators import (
     GENERATORS,
     barabasi_albert,
@@ -26,11 +27,13 @@ from .wellmixed import NoGraph
 
 __all__ = [
     "GENERATORS",
+    "ActivityDrivenGraph",
     "GraphSpec",
     "MultilayerGraph",
     "NoGraph",
     "StaticGraph",
     "TemporalGraph",
+    "activity_driven",
     "barabasi_albert",
     "complete",
     "erdos_renyi",

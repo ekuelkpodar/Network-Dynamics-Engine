@@ -74,7 +74,8 @@ class _Network:
     def __init__(self, graph: Any, name: str, labels: list[str] | None = None) -> None:
         self.graph = graph
         #: what is measured and drawn: the graph itself, or layer A of a multilayer graph
-        self.display: StaticGraph = graph.layers[0] if graph.kind == "multilayer" else graph
+        self.display: StaticGraph = (graph.layers[0] if graph.kind == "multilayer"
+                                     else graph.nodes_only() if graph.kind == "adaptive" else graph)
         self.name = name
         self.labels = labels
         self.stats: dict[str, Any] | None = None
@@ -355,6 +356,10 @@ def create_app(web_dist: str | Path | None = None, data_dir: str | Path | None =
                 net.stats = networks.stats(net.display)
                 net.stats["fingerprint"] = net.graph.fingerprint()
                 net.stats["kind"] = net.graph.kind
+                if net.graph.kind == "adaptive":
+                    a = net.graph.activity
+                    net.stats["activity"] = {"mean": float(a.mean()), "min": float(a.min()),
+                                             "max": float(a.max()), "contacts_per_activation": net.graph.m}
                 if net.graph.kind == "multilayer":
                     net.stats["layers"] = [
                         {"name": name, "n_edges": g.n_edges,

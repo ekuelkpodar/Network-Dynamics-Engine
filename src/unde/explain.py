@@ -26,6 +26,7 @@ from .spec import (
     OdeRule,
     PointProcessRule,
     StructuralRule,
+    TemporalOdeRule,
 )
 from .substrates import metrics
 
@@ -98,7 +99,8 @@ def how_it_works(spec: ModelSpec, variant: str | None = None) -> list[str]:
             out.append(f"An inactive node becomes active as soon as {infl} is at least {thr}.")
         out.append("Time advances in rounds: all nodes that can activate in a round do so together. "
                    "The run ends in the first round in which nothing changes.")
-    elif isinstance(rule, OdeRule | PointProcessRule | BranchingRule | LoadRule | StructuralRule):
+    elif isinstance(rule, OdeRule | PointProcessRule | BranchingRule | LoadRule | StructuralRule
+                    | TemporalOdeRule):
         out.extend(_how_phase4(spec, rule))
     else:
         assert isinstance(rule, LinearRule)
@@ -149,6 +151,30 @@ def _how_phase4(spec: ModelSpec, rule: Any) -> list[str]:
             f"Sales at any time are {_sym(spec, 'm')} times the rate at which F grows.",
             "There is no randomness: the same parameters always give the same curve. The "
             "equation is integrated numerically to high accuracy up to the time limit you set.",
+        ]
+    if isinstance(rule, TemporalOdeRule):
+        k, al, be, r = (_sym(spec, x) for x in ("K", "alpha", "beta", "r"))
+        return [
+            "Every person holds an opinion on a two-sided issue: a number whose sign is the side "
+            "taken and whose size is the strength of conviction. At the start the opinions are "
+            "spread evenly between −1 and 1.",
+            "There are no lasting links. Time advances in short steps of length "
+            f"{_sym(spec, 'dt')}. In each step every person becomes active with their own "
+            "probability (their activity, fixed by the network) and an active person contacts a "
+            "fixed number of others. After the step the contacts are forgotten.",
+            f"Whom to contact is chosen by similarity: the chance of picking someone falls with "
+            f"the difference d between the two opinions as d^−{be}. With {be} = 0 everyone is "
+            "equally likely; the larger it is, the more people talk only to the like-minded.",
+            f"A contact lets the active person influence the one contacted. With probability {r} "
+            "the influence also goes the other way.",
+            "During the step each opinion drifts back towards zero at a rate equal to its size, and "
+            f"is pushed by every person currently influencing it by {k} × tanh({al} × their opinion): "
+            "in the direction of that person's side, more strongly the more convinced they are, but "
+            f"never by more than {k} per unit time. So two people on the same side strengthen each "
+            "other and two on opposite sides pull each other back.",
+            "The equations are integrated step by step (fourth-order Runge–Kutta) with the "
+            "contacts held fixed within a step. Randomness enters only through who is active, "
+            "whom they contact and which contacts are returned.",
         ]
     if isinstance(rule, PointProcessRule):
         return [
@@ -231,6 +257,22 @@ def _phase4_hints(spec: ModelSpec, graph: Any, p: dict[str, Any]) -> list[str]:
                            f"p_c = 2.4554/⟨k⟩ = {pc:.3g}, which holds for two random (Erdős–Rényi) "
                            "networks of equal mean degree. Below it the system fragments completely; "
                            "the change at the threshold is abrupt.")
+    if spec.id == "PM-112" and kind == "adaptive":
+        k, al, r = float(p["K"]), float(p["alpha"]), float(p["r"])
+        if k > 0:
+            ac = analytic.radicalization_alpha_c(k, graph.m, r, float(graph.activity.mean()))
+            rate = analytic.radicalization_rate_from_activities(k, 1.0, graph.m, r, graph.activity) + 1.0
+            out.append(f"The source's estimate of the controversialness above which opinions stop "
+                       f"dying out is α_c = 1/((1+r) K m ⟨a⟩) = {ac:.3g}. It treats everyone as equally "
+                       "active and ignores homophily.")
+            if rate > 0:
+                own = 1.0 / rate
+                side = "above" if al > own else "below"
+                out.append(f"Keeping each node's own activity (our calculation from the same time-averaged "
+                           f"network, without homophily and for very short time steps) the value is {own:.3g}; "
+                           f"α = {al:.3g} is {side} it: "
+                           + ("opinions are expected to grow away from zero."
+                              if al > own else "all opinions are expected to decay to zero."))
     if spec.id == "PM-082":
         t = np.asarray(p["offspring"], float)
         mean = float(np.arange(t.size) @ t)
@@ -328,6 +370,17 @@ def what_to_watch(spec: ModelSpec, variant: str | None = None) -> list[str]:
                 "Sales over time: they rise to a peak and fall when imitation outweighs "
                 "innovation (q > p); otherwise they fall from the start.",
                 "The time and size of the sales peak."]
+    if isinstance(rule, TemporalOdeRule):
+        return ["How many people are on each side (negative, positive) over time.",
+                "Mean opinion: near zero when the population is balanced or everyone is neutral; "
+                "far from zero when one side has absorbed the other.",
+                "Mean conviction: the average size of the opinions whatever their sign. If it "
+                "shrinks to zero the population reaches a neutral consensus; if it grows, opinions "
+                "radicalise.",
+                "Mean opinion near zero together with a large mean conviction is polarisation: two "
+                "camps. With weak homophily one camp eventually absorbs the other; the stronger "
+                "the homophily, the longer both last.",
+                "Across many runs: which side wins a one-sided outcome is a matter of chance."]
     if isinstance(rule, PointProcessRule):
         return ["Number of events (cascade size) and when the last one happened.",
                 "The event rate over time: bursts follow events.",

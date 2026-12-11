@@ -15,6 +15,7 @@ from typing import Any
 import igraph as ig
 import numpy as np
 
+from .adaptive import activity_driven
 from .multilayer import MultilayerGraph
 from .static import GraphSpec, StaticGraph
 
@@ -160,6 +161,7 @@ def interdependent(n: int, mean_degree_a: float, mean_degree_b: float | None = N
 
 
 GENERATORS["interdependent"] = interdependent  # type: ignore[assignment]
+GENERATORS["activity_driven"] = activity_driven  # type: ignore[assignment]
 
 
 def from_spec(spec: GraphSpec | dict[str, Any]) -> Any:

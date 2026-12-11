@@ -199,6 +199,22 @@ class OdeRule(_Frozen):
     variables: tuple[str, ...]
 
 
+class TemporalOdeRule(_Frozen):
+    """Differential equations for node values on a network that is redrawn at
+    every time step, possibly depending on the values themselves (engine E4).
+
+    * ``radicalization``  dx_i/dt = -x_i + K sum_j A_ij(t) tanh(alpha x_j), where
+      A_ij(t) = 1 when node i receives input from node j during the step.  The
+      contacts come from an activity-driven network: an active node i contacts
+      ``m`` others, choosing j with probability proportional to
+      |x_i - x_j|^-beta; each contact carries input from i to j, and with
+      probability r also from j to i (Baumann et al. 2020, Eqs. 1-2).
+    """
+
+    kind: Literal["temporal-ode"] = "temporal-ode"
+    system: Literal["radicalization"]
+
+
 # ---------------------------------------------------------------- E5 rules
 class PointProcessRule(_Frozen):
     """A self-exciting point process simulated event by event (engine E5).
@@ -254,7 +270,8 @@ class StructuralRule(_Frozen):
 
 
 AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProcessRule
-           | BranchingRule | LoadRule | StructuralRule)
+           | BranchingRule | LoadRule | StructuralRule
+           | TemporalOdeRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 

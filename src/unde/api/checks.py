@@ -37,7 +37,8 @@ def check(model: str, graph: Any, params: dict[str, Any], variant: str | None,
 
     if graph.kind not in spec.substrates:
         need = {"none": "no network", "static": "an ordinary (single-layer) network",
-                "multilayer": "a network with two layers (build 'Two interdependent random graphs')"}
+                "multilayer": "a network with two layers (build 'Two interdependent random graphs')",
+                "adaptive": "a network that changes during the run (build 'Activity-driven network')"}
         wanted = " or ".join(need.get(k, k) for k in spec.substrates)
         return {"ok": False, "errors": [f"{spec.name} runs on {wanted}."], "hints": []}
     engine = ENGINES[spec.engine]

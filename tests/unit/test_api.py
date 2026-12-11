@@ -40,7 +40,7 @@ def test_catalogue_lists_all_models_with_states(client: TestClient) -> None:
     for r in rows:
         by_state[r["state"]] = by_state.get(r["state"], 0) + 1
     assert by_state == meta["state_counts"]
-    assert by_state["blocked"] == 4 and by_state["not started"] == 298
+    assert by_state["blocked"] == 4 and by_state["not started"] == 297
     assert len(client.get("/api/glossary").json()) == 155
 
 
@@ -374,3 +374,39 @@ def test_load_cascade_stream_has_the_extra_series(client: TestClient) -> None:
     assert picked["ok"]  # the run itself refuses picked nodes with a targeted attack
     assert client.post("/api/runs", json={**body, "initial": {"mode": "nodes", "nodes": [1]}}
                        ).status_code == 422
+
+
+def test_activity_driven_network_and_echo_chamber_run(client: TestClient) -> None:
+    r = client.post("/api/networks", json={"generator": "activity_driven", "seed": 2, "args": {
+        "n": 300, "m": 5, "gamma": 2.1, "epsilon": 0.05}})
+    assert r.status_code == 200, r.text
+    net = r.json()
+    assert net["kind"] == "adaptive" and net["n_nodes"] == 300 and net["n_edges"] == 0
+    assert net["activity"]["contacts_per_activation"] == 5 and 0.05 <= net["activity"]["min"]
+    assert client.get(f"/api/networks/{net['id']}/layout").status_code == 200
+    static = _network(client)
+    body = {"network_id": static["id"], "model": "PM-112", "max_time": 2.0,
+            "params": {"K": 3.0, "alpha": 3.0, "beta": 1.0}}
+    res = client.post("/api/experiments/check", json=body).json()
+    assert not res["ok"] and "Activity-driven" in res["errors"][0]
+    body["network_id"] = net["id"]
+    no_end = client.post("/api/experiments/check", json={**body, "max_time": None}).json()
+    assert not no_end["ok"] and "time limit" in no_end["errors"][0]
+    ok = client.post("/api/experiments/check", json=body).json()
+    assert ok["ok"] and any("α_c" in h["text"] for h in ok["hints"])
+    job = client.post("/api/runs", json={**body, "seed": 9}).json()
+    assert job["frame_kind"] == "states" and job["states"] == ["negative", "neutral", "positive"]
+    assert job["series_labels"][-2:] == ["mean opinion", "mean conviction"]
+    init, frames, done = _play(client, job["id"])
+    codes = _arr(init["node"]).copy()
+    for f in frames:
+        codes[_arr(f["nodes"])] = _arr(f["codes"])
+        assert np.bincount(codes, minlength=3).tolist() == f["counts"]
+    ref = unde.simulate("PM-112", unde.graphs.activity_driven(300, 5, 2.1, 0.05, seed=2),
+                        K=3.0, alpha=3.0, beta=1.0, seed=9, max_time=2.0)
+    assert done["scalars"]["final_mean_opinion"] == ref.scalars["final_mean_opinion"]
+    assert np.array_equal(codes, ref.node["final_state"])
+    out = client.post("/api/explain", json={"model": "PM-112", "network_id": net["id"],
+                                            "params": body["params"]}).json()
+    assert len(out["steps"]) == 6 and "tanh" in " ".join(out["steps"])
+    assert len(out["thresholds"]) == 2 and "α_c" in out["thresholds"][0]
