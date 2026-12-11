@@ -61,6 +61,20 @@ GENERATOR_INFO: list[dict[str, Any]] = [
                        "Average number of neighbours per node in network A.", min=0),
                 _f("mean_degree_b", "Mean degree of B", "float", 4.0,
                    "Average number of neighbours per node in network B.", min=0)]},
+    {"name": "activity_driven", "label": "Activity-driven network (changes during a run)", "seeded": True,
+     "summary": "No permanent links. In every time step each node becomes active with its own "
+                "probability (its activity) and contacts a few others for that step only; the model "
+                "decides whom. Only the nodes are drawn. The starting values are those of Baumann et "
+                "al. (2020).",
+     "fields": [_f("n", "Nodes", "int", 1000, "Number of nodes. The cost of a run grows with the square of "
+                   "this number.", min=2, max=5000),
+                _f("m", "Contacts per activation", "int", 10,
+                   "An active node contacts this many others in a step.", min=1),
+                _f("gamma", "Activity exponent γ", "float", 2.1,
+                   "Activities follow a power law F(a) ∝ a^−γ. Larger values mean fewer very active nodes.",
+                   min=0, max=10),
+                _f("epsilon", "Smallest activity ε", "float", 0.01,
+                   "Activities lie between this value and 1.", min=1e-6, max=0.999999)]},
     {"name": "stochastic_block_model", "label": "Communities (block model)", "seeded": True,
      "summary": "Groups of nodes with dense links inside groups and sparse links between them.",
      "fields": [_f("sizes", "Group sizes", "json", [2500, 2500, 2500, 2500],
@@ -118,6 +132,8 @@ def build(generator: str, args: dict[str, Any], seed: int | None) -> Any:
     if generator == "interdependent" and n * max(float(args["mean_degree_a"]),
                                                 float(args["mean_degree_b"])) / 2 > MAX_EDGES:
         raise ValueError(f"too many edges (limit {MAX_EDGES:,})")
+    if generator == "activity_driven" and n > 5000:
+        raise ValueError("an activity-driven network is limited to 5,000 nodes here")
     if generator == "erdos_renyi" and n * float(args["mean_degree"]) / 2 > MAX_EDGES:
         raise ValueError(f"too many edges (limit {MAX_EDGES:,})")
     kwargs = dict(args)

@@ -290,3 +290,80 @@ def hawkesn_pure_birth_mean(mu: float, population: int, t: Any) -> NDArray[np.fl
     (kappa = 0) and no seed events: then N_t is a pure birth process with rate
     mu (1 - n/N), whose mean obeys dE/dt = mu (1 - E/N)."""
     return np.asarray(population * (1.0 - np.exp(-mu * np.asarray(t, np.float64) / population)))
+
+
+# ------------------------------------------- echo-chamber radicalization
+def power_law_activity_mean(gamma: float, epsilon: float) -> float:
+    """Mean of an activity with density proportional to a^-gamma on [epsilon, 1]:
+    <a> = (1-gamma)/(2-gamma) (1 - eps^(2-gamma)) / (1 - eps^(1-gamma))
+    (Baumann et al. 2020, Supplemental Material, below Eq. 6).  The cases
+    gamma = 1 and gamma = 2, where that expression is 0/0, are their limits."""
+    g, e = float(gamma), float(epsilon)
+    if g == 1.0:
+        return (1.0 - e) / -math.log(e)
+    if g == 2.0:
+        return -math.log(e) / (1.0 / e - 1.0)
+    return float((1.0 - g) / (2.0 - g) * (1.0 - e ** (2.0 - g)) / (1.0 - e ** (1.0 - g)))
+
+
+def radicalization_mean_field_rate(k: float, alpha: float, m: int, r: float, mean_activity: float,
+                                   n: int | None = None) -> float:
+    """Growth rate of a small common opinion in the mean-field approximation
+    without homophily: K alpha m (1+r) <a> - 1, the quantity whose zero is the
+    source's Eq. (3) (Baumann et al. 2020).  With ``n`` it is multiplied as in
+    the Supplemental Material, Eq. (9): (N-1)/N K alpha m (1+r) <a> - 1.
+
+    The approximation replaces the network by its time average (valid when the
+    network changes much faster than the opinions, i.e. for dt -> 0) and every
+    activity by the mean activity, so it describes the simulation only when all
+    activities are equal.  The factor (N-1)/N of Eq. (9) comes from the source's
+    contact probability m/N; since the m targets are distinct *other* agents the
+    probability is m/(N-1) and the factor is absent.
+    """
+    factor = 1.0 if n is None else (n - 1) / n
+    return factor * k * alpha * m * (1.0 + r) * mean_activity - 1.0
+
+
+def radicalization_alpha_c(k: float, m: int, r: float, mean_activity: float,
+                           n: int | None = None) -> float:
+    """Critical controversialness above which the neutral consensus is unstable,
+    in the same approximation: alpha_c = 1 / ((1+r) K m <a>) (Baumann et al.
+    2020, Eq. 3), times N/(N-1) when ``n`` is given (Supplemental Material, Eq. 10)."""
+    ac = 1.0 / ((1.0 + r) * k * m * mean_activity)
+    return ac if n is None else ac * n / (n - 1)
+
+
+def radicalization_rate_from_activities(k: float, alpha: float, m: int, r: float,
+                                        activity: Any) -> float:
+    """Growth rate of small opinions without homophily for the given activities,
+    keeping each node's own activity: K alpha lambda_max - 1, with lambda_max the
+    largest eigenvalue of the time-averaged matrix <A_ij> = (m/(N-1)) (r a_i + a_j),
+    i != j.
+
+    This is our own step from the source's Eq. (5) (Supplemental Material), which
+    the source then simplifies by averaging over activities (its Eq. 6); it is
+    not printed there.  Two differences from Eq. (5) as printed: m/(N-1) instead
+    of m/N, because the m targets are chosen among the N-1 other nodes, and no
+    self-input.  The probability that both directions of a pair are drawn in the
+    same step (of order (m/N)^2) is neglected, as in the source.  With equal
+    activities it reduces to K alpha m (1+r) a - 1, the source's Eq. (9) without
+    its factor (N-1)/N.  Like Eq. (9) it holds for a network that changes much
+    faster than the opinions (dt -> 0).
+    """
+    a = np.asarray(activity, np.float64)
+    n = a.size
+    if not np.any(a > 0):
+        return -1.0
+    # <A> v = (m/(N-1)) [r a sum(v) + (a.v) 1 - (1+r) a v]; the matrix is non-negative,
+    # so power iteration converges to its largest eigenvalue
+    v = np.full(n, 1.0 / math.sqrt(n))
+    lam = 0.0
+    for _ in range(100_000):
+        w = (m / (n - 1)) * (r * a * v.sum() + float(a @ v) - (1.0 + r) * a * v)
+        new = float(np.linalg.norm(w))
+        v = w / new
+        if abs(new - lam) <= 1e-14 * new:
+            lam = new
+            break
+        lam = new
+    return k * alpha * lam - 1.0

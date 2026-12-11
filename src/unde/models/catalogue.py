@@ -21,6 +21,7 @@ from ..spec import (
     SourceRef,
     Spontaneous,
     StructuralRule,
+    TemporalOdeRule,
 )
 
 _RMP = "Pastor-Satorras, Castellano, Van Mieghem, Vespignani, Rev. Mod. Phys. 87, 925 (2015)"
@@ -667,12 +668,80 @@ INTERDEPENDENT = ModelSpec(
     ),
 )
 
+ECHO_CHAMBERS = ModelSpec(
+    id="PM-112", name="Echo-chamber radicalization", engine="E4",
+    summary="Opinions on a two-sided issue: people who agree push each other to stronger views, people "
+            "who disagree pull each other back, and everyone mostly talks to the like-minded.",
+    rule=TemporalOdeRule(system="radicalization"),
+    params=(
+        ParamSpec(name="K", symbol="K", meaning="social interaction strength: how strongly one input moves an opinion",
+                  lower=0.0),
+        ParamSpec(name="alpha", symbol="α", meaning="controversialness of the issue: how steeply the influence "
+                  "a person exerts grows with the strength of their opinion", lower=0.0),
+        ParamSpec(name="beta", symbol="β", meaning="homophily: how strongly people prefer to contact others "
+                  "with similar opinions (0 means no preference)", lower=0.0),
+        ParamSpec(name="r", symbol="r", meaning="reciprocity: probability that a contacted person also "
+                  "influences the one who contacted them", lower=0.0, upper=1.0,
+                  default=0.5, default_origin="source",
+                  default_reason="main text, p. 2: 'fix the reciprocity parameter to r = 0.5, where not "
+                                 "differently indicated'"),
+        ParamSpec(name="dt", symbol="dt", meaning="length of a time step: the contacts are redrawn after every step",
+                  unit="time", lower=0.0, default=0.01, default_origin="source",
+                  default_reason="main text, p. 2, and Supplemental Material, 'Numerical simulations': dt = 0.01"),
+    ),
+    substrates=("adaptive",),
+    source=SourceRef(
+        registry_source="https://doi.org/10.1103/physrevlett.124.048301",
+        implemented_from="Baumann, Lorenz-Spreen, Sokolov, Starnini, 'Modeling echo chambers and polarization "
+                         "dynamics in social networks', Phys. Rev. Lett. 124, 048301 (2020) (arXiv:1906.12325v2, "
+                         "main text and Supplemental Material)",
+        url="https://arxiv.org/abs/1906.12325", read="full",
+        locations="Eq. (1): opinion dynamics; Eq. (2): homophily; p. 2: activity-driven network, parameters "
+                  "and initial condition; Eq. (3) and Supplemental Material Eqs. (4)-(10): critical "
+                  "controversialness; Supplemental Material, 'Numerical simulations': the five steps of the "
+                  "algorithm, activity distribution, fourth-order Runge-Kutta with dt = 0.01; Fig. 1 caption",
+        notes="Read as arXiv v2 (the version that carries the journal reference); text and captions were "
+              "read, the figures themselves only through their captions and the text. The comparison with "
+              "Twitter data (Figs. 3-4) is not part of the model. Points the source leaves open, and what "
+              "was chosen: (1) how 'm distinct agents' are drawn from Eq. (2): one after another without "
+              "replacement, each with probability proportional to its weight among those not yet chosen; "
+              "(2) Eq. (2) is undefined when two opinions are exactly equal: such a peer is chosen before "
+              "any peer at a finite distance, equal ones in random order (the limit of the formula); "
+              "(3) which agent gets which of the 'uniformly spaced' initial opinions: node order, which is "
+              "equivalent to any other assignment because activities are drawn independently; other initial "
+              "opinions can be given as an explicit vector; (4) whether reciprocity is decided per contact "
+              "or per active agent: per contact (step 3 of the algorithm speaks of 'the directed link'); "
+              "(5) a pair linked twice in the same direction in one step counts once (A_ij is 0 or 1). "
+              "K = 0 and alpha = 0 are allowed as limiting cases although the source states K, alpha > 0. "
+              "Eq. (3) is a mean-field estimate that replaces all activities by their mean: the simulation "
+              "agrees with it when activities are equal, and for the source's power-law activities the "
+              "consensus becomes unstable at a lower alpha (see the verification tests).",
+    ),
+    analytic=("power_law_activity_mean", "radicalization_mean_field_rate", "radicalization_alpha_c",
+              "radicalization_rate_from_activities"),
+    verification=(
+        "tests/verification/test_e4_temporal.py::test_activity_distribution_matches_source",
+        "tests/verification/test_e4_temporal.py::test_time_averaged_network_matches_eq5",
+        "tests/verification/test_e4_temporal.py::test_homophily_choice_follows_eq2",
+        "tests/verification/test_e4_temporal.py::test_integration_matches_scipy_on_the_recorded_network",
+        "tests/verification/test_e4_temporal.py::test_consensus_threshold_with_equal_activities_matches_eq3[1.0]",
+        "tests/verification/test_e4_temporal.py::test_consensus_threshold_with_equal_activities_matches_eq3[2.0]",
+        "tests/verification/test_e4_temporal.py::test_consensus_threshold_with_power_law_activities",
+        "tests/verification/test_e4_temporal.py::test_figure_1_regimes",
+        "tests/verification/test_e4_temporal.py::test_polarised_state_is_an_echo_chamber",
+    ),
+    notes="Runs on an activity-driven network (unde.graphs.activity_driven); its three parameters "
+          "(contacts per activation m, activity exponent gamma, smallest activity epsilon) belong to the "
+          "network. The source uses N = 1000, m = 10, gamma = 2.1, epsilon = 0.01.",
+)
+
 SPECS: tuple[ModelSpec, ...] = (
     SI, SIS, SIR, SIRS, SEIR, SEIRS,
     INDEPENDENT_CASCADE, LINEAR_THRESHOLD, WATTS,
     RANDOM_WALK, RANDOM_WALK_RESTART, LAPLACIAN_DIFFUSION, FRIEDKIN_JOHNSEN,
     BASS, HAWKESN, GALTON_WATSON, MOTTER_LAI,
     SITE_PERCOLATION, BOND_PERCOLATION, K_CORE, INTERDEPENDENT,
+    ECHO_CHAMBERS,
 )
 
 #: Registry rows that were attempted and could not be implemented, with the reason.
