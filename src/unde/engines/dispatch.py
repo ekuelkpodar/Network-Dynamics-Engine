@@ -52,6 +52,9 @@ class RuleDispatch(SteppedEngine):
     def check_params(self, spec: ModelSpec, params: dict[str, Any], rule: Any) -> None:
         self.member(rule).check_params(spec, params, rule)
 
+    def requires_max_time(self, rule: Any) -> bool:
+        return self.member(rule).requires_max_time(rule)
+
     def state_names(self, rule: Any) -> tuple[str, ...]:
         return self.member(rule).state_names(rule)
 

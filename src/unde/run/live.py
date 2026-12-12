@@ -96,7 +96,7 @@ class LiveRun:
             self.time_label = self.engine.time_label
             self._chunk = self.engine.live_chunk(self._state, self.n_frames)
             self._shown = None if self._state.codes is None else np.zeros(n, np.int8)
-            if self.engine.needs_max_time and self._stop.max_time is None:
+            if self.engine.requires_max_time(self.rule) and self._stop.max_time is None:
                 raise ValueError("this model has no natural end: give a max_time")
         elif isinstance(self.rule, CompartmentalRule):
             self.kind = "states"

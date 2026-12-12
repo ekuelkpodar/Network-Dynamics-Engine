@@ -490,7 +490,7 @@ HAWKESN = ModelSpec(
                   "exp(-theta tau); Sec. 5.1-5.2 parameter values; Appendix I Eq. (42): n* = kappa",
         notes="The paper gives no simulation algorithm; the exact event-by-event sampler is ours and is "
               "verified against the stated intensity. Seed events count towards N_t. The registry's "
-              "plain Hawkes process (PM-094) is a separate, blocked row.",
+              "plain Hawkes process (PM-094) is a separate row.",
     ),
     analytic=("hawkesn_pure_birth_mean",),
     verification=(
@@ -498,6 +498,144 @@ HAWKESN = ModelSpec(
         "tests/verification/test_e5.py::test_hawkesn_pure_birth_mean",
         "tests/verification/test_e5.py::test_hawkesn_large_population_branching",
         "tests/verification/test_e5.py::test_hawkesn_matches_discretised_simulation",
+    ),
+)
+
+HAWKES = ModelSpec(
+    id="PM-094", name="Hawkes process", engine="E5",
+    summary="A stream of events in which every event raises the rate of further events for a "
+            "while; on a network every node has its own stream and events also excite the neighbours.",
+    rule=PointProcessRule(process="hawkes"),
+    params=(
+        ParamSpec(name="lam", symbol="λ", kind="scalar-or-node-vector",
+                  meaning="background event rate of a stream; one number for all streams or one per node",
+                  unit="1/time", lower=0.0, default=1.0, default_origin="source",
+                  default_reason="Fig. 11 (a pair of mutually exciting processes): lambda_1 = lambda_2 = 1"),
+        ParamSpec(name="alpha", symbol="α", meaning="jump in a stream's rate at each of its own events",
+                  unit="1/time", lower=0.0, default=2.0, default_origin="source",
+                  default_reason="Fig. 11: alpha_{1,1} = alpha_{2,2} = 2"),
+        ParamSpec(name="alpha_cross", symbol="α×", source_symbol="α_{i,j}, i ≠ j",
+                  meaning="jump in a stream's rate at each event of a neighbouring node, per unit "
+                          "of edge weight (ignored when there is no network)",
+                  unit="1/time", lower=0.0, default=0.0, default_origin="chosen",
+                  default_reason="0 leaves the streams independent, each the one-stream process of "
+                                 "Definition 5. The source's only value (Fig. 11: 2, for two streams) "
+                                 "makes the process explode on any network whose nodes have three or "
+                                 "more neighbours, so it is not used as the default"),
+        ParamSpec(name="beta", symbol="β", meaning="rate at which the effect of an event decays",
+                  unit="1/time", lower=1e-12, default=8.0, default_origin="source",
+                  default_reason="Fig. 11: all beta_{i,j} = 8"),
+    ),
+    substrates=("none", "static"),
+    source=SourceRef(
+        registry_source="https://doi.org/10.1093/biomet/58.1.83",
+        implemented_from="Laub, Taimre, Pollett, 'Hawkes Processes', arXiv:1507.02822v1 (2015)",
+        url="https://arxiv.org/abs/1507.02822", read="full", substitute=True,
+        locations="Definition 5 and Eq. (3): the process; Eq. (4): exponential excitation "
+                  "alpha exp(-beta t); Eq. (5): branching ratio n = alpha/beta; Eqs. (6)-(7): mean "
+                  "intensity lambda/(1-n); Sec. 3.3: immigration-birth representation; Theorem 1: "
+                  "asymptotic normality; Definition 7 and Eq. (13): mutually exciting processes; "
+                  "Eq. (18) and Theorem 4: compensator and random time change; Algorithm 2: thinning; "
+                  "Fig. 11: parameter values",
+        notes="Substitute source, approved by the project owner: the registry's source (Hawkes 1971, "
+              "Biometrika) is behind a paywall and was not read. Only the exponential excitation "
+              "function is implemented (the source's power-law form is not). The source defines "
+              "mutual excitation with a free matrix alpha_{i,j} and a decay rate beta_{i,j} for "
+              "every pair (Eq. 13). Implemented here is the special case the network gives: "
+              "alpha_{i,i} = alpha, alpha_{i,j} = alpha_cross times the weight of the edge between i "
+              "and j (0 without an edge), and one decay rate beta for all pairs. Pair-specific "
+              "decay rates, asymmetric influence (directed graphs) and temporal networks are not "
+              "implemented. The run starts at time 0 with no earlier events (Definition 5). The "
+              "source gives no simulation method for several streams (Sec. 6.4); the exact "
+              "event-by-event sampler is ours and is verified against the source's thinning "
+              "algorithm and its stated results. alpha = 0 and alpha >= beta are allowed: the "
+              "first is a Poisson process, the second grows without bound (Sec. 3.3).",
+    ),
+    analytic=("hawkes_branching_ratio", "hawkes_stationary_rate", "hawkes_mean_count",
+              "hawkes_network_branching_ratio", "hawkes_network_mean_counts"),
+    verification=(
+        "tests/verification/test_e5.py::test_hawkes_mean_and_variance_of_counts",
+        "tests/verification/test_e5.py::test_hawkes_time_rescaling",
+        "tests/verification/test_e5.py::test_hawkes_background_fraction",
+        "tests/verification/test_e5.py::test_hawkes_matches_thinning",
+        "tests/verification/test_e5.py::test_hawkes_pair_pools_to_one_stream",
+        "tests/verification/test_e5.py::test_hawkes_network_time_rescaling_and_rates",
+    ),
+)
+
+KURAMOTO = ModelSpec(
+    id="PM-058", name="Kuramoto", engine="E4",
+    summary="Every node is an oscillator with its own natural frequency; linked oscillators pull "
+            "each other's phases together, and with enough coupling they fall into step.",
+    rule=OdeRule(system="kuramoto", variables=("theta",)),
+    params=(
+        ParamSpec(name="coupling", symbol="λ", meaning="coupling strength between linked oscillators "
+                  "(negative values push linked oscillators apart)",
+                  unit="1/time", source_symbol="λ (the registry's K)"),
+        ParamSpec(name="normalisation", symbol="norm", kind="choice",
+                  choices=("none", "size", "mean-degree"),
+                  meaning="what the coupling is divided by: nothing, the number of nodes, or the mean degree",
+                  default="none", default_origin="source",
+                  default_reason="Eq. (12): constant coupling with no normalisation, the form the "
+                                 "review adopts for networks. 'size' is Eq. (1) (lambda/N, complete "
+                                 "graph); 'mean-degree' is lambda/<k> (Sec. 2.1)"),
+        ParamSpec(name="frequencies", symbol="g", kind="choice",
+                  choices=("lorentzian", "gaussian", "uniform", "given"),
+                  meaning="distribution the natural frequencies are drawn from (centred on 0), or "
+                          "'given' to use omega",
+                  default="gaussian", default_origin="source",
+                  default_reason="Sec. 2.1: the first network study the review reports draws the "
+                                 "frequencies from a Gaussian. The choice of this one among the "
+                                 "distributions the review uses is ours: a Lorentzian (Eq. 89) "
+                                 "produces a few very fast oscillators that make integration slow",
+                  source_symbol="g(ω)"),
+        ParamSpec(name="frequency_width", symbol="Δ", lower=0.0,
+                  meaning="width of the frequency distribution: half-width at half-maximum "
+                          "(lorentzian), standard deviation (gaussian), or half-range (uniform on "
+                          "[-width, width])",
+                  unit="1/time", default=1.0, default_origin="source",
+                  default_reason="the Gaussian printed after Eq. (302) has unit variance; the "
+                                 "Lorentzian of Eq. (89) has unit width"),
+        ParamSpec(name="omega", symbol="ω", kind="scalar-or-node-vector",
+                  meaning="natural frequencies used when frequencies = 'given': one number for all "
+                          "nodes or one per node",
+                  unit="1/time", default=0.0, default_origin="chosen",
+                  default_reason="only read when frequencies = 'given'; 0 means identical "
+                                 "oscillators in the frame rotating at the mean frequency, which the "
+                                 "source adopts (after Eq. 1)"),
+    ),
+    substrates=("static",),
+    source=SourceRef(
+        registry_source="https://doi.org/10.1103/revmodphys.77.137",
+        implemented_from="Rodrigues, Peron, Ji, Kurths, 'The Kuramoto model in complex networks', "
+                         "arXiv:1511.07139v1 (2015)",
+        url="https://arxiv.org/abs/1511.07139", read="sections", substitute=True,
+        locations="Eq. (1): complete graph; Eq. (2): order parameter; Eqs. (8)-(10): self-consistent "
+                  "equation and critical coupling 2/(pi g(0)); Eqs. (11)-(12): the model on a network "
+                  "and the choice of normalisation; Eq. (26) and Eq. (37): critical coupling on "
+                  "networks; Eq. (89): Lorentzian frequencies; Eqs. (120)-(124): two oscillators",
+        notes="Substitute source, approved by the project owner: the registry's source (Acebrón et al., "
+              "Rev. Mod. Phys. 2005) is behind a paywall and was not read. Read: Sec. 2 up to "
+              "Eq. (48) and the passages listed; Secs. 3-10 (delays, adaptive coupling, explosive "
+              "synchronisation, noise, inertia, applications) were searched, not read in full. "
+              "The registry row lists an optional phase lag alpha (Sakaguchi-Kuramoto). The "
+              "substitute does not define that model for first-order oscillators (a phase lag "
+              "appears only in Eq. (332), for oscillators with inertia), so it is not implemented. "
+              "The review covers only static, single-layer networks for this model as implemented; "
+              "the registry's temporal, multilayer, higher-order and adaptive substrates are not "
+              "implemented. Edge weights multiply the coupling (lambda_ij of Eq. 11). The source "
+              "does not prescribe initial phases: they are drawn uniformly on [-pi, pi) (the "
+              "incoherent state described under Eq. 2) unless given explicitly. Frequencies are "
+              "drawn first, then phases, from the realisation's random stream.",
+    ),
+    analytic=("kuramoto_critical_coupling", "kuramoto_order_parameter",
+              "kuramoto_network_critical_coupling", "kuramoto_pair_phase_difference"),
+    verification=(
+        "tests/verification/test_e4.py::test_kuramoto_matches_independent_integration",
+        "tests/verification/test_e4.py::test_kuramoto_two_oscillators",
+        "tests/verification/test_e4.py::test_kuramoto_order_parameter_lorentzian",
+        "tests/verification/test_e4.py::test_kuramoto_order_parameter_gaussian",
+        "tests/verification/test_e4.py::test_kuramoto_incoherent_below_threshold",
     ),
 )
 
@@ -1030,7 +1168,7 @@ SPECS: tuple[ModelSpec, ...] = (
     SI, SIS, SIR, SIRS, SEIR, SEIRS,
     INDEPENDENT_CASCADE, LINEAR_THRESHOLD, WATTS,
     RANDOM_WALK, RANDOM_WALK_RESTART, LAPLACIAN_DIFFUSION, FRIEDKIN_JOHNSEN,
-    BASS, HAWKESN, GALTON_WATSON, MOTTER_LAI,
+    BASS, KURAMOTO, HAWKESN, HAWKES, GALTON_WATSON, MOTTER_LAI,
     SITE_PERCOLATION, BOND_PERCOLATION, K_CORE, INTERDEPENDENT,
     ECHO_CHAMBERS,
     MAJORITY_RULE,
@@ -1042,9 +1180,4 @@ SPECS: tuple[ModelSpec, ...] = (
 BLOCKED: dict[str, str] = {
     "PM-045": "Voter: source (Holley & Liggett 1975) could not be retrieved; no substitute approved.",
     "PM-046": "DeGroot: source (DeGroot 1974) could not be retrieved; no substitute approved.",
-    "PM-094": "Hawkes process: source (Hawkes 1971, Biometrika) is behind a paywall (HTTP 403); "
-              "no substitute approved. Candidate: Laub, Taimre, Pollett, arXiv:1507.02822.",
-    "PM-058": "Kuramoto: source (Acebrón et al., Rev. Mod. Phys. 2005) is behind a paywall and four "
-              "open copies refused the request; no substitute approved. "
-              "Candidate: Rodrigues, Peron, Ji, Kurths, arXiv:1511.07139.",
 }

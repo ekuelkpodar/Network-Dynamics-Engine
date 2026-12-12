@@ -43,7 +43,9 @@ def check(model: str, graph: Any, params: dict[str, Any], variant: str | None,
         wanted = " or ".join(need.get(k, k) for k in spec.substrates)
         return {"ok": False, "errors": [f"{spec.name} runs on {wanted}."], "hints": []}
     engine = engine_for(spec.engine, rule)
-    if getattr(engine, "needs_max_time", False) and max_time is None:
+    needs_time = (engine.requires_max_time(rule) if isinstance(engine, SteppedEngine)
+                  else getattr(engine, "needs_max_time", False))
+    if needs_time and max_time is None:
         errors.append("This model has no natural end: set a time limit.")
     if graph.kind == "static" and graph.directed and isinstance(engine, SteppedEngine):
         errors.append(f"{spec.name} is defined for undirected networks.")

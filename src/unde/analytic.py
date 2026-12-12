@@ -477,3 +477,152 @@ def auction_value_bound(n_persons: int, epsilon: float) -> float:
     (Bertsekas 1988, Proposition 1).  For whole-number values a shortfall
     below 1 means the assignment is the best one."""
     return n_persons * epsilon
+# --------------------------------------------------------------- Hawkes
+def hawkes_branching_ratio(alpha: float, beta: float) -> float:
+    """n = alpha / beta: the mean number of events one event triggers directly,
+    for excitation alpha exp(-beta t) (Laub, Taimre, Pollett 2015, Eq. 5)."""
+    return alpha / beta
+
+
+def hawkes_stationary_rate(lam: float, alpha: float, beta: float) -> float:
+    """Long-run mean event rate lam / (1 - n) of one stream, for n = alpha/beta < 1
+    (Laub et al. 2015, Eqs. 6 and 7)."""
+    n = alpha / beta
+    if n >= 1.0:
+        raise ValueError("the mean rate is finite only for alpha < beta")
+    return lam / (1.0 - n)
+
+
+def hawkes_mean_count(lam: float, alpha: float, beta: float, t: Any) -> NDArray[np.float64]:
+    """E[N(t)] for one stream started at time 0 with no earlier events.
+
+    Not printed in the source; it follows from two things that are.  The
+    intensity obeys d lambda* = beta (lam - lambda*) dt + alpha dN (Sec. 3.2) and
+    E[dN] = E[lambda*] dt (Sec. 3.3), so g = E[lambda*] solves
+    g' = beta lam - (beta - alpha) g with g(0) = lam, and E[N(t)] is its integral.
+    For alpha < beta, g tends to lam / (1 - n), the source's Eq. (6).
+    """
+    t = np.asarray(t, np.float64)
+    rate = beta - alpha
+    if rate == 0.0:
+        return np.asarray(lam * t + 0.5 * beta * lam * t**2)
+    g_inf = beta * lam / rate
+    return np.asarray(g_inf * t + (lam - g_inf) * (1.0 - np.exp(-rate * t)) / rate)
+
+
+def hawkes_network_branching_ratio(graph: StaticGraph, alpha: float, alpha_cross: float,
+                                   beta: float) -> float:
+    """Largest eigenvalue of the matrix of mean direct offspring between streams,
+    (alpha I + alpha_cross A) / beta, with A the (weighted) adjacency matrix.
+
+    The source states the condition n < 1 for one stream (Eq. 5 and Sec. 3.3);
+    for several streams the same argument applies to this matrix (an event has
+    alpha_ij / beta direct offspring in stream i on average), a step the source
+    does not print.
+    """
+    return (alpha + alpha_cross * metrics.spectral_radius(graph)) / beta
+
+
+def hawkes_network_mean_counts(graph: StaticGraph, lam: Any, alpha: float, alpha_cross: float,
+                               beta: float, t: float) -> NDArray[np.float64]:
+    """E[N_i(t)] for every node, started at time 0 with no earlier events.
+
+    The several-stream form of :func:`hawkes_mean_count`: with G = (alpha I +
+    alpha_cross A) / beta the mean intensities solve g' = beta (lam - (I - G) g),
+    g(0) = lam.  For spectral radius below 1 they tend to (I - G)^-1 lam, which
+    reduces to the source's Eq. (7) for one stream.  Not printed in the source.
+    Dense linear algebra: for small graphs.
+    """
+    from scipy.linalg import expm, solve
+
+    n = graph.n_nodes
+    lam_v = np.broadcast_to(np.asarray(lam, np.float64), (n,))
+    m = beta * (np.eye(n) - (alpha * np.eye(n) + alpha_cross * graph.to_scipy().toarray().T) / beta)
+    g_inf = solve(m, beta * lam_v)
+    # integral of g_inf + expm(-m s)(lam - g_inf) over [0, t]
+    return np.asarray(g_inf * t + solve(m, (np.eye(n) - expm(-m * t)) @ (lam_v - g_inf)))
+
+
+# ------------------------------------------------------------- Kuramoto
+def kuramoto_density(frequencies: str, width: float) -> Any:
+    """The density g(omega) of a named frequency distribution, centred on 0."""
+    if frequencies == "lorentzian":
+        return lambda w: width / (np.pi * (np.asarray(w) ** 2 + width**2))
+    if frequencies == "gaussian":
+        return lambda w: np.exp(-0.5 * (np.asarray(w) / width) ** 2) / (width * np.sqrt(2 * np.pi))
+    if frequencies == "uniform":
+        return lambda w: np.where(np.abs(w) <= width, 0.5 / width, 0.0)
+    raise ValueError(f"no density for frequencies {frequencies!r}")
+
+
+def kuramoto_critical_coupling(frequencies: str, width: float) -> float:
+    """lambda_c = 2 / (pi g(0)) for the complete graph with coupling lambda / N,
+    N -> infinity, and a symmetric one-humped g (Rodrigues et al. 2015, Eq. 9)."""
+    return 2.0 / (np.pi * float(kuramoto_density(frequencies, width)(0.0)))
+
+
+def kuramoto_order_parameter(coupling: float, frequencies: str, width: float) -> float:
+    """The order parameter R of the partially synchronised state on the complete
+    graph (coupling lambda / N, N -> infinity): the positive solution of
+    1 = lambda * integral over [-pi/2, pi/2] of cos^2(x) g(lambda R sin x) dx
+    (Rodrigues et al. 2015, Eq. 8), or 0 at or below the critical coupling.
+
+    For Lorentzian frequencies of half-width D the integral can be done in closed
+    form and gives R = sqrt(1 - 2 D / lambda) = sqrt(1 - lambda_c / lambda);
+    that closed form is not printed in the source and is not used here.
+    Meant for one-humped densities (Lorentzian, Gaussian), for which the
+    solution is unique.
+    """
+    from scipy.integrate import quad
+    from scipy.optimize import brentq
+
+    if coupling <= kuramoto_critical_coupling(frequencies, width):
+        return 0.0
+    g = kuramoto_density(frequencies, width)
+
+    def gap(r: float) -> float:
+        value, _err = quad(lambda x: np.cos(x) ** 2 * float(g(coupling * r * np.sin(x))),
+                           -np.pi / 2, np.pi / 2, limit=200, epsabs=1e-13, epsrel=1e-13)
+        return coupling * value - 1.0
+
+    return float(brentq(gap, 1e-12, 1.0, xtol=1e-14))
+
+
+def kuramoto_network_critical_coupling(graph: StaticGraph, frequencies: str,
+                                       width: float) -> dict[str, float]:
+    """Two approximations of the critical coupling on a network with constant
+    coupling (Rodrigues et al. 2015): ``eigenvalue`` = lambda_c^KM / (largest
+    adjacency eigenvalue) (Eq. 26) and ``mean-field`` = lambda_c^KM <k> / <k^2>
+    (Eq. 37), with lambda_c^KM = 2 / (pi g(0)).  Both assume a well-connected
+    network without communities; neither is exact."""
+    base = kuramoto_critical_coupling(frequencies, width)
+    k1, k2 = metrics.degree_moments(graph)
+    return {"eigenvalue": base / metrics.spectral_radius(graph), "mean-field": base * k1 / k2}
+
+
+def kuramoto_pair_phase_difference(omega_1: float, omega_2: float, coupling: float) -> float:
+    """Two linked oscillators lock when |omega_1 - omega_2| <= 2 lambda, with
+    constant phase difference theta_1 - theta_2 = arcsin((omega_1 - omega_2) / (2 lambda))
+    and common frequency (omega_1 + omega_2) / 2 (Rodrigues et al. 2015,
+    Eqs. 121-124 without delay).  Then r = cos(difference / 2)."""
+    x = (omega_1 - omega_2) / (2.0 * coupling)
+    if abs(x) > 1.0:
+        raise ValueError("the two oscillators do not lock: |omega_1 - omega_2| > 2 * coupling")
+    return math.asin(x)
+
+
+def hawkes_count_variance(lam: float, alpha: float, beta: float, t: float) -> float:
+    """Variance of the number of events in a window of length t of one stationary
+    stream (alpha < beta).
+
+    From the covariance density of Laub et al. 2015, Theorem 2,
+    R(tau) = alpha beta lam (2 beta - alpha) exp(-(beta - alpha) tau) / (2 (beta - alpha)^2),
+    and the mean rate lam* of Eq. (7): Var = lam* t + 2 * integral over [0, t] of
+    (t - tau) R(tau) d tau.  The integration is ours.  For large t it tends to
+    lam t / (1 - n)^3, the variance in the source's Theorem 1.
+    """
+    gap = beta - alpha
+    if gap <= 0.0:
+        raise ValueError("the stream is stationary only for alpha < beta")
+    c = alpha * beta * lam * (2.0 * beta - alpha) / (2.0 * gap**2)
+    return beta * lam / gap * t + 2.0 * c * (t / gap - (1.0 - math.exp(-gap * t)) / gap**2)

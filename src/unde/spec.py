@@ -192,10 +192,13 @@ class OdeRule(_Frozen):
 
     * ``bass``  dF/dT = (p + q F)(1 - F), F(0) = 0, for the fraction F of the
       eventual ``m`` buyers who have bought by time T.
+    * ``kuramoto``  one phase per node of a static graph,
+      d theta_i / dt = omega_i + k sum_j A_ij sin(theta_j - theta_i), with k the
+      coupling divided by 1, the number of nodes or the mean degree.
     """
 
     kind: Literal["ode"] = "ode"
-    system: Literal["bass"]
+    system: Literal["bass", "kuramoto"]
     variables: tuple[str, ...]
 
 
@@ -221,10 +224,14 @@ class PointProcessRule(_Frozen):
 
     * ``hawkesn``  intensity (1 - N_t / N) [mu + sum_j kappa theta exp(-theta (t - t_j))]
       over earlier events j, where N_t counts the events so far.
+    * ``hawkes``  one stream, or one stream per node of a static graph: the
+      intensity of stream i is lam_i + sum over earlier events (of stream j at
+      time s) of a_ij exp(-beta (t - s)), with a_ii = alpha and a_ij =
+      alpha_cross times the weight of edge i-j.
     """
 
     kind: Literal["point-process"] = "point-process"
-    process: Literal["hawkesn"]
+    process: Literal["hawkesn", "hawkes"]
 
 
 # ---------------------------------------------------------------- E6 rules
