@@ -1703,6 +1703,10 @@ values can be given; otherwise the run starts where the source's figures
 start (rest for PM-072; the given potential with channels at their steady
 state for PM-187; the resting state displaced by a shock for PM-069).
 
+## 11. Found while extending the catalogue (batch 8)
+
+Entries are numbered by package: 11.A finance, 11.B traffic, 11.C differential equations, 11.D social, 11.E exchange, 11.F structure. The sections appear in the order the packages were merged.
+
 ## 11.C ode2 package
 
 Models: PM-217 Active rotators (blocked), PM-256 Bouchaud–Mézard wealth
