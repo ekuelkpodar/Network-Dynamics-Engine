@@ -733,6 +733,23 @@ Each is also recorded in the model's spec.
   cascading-poisson and spike-chain (E5), flux-cascade (E8), exploration-return and payment-queue (E9).
   New ODE systems: multi-strain, fire-diffuse-fire, attention-competition.
 
+## D-054 Owner's answers after batch 10 (2026-12-12)
+
+- **O-26** PM-266 stays: a source whose equations and figures were read
+  directly and whose running text was read through a summarising fetch is
+  accepted for this model.
+- **O-27** PM-195 stays with the rule as stated; the paper's printed
+  variance is not asserted.
+- **O-28** PM-270 stays with its chosen appeal, quality and availability
+  defaults and no paper number checked.
+- **O-29** PM-101: the within-step order of recovery and infection settled
+  from the figures is accepted.
+- **O-30** PM-278: the written rule holds where Fig. 1 differs from it.
+- **O-31** PM-250: the changed test case for gamma = 0 is accepted.
+- **O-32** PM-255: the authors' staff report is accepted as the source.
+- **O-33** PM-315 may be built with a three-group start given as parameters
+  marked "chosen". It is built with batch 11.
+
 ## Open, needs the owner's decision
 
 - **O-1** Resolved, see D-020.
@@ -782,21 +799,3 @@ Each is also recorded in the model's spec.
   paper's numbers.
 - **O-25** PM-191 and PM-124 were read from copies on an author's own pages.
   Accept these copies or supply the articles.
-- **O-26** PM-266: accept a source whose equations and figures were read
-  directly but whose running text was read only through a summarising
-  fetch, or block it until a plain copy is supplied.
-- **O-27** PM-195: the paper's printed variance (Eq. 3) does not follow from
-  its own rule. Keep the model with the rule as stated, or block it.
-- **O-28** PM-270: keep the model with chosen appeal, quality and
-  availability defaults and no paper number checked, or block it until the
-  per-song inputs are available.
-- **O-29** PM-101: accept the within-step order of recovery and infection
-  that was settled from the figures, or block the model.
-- **O-30** PM-278: the written rule was followed where Fig. 1 differs from
-  it. Confirm, or say the figure is the rule.
-- **O-31** PM-250: accept the changed test case for gamma = 0 (D-053).
-- **O-32** PM-255 was read as the authors' staff report, not the journal
-  text. Accept, or supply the article.
-- **O-33** PM-315: allow a three-group start given as parameters marked
-  "chosen" (the interaction rules then give the paper's picture), or leave
-  it blocked.
