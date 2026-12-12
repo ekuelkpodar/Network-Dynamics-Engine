@@ -309,13 +309,18 @@ class OdeRule(_Frozen):
       dI/dt = R0 (1 + f) S I - (1 + f) I (Bauch and Earn 2004, Eqs. 10-11).
     * ``kinase-cascade``  no network; the 22 species of a three-tier kinase
       cascade with mass-action enzyme reactions (Huang and Ferrell 1996, Eqs. 1-28).
+    * ``fire-diffuse-fire``  no network; release sites on a line in a medium in
+      which calcium diffuses, each releasing a fixed amount once when the
+      concentration at it reaches a threshold (Dawson, Keizer, Pearson 1999, Eq. 9).
+      Advanced from firing to firing with the exact solution between firings.
     """
 
     kind: Literal["ode"] = "ode"
     system: Literal["bass", "kuramoto", "swing", "replicator", "wilson-cowan", "morris-lecar",
                     "hodgkin-huxley", "gompertz", "bouchaud-mezard", "car-following",
                     "qif-network", "qif-rate",
-                    "ross-macdonald", "vaccination-sir", "kinase-cascade"]
+                    "ross-macdonald", "vaccination-sir", "kinase-cascade",
+                    "fire-diffuse-fire"]
     variables: tuple[str, ...]
 
 

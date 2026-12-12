@@ -32,6 +32,7 @@ from . import explain_opinion2 as explain_opinion2
 from . import explain_oscillators as explain_oscillators
 from . import explain_overload as explain_overload
 from . import explain_social as explain_social
+from . import explain_transients as explain_transients
 from . import explain_walks2 as explain_walks2
 from .explain_traffic import hints as _traffic_hints
 from .explain_traffic import how as _traffic_how
@@ -97,6 +98,8 @@ def _a(word: str) -> str:
 def how_it_works(spec: ModelSpec, variant: str | None = None) -> list[str]:
     """The model's rule as a list of plain sentences."""
     rule = spec.rule_for(variant)
+    if (transients := explain_transients.how(spec, rule)) is not None:
+        return transients
     if (oscillators := explain_oscillators.how(spec, rule)) is not None:
         return oscillators
     walks2 = explain_walks2.how(spec, rule)
@@ -1311,6 +1314,8 @@ def threshold_hints(spec: ModelSpec, graph: Any, p: dict[str, Any]) -> list[dict
         hint(text)
     for text in explain_biology.hints(spec, graph, p):
         hint(text)
+    for text in explain_transients.hints(spec, graph, p):
+        hint(text)
     for text in explain_social.hints(spec, graph, p):
         hint(text)
     for text in explain_oscillators.hints(spec, graph, p):
@@ -1364,6 +1369,8 @@ def threshold_hints(spec: ModelSpec, graph: Any, p: dict[str, Any]) -> list[dict
 def what_to_watch(spec: ModelSpec, variant: str | None = None) -> list[str]:
     """The quantities a run reports, in words."""
     rule = spec.rule_for(variant)
+    if (transients := explain_transients.watch(spec, rule)) is not None:
+        return transients
     if (oscillators := explain_oscillators.watch(spec, rule)) is not None:
         return oscillators
     walks2 = explain_walks2.watch(spec, rule)

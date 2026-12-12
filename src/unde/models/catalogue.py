@@ -4282,3 +4282,7 @@ BLOCKED.update(BLOCKED_CONTAGION)
 from .catalogue_overload import OVERLOAD_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *OVERLOAD_SPECS)
+from .catalogue_transients import BLOCKED_TRANSIENTS, TRANSIENTS_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *TRANSIENTS_SPECS)
+BLOCKED.update(BLOCKED_TRANSIENTS)
