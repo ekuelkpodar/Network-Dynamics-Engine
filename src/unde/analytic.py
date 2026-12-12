@@ -745,3 +745,89 @@ def btw_reported_exponents() -> dict[str, float]:
     the lifetime slope is not (this implementation gives about 0.5).
     """
     return {"size": 0.98, "lifetime": 0.42}
+
+
+# ------------------------------------------------- default contagion between banks
+def gai_kapadia_most_debtors(buffer_ratio: float, equality_defaults: bool = False) -> int:
+    """The largest number of debtors J at which the default of a single one still
+    brings a bank down, for ``buffer_ratio`` = capital buffer / interbank assets:
+    the largest J with 1 / J > ratio, or with 1 / J >= ratio when a loss equal
+    to the buffer counts as a default.  0 if no bank can be brought down."""
+    inverse = 1.0 / buffer_ratio
+    if equality_defaults:
+        return max(math.floor(inverse + 1e-12), 0)
+    return max(math.ceil(inverse - 1e-12) - 1, 0)
+
+
+def gai_kapadia_condition_poisson(z: float, buffer_ratio: float, equality_defaults: bool = False) -> float:
+    """z * P[Poisson(z) <= J - 1] for a directed random graph whose in- and
+    out-degrees are independent and Poisson with mean ``z``, all banks having
+    the same ``buffer_ratio`` and J = :func:`gai_kapadia_most_debtors`.
+
+    System-wide contagion is possible when the value exceeds 1.  This is Gai
+    and Kapadia (2010), Eq. 18, sum_{j,k} j k v_j p_jk = z, evaluated for
+    p_jk = p_j p_k Poisson and v_j = 1 for j <= J, 0 otherwise (the evaluation
+    is ours; the paper prints the general condition only).
+    """
+    big_j = gai_kapadia_most_debtors(buffer_ratio, equality_defaults)
+    if big_j < 1:
+        return 0.0
+    return float(z * poisson.cdf(big_j - 1, z))
+
+
+def gai_kapadia_window_poisson(buffer_ratio: float, equality_defaults: bool = False,
+                               z_max: float = 60.0) -> tuple[float, float] | None:
+    """Lower and upper mean degree between which :func:`gai_kapadia_condition_poisson`
+    exceeds 1, or ``None`` if it never does.  Exact only for infinitely large
+    networks; the paper's simulations of 1,000 banks show a wider window."""
+    big_j = gai_kapadia_most_debtors(buffer_ratio, equality_defaults)
+    if big_j < 1:
+        return None
+    zs = np.linspace(1e-3, z_max, 600_001)
+    inside = np.nonzero(zs * poisson.cdf(big_j - 1, zs) > 1.0)[0]
+    if inside.size == 0:
+        return None
+    return float(zs[inside[0]]), float(zs[inside[-1]])
+
+
+# ------------------------------------------------------------- fibre bundles
+def _fiber_cdf(x: float, thresholds: str, scale: float, index: float) -> float:
+    if thresholds == "uniform":
+        return min(max(x / scale, 0.0), 1.0)
+    if thresholds == "weibull":
+        return float(-math.expm1(-((x / scale) ** index))) if x > 0 else 0.0
+    raise ValueError(f"unknown threshold distribution {thresholds!r}")
+
+
+def fiber_bundle_surviving_fraction(stress: float, thresholds: str = "uniform", scale: float = 1.0,
+                                    index: float = 1.0, max_iter: int = 10_000_000) -> float:
+    """Fraction of fibres left intact in an infinitely large bundle with equal
+    load sharing under ``stress`` per fibre: the limit of U_{t+1} = 1 - P(stress / U_t),
+    U_0 = 1 (Pradhan, Hansen, Chakrabarti 2010, Eq. 8), which is 0 above the
+    critical stress.  For uniform thresholds on [0, scale] the closed form
+    scale-free in x = stress / scale is U* = 1/2 + sqrt(1/4 - x) (their Eq. 14)."""
+    if thresholds == "uniform":
+        x = stress / scale
+        return 0.5 + math.sqrt(0.25 - x) if x <= 0.25 else 0.0
+    u = 1.0
+    for _ in range(max_iter):
+        nxt = 1.0 - _fiber_cdf(stress / u, thresholds, scale, index)
+        if nxt <= 0.0:
+            return 0.0
+        if u - nxt < 1e-15:
+            return nxt
+        u = nxt
+    return u
+
+
+def fiber_bundle_critical_stress(thresholds: str = "uniform", scale: float = 1.0, index: float = 1.0) -> float:
+    """Largest load per fibre an infinitely large bundle with equal load sharing
+    can hold: the maximum of x (1 - P(x)) (Pradhan, Hansen, Chakrabarti 2010,
+    Eqs. 3-4).  Uniform thresholds on [0, scale]: scale / 4 (the source's
+    sigma_c = 1/4 for scale 1).  Weibull thresholds: solving their Eq. 4 gives
+    x_c = scale * index^(-1/index) and the value scale * (index * e)^(-1/index)."""
+    if thresholds == "uniform":
+        return scale / 4.0
+    if thresholds == "weibull":
+        return float(scale * (index * math.e) ** (-1.0 / index))
+    raise ValueError(f"unknown threshold distribution {thresholds!r}")

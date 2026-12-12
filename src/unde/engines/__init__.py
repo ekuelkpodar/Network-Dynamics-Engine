@@ -17,6 +17,8 @@ from .e4_ode import OdeEngine
 from .e4_temporal import TemporalOdeEngine
 from .e5_point import PointProcessEngine
 from .e6_branching import BranchingEngine
+from .e7_efficiency import EfficiencyCascadeEngine
+from .e7_fiber import FiberBundleEngine
 from .e7_load import LoadEngine
 from .e8_flow import FlowEngine
 from .e9_queueing import QueueingEngine
@@ -44,6 +46,8 @@ ENGINES: dict[str, Engine] = {
 #: further implementations of an engine code, by (engine code, rule kind)
 RULE_ENGINES: dict[tuple[str, str], Engine] = {
     ("E1", "group-update"): GroupUpdateEngine(),
+    ("E7", "fiber-bundle"): FiberBundleEngine(),
+    ("E7", "efficiency-cascade"): EfficiencyCascadeEngine(),
 }
 
 

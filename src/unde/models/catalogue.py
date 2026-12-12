@@ -15,6 +15,8 @@ from ..spec import (
     ClearingRule,
     CompartmentalRule,
     Contact,
+    EfficiencyRule,
+    FiberBundleRule,
     GroupUpdateRule,
     LinearRule,
     LoadRule,
@@ -1479,6 +1481,224 @@ PRIORITY_LIST = ModelSpec(
     ),
 )
 
+_GK_OPEN = (
+    "What is implemented is the paper's benchmark: full price for outside assets (q = 1) and nothing recovered "
+    "from a defaulted debtor. With q = 1 a bank's outside assets and deposits cancel out of the solvency "
+    "condition, which is why they are not parameters. Not implemented: falling asset prices when defaulted "
+    "banks' assets are sold (Sec. 4, Eq. 19) and the variant with partial recovery (Chart 7). "
+    "A link u -> v means that u owes v, as in the paper (a bank's incoming links are its interbank assets); on an "
+    "undirected network every link is a pair of claims, one each way. Link weights are not used: the paper "
+    "spreads a bank's interbank assets evenly over the banks that owe it. "
+    "A bank whose loss equals its buffer exactly is treated in two ways by the paper: Eq. 1 (solvent only if "
+    "assets exceed liabilities strictly) makes it default, while Eq. 3 (vulnerable only if the buffer is "
+    "strictly smaller than the loss) and the description of the simulations ('default if their capital "
+    "buffer is insufficient to cover their loss') let it survive. This is not a detail: in the paper's "
+    "benchmark every bank with five debtors is in this position when one of them defaults (0.2 / 5 = 0.04), "
+    "and with a 5% buffer every bank with four. The parameter 'loss_equal_to_buffer' selects the reading. "
+    "Measured here on 1,000 banks: the paper's curve for a 3% buffer (Chart 5), where no bank can be in this "
+    "position, is reproduced; its curves for 4% and 5% buffers (Charts 3 and 5) lie between the results of "
+    "the two readings, close to 'survive' at low connectivity and well above it at high connectivity "
+    "(benchmark, average degree 6: paper 0.37, 'survive' 0.19, 'default' 0.73). Neither reading reproduces "
+    "those two curves. "
+    "The banks chosen at the start default whatever their balance sheet."
+)
+
+GAI_KAPADIA = ModelSpec(
+    id="PM-090", name="Gai–Kapadia", engine="E2",
+    summary="A bank defaults when its losses on debtors that have defaulted exceed its capital buffer; "
+            "its own default then hits the banks it owes.",
+    rule=ActivationRule(mechanism="threshold", influence="inverse-in-degree", thresholds="parameter",
+                        threshold_param="capital_buffer", threshold_denominator_param="interbank_assets",
+                        threshold_tie_param="loss_equal_to_buffer", threshold_tie_activates="default"),
+    params=(
+        ParamSpec(name="capital_buffer", symbol="K", kind="scalar-or-node-vector", lower=0.0,
+                  meaning="capital buffer of a bank, in the same unit as its interbank assets (the paper "
+                          "uses shares of the bank's total assets); one number for all banks or one per bank",
+                  default=0.04, default_origin="source", source_symbol="K_i",
+                  default_reason="Gai & Kapadia, Sec. 3.1: 'capital buffers are set at 4% of total assets'"),
+        ParamSpec(name="interbank_assets", symbol="A", kind="scalar-or-node-vector", lower=0.0,
+                  meaning="what the other banks owe a bank in total, spread evenly over its debtors; one "
+                          "number for all banks or one per bank",
+                  default=0.2, default_origin="source", source_symbol="A_i^IB",
+                  default_reason="Gai & Kapadia, Sec. 3.1: assets 'comprise 80% external (non-bank) assets "
+                                 "and 20% interbank assets'"),
+        ParamSpec(name="loss_equal_to_buffer", symbol="", kind="choice", choices=("survive", "default"),
+                  meaning="what happens to a bank whose loss is exactly equal to its capital buffer; with the "
+                          "default values this is every bank with five debtors of which one has defaulted",
+                  default="survive", default_origin="chosen",
+                  default_reason="the paper is not consistent (Eq. 1 against Eq. 3 and Sec. 3.1). 'survive' "
+                                 "follows Eq. 3 and the description of its simulations, and is the reading "
+                                 "closer to its Charts 3 and 5; see the notes"),
+    ),
+    source=SourceRef(
+        registry_source="https://doi.org/10.1098/rspa.2009.0410",
+        implemented_from="Gai & Kapadia, 'Contagion in financial networks', Proc. R. Soc. A 466, 2401 (2010), "
+                         "read as Bank of England Working Paper No. 383 (March 2010), the authors' working-paper "
+                         "version of the same article",
+        url="https://www.bankofengland.co.uk/-/media/boe/files/working-paper/2010/contagion-in-financial-networks.pdf",
+        read="sections",
+        locations="Summary and Secs. 1-6 in full: Sec. 2.1 (network, balance sheet, solvency condition Eqs. 1-2, "
+                  "vulnerable banks Eqs. 3-4), Sec. 2.3 (Eq. 18, the contagion window), Sec. 3.1 (simulation "
+                  "set-up and all numerical values), Sec. 3.2 with Charts 3, 4 and 5 read as images; the appendix "
+                  "on generating functions only in part",
+        notes="The Royal Society page refused the request (HTTP 403); the working paper states that it is "
+              "'forthcoming in Proceedings of the Royal Society A'. Not checked against the printed article. "
+              + _GK_OPEN,
+    ),
+    analytic=("gai_kapadia_window_poisson",),
+    verification=(
+        "tests/verification/test_e2_gai_kapadia.py::test_defaults_on_hand_worked_networks",
+        "tests/verification/test_e2_gai_kapadia.py::test_matches_balance_sheet_reference",
+        "tests/verification/test_e2_gai_kapadia.py::test_benchmark_chart_3",
+        "tests/verification/test_e2_gai_kapadia.py::test_capital_buffers_chart_5",
+        "tests/verification/test_e2_gai_kapadia.py::test_contagion_window_condition",
+    ),
+    notes=_GK_OPEN,
+)
+
+_FB_OPEN = (
+    "The registry's source is a review; what is implemented is the bundle under a fixed load with the step-by-step "
+    "breaking of its Sec. III.A.1 (equal sharing) and the local sharing rule on a network of its Sec. V.D.1. "
+    "Not implemented: raising the load slowly and the statistics of burst sizes (Sec. III.B), thresholds with a "
+    "lower cutoff (III.A.6), sharing that decays with distance or mixes local and equal sharing (IV.A end, IV.B), "
+    "elastic clamps (IV.C) and the time-dependent variants of Sec. V. "
+    "Points the review leaves open, and what is done here. (1) A fibre breaks when its stress reaches its "
+    "threshold (stress >= threshold), as the cumulative distribution in Eq. 6 implies; Sec. V.D.1 writes "
+    "'strength < stress'; the two differ only when they are exactly equal. (2) Under local sharing all fibres at "
+    "or above their threshold break together in one step and the stresses are then worked out again. The review "
+    "says only that fibres 'break iteratively until no more fibers break'. With local sharing the order can "
+    "matter, because the stress on a fibre can fall when a broken cluster next to it gains more intact "
+    "neighbours. (3) A broken cluster with no intact fibre next to it hands its load to nobody; on a connected "
+    "network this happens only when everything has broken. (4) With equal sharing the links of the network play "
+    "no part; the network only fixes the number of fibres."
+)
+
+FIBER_BUNDLE = ModelSpec(
+    id="PM-079", name="Fiber bundle", engine="E7",
+    summary="Fibres with random strengths share a fixed load; each one that breaks hands its load to the "
+            "others, equally or to its neighbours, which may break in turn.",
+    rule=FiberBundleRule(stress="stress", sharing="sharing", thresholds="thresholds",
+                         scale="threshold_scale", index="weibull_index"),
+    params=(
+        ParamSpec(name="stress", symbol="σ", lower=0.0, source_symbol="σ = F/N",
+                  meaning="applied load per fibre: the total load divided by the number of fibres",
+                  default=0.2, default_origin="chosen",
+                  default_reason="the source gives no single value. 0.2 is below the critical load 1/4 of the "
+                                 "default thresholds with equal sharing (its Eq. 14), so the bundle loses "
+                                 "about 28% of its fibres and holds"),
+        ParamSpec(name="sharing", symbol="", kind="choice", choices=("equal", "local"),
+                  meaning="who takes over the load of a broken fibre: all intact fibres in equal parts, or "
+                          "the intact fibres next to it on the network",
+                  default="equal", default_origin="chosen",
+                  default_reason="the source treats both; equal sharing is its first case (Sec. III) and has "
+                                 "exact results to compare with"),
+        ParamSpec(name="thresholds", symbol="P", kind="choice", choices=("uniform", "weibull"),
+                  meaning="distribution of the breaking thresholds: uniform between 0 and x_r, or Weibull, "
+                          "P(x) = 1 − exp(−(x / x_r)^ρ)",
+                  default="uniform", default_origin="source", source_symbol="P(x)",
+                  default_reason="Pradhan et al., Eq. 1; the distribution used for the solved case, Sec. III.A.2"),
+        ParamSpec(name="threshold_scale", symbol="x_r", lower=0.0, source_symbol="x_r",
+                  meaning="upper end of the uniform thresholds, or reference threshold of the Weibull distribution",
+                  default=1.0, default_origin="source",
+                  default_reason="Pradhan et al., Sec. III.A.2: 'up to the cutoff x_r = 1'"),
+        ParamSpec(name="weibull_index", symbol="ρ", lower=0.0, source_symbol="ρ",
+                  meaning="Weibull index: larger values mean thresholds that differ less from fibre to fibre; "
+                          "not used with uniform thresholds",
+                  default=5.0, default_origin="source",
+                  default_reason="Pradhan et al., Fig. 2: the Weibull distribution is drawn for ρ = 5 and "
+                                 "ρ = 10; taking the first of the two is our choice"),
+    ),
+    source=SourceRef(
+        registry_source="https://doi.org/10.1103/revmodphys.82.499",
+        implemented_from="Pradhan, Hansen, Chakrabarti, 'Failure processes in elastic fiber bundles', "
+                         "Rev. Mod. Phys. 82, 499 (2010) (arXiv:0808.1375v3)",
+        url="https://arxiv.org/abs/0808.1375", read="sections",
+        locations="Secs. I and II; Sec. III opening (Eqs. 1-5) and III.A.1-2 (Eqs. 6-19: recursion, fixed point "
+                  "U* = 1/2 + (1/4 - sigma)^(1/2), sigma_c = 1/4); III.A.6; III.B opening and III.B.1 to Eq. 142; "
+                  "Sec. IV opening and IV.A (Eqs. 229-243); Sec. V.D opening and V.D.1 (local sharing on a "
+                  "network, load concentration factor K_i, Eqs. 323-324, Fig. 65 caption). Not read: III.A.3-5, "
+                  "the rest of III.B, IV.B-C, V.A-C, V.D.2-3, VI",
+        notes="Read as the arXiv v3 text; of the figures only the captions. " + _FB_OPEN,
+    ),
+    analytic=("fiber_bundle_surviving_fraction", "fiber_bundle_critical_stress"),
+    verification=(
+        "tests/verification/test_e7_fiber_bundle.py::test_equal_sharing_follows_the_recursion_exactly",
+        "tests/verification/test_e7_fiber_bundle.py::test_equal_sharing_fixed_point_uniform",
+        "tests/verification/test_e7_fiber_bundle.py::test_equal_sharing_critical_stress",
+        "tests/verification/test_e7_fiber_bundle.py::test_equal_sharing_weibull",
+        "tests/verification/test_e7_fiber_bundle.py::test_local_sharing_on_a_ring_matches_eq_229",
+        "tests/verification/test_e7_fiber_bundle.py::test_local_sharing_worked_by_hand",
+        "tests/verification/test_e7_fiber_bundle.py::test_local_sharing_matches_reference_implementation",
+        "tests/verification/test_e7_fiber_bundle.py::test_local_sharing_is_weaker_than_equal_sharing_on_a_ring",
+    ),
+    notes=_FB_OPEN,
+)
+
+_CLM_OPEN = (
+    "Points the paper leaves open, and what is done here. (1) When a pair of nodes has several most efficient "
+    "paths its unit of traffic is split equally over them, as for Motter–Lai. (2) Whether a path counts towards "
+    "the load of its own two end nodes is the parameter 'endpoints'. (3) Eq. 3 gives the efficiency of a link "
+    "from the state of one of its ends and does not say what a link between two congested nodes gets. Here "
+    "each congested end reduces the link by its own factor C/L, so such a link gets the product of the two "
+    "factors. (4) The removed node stays in the count N of Eq. 1, and pairs with no path add nothing, so "
+    "removing a node lowers the efficiency a little by itself. (5) The 'final' efficiency: Eq. 3 restores a "
+    "link as soon as its ends are no longer over capacity, so a run often ends in a cycle (usually of two "
+    "states) and not at rest; the paper's Fig. 1 shows such an oscillation. A run stops at the first exact "
+    "repetition of the link efficiencies and reports the mean efficiency over the cycle, with its lowest and "
+    "highest value. (6) A node counts as congested when its load exceeds its capacity by more than a relative "
+    "1e-9, so that rounding cannot congest a node whose load is unchanged. "
+    "Choices (2) and (3) were settled by the paper's own numbers for a scale-free network of 2000 nodes and "
+    "10000 links (Figs. 1 and 2b: efficiency about 0.33 before, about 0.2 after a collapse, 'lost the 40%'): "
+    "with end nodes not counted and the product rule this implementation gives 0.324 before and 0.195 to 0.213 "
+    "after removal of the highest-load node for tolerances 1.01 to 1.2 (a loss of 34 to 40%); with end nodes "
+    "counted the loss is 24% at tolerance 1.01 and 19% at 1.1 and there is no collapse at 1.2; with the smaller "
+    "of the two factors in place of their product (end nodes not counted) the loss is about 32% at 1.01. "
+    "The paper's critical tolerance for this removal, 1.3 +- 0.05, is not reproduced exactly: on the network "
+    "generated here the collapse occurs up to 1.2 and not from 1.25. "
+    "Link weights, if the network has them, are the initial link efficiencies and must lie in (0, 1]; the "
+    "paper sets all of them to 1."
+)
+
+CRUCITTI_LATORA_MARCHIORI = ModelSpec(
+    id="PM-125", name="Crucitti–Latora–Marchiori", engine="E7",
+    summary="After a node is removed, nodes pushed above their capacity are not removed but pass traffic "
+            "less efficiently, so traffic reroutes and the efficiency of the whole network can collapse.",
+    rule=EfficiencyRule(tolerance="alpha"),
+    params=(
+        ParamSpec(name="alpha", symbol="α", lower=1.0, source_symbol="α",
+                  meaning="tolerance: a node's capacity is α times its load in the intact network"),
+        ParamSpec(name="removal", symbol="", kind="choice", choices=("random", "load-based"),
+                  meaning="how the node(s) removed at the start are chosen: at random (or as listed), or "
+                          "those with the largest initial load",
+                  default="random", default_origin="chosen",
+                  default_reason="the paper studies both; a random removal is its 'breakdown of the average node'"),
+        ParamSpec(name="endpoints", symbol="", kind="choice", choices=("not-counted", "counted"),
+                  meaning="whether a path counts towards the load of its own two end nodes",
+                  default="not-counted", default_origin="chosen",
+                  default_reason="the paper is silent; with end nodes not counted its Figs. 1 and 2b are "
+                                 "reproduced (a collapsed scale-free network keeps about 60% of its "
+                                 "efficiency), with end nodes counted it keeps about 82%"),
+    ),
+    source=SourceRef(
+        registry_source="https://doi.org/10.1103/physreve.69.045104",
+        implemented_from="Crucitti, Latora, Marchiori, 'Model for cascading failures in complex networks', "
+                         "Phys. Rev. E 69, 045104(R) (2004) (arXiv:cond-mat/0309141v2)",
+        url="https://arxiv.org/abs/cond-mat/0309141", read="full",
+        locations="Eq. 1 (average efficiency), the definition of load, Eq. 2 (capacity C_i = alpha L_i(0)), "
+                  "Eq. 3 (link efficiencies of congested nodes), footnotes 19-26 and 29; Figs. 1-2 with "
+                  "their captions and the values of alpha_c in the text (figures read as images)",
+        notes="Read as the arXiv v2 text, four pages, with the figures. " + _CLM_OPEN,
+    ),
+    verification=(
+        "tests/verification/test_e7_efficiency.py::test_load_and_efficiency_match_networkx",
+        "tests/verification/test_e7_efficiency.py::test_cascade_worked_by_hand",
+        "tests/verification/test_e7_efficiency.py::test_matches_independent_reference_implementation",
+        "tests/verification/test_e7_efficiency.py::test_high_tolerance_leaves_the_network_unaffected",
+        "tests/verification/test_e7_efficiency.py::test_scale_free_network_figures",
+    ),
+    notes=_CLM_OPEN,
+)
+
 SPECS: tuple[ModelSpec, ...] = (
     SI, SIS, SIR, SIRS, SEIR, SEIRS,
     INDEPENDENT_CASCADE, LINEAR_THRESHOLD, WATTS,
@@ -1491,6 +1711,7 @@ SPECS: tuple[ModelSpec, ...] = (
     DC_POWER_FLOW, RANDOM_FUSE, AUCTION,
     EISENBERG_NOE, DEBTRANK, ROGERS_VERAART,
     SUPERMARKET, PRIORITY_LIST,
+    GAI_KAPADIA, FIBER_BUNDLE, CRUCITTI_LATORA_MARCHIORI,
 )
 
 #: Registry rows that were attempted and could not be implemented, with the reason.

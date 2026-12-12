@@ -121,7 +121,13 @@ class ActivationRule(_Frozen):
     choice parameter ``influence_param``.  For ``edge-probability`` the choice
     parameter ``probability_source_param`` selects a uniform probability or
     the edge weights.  Thresholds are drawn uniformly on [0, 1]
-    per node per realisation (``uniform01``) or given by a parameter.
+    per node per realisation (``uniform01``) or given by a parameter.  With
+    ``threshold_denominator_param`` the threshold of a node is the ratio of two
+    parameters, ``threshold_param / threshold_denominator_param`` (each one
+    number or one per node); a ratio above 1 means the node never activates.
+    A node whose influence equals such a ratio exactly activates, unless the
+    choice parameter ``threshold_tie_param`` is given and has a value other
+    than ``threshold_tie_activates``.
     """
 
     kind: Literal["activation"] = "activation"
@@ -132,6 +138,9 @@ class ActivationRule(_Frozen):
     probability_source_param: str | None = None
     thresholds: Literal["uniform01", "parameter"] | None = None
     threshold_param: str | None = None
+    threshold_denominator_param: str | None = None
+    threshold_tie_param: str | None = None
+    threshold_tie_activates: str = "activates"
 
     @model_validator(mode="after")
     def _check(self) -> ActivationRule:
@@ -143,6 +152,10 @@ class ActivationRule(_Frozen):
                 raise ValueError("threshold mechanism needs influence and thresholds")
             if self.thresholds == "parameter" and self.threshold_param is None:
                 raise ValueError("parameter thresholds need threshold_param")
+        if self.threshold_denominator_param is not None and self.thresholds != "parameter":
+            raise ValueError("a threshold denominator needs parameter thresholds")
+        if self.threshold_tie_param is not None and self.threshold_denominator_param is None:
+            raise ValueError("a tie rule is defined for thresholds given as a ratio")
         return self
 
 
@@ -422,10 +435,52 @@ class QueueRule(_Frozen):
     process: Literal["supermarket", "priority-list"]
 
 
+# ------------------------------------------------- E7 rules: further cascades
+class FiberBundleRule(_Frozen):
+    """A bundle of fibres under a fixed load (engine E7).  Every node is a fibre
+    with its own breaking threshold; a fibre whose stress reaches its threshold
+    breaks for good and the load it carried goes to other fibres.
+
+    ``sharing`` names a choice parameter: with ``equal`` the whole load is
+    carried in equal parts by the intact fibres (the links of the graph play no
+    part); with ``local`` an intact fibre carries the applied stress times
+    1 + the sum, over the connected clusters of broken fibres next to it, of
+    (fibres in the cluster) / (intact fibres next to the cluster).
+
+    ``stress`` names the applied load per fibre; ``thresholds`` a choice
+    parameter for the threshold distribution (``uniform`` on [0, scale] or
+    ``weibull`` with P(x) = 1 - exp(-(x / scale)^index)); ``scale`` and
+    ``index`` name its parameters.
+    """
+
+    kind: Literal["fiber-bundle"] = "fiber-bundle"
+    stress: str
+    sharing: str
+    thresholds: str
+    scale: str
+    index: str
+
+
+class EfficiencyRule(_Frozen):
+    """Congestion without removal (engine E7).  Every link has an efficiency;
+    traffic between two nodes takes the path whose links' inverse efficiencies
+    add up to the least, and a node's load is the number of such paths through
+    it.  A node's capacity is ``tolerance`` times its load in the intact
+    network.  After the starting nodes are removed, at every step each link of
+    a node whose load exceeds its capacity has its efficiency set to the
+    initial value times capacity / load, and every other link is back at its
+    initial value; then the loads are recomputed.
+    """
+
+    kind: Literal["efficiency-cascade"] = "efficiency-cascade"
+    tolerance: str
+
+
 AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProcessRule
            | BranchingRule | LoadRule | StructuralRule
            | TemporalOdeRule | GroupUpdateRule | AgentRule | AssignmentRule | NetworkSolveRule
-           | ClearingRule | QueueRule | SandpileRule)
+           | ClearingRule | QueueRule | SandpileRule
+           | FiberBundleRule | EfficiencyRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 

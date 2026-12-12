@@ -365,3 +365,95 @@ build their networks by stub pairing instead. Not fixed.
 8.26 The pre-run check does not see the graph for the sandpile, so a
 wrap-around lattice (the builder's default) is refused only when the run
 starts.
+
+## 9. Found while implementing batch 6
+
+### 9.1 PM-079 Fiber bundle: the source is a review, a part of it was implemented
+
+Source read: Pradhan, Hansen, Chakrabarti, Rev. Mod. Phys. 82, 499 (2010), as
+arXiv:0808.1375v3 (the authors' preprint of the same article; 59 pages, read
+in part: Secs. I, II, III.A.1-2, III.A.6, the opening of III.B, IV.A, V.D.1).
+The registry row names no rule and its parameters are "threshold
+distribution, load sharing". Implemented: a fixed load per fibre, thresholds
+uniform or Weibull, equal sharing (Sec. III.A.1) and local sharing on a
+network (Sec. V.D.1). Not implemented: quasi-static loading and burst-size
+statistics (III.B), a lower cutoff of the thresholds, sharing that decays
+with distance or mixes the two rules (IV.A-B), the variants of Secs. IV.C
+and V other than V.D.1. Left open by the review and decided here: all fibres
+at or above threshold break together in one step under local sharing (the
+review says "break iteratively"); a fibre breaks at stress >= threshold
+(Eq. 6; Sec. V.D.1 writes strict inequality). The critical loads for local
+sharing on networks shown in the review's Fig. 65 were not attempted: the
+networks behind the figure are not specified in the review.
+
+### 9.2 PM-125 Crucitti–Latora–Marchiori: points the paper leaves open; critical tolerance not reproduced exactly
+
+Source read: Crucitti, Latora, Marchiori, Phys. Rev. E 69, 045104(R) (2004),
+as arXiv:cond-mat/0309141v2 (four pages, read in full).
+
+Registry against source. The row says "Randomness: Deterministic" and
+"State type: Continuous". The rule is deterministic, but the paper's figures
+average over randomly chosen removed nodes, and the state a user sees per
+node is congested or not; the continuous quantity is the efficiency of a
+link. "tolerance α" is the paper's C_i = α L_i(0) with α >= 1 (not the
+1 + α of Motter and Lai).
+
+Left open by the paper and decided here (all stated in the spec):
+whether the load of a node counts the paths that start or end at it (a
+parameter; "not counted" is the default); what a link between two congested
+nodes gets (the product of the two factors C/L); which value is the "final"
+efficiency when the dynamics ends in a cycle (the mean over the cycle; runs
+stop at the first exact repetition, usually a cycle of two states). The
+first two were settled by the paper's own numbers for the scale-free network
+of 2000 nodes and 10000 links: efficiency 0.324 before (paper about 0.33),
+0.195 to 0.213 after removal of the highest-load node for tolerances 1.01 to
+1.2 (paper about 0.2, "lost the 40%"). With end nodes counted the loss is 24%
+at 1.01 and 19% at 1.1; with the smaller factor in place of the product 32%.
+
+Not reproduced exactly: the critical tolerance for load-based removal on
+that network, 1.3 ± 0.05 in the paper. On the one network generated here
+(Barabási–Albert, 2000 nodes, 9985 links) the collapse occurs at 1.2 and not
+at 1.25. Not checked: the critical tolerance 1.1 for random removal beyond
+the statement that 1.3 leaves the network unaffected; the random-graph,
+Internet and power-grid results. None of these is asserted in a test.
+
+### 9.3 PM-090 Gai–Kapadia: the paper's equations disagree at a loss equal to the buffer; Charts 3 and 5 reproduced in part
+
+Source read: Bank of England Working Paper No. 383 (March 2010), the
+authors' working-paper version of Proc. R. Soc. A 466, 2401 ("forthcoming in
+Proceedings of the Royal Society A" on its title page). The Royal Society
+page answered HTTP 403. Not compared with the printed article. Summary and
+Secs. 1-6 read in full, the appendix in part.
+
+Inconsistency inside the source. Eq. 1 calls a bank solvent only if assets
+exceed liabilities strictly, so a loss equal to the buffer is a default.
+Eq. 3 calls a bank vulnerable only if its buffer is strictly smaller than
+the loss, and Sec. 3.1 lets banks default "if their capital buffer is
+insufficient to cover their loss", so the same bank survives. In the
+paper's benchmark (interbank assets 20%, buffer 4%) every bank with five
+debtors is exactly in this position when one debtor defaults, and with a 5%
+buffer every bank with four. The model has a parameter for the reading;
+the default is "survive" (Eq. 3 and Sec. 3.1; also the registry's wording
+"exceed its buffer").
+
+Reproduction, 1,000 banks, 1,000 draws per point (40 networks, 25 shocks
+each): the extent of contagion in Chart 3 is reproduced under both readings
+(within 0.02 for average degree 2 to 6), and the frequency curve for a 3%
+buffer in Chart 5, where no bank can lose exactly its buffer, is reproduced
+(seven average degrees from 3 to 11, within 0.08). The frequency curves for
+4% (Chart 3) and 5% buffers (Chart 5) are reproduced by neither reading:
+the paper's values lie between the two, near "survive" at low connectivity
+and well above it at high. Average degree 6, 4% buffer: paper 0.37, "survive"
+0.19, "default" 0.73 (400 draws). Average degree 4, 5% buffer: paper 0.26,
+"survive" 0.13, "default" 0.72. The tests assert only that the paper's values
+lie between the two readings. A cause was not established; rounding in the
+comparison K = A/j in the authors' program would give such a mixture, but
+this is a guess. The upper end of the analytic window, Eq. 18 evaluated for
+Poisson degrees, is at average degree 5.76 ("survive") or 7.48 ("default");
+the paper's Chart 4 (10,000 banks) ends near 6.9, again between the two.
+
+Not implemented: the liquidity channel with falling asset prices (Sec. 4)
+and partial recovery from defaulted debtors (Chart 7).
+
+A generator for directed random graphs (`directed_random`) was added for
+this model: the paper's networks are directed with independent links.
