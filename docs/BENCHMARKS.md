@@ -178,3 +178,28 @@ each run ended.
 The efficiency cascade (PM-125) recomputes all shortest paths every step, so
 it is practical up to a few thousand nodes. The Lévy walk (PM-030) stores a
 weight for every pair of nodes and refuses networks above 5,000 nodes.
+
+## Models added in batch 8
+
+Measured 2026-12-12, same 4-core container with nothing else running, after
+a warm-up call (so JIT compilation is excluded); minimum of three repeats
+(two for the rows above one second and a few others). Single runs. Run
+lengths are the settings given, not a statement about where each run ended.
+
+| What | Time |
+|---|---|
+| PM-026 Gompertz, defaults, 45 years | 0.036 s |
+| PM-256 Bouchaud–Mézard, random network of 10,000 nodes, defaults, to time 100 | 0.53 s |
+| PM-193 Cont–Bouchaud, 10,000 agents, 1,000 periods | 0.37 s |
+| PM-277 limited path percolation, 100,000 nodes, mean degree 6, defaults | 1.61 s |
+| PM-162 food-web co-extinction, 1,000 species, most-connected first | 0.010 s |
+| PM-091 Elliott–Golub–Jackson, 5,000 organisations, expected degree 3 | 1.08 s |
+| PM-135 fire-sale clearing, 200 banks | 0.016 s |
+| PM-137 vulnerable banks, 90 banks × 42 assets, one round | 0.006 s |
+| PM-212 Polya urn contagion, scale-free network of 10,000 nodes, 1,000 steps | 0.55 s |
+| PM-257 kinetic wealth exchange, 100,000 agents, 800 steps (8 × 10^7 trades) | 1.44 s |
+| PM-154 Nagel–Schreckenberg, road of 10,000 cells, 2,000 steps | 0.072 s |
+| PM-246 Biham–Middleton–Levine, 256 × 256, density 0.25, 20,000 steps | 2.26 s |
+| PM-199 intelligent driver model, ring of 100 vehicles, 600 s of traffic | 0.49 s |
+| PM-052 information cascade, 100,000 individuals | 0.009 s |
+| PM-104 meme competition, 10,000 agents, mean degree 30, 100 time units | 0.43 s |
