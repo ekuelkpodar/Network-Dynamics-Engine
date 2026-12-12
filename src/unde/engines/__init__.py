@@ -49,6 +49,7 @@ from .e4_temporal import TemporalOdeEngine
 from .e4_tipping import TippingCascadeEngine
 from .e5_activity import CascadingPoissonEngine, DiscountedGrowthEngine, SpikeChainEngine
 from .e5_point import PointProcessEngine
+from .e5_popularity import AgeingAttachmentEngine, DelayedOffspringEngine
 from .e6_branching import BranchingEngine
 from .e7_efficiency import EfficiencyCascadeEngine
 from .e7_fiber import FiberBundleEngine
@@ -116,6 +117,8 @@ RULE_ENGINES: dict[tuple[str, str], Engine] = {
     ("E5", "discounted-growth"): DiscountedGrowthEngine(),
     ("E5", "cascading-poisson"): CascadingPoissonEngine(),
     ("E5", "spike-chain"): SpikeChainEngine(),
+    ("E5", "delayed-offspring"): DelayedOffspringEngine(),
+    ("E5", "ageing-attachment"): AgeingAttachmentEngine(),
     ("E1", "popularity-market"): PopularityMarketEngine(),
     ("E1", "renewal-contagion"): RenewalContagionEngine(),
     ("E1", "traffic-epidemic"): TrafficEpidemicEngine(),

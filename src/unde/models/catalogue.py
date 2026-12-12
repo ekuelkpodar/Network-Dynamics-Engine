@@ -4300,6 +4300,9 @@ BLOCKED.update(BLOCKED_BISTABLE)
 from .catalogue_mobility import MOBILITY_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *MOBILITY_SPECS)
+from .catalogue_popularity import POPULARITY_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *POPULARITY_SPECS)
 from .catalogue_transients import BLOCKED_TRANSIENTS, TRANSIENTS_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *TRANSIENTS_SPECS)

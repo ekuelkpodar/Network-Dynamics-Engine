@@ -1434,6 +1434,82 @@ class SpikeChainRule(_Frozen):
     floor: str
     gain: str
     leak: str
+# ------------------------- E5 rules: events that cause later events; ageing counts
+class DelayedOffspringRule(_Frozen):
+    """A point process in which every event causes later events after random
+    delays (engine E5; no network; continuous time, one event per step).
+
+    An event at time s that carries the weight n adds
+    ``rate`` * n * f(t - s) to the rate of events at the later time t, where f
+    is a probability density of delays.  Equivalently the event has a Poisson
+    number of direct successors with mean ``rate`` * n, each after an
+    independent delay drawn from f.  The run starts with the number of events
+    named by ``seeds`` at time 0 (one if the name is empty).
+
+    ``kernel`` chooses f, with two parameters named by ``kernel_a`` and
+    ``kernel_b``: ``gamma`` is the gamma density with that mean and standard
+    deviation; ``plateau-power`` is constant up to the delay a and falls as
+    (delay / a)^-(1 + b) beyond it.
+
+    Weights: every event has weight 1 unless ``weight`` names a parameter;
+    then the first event has the weight named by ``first_weight`` and every
+    later one the weight named by ``weight``.
+
+    With ``change_time`` and ``change_factor`` set, ``rate`` is multiplied by
+    the factor for events that would happen at or after that time (whenever
+    their cause happened).
+
+    With ``forecast_at``, ``forecast_alpha`` and ``forecast_gamma`` set, a run
+    also reports, from the events up to the time ``forecast_at`` alone, an
+    estimate of ``rate`` and of the final number of events (the estimator and
+    predictor of Zhao et al. 2015; see :mod:`unde.analytic_popularity`).
+    """
+
+    kind: Literal["delayed-offspring"] = "delayed-offspring"
+    rate: str
+    kernel: Literal["gamma", "plateau-power"]
+    kernel_a: str
+    kernel_b: str
+    seeds: str = ""
+    first_weight: str = ""
+    weight: str = ""
+    change_time: str = ""
+    change_factor: str = ""
+    forecast_at: str = ""
+    forecast_alpha: str = ""
+    forecast_gamma: str = ""
+
+    @model_validator(mode="after")
+    def _check(self) -> DelayedOffspringRule:
+        if bool(self.first_weight) != bool(self.weight):
+            raise ValueError("first_weight and weight are given together or not at all")
+        if bool(self.change_time) != bool(self.change_factor):
+            raise ValueError("change_time and change_factor are given together or not at all")
+        forecast = (self.forecast_at, self.forecast_alpha, self.forecast_gamma)
+        if any(forecast) and not (all(forecast) and self.weight and self.kernel == "plateau-power"):
+            raise ValueError("a forecast needs its three parameters, weights and the plateau-power kernel")
+        return self
+
+
+class AgeingAttachmentRule(_Frozen):
+    """One count that grows by single events at a rate proportional to the
+    count itself and to a log-normal function of age (engine E5; no network;
+    continuous time, one event per step).
+
+    With c events so far, the rate of the next one at age t is
+    ``fitness`` * (c + ``attractiveness``) * P(t), where P is the log-normal
+    density with the parameters named by ``immediacy`` (mean of ln t) and
+    ``longevity`` (standard deviation of ln t).  The count starts at 0.
+    """
+
+    kind: Literal["ageing-attachment"] = "ageing-attachment"
+    fitness: str
+    immediacy: str
+    longevity: str
+    attractiveness: str
+
+
+
 # ------------------------------------- E1 rules: items tried by popularity
 class PopularityMarketRule(_Frozen):
     """Items that are tried in proportion to their appeal and their current
@@ -1643,6 +1719,7 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | OpinionUpdateRule
            | WalkerLoadRule | SelfAvoidingWalkRule
            | DiscountedGrowthRule | CascadingPoissonRule | SpikeChainRule
+           | DelayedOffspringRule | AgeingAttachmentRule
            | PopularityMarketRule
            | RenewalContagionRule | TrafficEpidemicRule
            | FluxCascadeRule | ActivityEnergyRule
