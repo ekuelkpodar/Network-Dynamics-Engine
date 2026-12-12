@@ -365,3 +365,91 @@ build their networks by stub pairing instead. Not fixed.
 8.26 The pre-run check does not see the graph for the sandpile, so a
 wrap-around lattice (the builder's default) is refused only when the run
 starts.
+
+## 9. Found while adding further models (batch 6)
+
+Each entry is also recorded in the notes of the model's spec.
+
+### Registry row disagrees with its source (the source was implemented)
+
+9.1 **PM-048 Deffuant–Weisbuch.** The row claims static, higher-order and
+adaptive substrates. The source (Deffuant, Neau, Amblard, Weisbuch 2000) has
+complete mixing (Sec. 2) and a static network, a square lattice (Sec. 3);
+those two are implemented and nothing else. The row's "confidence bound ε" is
+the source's threshold d. The source's third model, binary opinion vectors
+(Sec. 4), is not implemented. Entry 8.4 listed this model as not attempted;
+it is now implemented.
+
+9.2 **PM-111 Naming game.** The row claims a static network and "no
+parameters beyond topology". In the source (Baronchelli et al. 2006) "each
+player can in principle play with all the other players, i.e. there is no
+specific underlying topology"; the model runs without a network and its only
+input is the number of agents.
+
+9.3 **PM-106 Sznajd.** The row claims static networks in general. The source
+(Sznajd-Weron and Sznajd 2000) defines the rules on a chain with free ends
+only, and they do not extend to a general network without a further choice
+(a node next to both members of a disagreeing pair would be told two
+different things). Only the chain is implemented; any other network is
+refused. The row files the interaction as "Group"; in the source a pair of
+neighbours acts on its two outer neighbours.
+
+### Left open by a source (chosen, and said so in the spec)
+
+9.4 **PM-048.** No stopping rule (runs last a fixed number of meetings):
+here a run ends when no pair that can meet is between 1e-9 and ε apart.
+"Peaks" and "wings" of Fig. 4 are not defined by formula. A pair "randomly
+selected among connected agents" is read as a uniformly random link.
+
+9.5 **PM-111.** How the speaker picks a word is not in the rule list; the
+text after Eq. (1) gives probability one over the inventory size, which is
+what is implemented.
+
+9.6 **PM-106.** "Random updating" (read as: a uniformly random neighbouring
+pair per update), what happens at a free end (the missing neighbour is
+skipped) and the length of a Monte Carlo step (N updates) are not stated.
+The information noise of Sec. 4 is not implemented: the source does not say
+when the "random decision" is taken or what it is.
+
+### Errors and inconsistencies inside sources (not followed)
+
+9.7 **Deffuant et al. 2000 (PM-048).** The captions of Figs. 1 and 2 say
+that one time unit is 1000 sampled pairs, on an axis that runs to 50,000;
+the convergence drawn (near 20,000 for N = 2000, d = 0.5) is what the update
+equations give if the axis counts single pairs (the spread is then
+0.29 exp(-t/2N)), not thousands of pairs. Fig. 1's caption has N = 2000
+where the text says N = 1000. In the deposited manuscript the two update
+equations carry no numbers although Sec. 2.2 calls them equations 1 and 2.
+
+9.8 **Sznajd-Weron and Sznajd 2000 (PM-106).** Sec. 5 says that with rule
+(r1) alone "there are only two steady states". The alternating configuration
+is also unchanged by (r1) alone, since no pair agrees; it cannot be reached
+from any other configuration (exact Markov chain, in the tests), so the
+statement holds for every other start.
+
+### Statements of sources that were not reproduced (not asserted in any test)
+
+9.9 **Baronchelli et al. 2006 (PM-111).** S(t) ≈ 3t/N² holds here within
+8 % up to t = 10 N (N = 1000, 150 runs) and the measured rate is 11 to 18 %
+below it for t between 15 N and 20 N, where the inset of Fig. 2c draws the
+two together. The convergence time is said to grow as N^1.5 "with slight
+deviations"; between N = 250 and 1000 the exponent found is 1.32, and 1.36
+between N = 500 and 2000, while the time and the height of the peak give
+1.50 and 1.44. Not checked: the Weibull form of the time distributions,
+Eqs. (2)-(4) and Figs. 3c-d and 4.
+
+9.10 **Not checked.** PM-048: the density equation of Sec. 2.1, Fig. 3 (the
+overlap of basins) and Fig. 7; Figs. 5-6 are grey-scale pictures, checked
+only as an ordering between the two thresholds. PM-106: the decision-time
+distribution (exponent 3/2, Fig. 4), the autocorrelation of Fig. 3 and all
+of Sec. 4.
+
+### Observation (ours, not in the source)
+
+9.11 **PM-106.** Rules (r1) and (r2) together say the same thing whether the
+pair agrees or not: site i−1 takes the opinion of site i+1 and site i+2 that
+of site i. The odd and the even sites are therefore two voter models, each
+ending unanimous, all B with probability equal to its starting share of B
+(exact; verified on the full Markov chain of 6 sites). The two are not
+independent. This explains the source's 0.25, 0.25, 0.5 for a random start
+and its fit 1.02 c_B^2.12 (close to c_B²).

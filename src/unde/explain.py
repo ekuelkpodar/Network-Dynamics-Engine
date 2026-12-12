@@ -29,6 +29,7 @@ from .spec import (
     ModelSpec,
     NetworkSolveRule,
     OdeRule,
+    PairInfluenceRule,
     PointProcessRule,
     QueueRule,
     SandpileRule,
@@ -108,7 +109,7 @@ def how_it_works(spec: ModelSpec, variant: str | None = None) -> list[str]:
                    "The run ends in the first round in which nothing changes.")
     elif isinstance(rule, OdeRule | PointProcessRule | BranchingRule | LoadRule | StructuralRule
                     | TemporalOdeRule | GroupUpdateRule | AssignmentRule | NetworkSolveRule
-                    | ClearingRule | QueueRule | SandpileRule):
+                    | ClearingRule | QueueRule | SandpileRule | PairInfluenceRule):
         out.extend(_how_phase4(spec, rule))
     elif isinstance(rule, AgentRule):
         out.extend(_how_agents(spec, rule))
@@ -165,6 +166,25 @@ def _how_phase4(spec: ModelSpec, rule: Any) -> list[str]:
             "Groups of one member never change. The run ends when everyone holds the same opinion, "
             "or at the cycle limit.",
             f"The run starts with the chosen nodes {win} and all others {lose}.",
+        ]
+    if isinstance(rule, PairInfluenceRule):
+        a, b = rule.states
+        unlike = ("If the two disagree, the neighbour on each side takes the opinion of the member of the "
+                  "pair that is further from it, so that it disagrees with the member next to it."
+                  if rule.disagreement == "oppose" else
+                  "If the two disagree, nothing happens.")
+        ends = ("everyone holds the same opinion, or neighbours disagree all along the chain (a stalemate)"
+                if rule.disagreement == "oppose" else "everyone holds the same opinion")
+        return [
+            f"The network is a chain: every node is a person with a neighbour on each side, except the two "
+            f"at the ends. Each person holds one of two opinions, {a} or {b}.",
+            "One update: a pair of neighbours is picked at random. If the two agree, the person on each side "
+            "of the pair takes their opinion.",
+            unlike,
+            "At an end of the chain the pair has a neighbour on one side only. One Monte Carlo step is as "
+            "many updates as there are people.",
+            f"The run starts with the chosen nodes holding {b} and all others {a}. It ends when no update "
+            f"can change anything: {ends}.",
         ]
     if isinstance(rule, OdeRule) and rule.system == "kuramoto":
         return [
@@ -373,6 +393,34 @@ def _how_agents(spec: ModelSpec, rule: AgentRule) -> list[str]:
             "when every particle moves the same way and close to 0 when directions are scattered. The model "
             "has no end state, so the run stops at the step limit.",
         ]
+    if rule.model == "deffuant-weisbuch":
+        eps, mu = _sym(spec, "epsilon"), _sym(spec, "mu")
+        return [
+            "Each agent holds an opinion, a number. By default the opinions start as random numbers "
+            "between 0 and 1.",
+            "One meeting: two agents are picked at random. Without a network any two agents can meet; on a "
+            "network the two ends of a randomly picked link meet, so only linked agents ever talk.",
+            f"If their opinions differ by less than {eps}, each moves towards the other by the fraction {mu} "
+            f"of the difference (with {mu} = 0.5 both take the midpoint). Otherwise nothing happens.",
+            "A meeting never changes the average of the two opinions, so the average opinion of the whole "
+            "population stays where it started.",
+            "One step of the run is as many meetings as there are agents; the time shown is the number of "
+            "meetings.",
+            f"The run ends when no pair that can meet has opinions that still differ (by more than a "
+            f"billionth) and are less than {eps} apart, or at the step limit.",
+        ]
+    if rule.model == "naming-game":
+        return [
+            "There is no network: every agent can talk to every other. The agents want a common word for one "
+            "object. Each keeps an inventory of words; all inventories start empty.",
+            "One game: a speaker and a hearer are picked at random. The speaker says one of the words in its "
+            "inventory, each equally likely; if its inventory is empty it invents a new word.",
+            "If the hearer has that word in its inventory the game is a success: both throw away all their "
+            "other words and keep only this one.",
+            "If the hearer does not have the word the game is a failure: the hearer adds the word to its inventory.",
+            "One step of the run is as many games as there are agents; the time shown is the number of games.",
+            "The run ends at the game after which every agent holds the same single word.",
+        ]
     eps = _sym(spec, "epsilon")
     return [
         "There is no network: every agent can hear every other. Each agent holds an opinion, a number. "
@@ -491,6 +539,28 @@ def _phase4_hints(spec: ModelSpec, graph: Any, p: dict[str, Any]) -> list[str]:
                    "source's example runs with 625 agents and random start opinions between 0 and 1, "
                    "38 different opinions survive at ε = 0.01, two camps at ε = 0.15 and a single "
                    "shared opinion at ε = 0.25.")
+    if spec.id == "PM-048":
+        eps = float(p["epsilon"])
+        if eps <= 0:
+            pass  # refused by the parameter check; nothing to say
+        elif getattr(graph, "kind", "none") == "none":
+            out.append(f"With opinions starting evenly between 0 and 1, the source's rough estimate of the "
+                       f"largest number of opinion peaks is 1/(2ε) = {analytic.deffuant_peak_estimate(eps):.2g}. "
+                       "In its runs with 1000 agents one peak was left for ε from about 0.3 upwards and two "
+                       "for ε between about 0.2 and 0.25, small groups near 0 and 1 not counted.")
+        else:
+            out.append("On a network only linked agents meet. On the source's square lattice most agents "
+                       "agree on one opinion near the middle when ε is above about 0.3, with a few isolated "
+                       "agents left near 0 or 1; for smaller ε patches with different opinions persist.")
+    if spec.id == "PM-111":
+        out.append("The number of words in use first grows, peaks and then collapses to a single word. In "
+                   "the source the time of the peak and its height both grow as N^1.5 with the number of "
+                   "agents N; on average N/2 different words are invented.")
+    if spec.id == "PM-106" and getattr(graph, "kind", "none") == "static":
+        out.append("With the main rule and each opinion on half of the nodes at random, the source reports "
+                   "everyone A in a quarter of the runs, everyone B in a quarter and a stalemate (neighbours "
+                   "disagreeing all along the chain) in half. With a share c of opinion B at the start, "
+                   "everyone ends B in roughly c² of the runs.")
     if spec.id == "PM-283":
         lam, d = float(p["arrival_rate"]), int(p["choices"])
         one = analytic.supermarket_expected_time(lam, 1)
@@ -735,6 +805,15 @@ def what_to_watch(spec: ModelSpec, variant: str | None = None) -> list[str]:
                 f"Vary the initial number {win}: there is a tipping point. With groups of even size "
                 "it lies above one half, so an initial majority can lose.",
                 "Across many runs that start near the tipping point, some end one way and some the other."]
+    if isinstance(rule, PairInfluenceRule):
+        a, b = rule.states
+        return [f"How many nodes hold {a} and how many {b} after each Monte Carlo step, and the mean opinion "
+                f"({a} counted as +1, {b} as -1): it can swing widely before the run ends.",
+                f"How the run ended: everyone {a}, everyone {b}, or alternating opinions along the chain, "
+                "and after how many steps.",
+                f"Vary the initial number of nodes holding {b}: the chance of ending with everyone {b} "
+                "grows faster than in proportion.",
+                "Across many runs from the same start the endings differ: look at how often each occurs."]
     if isinstance(rule, OdeRule) and rule.system == "kuramoto":
         return ["r, the order parameter, over time: near 0 the oscillators are out of step, "
                 "near 1 they move together.",
@@ -787,6 +866,22 @@ def what_to_watch(spec: ModelSpec, variant: str | None = None) -> list[str]:
                     "random start does not count).",
                     "Vary the noise η at a fixed number of particles and box size: the order parameter "
                     "falls from 1 towards 1/√N as η grows, and the fall gets sharper in larger systems."]
+        if rule.model == "deffuant-weisbuch":
+            return ["The number of opinion groups over time: groups are sets of opinions separated by gaps of "
+                    "at least ε. One group at the end means consensus, two polarisation, many fragmentation.",
+                    "The variance of the opinions: it falls as opinions merge and settles at a positive value "
+                    "when several groups remain. The mean opinion never changes.",
+                    "The share of agents in the largest group, and each agent's first and last opinion.",
+                    "Vary ε: smaller thresholds leave more groups, roughly 1/(2ε) when any two agents can meet. "
+                    "μ mainly changes how long it takes."]
+        if rule.model == "naming-game":
+            return ["The total number of words held by all agents: it rises, peaks, then falls to one word each.",
+                    "The number of different words in use: it climbs to about half the number of agents, "
+                    "stays there, then drops to 1.",
+                    "The success rate: the share of games in each step in which the hearer knew the word. It "
+                    "stays low for a long time and then rises quickly to 1.",
+                    "The number of games until everyone agrees, the height of the peak and when it occurred. "
+                    "Across runs these vary; repeat with more agents to see how they grow."]
         return ["How many different opinions are left at the end: one means consensus, two is polarisation, "
                 "many is fragmentation.",
                 "The number of opinion groups over time (groups are separated by gaps wider than ε): "

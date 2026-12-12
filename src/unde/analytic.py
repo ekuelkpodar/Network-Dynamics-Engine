@@ -745,3 +745,90 @@ def btw_reported_exponents() -> dict[str, float]:
     the lifetime slope is not (this implementation gives about 0.5).
     """
     return {"size": 0.98, "lifetime": 0.42}
+
+
+# ------------------------------------------- opinions changed pair by pair
+def deffuant_variance_factor(mu: float, n: int) -> float:
+    """Factor by which one meeting multiplies the expected variance of the
+    opinions in the Deffuant-Weisbuch model while every pair is within the
+    threshold and any two of the ``n`` agents can meet: 1 - 4 mu (1 - mu)/(n - 1).
+
+    Own derivation, exact.  A meeting of i and j keeps x_i + x_j and lowers the
+    sum of squared deviations from the mean by 2 mu (1 - mu) (x_i - x_j)^2; the
+    mean of (x_i - x_j)^2 over the pairs is 2 n V/(n - 1) for variance V (with
+    divisor n).  The mean opinion itself never changes.  After t meetings the
+    expected variance is the starting variance times the factor to the power t.
+    """
+    if n < 2:
+        raise ValueError("needs at least two agents")
+    return 1.0 - 4.0 * mu * (1.0 - mu) / (n - 1)
+
+
+def deffuant_peak_estimate(d: float) -> float:
+    """The source's 'rough evaluation' of the largest number of opinion peaks
+    left by the Deffuant-Weisbuch model with threshold ``d`` when opinions start
+    uniform on [0, 1] and any two agents can meet: 1/(2d) (Deffuant et al. 2000,
+    Sec. 2.2: peaks at least 2d apart and at least d from 0 and 1).  An estimate
+    'in accordance with' the source's Fig. 4, not a derived bound."""
+    return 1.0 / (2.0 * d)
+
+
+def naming_game_words_invented(n: int, games: float | None = None) -> float:
+    """Expected number of words invented in the first ``games`` games of the
+    naming game with ``n`` agents (all games when ``games`` is None).
+
+    Own derivation, exact.  A word is invented exactly when the speaker has
+    never played before, as speaker or hearer; an agent is absent from each
+    earlier game with probability 1 - 2/n, so game s + 1 brings an invention
+    with probability (1 - 2/n)^s.  The sum over all games is n/2, the value the
+    source gives for the average maximum of the number of different words
+    (Baronchelli et al. 2006, caption of Fig. 2).
+    """
+    if n < 2:
+        raise ValueError("needs at least two agents")
+    if games is None:
+        return n / 2.0
+    return float((n / 2.0) * (1.0 - (1.0 - 2.0 / n) ** games))
+
+
+def naming_game_early_success_rate(t: Any, n: int) -> NDArray[np.float64]:
+    """S(t) = 3t/N^2: the probability that game t succeeds, before the
+    transition to agreement (Baronchelli et al. 2006, Sec. 3 and inset of
+    Fig. 2c).  The source reports it from simulations, without derivation."""
+    return np.asarray(3.0 * np.asarray(t, dtype=float) / (n * n), np.float64)
+
+
+def sznajd_half_chain_consensus(share: float) -> float:
+    """Probability that one of the two interleaved halves of the chain (the
+    odd-numbered sites, or the even-numbered ones) ends with all its members
+    in a given opinion, in the Sznajd model with both rules: the share of that
+    half holding the opinion at the start.
+
+    Own derivation, exact.  Whether the drawn pair (i, i+1) agrees or not, site
+    i-1 ends with the opinion of site i+1 and site i+2 with that of site i.
+    Sites two apart therefore copy each other, each way with the same
+    probability, which is a voter model on each half; the number of its members
+    holding the opinion is a martingale and the half ends unanimous.
+    """
+    if not 0.0 <= share <= 1.0:
+        raise ValueError("a share lies between 0 and 1")
+    return float(share)
+
+
+def sznajd_final_state_estimate(share_odd: float, share_even: float | None = None) -> dict[str, float]:
+    """Estimated probabilities of the three final states of the Sznajd model
+    (both rules) on a chain, from the shares of opinion B on the odd and on the
+    even sites at the start: all B, all A, alternating.
+
+    Each half ends all B with probability equal to its share
+    (:func:`sznajd_half_chain_consensus`, exact).  The products returned here
+    treat the two halves as independent, which they are not exactly (one
+    update changes a site in each); what is exact is the difference
+    P(all B) - P(all A) = share_odd + share_even - 1.  With both shares equal
+    to c the estimate is c^2, (1 - c)^2 and 2c(1 - c): 0.25, 0.25, 0.5 at
+    c = 0.5, the values the source reports for a random start, and close to
+    its fit 1.02 c^2.12 of Fig. 5 (Sznajd-Weron and Sznajd 2000, Sec. 3).
+    """
+    a = float(share_odd)
+    b = a if share_even is None else float(share_even)
+    return {"all_B": a * b, "all_A": (1.0 - a) * (1.0 - b), "alternating": a * (1.0 - b) + b * (1.0 - a)}

@@ -319,6 +319,37 @@ class GroupUpdateRule(_Frozen):
         return self
 
 
+# ---------------------------------------------- E1 rules: pair influence
+class PairInfluenceRule(_Frozen):
+    """A pair of linked nodes sets the states of the nodes next to it (engine
+    E1, on a chain: a path graph, each node linked to the next).
+
+    One update: a link (u, v) is drawn uniformly at random.
+
+    * If u and v hold the same state, every other neighbour of u and of v
+      takes that state.
+    * If they differ and ``disagreement`` is ``oppose``, every other neighbour
+      of u takes the state of v and every other neighbour of v takes the state
+      of u (each ends up disagreeing with the member of the pair next to it).
+      With ``nothing`` a disagreeing pair changes nothing.
+
+    A run ends when all linked pairs agree or all disagree.
+
+    One step of the engine is as many updates as there are nodes.  ``states``
+    are the two states; the initially chosen nodes hold ``states[1]``.
+    """
+
+    kind: Literal["pair-influence"] = "pair-influence"
+    states: tuple[str, str]
+    disagreement: Literal["oppose", "nothing"]
+
+    @model_validator(mode="after")
+    def _check(self) -> PairInfluenceRule:
+        if self.states[0] == self.states[1]:
+            raise ValueError("needs two different states")
+        return self
+
+
 # ---------------------------------------------------------------- E12 rules
 class AgentRule(_Frozen):
     """Agents that each follow a rule over continuous state or space (engine E12).
@@ -330,10 +361,16 @@ class AgentRule(_Frozen):
       takes the mean heading of the particles within a radius, plus noise.
     * ``hegselmann-krause``  each agent's opinion becomes the mean of all
       opinions within a confidence bound of its own.
+    * ``deffuant-weisbuch``  a random pair of agents (any two, or the two ends
+      of a random link) meets; if their opinions differ by less than a
+      threshold, each moves a fixed fraction of the way towards the other.
+    * ``naming-game``  a random speaker says one of its words for an object to
+      a random hearer; if the hearer knows the word both keep only that word,
+      otherwise the hearer adds it.
     """
 
     kind: Literal["agent"] = "agent"
-    model: Literal["vicsek", "hegselmann-krause"]
+    model: Literal["vicsek", "hegselmann-krause", "deffuant-weisbuch", "naming-game"]
 
 
 # ---------------------------------------------------------------- E8 rules
@@ -425,7 +462,7 @@ class QueueRule(_Frozen):
 AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProcessRule
            | BranchingRule | LoadRule | StructuralRule
            | TemporalOdeRule | GroupUpdateRule | AgentRule | AssignmentRule | NetworkSolveRule
-           | ClearingRule | QueueRule | SandpileRule)
+           | ClearingRule | QueueRule | SandpileRule | PairInfluenceRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 
