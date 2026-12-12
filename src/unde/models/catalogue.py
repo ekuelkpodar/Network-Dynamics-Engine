@@ -18,6 +18,7 @@ from ..spec import (
     OdeRule,
     ParamSpec,
     PointProcessRule,
+    QueueRule,
     SourceRef,
     Spontaneous,
     StructuralRule,
@@ -667,12 +668,109 @@ INTERDEPENDENT = ModelSpec(
     ),
 )
 
+SUPERMARKET = ModelSpec(
+    id="PM-283", name="Supermarket model (power of two choices)", engine="E9",
+    summary="Each arriving customer looks at a few servers chosen at random and joins the "
+            "shortest of those queues.",
+    rule=QueueRule(process="supermarket"),
+    params=(
+        ParamSpec(name="servers", symbol="n", meaning="number of servers, each with its own queue",
+                  lower=1.0),
+        ParamSpec(name="arrival_rate", symbol="λ", meaning="arrival rate per server, in units of the "
+                  "service rate (customers arrive at rate λ × n in total); must be below 1",
+                  unit="1/time", lower=0.0, upper=1.0),
+        ParamSpec(name="choices", symbol="d", meaning="number of servers each arriving customer samples",
+                  lower=1.0),
+        ParamSpec(name="sampling", symbol="", kind="choice",
+                  choices=("with-replacement", "without-replacement"),
+                  meaning="whether a customer may sample the same server more than once",
+                  default="with-replacement", default_origin="source",
+                  default_reason="Secs. 1 and 2.1 define the model with replacement; the paper's own "
+                                 "simulations (Sec. 4) sample without replacement"),
+        ParamSpec(name="warmup", symbol="", meaning="time at the start of the run left out of the "
+                  "reported averages (customers who arrive before it are not counted)", unit="time",
+                  lower=0.0, default=0.0, default_origin="chosen",
+                  default_reason="no warm-up: the averages cover the whole run from the empty system, "
+                                 "the quantity bounded in Theorem 5; the paper's simulations discard "
+                                 "the first 10,000 of 100,000 'time steps'"),
+    ),
+    substrates=("none",),
+    source=SourceRef(
+        registry_source="https://doi.org/10.1109/71.963420",
+        implemented_from="Mitzenmacher, 'The power of two choices in randomized load balancing', IEEE "
+                         "Trans. Parallel Distrib. Syst. 12(10), 1094-1104 (2001), the author's copy of "
+                         "the published article",
+        url="https://www.eecs.harvard.edu/~michaelm/postscripts/tpds2001.pdf", read="sections",
+        locations="model definition (Secs. 1, 2.1); limiting equations, Eq. (1); fixed point, Lemma 2; "
+                  "expected time, Corollary 2 and T_1 = 1/(1 - lambda); Theorems 5-6; Sec. 4 with "
+                  "Tables 1-2 (simulation settings and printed values)",
+        notes="Read in full except the proofs of Theorems 2-4 and the appendix on Kurtz's theorem, which "
+              "were skimmed. The service rate is 1, as in the paper, and fixes the unit of time. The "
+              "paper breaks ties 'arbitrarily'; here the first sampled of the tied servers is taken, "
+              "which is a uniformly random one of them. Runs start empty, as in the paper. The paper does "
+              "not say whether its simulation 'time steps' are units of time or events; the tests read "
+              "them as units of time, and its Tables 1 and 3 are reproduced on that reading. Table 1 "
+              "prints the prediction for d = 2, lambda = 0.80 as 1.9475; Corollary 2 gives 1.9474 (a "
+              "misprint: the table's own relative error matches 1.9473). The registry lists a static network as substrate; the paper has "
+              "no network (any customer may sample any server), so the model runs without one.",
+    ),
+    analytic=("supermarket_tail", "supermarket_expected_time"),
+    verification=(
+        "tests/verification/test_e9.py::test_supermarket_one_choice_is_mm1",
+        "tests/verification/test_e9.py::test_supermarket_small_system_matches_markov_chain[with-replacement]",
+        "tests/verification/test_e9.py::test_supermarket_small_system_matches_markov_chain[without-replacement]",
+        "tests/verification/test_e9.py::test_supermarket_fixed_point_formulas",
+        "tests/verification/test_e9.py::test_supermarket_reproduces_table_1[2]",
+        "tests/verification/test_e9.py::test_supermarket_reproduces_table_1[3]",
+        "tests/verification/test_e9.py::test_supermarket_reproduces_table_1[5]",
+        "tests/verification/test_e9.py::test_supermarket_approaches_fixed_point_with_more_servers",
+    ),
+)
+
+PRIORITY_LIST = ModelSpec(
+    id="PM-214", name="Priority-queue burst model", engine="E9",
+    summary="Someone with a fixed-length to-do list always does the most urgent task next; most "
+            "tasks are done at once and a few wait a very long time.",
+    rule=QueueRule(process="priority-list"),
+    params=(
+        ParamSpec(name="list_length", symbol="L", meaning="number of tasks on the list (constant)",
+                  lower=1.0),
+        ParamSpec(name="p", symbol="p", meaning="probability that the highest-priority task is executed; "
+                  "otherwise a task chosen uniformly from the list is executed", lower=0.0, upper=1.0),
+    ),
+    substrates=("none",),
+    source=SourceRef(
+        registry_source="https://doi.org/10.1038/nature03459",
+        implemented_from="Barabási, 'The origin of bursts and heavy tails in human dynamics', Nature 435, "
+                         "207 (2005) (arXiv:cond-mat/0505371v1)",
+        url="https://arxiv.org/abs/cond-mat/0505371", read="full",
+        locations="model definition (the two paragraphs before Eq. (1)); Eqs. (1)-(2); Fig. 3 caption: "
+                  "uniform priorities, L = 100, T = 10^6, p = 0.99999 and p = 0.00001",
+        notes="Read as the arXiv v1 preprint, not the Nature text; the Supplementary Information was not "
+              "read. Priorities are uniform on [0, 1], as in the paper's simulations; with p = 1 only "
+              "their order matters. The list starts with L new tasks. A task's waiting time is the "
+              "number of steps from the step at which it was added to the step at which it is executed, "
+              "so the shortest possible wait is 1 (the convention of the paper's f(x, t), t = 1, 2, ...). "
+              "Tasks still on the list when the run ends have no waiting time and are not counted. "
+              "With probability 1 - p the task is chosen from the whole list, the highest-priority one "
+              "included. The paper's variable-length variant (Cobham's queue) is not implemented.",
+    ),
+    analytic=("priority_list_random_wait", "priority_list_at_once"),
+    verification=(
+        "tests/verification/test_e9.py::test_priority_list_random_choice_is_geometric",
+        "tests/verification/test_e9.py::test_priority_list_strict_priority_exact_transient",
+        "tests/verification/test_e9.py::test_priority_list_matches_reference_implementation",
+        "tests/verification/test_e9.py::test_priority_list_heavy_tail",
+    ),
+)
+
 SPECS: tuple[ModelSpec, ...] = (
     SI, SIS, SIR, SIRS, SEIR, SEIRS,
     INDEPENDENT_CASCADE, LINEAR_THRESHOLD, WATTS,
     RANDOM_WALK, RANDOM_WALK_RESTART, LAPLACIAN_DIFFUSION, FRIEDKIN_JOHNSEN,
     BASS, HAWKESN, GALTON_WATSON, MOTTER_LAI,
     SITE_PERCOLATION, BOND_PERCOLATION, K_CORE, INTERDEPENDENT,
+    SUPERMARKET, PRIORITY_LIST,
 )
 
 #: Registry rows that were attempted and could not be implemented, with the reason.
@@ -684,4 +782,7 @@ BLOCKED: dict[str, str] = {
     "PM-058": "Kuramoto: source (Acebrón et al., Rev. Mod. Phys. 2005) is behind a paywall and four "
               "open copies refused the request; no substitute approved. "
               "Candidate: Rodrigues, Peron, Ji, Kurths, arXiv:1511.07139.",
+    "PM-038": "Jackson queueing network: source (Jackson 1957, Operations Research 5(4), 518) is behind "
+              "a paywall (HTTP 403 at pubsonline.informs.org) and OpenAlex lists no open copy; "
+              "no substitute approved.",
 }

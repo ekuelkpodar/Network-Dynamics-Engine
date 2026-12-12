@@ -10,6 +10,7 @@ from .e4_ode import OdeEngine
 from .e5_point import PointProcessEngine
 from .e6_branching import BranchingEngine
 from .e7_load import LoadEngine
+from .e9_queueing import QueueingEngine
 from .e10_structural import StructuralEngine
 
 ENGINES: dict[str, Engine] = {
@@ -21,6 +22,7 @@ ENGINES: dict[str, Engine] = {
     "E6": BranchingEngine(),
     "E7": LoadEngine(),
     "E10": StructuralEngine(),
+    "E9": QueueingEngine(),
 }
 
 __all__ = ["ENGINES", "STOP_REASONS", "BatchOutput", "Compiled", "Engine"]

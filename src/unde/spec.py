@@ -253,8 +253,25 @@ class StructuralRule(_Frozen):
     k: str | None = None
 
 
+# ---------------------------------------------------------------- E9 rules
+class QueueRule(_Frozen):
+    """Jobs waiting for service, simulated event by event (engine E9).
+
+    * ``supermarket``    Poisson arrivals at ``servers`` first-in first-out servers
+      with exponential service of mean 1; each arrival samples ``choices`` servers
+      and joins the one with the fewest customers.
+    * ``priority-list``  a list of fixed length; at each time step one task is
+      executed, the highest priority with probability ``p`` and a uniformly chosen
+      one otherwise, and replaced by a new task with a uniform random priority.
+    """
+
+    kind: Literal["queue"] = "queue"
+    process: Literal["supermarket", "priority-list"]
+
+
 AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProcessRule
-           | BranchingRule | LoadRule | StructuralRule)
+           | BranchingRule | LoadRule | StructuralRule
+           | QueueRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 
@@ -263,7 +280,7 @@ class ModelSpec(_Frozen):
 
     id: str
     name: str
-    engine: Literal["E1", "E2", "E3", "E4", "E5", "E6", "E7", "E10"]
+    engine: Literal["E1", "E2", "E3", "E4", "E5", "E6", "E7", "E10", "E9"]
     summary: str
     rule: Rule
     variants: dict[str, Rule] = Field(default_factory=dict)
