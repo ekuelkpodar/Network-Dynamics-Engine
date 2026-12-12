@@ -294,9 +294,26 @@ class GroupUpdateRule(_Frozen):
         return self
 
 
+# ---------------------------------------------------------------- E12 rules
+class AgentRule(_Frozen):
+    """Agents that each follow a rule over continuous state or space (engine E12).
+
+    Not declarative: ``model`` names a set of rule functions registered in
+    :data:`unde.engines.e12_agent.MODELS`.
+
+    * ``vicsek``  particles move at constant speed in a periodic square; each
+      takes the mean heading of the particles within a radius, plus noise.
+    * ``hegselmann-krause``  each agent's opinion becomes the mean of all
+      opinions within a confidence bound of its own.
+    """
+
+    kind: Literal["agent"] = "agent"
+    model: Literal["vicsek", "hegselmann-krause"]
+
+
 AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProcessRule
            | BranchingRule | LoadRule | StructuralRule
-           | TemporalOdeRule | GroupUpdateRule)
+           | TemporalOdeRule | GroupUpdateRule | AgentRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 
@@ -305,7 +322,7 @@ class ModelSpec(_Frozen):
 
     id: str
     name: str
-    engine: Literal["E1", "E2", "E3", "E4", "E5", "E6", "E7", "E10"]
+    engine: Literal["E1", "E2", "E3", "E4", "E5", "E6", "E7", "E10", "E12"]
     summary: str
     rule: Rule
     variants: dict[str, Rule] = Field(default_factory=dict)

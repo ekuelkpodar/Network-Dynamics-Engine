@@ -19,6 +19,7 @@ from .e5_point import PointProcessEngine
 from .e6_branching import BranchingEngine
 from .e7_load import LoadEngine
 from .e10_structural import StructuralEngine
+from .e12_agent import AgentEngine
 
 ENGINES: dict[str, Engine] = {
     "E1": DiscreteStateEngine(),
@@ -29,6 +30,7 @@ ENGINES: dict[str, Engine] = {
     "E6": BranchingEngine(),
     "E7": LoadEngine(),
     "E10": StructuralEngine(),
+    "E12": AgentEngine(),
 }
 
 #: further implementations of an engine code, by (engine code, rule kind)
