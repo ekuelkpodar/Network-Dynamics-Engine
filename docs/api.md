@@ -24,6 +24,8 @@ The functions most programs need. Everything is importable from `unde`.
 
 ::: unde.substrates.StaticGraph
 ::: unde.substrates.MultilayerGraph
+::: unde.substrates.Hypergraph
+::: unde.substrates.ActivityDrivenGraph
 ::: unde.substrates.generators
 
 ## Extremes
@@ -33,3 +35,10 @@ The functions most programs need. Everything is importable from `unde`.
 ::: unde.extremes.early_warning
 ::: unde.extremes.model_basin_stability
 ::: unde.extremes.model_rare_event
+
+## Problems
+
+::: unde.problems.influence_maximization
+::: unde.problems.acquaintance_immunization
+::: unde.problems.acquaintance_immunization_threshold
+::: unde.problems.rumor_centrality

@@ -95,3 +95,38 @@ The cost of a load cascade grows as nodes × links per round, so Motter–Lai is
 practical up to roughly 10^4 nodes here; 10^5 nodes would take minutes per
 round. Not optimised further in this phase.
 
+
+## Phase 5 engines and problems
+
+Measured 2026-12-12, same 4-core container, after a warm-up call (so JIT
+compilation is excluded); minimum of three repeats unless noted. Single runs
+unless the row says otherwise.
+
+| What | Time | Note |
+|---|---|---|
+| SIR reference benchmark (regression check) | 1.77 s min, 2.16 s median on 4 threads; 6.47 s min on 1 thread | unchanged against Phase 4 (2.00 s / 6.83 s) within run-to-run variation |
+| Vicsek (PM-064), 1,000 particles at density 4, 1,000 steps | 1.06 s | |
+| Hegselmann–Krause (PM-049), 100,000 agents, ε = 0.2, to the end | 1.3 s | |
+| Kuramoto (PM-058), random network of 1,000 nodes, to time 50 | 0.52 s | |
+| Hawkes (PM-094), one stream, source defaults, to time 50,000 (about 67,000 events) | 0.31 s | |
+| Supermarket (PM-283), 100 servers, arrival rate 0.9, 2 choices, 100,000 time units (9 million customers) | 0.69 s | |
+| Priority list (PM-214), 100 tasks, 10^6 steps | 0.10 s | |
+| DC power flow (PM-149), scale-free network of 200,000 nodes and 600,000 lines | 0.52 s | min of two; one sparse solve |
+| Random fuse (PM-188), 41 × 41 lattice, p = 0.8 | 0.13 s | one breakdown run |
+| Auction (PM-296), 300 persons × 300 objects, ε = 1/301 | 0.33 s | |
+| Eisenberg–Noe (PM-088), 20,000 nodes, 200,000 debts | 0.063 s | min of two |
+| Rogers–Veraart (PM-134), same network | 0.13 s | min of two |
+| DebtRank (PM-089), same network, one starting node | 0.015 s | min of two |
+| Majority rule (PM-107), 10^6 nodes, from 70 % support | 0.42 s | min of two |
+| Echo chambers (PM-112), 1,000 nodes, to time 10 (1,000 steps) | 1.02 s | min of two |
+| Sandpile (PM-086), 50 × 50, 200 prepared arrays, 50,000 probes | 2.76 s | min of two; an ensemble |
+| Influence maximization, 10,000 nodes, 30 seeds, independent cascade p = 0.01, 1,000 + 1,000 realisations | 0.45 s | one run |
+| Acquaintance immunization and component sizes, 10^6 nodes | 0.13 s | min of two |
+
+Not measured on a quiet machine in this phase: the three clearing models at
+10^5 nodes and 10^6 debts, influence maximization under the linear threshold
+model, and rumor centrality on a 10^6-node tree. Figures taken while other work
+was running on the same machine were 0.2 to 1.2 s for clearing with
+single-threaded linear algebra (but 1.4 to 35 s with the default threading,
+which is slower here), 33 s for linear-threshold influence maximization at
+10,000 nodes and 30 seeds, and 0.3 s for rumor centrality. Treat those as rough.
