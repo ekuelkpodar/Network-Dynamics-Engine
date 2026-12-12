@@ -218,11 +218,22 @@ class AgeingAttachmentEngine(SteppedEngine):
                 raise ValueError(f"{spec.id}: the parameter {name} must be greater than 0")
         if float(params[rule.fitness]) < 0.0:
             raise ValueError(f"{spec.id}: the parameter {rule.fitness} must not be negative")
+        if rule.observe_at:
+            for name in (rule.observe_at, rule.prior_shape, rule.prior_rate):
+                if float(params[name]) <= 0.0:
+                    raise ValueError(f"{spec.id}: the parameter {name} must be greater than 0")
+            if float(params[rule.predict_at]) <= float(params[rule.observe_at]):
+                raise ValueError(f"{spec.id}: {rule.predict_at} must be later than {rule.observe_at}")
 
     def _check(self, spec: ModelSpec, graph: Any, params: dict[str, Any], rule: Any) -> dict[str, Any]:
         assert isinstance(rule, AgeingAttachmentRule)
-        return {"fitness": float(params[rule.fitness]), "mu": float(params[rule.immediacy]),
-                "sigma": float(params[rule.longevity]), "m": float(params[rule.attractiveness])}
+        data = {"fitness": float(params[rule.fitness]), "mu": float(params[rule.immediacy]),
+                "sigma": float(params[rule.longevity]), "m": float(params[rule.attractiveness]),
+                "forecast": bool(rule.observe_at)}
+        if rule.observe_at:
+            data.update(observe_at=float(params[rule.observe_at]), predict_at=float(params[rule.predict_at]),
+                        alpha=float(params[rule.prior_shape]), beta=float(params[rule.prior_rate]))
+        return data
 
     def series_names(self, compiled: Compiled) -> tuple[str, ...]:
         return ("citations", "expected citations")
@@ -261,11 +272,37 @@ class AgeingAttachmentEngine(SteppedEngine):
             state.stop_reason = None  # may be continued with a later limit
         return why
 
+    def _forecast(self, state: SteppedState) -> dict[str, float]:
+        """What the events up to the observation time say about the count at
+        the prediction time (Shen et al. 2014), and the count the run itself
+        has there; not numbers while the run has not reached those times."""
+        from .. import analytic_intensity as forecasts
+
+        c, d = state.compiled.data, state.data
+        known = math.inf if state.stop_reason == "absorbed" else state.time
+        out: dict[str, float] | None = d.get("forecast")
+        if out is None:
+            out = dict.fromkeys(("events_at_observation", "estimated_fitness", "predicted_events",
+                                 "bayes_predicted_events", "bayes_prediction_sd"), math.nan)
+            if known >= c["observe_at"]:
+                times = np.asarray(d["times"], np.float64)
+                out = forecasts.rpp_forecast(times[times <= c["observe_at"]], c["observe_at"],
+                                             c["predict_at"], c["mu"], c["sigma"], c["m"],
+                                             c["alpha"], c["beta"])
+                d["forecast"] = out
+        reached = math.nan
+        if known >= c["predict_at"]:
+            reached = float(np.searchsorted(np.asarray(d["times"], np.float64), c["predict_at"], "right"))
+        return {**out, "events_at_prediction": reached}
+
     def scalars(self, state: SteppedState) -> dict[str, Any]:
         c, d = state.compiled.data, state.data
-        return {"citations": int(d["n"]), "duration": float(d["times"][-1]) if d["times"] else 0.0,
-                "expected_citations": self._expected(state),
-                "ultimate_impact": results.citation_ultimate_impact(c["fitness"], c["m"])}
+        out = {"citations": int(d["n"]), "duration": float(d["times"][-1]) if d["times"] else 0.0,
+               "expected_citations": self._expected(state),
+               "ultimate_impact": results.citation_ultimate_impact(c["fitness"], c["m"])}
+        if c["forecast"]:
+            out.update(self._forecast(state))
+        return out
 
     def events(self, state: SteppedState) -> dict[str, NDArray[Any]]:
         return {"t": np.asarray(state.data["times"], np.float64)}

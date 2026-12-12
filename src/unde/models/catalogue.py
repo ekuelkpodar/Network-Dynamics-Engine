@@ -4327,3 +4327,7 @@ SPECS = (*SPECS, *MARKETS_SPECS)
 from .catalogue_evolution import EVOLUTION_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *EVOLUTION_SPECS)
+from .catalogue_intensity import BLOCKED_INTENSITY, INTENSITY_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *INTENSITY_SPECS)
+BLOCKED.update(BLOCKED_INTENSITY)
