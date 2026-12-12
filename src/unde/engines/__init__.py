@@ -10,6 +10,7 @@ from __future__ import annotations
 from . import e4_neural as _e4_neural  # noqa: F401  (registers its differential-equation systems)
 from . import e12_collective as _e12_collective  # noqa: F401  (registers its agent models)
 from . import e12_pairwise as _e12_pairwise  # noqa: F401  (registers its agent models)
+from . import e12_social as _e12_social  # noqa: F401  (registers its agent models)
 from .base import STOP_REASONS, BatchOutput, Compiled, Engine
 from .dispatch import RuleDispatch
 from .e1_discrete import DiscreteStateEngine

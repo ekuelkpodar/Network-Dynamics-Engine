@@ -3507,6 +3507,229 @@ HODGKIN_HUXLEY = ModelSpec(
     ),
 )
 
+_V8D = "tests/verification/test_batch8_social.py::"
+
+INFORMATION_CASCADE = ModelSpec(
+    id="PM-052", name="Bayesian information cascade", engine="E12",
+    summary="People decide one after another whether to adopt something. Each has a private hint about "
+            "whether it is worth it and sees what everyone before decided. After a few decisions the "
+            "crowd outweighs any single hint, and everyone follows it, right or wrong.",
+    rule=AgentRule(model="information-cascade"),
+    params=(
+        ParamSpec(name="p", symbol="p", meaning="accuracy of a private signal: the probability that it is "
+                  "high when adopting is worth it, and low when it is not (strictly between 0.5 and 1)",
+                  lower=0.5, upper=1.0, default=0.75, default_origin="chosen",
+                  default_reason="the source has no standard value (Fig. 1 and Table 2 cover 0.5 to 1); "
+                                 "0.75 is the value of its worked example in Sec. III.A.3"),
+    ),
+    substrates=("none",),
+    source=SourceRef(
+        registry_source="https://doi.org/10.1086/261849",
+        implemented_from="Bikhchandani, Hirshleifer, Welch, 'A Theory of Fads, Fashion, Custom, and Cultural "
+                         "Change as Informational Cascades', Journal of Political Economy 100(5), 992-1026 "
+                         "(1992); the published article (a scan of the journal pages, read through its "
+                         "text layer and, for Table 2, the page image)",
+        url="http://www.dklevine.com/archive/refs41193.pdf", read="full",
+        locations="Sec. II.A 'A Specific Model' and Table 1: a queue of individuals, each sees all earlier "
+                  "decisions; cost of adopting C = 1/2; gain V is 0 or 1 with prior probability 1/2; signal H "
+                  "with probability p > 1/2 when V = 1 and 1 - p when V = 0; an indifferent individual adopts "
+                  "or rejects with equal probability. Eq. (1): probabilities of an UP cascade, no cascade and "
+                  "a DOWN cascade after n individuals; Eqs. (2)-(3): the same given V = 1; footnote 11; "
+                  "Sec. II.B: the definition of a cascade; Sec. III.A.3: 'if p = .75, the probability of "
+                  "ending up in the correct cascade [is] .81 when there is no public information release'",
+        notes="Implemented: the specific model of Sec. II.A (identical signal accuracy, all earlier actions "
+              "observed). Every individual computes the probability that V = 1 from its own signal and "
+              "from what the earlier actions reveal, by Bayes' rule; nothing about cascades is "
+              "programmed in. An individual is 'in a cascade' when it would act the same after either "
+              "signal (the definition of Sec. II.B). Not implemented: the general model of Sec. II.B "
+              "(several values and signals, where an indifferent individual adopts), individuals of "
+              "different accuracy (Sec. II.C), public releases of information (Sec. III, Table 2) and "
+              "the change of value of Sec. V. The registry lists the prior as a parameter; in the model "
+              "of Sec. II.A it is fixed at 1/2 together with C = 1/2, and both are constants here. "
+              "Chosen here: p = 1 is refused (a signal that cannot be wrong makes some histories "
+              "impossible; the general model assumes every signal has positive probability). Table 2 "
+              "'no public information' prints .5645, .6950, .8100, .9065, .9724 for p = .55 to .95; "
+              "Eq. (3) gives .5664, .6942, .8077, .9011, .9724. The paper does not say how the table was "
+              "computed; the differences are of the size expected from simulation.",
+    ),
+    analytic=("cascade_probabilities", "cascade_probabilities_given_value"),
+    verification=(
+        _V8D + "test_cascade_first_individuals_by_hand",
+        _V8D + "test_cascade_matches_the_counting_rule_of_the_source",
+        _V8D + "test_cascade_probabilities_of_eq_1_and_eq_3",
+        _V8D + "test_cascade_numbers_printed_in_the_source",
+    ),
+    notes="There is no network: individuals stand in a queue and each sees every earlier decision. The "
+          "number of individuals is the run's count; one step is one decision and the run ends when the "
+          "last individual has decided. The true value is drawn afresh in every realisation (1 or 0 with "
+          "probability 1/2) and reported.",
+)
+
+CIVIL_VIOLENCE = ModelSpec(
+    id="PM-238", name="Civil violence model (Epstein)", engine="E12",
+    summary="Citizens and police move about on a grid. A citizen rebels openly when grievance outweighs the "
+            "risk of arrest it perceives, and that risk falls as more people nearby are already rebelling. "
+            "Police jail rebels they see. Calm is broken by sudden local outbursts.",
+    rule=AgentRule(model="civil-violence"),
+    params=(
+        ParamSpec(name="L", symbol="L", meaning="perceived legitimacy of the authority, the same for all "
+                  "agents; grievance is hardship × (1 − L)", lower=0.0, upper=1.0,
+                  default=0.82, default_origin="source", default_reason="Appendix A (Table 2 of the article), Run 2"),
+        ParamSpec(name="T", symbol="T", meaning="threshold: an agent is active when grievance minus net "
+                  "risk exceeds it", default=0.1, default_origin="source",
+                  default_reason="Appendix A, all runs: 'Agent \"active\" threshold (for G − N) 0.1'"),
+        ParamSpec(name="k", symbol="k", meaning="constant of the estimated arrest probability "
+                  "P = 1 − exp(−k C/A)", lower=0.0, default=2.3, default_origin="source",
+                  default_reason="Appendix A, all runs: 'Arrest probability constant, k 2.3' (set so that "
+                                 "P = 0.9 when C = 1 and A = 1)"),
+        ParamSpec(name="vision", symbol="v", meaning="agent vision: how far (in lattice spacings) an agent "
+                  "sees and moves", lower=1.0, default=7.0, default_origin="source",
+                  default_reason="Appendix A, Run 2"),
+        ParamSpec(name="cop_vision", symbol="v*", meaning="cop vision: how far a cop sees and moves",
+                  lower=1.0, default=7.0, default_origin="source", default_reason="Appendix A, Run 2"),
+        ParamSpec(name="J_max", symbol="J_max", meaning="maximum jail term in periods; a term is uniform "
+                  "between 0 and this", lower=0.0, default=30.0, default_origin="source",
+                  default_reason="Appendix A, Run 2"),
+        ParamSpec(name="cop_density", symbol="", meaning="cops per lattice site at the start",
+                  lower=0.0, upper=1.0, default=0.04, default_origin="source",
+                  default_reason="Appendix A, Run 2: 'Initial cop density 0.04'"),
+        ParamSpec(name="population_density", symbol="", meaning="agents per lattice site",
+                  lower=0.0, upper=1.0, default=0.7, default_origin="source",
+                  default_reason="Appendix A, all runs: 'Initial population density 0.7'"),
+        ParamSpec(name="size", symbol="", meaning="side of the square lattice (a whole number); the "
+                  "lattice wraps round at its edges", lower=3.0, default=40.0, default_origin="source",
+                  default_reason="Appendix A, all runs: 'Lattice dimensions 40x40', 'Lattice topology torus'"),
+        ParamSpec(name="movement", symbol="", kind="choice", choices=("random site in vision", "none"),
+                  meaning="whether agents and cops move before they act",
+                  default="random site in vision", default_origin="source",
+                  default_reason="Appendix A, Run 2 (Run 1 uses 'none')"),
+    ),
+    substrates=("none",),
+    source=SourceRef(
+        registry_source="https://doi.org/10.1073/pnas.092080199",
+        implemented_from="Epstein, 'Modeling civil violence: An agent-based computational approach', PNAS "
+                         "99 (suppl. 3), 7243-7250 (2002); read as its working-paper version of the same "
+                         "title: Epstein, Steinbruner, Parker, Center on Social and Economic Dynamics "
+                         "Working Paper No. 20, Brookings Institution, January 2001",
+        url="https://www.cs.unm.edu/~joel/cs4all/cviolence.pdf", read="full",
+        locations="'Civil Violence Model I': the agent specification (hardship H and risk aversion R "
+                  "uniform on (0,1), legitimacy L, grievance G = H(1 − L), vision v, estimated arrest "
+                  "probability P = 1 − exp[−k(C/A)_v] with the agent counted in A, net risk N = RP, agent "
+                  "rule A: 'If G − N > T be active; otherwise, be quiet'); the cop specification (rule C: "
+                  "'Inspect all sites within v* and arrest a random active agent'); 'Movement and Jail "
+                  "Terms' (rule M: 'Move to a random site within your vision'; jail terms from U(0, J_max); "
+                  "no deterrent effect of jail, α = 0); 'Runs' (order of events); Run 2 with Figs. 2-6; "
+                  "Appendix A, input assumptions",
+        notes="The article in PNAS could not be downloaded (the journal and PubMed Central answered with "
+              "an automated-access check). The working paper has the same title, abstract, model, runs "
+              "and table of inputs; it lists two more authors. Points of the PNAS text were compared "
+              "through a page-reading tool that returns short quotations only: the definitions, rules, "
+              "the table of inputs and the statistics of Run 2 agree. Implemented: Model I (rebellion "
+              "against a central authority) with the defaults of Run 2. Not implemented: Model II (two "
+              "ethnic groups, births and deaths), changes of legitimacy or of the number of cops during a "
+              "run (Runs 3-5), an unlimited jail term, and the deterrent jail term of Appendix B. "
+              "Left open by the source and chosen here: (1) vision. The text defines it as 'the number of "
+              "lattice positions (north, south, east, and west of the agent's current position) that the "
+              "agent is able to inspect', and that is what is implemented: the floor(v) nearest sites in "
+              "each of the four directions. The table of inputs gives 1.7 for some runs, which the text "
+              "does not explain; it acts as 1 here. (2) A move goes to an empty site within vision, each "
+              "equally likely, and nobody moves if there is none (the text says 'a random site'; a site "
+              "holds one occupant). "
+              "(3) A jailed agent keeps its site, does nothing and is not counted as active. (4) A jail term "
+              "is a real number from U(0, J_max); the agent is quiet again from the first period that "
+              "starts after the term has run out. (5) A cop does not move to the site of the agent it "
+              "arrests. All agents start quiet ('initially quiescent agents'). Not reproduced: the "
+              "punctuated outbursts of Run 2 (Figs. 2-6: long calm, bursts of up to about 250 actives, a "
+              "mean wait of 60 periods between bursts above 50 actives). With the inputs of Run 2 this "
+              "implementation gives a steady 40 or so actives that crosses 50 every 19 periods on "
+              "average; see REGISTRY_ISSUES 11.D.5. No test asserts the published statistics.",
+    ),
+    analytic=("civil_violence_arrest_probability", "civil_violence_active_share_without_cops"),
+    verification=(
+        _V8D + "test_civil_violence_few_agents_by_hand",
+        _V8D + "test_civil_violence_vision_and_movement",
+        _V8D + "test_civil_violence_matches_independent_implementation",
+        _V8D + "test_civil_violence_without_cops_is_exact",
+        _V8D + "test_civil_violence_cops_deter_and_jail",
+    ),
+    notes="There is no network: agents and cops live on a square lattice that the model builds itself "
+          "from its parameters (the run's count is not used). One step is one period, in which every "
+          "agent and cop is activated once in random order. The model has no end state, so a run stops "
+          "at the step limit.",
+)
+
+MEME_COMPETITION = ModelSpec(
+    id="PM-104", name="Limited-attention meme competition", engine="E12",
+    summary="People on a follower network post new memes, repost what shows up on their screen, or return "
+            "to something they posted before. Screens and memories only hold recent posts, so memes "
+            "compete for attention: a few spread widely and most vanish at once.",
+    rule=AgentRule(model="meme-competition"),
+    params=(
+        ParamSpec(name="p_n", symbol="p_n", meaning="probability that a selected agent posts a new meme "
+                  "(instead of reading its screen)", lower=0.0, upper=1.0, default=0.45,
+                  default_origin="source",
+                  default_reason="Methods: 'The proportion of posts with new hashtags is approximately "
+                                 "0.45 ± 0.05. We thus set p_n = 0.45 for all the simulations'"),
+        ParamSpec(name="p_r", symbol="p_r", meaning="probability that a post on the screen catches the "
+                  "agent's attention", lower=0.0, upper=1.0, default=0.016, default_origin="source",
+                  default_reason="Table 1, standard simulation. The authors tuned it to the posts per "
+                                 "user of their own follower network, which is not available; on "
+                                 "another network it is only a starting point"),
+        ParamSpec(name="p_m", symbol="p_m", meaning="probability that a post that caught the agent's "
+                  "attention makes it post a meme from its own memory instead of reposting that post",
+                  lower=0.0, upper=1.0, default=0.4, default_origin="source",
+                  default_reason="Methods: 'Using the average value across all users (0.4 ± 0.01) we set "
+                                 "p_m = 0.4'"),
+        ParamSpec(name="t_w", symbol="t_w", meaning="how long a post stays on screens and in memory, in "
+                  "time units (one unit is as many agent selections as there are agents)",
+                  lower=0.0, default=1.0, default_origin="source",
+                  default_reason="Model description: 'posts are removed after one time unit'; Table 1, "
+                                 "standard simulation, t_w = 1.0"),
+    ),
+    substrates=("static",),
+    source=SourceRef(
+        registry_source="https://doi.org/10.1038/srep00335",
+        implemented_from="Weng, Flammini, Vespignani, Menczer, 'Competition among memes in a world with "
+                         "limited attention', Scientific Reports 2, 335 (2012); the published article "
+                         "(open access)",
+        url="https://www.nature.com/articles/srep00335.pdf", read="full",
+        locations="'Model description' and Fig. 5 with its caption: a frozen directed network of friends "
+                  "and followers; a screen of received posts and a memory of own posts; at each step a "
+                  "random agent posts a new meme with probability p_n, otherwise each post on its screen "
+                  "catches its attention with probability p_r and is then reposted with probability "
+                  "1 − p_m, or a post chosen uniformly from memory is posted with probability p_m; posts "
+                  "leave screen and memory after one time unit of N_u steps. 'Simulation results': the "
+                  "window t_w. Table 1 and Methods: parameter values",
+        notes="Left open by the source and chosen here: (1) when the memory is empty and a post from "
+              "memory is called for, nothing is posted; (2) a post the agent makes while going through "
+              "its screen enters its memory at once and can be drawn later in the same step; (3) the "
+              "screen is gone through one followed agent after the other, each one's posts from the "
+              "latest back (this matters only through point 2). A post stays for floor(t_w N) "
+              "selections after the one in which it was made. Not reproduced: Table 1. The rule as "
+              "described cannot give its 'average user activity' on any network of the stated size, "
+              "see REGISTRY_ISSUES 11.D.7; the authors' follower network is not available, so Figs. 6 "
+              "and 7 were not attempted. Not computed: the breadth of attention (entropy) of users "
+              "and the number of users per meme; the run reports posts per meme, meme lifetimes "
+              "(longest run of consecutive time units with a post, the source's definition) and posts "
+              "per agent.",
+    ),
+    analytic=("meme_posting_rates", "meme_reposts_per_post"),
+    verification=(
+        _V8D + "test_meme_rule_by_hand",
+        _V8D + "test_meme_matches_independent_implementation",
+        _V8D + "test_meme_log_is_trimmed_without_changing_the_run",
+        _V8D + "test_meme_without_attention_is_binomial",
+        _V8D + "test_meme_posting_rates_without_memory",
+        _V8D + "test_meme_runaway_stops_at_the_size_limit",
+    ),
+    notes="Runs on a network; the agents are the nodes (the run's count is not used). On a directed "
+          "network a link from u to v means that v follows u: what u posts appears on the screen of v. On "
+          "an undirected network every link works both ways. Link weights are not used. One step is one "
+          "time unit. The model has no end state, so a run stops at the step limit; it stops earlier "
+          "('size-limit') if reposting feeds on itself and more than 200 posts per agent are on "
+          "record at once.",
+)
+
 SPECS: tuple[ModelSpec, ...] = (
     SI, SIS, SIR, SIRS, SEIR, SEIRS,
     INDEPENDENT_CASCADE, LINEAR_THRESHOLD, WATTS,
@@ -3530,6 +3753,7 @@ SPECS: tuple[ModelSpec, ...] = (
     TASEP, ZERO_RANGE, LOSS_NETWORK,
     MINORITY_GAME, CODA, KINETIC_EXCHANGE,
     WILSON_COWAN, MORRIS_LECAR, HODGKIN_HUXLEY,
+    INFORMATION_CASCADE, CIVIL_VIOLENCE, MEME_COMPETITION,
 )
 
 #: Registry rows that were attempted and could not be implemented, with the reason.

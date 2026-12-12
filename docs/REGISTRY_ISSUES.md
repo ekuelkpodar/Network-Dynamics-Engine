@@ -1702,3 +1702,187 @@ All three models are deterministic: an ensemble repeats one run. Initial
 values can be given; otherwise the run starts where the source's figures
 start (rest for PM-072; the given potential with channels at their steady
 state for PM-187; the resting state displaced by a shock for PM-069).
+
+## 11.D social package
+
+PM-052 Bayesian information cascade, PM-238 Civil violence model (Epstein)
+and PM-104 Limited-attention meme competition. All three were implemented as
+rule functions of the agent engine E12 (`engines/e12_social.py`). Each entry
+is also recorded in the notes of the model's spec.
+
+### 11.D.1 PM-052: the registry row against its source
+
+The row claims a static network and lists "signal precision, prior" as
+parameters. The source (Bikhchandani, Hirshleifer, Welch 1992, the published
+article, read in full) has no network: individuals stand in a queue and each
+sees every earlier decision. Its specific model (Sec. II.A), the only one with
+formulas, fixes the prior at 1/2 and the cost at 1/2; the general model of
+Sec. II.B allows any prior but is stated for the proof that cascades start,
+with a different tie-breaking rule (an indifferent individual adopts). The
+specific model is implemented, without a network and with the signal accuracy
+p as its only parameter. The row's "Interaction order: Group" is not a
+statement of the paper.
+
+Not implemented: individuals of different accuracy (Sec. II.C), public
+releases of information (Sec. III, Table 2 columns 4-9), the change of value
+(Sec. V). The paper gives no standard value of p; the default 0.75 is marked
+as chosen (it is the value of the worked example of Sec. III.A.3).
+
+### 11.D.2 PM-052: Table 2 against Eq. (3)
+
+Table 2, "no public information", prints the probability of an UP cascade
+when V = 1 as .5645, .6950, .8100, .9065, .9724 for p = .55, .65, .75, .85,
+.95. Eq. (3) for a long queue, p(p + 1)/(2(1 − p + p²)), gives .5664, .6942,
+.8077, .9011, .9724. The text quotes the table as ".81" for p = .75, which
+both give. The paper does not say how the table was computed; differences of
+this size (up to 0.0054) are what a simulation of about ten thousand queues
+would show. Asserted in tests: Eq. (1), Eq. (3), the two-individual values of
+Eqs. (1)-(2), "less than 0.1 percent" after 10 individuals, and .81 to two
+decimals. The four-decimal entries of Table 2 are not asserted. The body of
+Table 2 is printed sideways in the scan and was read from the page image.
+
+### 11.D.3 PM-238: the version read (decision needed)
+
+The registry's source is Epstein, PNAS 99 (suppl. 3), 7243-7250 (2002). The
+article could not be downloaded: pnas.org and PubMed Central (PMC128592, the
+copy `source_access.json` lists) answered with automated-access checks, and
+PubMed's full-text service returns no text for it. What was read in full is
+the working-paper version: Epstein, Steinbruner, Parker, "Modeling Civil
+Violence: An Agent-Based Computational Approach", Center on Social and
+Economic Dynamics Working Paper No. 20, Brookings Institution, January 2001
+(a copy at cs.unm.edu). It has the same title, abstract, model, runs, figures
+and table of inputs as the article; **it lists two more authors**. It was
+treated as the authors' preprint of the same paper. The PNAS page was also
+queried through a page-reading tool that returns paraphrase and quotations
+of at most a sentence, not the text: the definition of vision, G = H(1 − L),
+N = RP, the rules, the activation order, the table of inputs and the
+statistics of Run 2 agree with the working paper; rules A, C and M and the
+formula for P are images on that page and could not be compared. If the
+owner does not accept the working paper as the same paper, PM-238 has to be
+blocked.
+
+### 11.D.4 PM-238: the registry row; what the source leaves open
+
+The row claims a static network (confidence "Low"). The source has none:
+agents and cops move on a 40 × 40 lattice with wrapped edges, which the model
+builds from its parameters. The row's parameters "legitimacy, vision, police
+density" are in the source, with jail term, threshold and k.
+
+Left open by the source and chosen (each is said in the spec):
+
+1. Vision. The text: "the number of lattice positions (north, south, east,
+   and west of the agent's current position) that the agent is able to
+   inspect". The table of inputs gives 1.7 for Runs 1 and 6-8, which is not a
+   number of positions and is not explained. Implemented as the text says:
+   floor(v) sites in each of the four directions (1.7 acts as 1).
+2. Rule M says "Move to a random site within your vision". Implemented: a
+   random empty site within vision; nobody moves if there is none.
+3. Where a jailed agent is. Implemented: it keeps its site, does nothing and
+   is not counted as active.
+4. Jail terms are "drawn randomly from U(0, J_max)"; periods are whole.
+   Implemented: a real term; the agent is quiet again from the first period
+   that starts after the term has run out.
+5. Whether a cop moves to the site of the agent it arrests (here: no).
+
+Not implemented: Model II (two groups, births, deaths), changes of L or of
+the number of cops during a run (Runs 3-5), the unlimited jail term of Runs
+3-5, the jail-term deterrent of Appendix B.
+
+### 11.D.5 PM-238: Run 2 not reproduced (not asserted in any test)
+
+The source reports for Run 2 (vision 7, L = 0.82, J_max = 30, cop density
+0.04): long calm punctuated by outbursts of up to about 250 actives (Figs. 2
+and 3); with an outburst defined as more than 50 actives, a mean waiting time
+between outbursts of 60 periods (standard deviation 55) over 100,000
+periods, and a mean total activation per outburst of 708 (standard deviation
+230).
+
+With the same inputs this implementation gives, over 20,000 periods (seed
+1): about 40 actives at all times (mean 40.2, largest 143 at the very
+start), about 349 agents in jail, 990 crossings above 50 actives with a mean
+wait of 18.8 periods (standard deviation 19.7) and a mean total activation
+of 70 (standard deviation 45). There is no long calm and no large burst.
+
+One other reading of vision was run once before the text's reading was
+adopted (all sites within Euclidean distance v, which would explain the
+value 1.7): 300 periods gave almost no actives (mean 0.6, largest 11). No
+further variants were tried, so as not to fit choices to the figures. The
+published dynamics therefore depend on something the text does not state
+(11.D.4). Tested instead: the rules by hand, a second implementation fed the
+same random numbers, and the exact level of rebellion without cops.
+
+### 11.D.6 PM-104: the registry row; what the source leaves open
+
+The row's "memory length" is the source's time window t_w (a time, not a
+number of posts; Fig. 5's caption says screen and memory have "limited
+size", the text makes that a time). The row's network agrees with the source
+(a directed follower network; undirected networks are accepted too, each
+link working both ways). Source: Weng, Flammini, Vespignani, Menczer 2012,
+the published article, read in full.
+
+Left open by the source and chosen:
+
+1. A post from memory when the memory is empty: nothing is posted. In the
+   standard setting this is common (an agent that has not posted for one
+   time unit has an empty memory).
+2. Whether a post made while the agent goes through its screen can be drawn
+   from memory later in the same turn: yes ("the posted meme immediately
+   appears at the top of the memory").
+3. The order in which the screen is gone through (matters only through 2).
+
+Not computed: users per meme and the entropy of a user's posts (two of the
+four quantities of Figs. 4, 6 and 7).
+
+### 11.D.7 PM-104: Table 1 cannot come from the rule as described
+
+Table 1 gives p_r and the resulting "average user activity" (posts per user
+per time unit) for four simulations on networks of 10^5 nodes and "about
+3 × 10^6 edges": standard (t_w = 1, p_r = 0.016) 2.5; random network
+(t_w = 1, p_r = 0.029) 2.1; weak competition (t_w = 5, p_r = 0.205) 2.3;
+strong competition (t_w = 0.1, p_r = 0.001) 2.7.
+
+By the rule of the text a selected agent posts a new meme with probability
+p_n, or else one post (at most) for each post on its screen that catches its
+attention. Without memory the mean activity then solves
+a = p_n + (1 − p_n) p_r t_w A a exactly (`analytic.meme_posting_rates`,
+checked against simulation). Consequences:
+
+- Random network, 30 followed agents each: a = 0.45/(1 − 0.55 · 0.029 · 30)
+  = 0.86, not 2.1. Simulated here on a directed random network with 20,000
+  nodes and mean degree 30: 0.861 with p_m = 0 and 0.745 with p_m = 0.4. (If
+  the 3 × 10^6 edges were two-way links, 60 followed agents each, the result
+  would be 10.5.)
+- Strong competition: with p_r = 0.001 and t_w = 0.1 almost nothing is
+  reposted and the activity is p_n = 0.45 (simulated: 0.450), not 2.7, on any
+  network of that size.
+- Weak competition: every agent posts at least p_n per time unit, so a screen
+  holds on average at least 0.45 · 30 · 5 = 67.5 posts and an agent that
+  reads makes about 0.205 · 67.5 = 14 posts; the activity is above 7 and in
+  fact grows without bound (simulated: 2.8, 81 and 173 posts per agent in the
+  first three time units, then stopped). Table 1 says 2.3.
+- Exchanging the p_r of the weak and strong rows does not help: in the linear
+  relation the activity above p_n grows at least in proportion to p_r t_w,
+  which the three "sampled network" rows then violate.
+
+So the simulations behind Table 1 differ from the rule in the text in a way
+the paper does not state (for instance in what p_r multiplies, or in a limit
+on the screen). The text's rule is implemented. The default p_r = 0.016 is
+the table's standard value and gives a quiet system on most networks (0.57
+posts per agent on the random network above). The authors' sampled Twitter
+network is not available, so Figs. 6 and 7 were not attempted.
+
+### 11.D.8 Engineering
+
+- `AgentModel` gained two fields: `directed` (the model accepts directed
+  networks; PM-104) and `init_modes` (a model with no free starting
+  condition, not even a number of agents: PM-238, PM-104).
+- `SteppedEngine.allows_directed(rule)` is a new per-rule hook beside
+  `requires_max_time` and `init_modes_for`; it returns the engine's
+  `allow_directed` unless overridden. `compile` and the service's check use
+  it. No existing engine changes behaviour.
+- PM-104 keeps posts in one log and drops those nobody can see any more; a
+  run stops with "size-limit" when more than 200 posts per agent are on
+  record at once (reposting that feeds on itself).
+- Front end: PM-238 has ten parameters and no network; it is usable through
+  the generated form but its lattice is not drawn. PM-104 on a directed
+  network needs a directed network built or uploaded.

@@ -58,6 +58,9 @@ class RuleDispatch(SteppedEngine):
     def init_modes_for(self, rule: Any) -> tuple[str, ...]:
         return self.member(rule).init_modes_for(rule)
 
+    def allows_directed(self, rule: Any) -> bool:
+        return self.member(rule).allows_directed(rule)
+
     def state_names(self, rule: Any) -> tuple[str, ...]:
         return self.member(rule).state_names(rule)
 
