@@ -234,3 +234,32 @@ settings given, not a statement about where each run ended.
 PM-033 costs a full eigendecomposition (order N³) and is limited to 5,000
 nodes. PM-185 takes 900,000 Euler steps for this run, as its source's
 scheme prescribes.
+
+## Models added in batch 10
+
+Measured 2026-12-12, same 4-core container with nothing else running, after
+a warm-up call (so JIT compilation is excluded); minimum of three repeats
+(two for PM-211, PM-316 and PM-291). Single runs. Run lengths are the
+settings given, not a statement about where each run ended.
+
+| What | Time |
+|---|---|
+| PM-010 non-Markovian contagion, 22 × 22 lattice, β = 0.6, α = 0.5, to time 1,500 | 0.46 s |
+| PM-101 traffic-driven epidemic, scale-free network of 1,000 nodes, defaults, 1,000 steps | 0.35 s |
+| PM-266 multi-strain cross-immunity, 100 strains, defaults, 5 years | 0.59 s |
+| PM-241 fire-diffuse-fire, 40 sites, defaults, to time 8 | 0.34 s |
+| PM-195 novelty decay, defaults, 1,000 steps | 0.008 s |
+| PM-228 cascading Poisson, defaults, 52 weeks | 0.011 s |
+| PM-242 Galves–Löcherbach, 1,000 neurons, 10,000 steps | 0.55 s |
+| PM-270 cultural market, defaults (8 worlds, 2,500 listens) | 0.010 s |
+| PM-250 exploration and preferential return, defaults, 10⁶ moves (289 steps) | 0.079 s |
+| PM-255 payment system, scale-free network of 200 banks, defaults, to time 6,000 | 0.84 s |
+| PM-211 adaptive threshold network, 1,024 nodes, 2,000 rewiring steps | 3.1 s |
+| PM-316 attention competition, 300 topics, to time 600 | 1.2 s |
+| PM-278 flux cascade, 600 metabolites and 900 reactions, one removal | 0.021 s |
+| PM-291 self-organized bistability, 64 × 64, defaults, 2,000 avalanches | 0.47 s |
+
+PM-250 records at move numbers that grow by 5% per step, so the step limit
+is not the number of moves; a run ends at 10⁷ moves whatever the step limit
+(an engineering limit added after a timing call with a step limit of 10⁶ ran
+out of memory).

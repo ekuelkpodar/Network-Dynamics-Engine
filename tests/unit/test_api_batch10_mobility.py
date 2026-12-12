@@ -116,3 +116,15 @@ def test_specs_are_complete_and_dispatched() -> None:
         assert spec.verification and all(hasattr(unde.analytic, name) for name in spec.analytic)
         for p in spec.params:
             assert p.default_origin in ("source", "chosen") and p.default_reason
+
+
+def test_exploration_return_stops_at_its_move_limit() -> None:
+    """A step limit far above the default must end the run at the engine's move
+    limit, not ask for memory in proportion to 1.05^steps."""
+    from unde import simulate
+    from unde.engines.e9_mobility import MOST_MOVES
+
+    r = simulate("PM-250", max_steps=2000, seed=3)
+    assert r.stop_reason == "size-limit"
+    assert 1_000_000 < r.scalars["moves"] <= MOST_MOVES
+

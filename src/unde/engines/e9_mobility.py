@@ -40,6 +40,10 @@ _DENSE = 100
 _GROWTH = 1.05
 #: numbers kept in the counter array: moves, locations, current location, explorations
 _MOVES, _PLACES, _HERE, _EXPLORED = 0, 1, 2, 3
+#: most moves one run makes (an engineering limit, not from the source: the
+#: recorded move numbers grow geometrically with the step, so a step limit a
+#: little above the default would otherwise ask for more memory than there is)
+MOST_MOVES = 10_000_000
 #: numbers kept in the clock array: time now, time of the next move, sum of x, of y, of x^2 + y^2 over visits
 _NOW, _NEXT, _SX, _SY, _SQ = 0, 1, 2, 3, 4
 
@@ -154,6 +158,8 @@ class ExplorationReturnEngine(SteppedEngine):
     def _step(self, state: SteppedState, stop: StopSpec) -> str | None:
         c, d = state.compiled.data, state.data
         target = moves_after(state.step + 1)
+        if target > MOST_MOVES:
+            return "size-limit"
         if target + 1 > d["history"].size:
             size = max(2 * d["history"].size, target + 1)
             for name in ("x", "y", "visits", "history"):

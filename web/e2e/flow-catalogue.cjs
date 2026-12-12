@@ -26,6 +26,15 @@ const NO_NETWORK = [
   ['Argument-exchange', null, '200', [[/Number of agents/, '50']]],
   ['Ross–Macdonald', '365', null, []],
   ['Vaccination game', '500', null, []],
+  ['Multi-strain', '2', null, []],
+  ['Fire-diffuse-fire', '4', null, []],
+  ['Novelty-decay', null, '200', []],
+  ['Cascading Poisson', '500', null, []],
+  ['Cultural market', null, null, []],
+  ['Exploration and preferential return', null, null, []],
+  ['Bornholdt', null, '50', []],
+  ['Collective-attention', '520', null, []],
+  ['Self-organized bistability', null, '200', []],
   ['Kinase signalling', '1000', null, []],
   ['Swarmalators', null, '100', [[/Number of agents/, '100']]],
   ['Explosive percolation', null, null, [[/nodes/i, '20000']]],
@@ -42,6 +51,10 @@ const ON_NETWORK = [
   ['Extreme events', null, '200', []],
   ['Self-avoiding walk', null, null, []],
   ['Weighted-median', null, null, []],
+  ['Galves', null, '300', []],
+  ['Non-Markovian contagion', '20', null, [], '0.6'],
+  ['Traffic-driven', null, '200', []],
+  ['Payment-system', '50', null, []],
 ];
 
 (async () => {
