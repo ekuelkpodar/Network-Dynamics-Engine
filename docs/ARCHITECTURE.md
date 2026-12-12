@@ -632,3 +632,28 @@ engine layer:
 Not done: the web interface has no matrix or start-vector inputs (payoff
 matrices and initial phases are typed as lists), and it labels the states of
 PM-090 as inactive and active.
+
+## 20. Batch 7 additions
+
+Fourteen models were added in five packages (D-049):
+
+- **E1**: two more implementations behind the code, both stepped engines in
+  `e1_field.py`: a zero-temperature field sweep (PM-181; one step is one
+  avalanche, kept as events in a single run) and threshold units examined
+  one at a time (PM-120). E1 now has seven implementations chosen by rule
+  kind.
+- **E3**: the linear rule gained the adjacency operator, a growth flow with
+  a natural end time (PM-169), and reweighted walks built in
+  `walk_weights.py` (PM-166 by the leading eigenvector, PM-030 by a power of
+  the distance).
+- **E4**: three single-unit systems in `e4_neural.py` (PM-072, PM-187,
+  PM-069) and an optional `track` hook that follows maxima along the
+  solver's dense solution.
+- **E9**: a transport rule and engine (`e9_transport.py`) for exact
+  continuous-time jump processes: exclusion on a line (PM-040), the
+  zero-range process on a network (PM-039) and the loss network (PM-282).
+- **E12**: three rule sets in `e12_collective.py` (PM-116, PM-173, PM-176).
+
+Explain text for the newer packages lives in `explain_cascade.py`,
+`explain_spins.py`, `explain_transport.py` and `explain_neural.py`, hooked
+into `explain.py`.

@@ -1976,3 +1976,155 @@ def kinetic_exchange_neutral_share(p: float, q: float = 0.0) -> float:
 def kinetic_exchange_binder_cumulant(second_moment: float, fourth_moment: float) -> float:
     """U = 1 - <O⁴>/(3 <O²>²) (Biswas, Chatterjee, Sen 2012, Sec. 3, item ii)."""
     return 1.0 - fourth_moment / (3.0 * second_moment * second_moment)
+# ------------------------------------------- neural differential equations
+def _sign_changes(f: Any, grid: NDArray[np.float64]) -> list[float]:
+    """Zeros of ``f`` located by its changes of sign on ``grid`` and refined by
+    bisection.  Two zeros closer together than one grid step are missed."""
+    from scipy.optimize import brentq
+
+    values = np.array([f(float(x)) for x in grid])
+    roots = [float(grid[k]) for k in np.flatnonzero(values == 0.0)]
+    for k in np.flatnonzero(values[:-1] * values[1:] < 0):
+        roots.append(float(brentq(f, grid[k], grid[k + 1], xtol=1e-14, rtol=1e-14)))
+    return sorted(roots)
+
+
+def wilson_cowan_steady_states(
+    c1: float, c2: float, c3: float, c4: float, a_e: float, theta_e: float, a_i: float, theta_i: float,
+    P: float = 0.0, Q: float = 0.0, r_e: float = 1.0, r_i: float = 1.0, tau_e: float = 1.0,
+    tau_i: float = 1.0,
+) -> list[dict[str, Any]]:
+    """Steady states of Wilson and Cowan (1972), Eqs. 11-12 with the response
+    function of Eq. 15: the intersections of the isoclines of Eqs. 13-14, each
+    with whether it is stable (both eigenvalues of the linearised equations have
+    negative real part).  Sorted by E.
+
+    The inhibitory isocline is followed by the input x the inhibitory cells
+    receive: I = k_i S_i(x) / (1 + r_i S_i(x)) and E = (x + c4 I - Q) / c3, which
+    needs c3 > 0.  Zeros of dE/dt along it are found on a grid of 40 001 values
+    of x; two steady states closer than one grid step would be missed.
+    """
+    from .engines.e4_neural import wilson_cowan_response as resp
+
+    if c3 <= 0:
+        raise ValueError("the steady states are found along the inhibitory isocline, which needs c3 > 0")
+    k_e = 1.0 - 1.0 / (1.0 + math.exp(a_e * theta_e))
+    k_i = 1.0 - 1.0 / (1.0 + math.exp(a_i * theta_i))
+
+    def point(x: float) -> tuple[float, float]:
+        s = float(resp(x, a_i, theta_i))
+        i = k_i * s / (1.0 + r_i * s)
+        return (x + c4 * i - Q) / c3, i
+
+    def de(x: float) -> float:
+        e, i = point(x)
+        return -e + (k_e - r_e * e) * float(resp(c1 * e - c2 * i + P, a_e, theta_e))
+
+    reach = c3 + c4 + abs(Q) + 1.0  # E and I lie between -1 and 1
+    out = []
+    for x in _sign_changes(de, np.linspace(-reach, reach, 40001)):
+        e, i = point(x)
+        xe = c1 * e - c2 * i + P
+        se, si = float(resp(xe, a_e, theta_e)), float(resp(x, a_i, theta_i))
+        # slopes of the two response functions at their present inputs
+        le, li = 1.0 / (1.0 + math.exp(-a_e * (xe - theta_e))), 1.0 / (1.0 + math.exp(-a_i * (x - theta_i)))
+        dse, dsi = a_e * le * (1.0 - le), a_i * li * (1.0 - li)
+        jac = np.array([
+            [(-1.0 - r_e * se + (k_e - r_e * e) * dse * c1) / tau_e, -(k_e - r_e * e) * dse * c2 / tau_e],
+            [(k_i - r_i * i) * dsi * c3 / tau_i, (-1.0 - r_i * si - (k_i - r_i * i) * dsi * c4) / tau_i]])
+        out.append({"E": e, "I": i, "stable": bool(np.linalg.eigvals(jac).real.max() < 0)})
+    return sorted(out, key=lambda s: s["E"])
+
+
+def wilson_cowan_conditions(c1: float, c2: float, c3: float, c4: float, a_e: float,
+                            a_i: float) -> dict[str, bool]:
+    """The conditions of Wilson and Cowan (1972) on the connection strengths, for
+    r_e = r_i = 1 and the response function of Eq. 15:
+
+    * ``eq17``  c1 > 9/a_e: for some inputs there are at least three steady
+      states (Theorem 1), hence simple hysteresis;
+    * ``eq18``  a_e c2 / (a_e c1 - 9) > (a_i c4 + 9) / (a_i c3), with
+      a_e c1 > 9: five steady states exist for some inputs (Theorem 2; the same
+      as requirement 21);
+    * ``eq20``  c1 a_e > c4 a_i + 18: sufficient, not necessary, for a single
+      steady state near the thresholds to be unstable;
+    * ``eq22``  (a_e c1 - 9) / (a_e c2) < 1: one steady state rather than five.
+
+    Theorem 3: with eq18, multiple hysteresis occurs for some inputs if eq20
+    fails, and a limit cycle for some inputs if eq20 and eq22 hold.
+    """
+    strong = a_e * c1 > 9.0
+    return {
+        "eq17": c1 > 9.0 / a_e,
+        "eq18": strong and a_e * c2 / (a_e * c1 - 9.0) > (a_i * c4 + 9.0) / (a_i * c3),
+        "eq20": c1 * a_e > c4 * a_i + 18.0,
+        "eq22": (a_e * c1 - 9.0) / (a_e * c2) < 1.0,
+    }
+
+
+def morris_lecar_voltage_bounds(current: float, g_L: float, g_Ca: float, g_K: float, V_L: float,
+                                V_Ca: float, V_K: float) -> tuple[float, float]:
+    """(V_min, V_max) of Morris and Lecar (1981), Eq. 10: the potential stays
+    between (g_L V_L + g_K V_K + I) / (g_L + g_K) and
+    (g_L V_L + g_Ca V_Ca + I) / (g_L + g_Ca), once it is between them."""
+    return ((g_L * V_L + g_K * V_K + current) / (g_L + g_K),
+            (g_L * V_L + g_Ca * V_Ca + current) / (g_L + g_Ca))
+
+
+def morris_lecar_singular_points(
+    current: float, g_L: float, g_Ca: float, g_K: float, V_L: float, V_Ca: float, V_K: float,
+    lambda_N: float, V1: float, V2: float, V3: float, V4: float, C: float,
+) -> list[dict[str, Any]]:
+    """Singular points of the V, N-reduced system of Morris and Lecar (1981),
+    Eq. 9: the potentials V_s at which the steady current
+    I - g_L (V - V_L) - g_Ca M_inf(V) (V - V_Ca) - g_K N_inf(V) (V - V_K) is zero
+    (Eq. 11), with N_s = N_inf(V_s) and the two eigenvalues p of the linearised
+    equations (Eq. 13).  Both real parts negative: stable; a positive real part
+    at the only singular point: a limit cycle (their Eqs. 14-16).  Sorted by V.
+
+    The potentials are looked for between -500 and 500 mV on a grid of 0.02 mV.
+    The same points are the resting states of the full system (Eq. 1), whose
+    stability also depends on lambda_M and is not given here.
+    """
+    def m_inf(v: float) -> float:
+        return 0.5 * (1.0 + math.tanh((v - V1) / V2))
+
+    def n_inf(v: float) -> float:
+        return 0.5 * (1.0 + math.tanh((v - V3) / V4))
+
+    def steady_current(v: float) -> float:
+        return (current - g_L * (v - V_L) - g_Ca * m_inf(v) * (v - V_Ca)
+                - g_K * n_inf(v) * (v - V_K))
+
+    out = []
+    for v in _sign_changes(steady_current, np.linspace(-500.0, 500.0, 50001)):
+        n = n_inf(v)
+        dm = 0.5 / (V2 * math.cosh((v - V1) / V2) ** 2)
+        dn = 0.5 / (V4 * math.cosh((v - V3) / V4) ** 2)
+        rate = lambda_N * math.cosh((v - V3) / (2.0 * V4))
+        jac = np.array([
+            [(-g_L - g_Ca * m_inf(v) - g_Ca * dm * (v - V_Ca) - g_K * n) / C, -g_K * (v - V_K) / C],
+            [rate * dn, -rate]])
+        out.append({"V": v, "N": n, "eigenvalues": np.linalg.eigvals(jac)})
+    return out
+
+
+def hodgkin_huxley_steady_gates(v: float = 0.0) -> dict[str, float]:
+    """Steady values of m, h and n at the potential v (mV from rest,
+    depolarisation negative): alpha / (alpha + beta) with the rate constants of
+    Hodgkin and Huxley (1952), Eqs. 12, 13, 20, 21, 23, 24 (their Eqs. 9, 22, 25).
+    They do not depend on temperature."""
+    from .engines.e4_neural import hodgkin_huxley_rates
+
+    an, bn, am, bm, ah, bh = (float(x) for x in hodgkin_huxley_rates(v))
+    return {"m": am / (am + bm), "h": ah / (ah + bh), "n": an / (an + bn)}
+
+
+def hodgkin_huxley_leak_potential(g_Na: float = 120.0, g_K: float = 36.0, g_l: float = 0.3,
+                                  V_Na: float = -115.0, V_K: float = 12.0) -> float:
+    """The leak potential V_l at which the total ionic current of Hodgkin and
+    Huxley (1952), Eq. 26, is zero at the resting potential V = 0 with m, h, n at
+    their resting values: the rule by which Table 3 fixes V_l (its footnote).
+    With the constants of Table 3 this gives -10.599 mV; the table prints -10.613."""
+    g = hodgkin_huxley_steady_gates(0.0)
+    return float((g_K * g["n"] ** 4 * V_K + g_Na * g["m"] ** 3 * g["h"] * V_Na) / -g_l)

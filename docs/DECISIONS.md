@@ -526,6 +526,41 @@ Each is also recorded in the model's spec.
   accepts a rate that is a product of two parameters; the E2 model list
   includes PM-090.
 
+## D-049 Batch 7: eighteen more models attempted
+
+- Fourteen models were implemented and verified and four were blocked.
+  Implemented: PM-169, PM-166, PM-030; PM-181, PM-120; PM-040, PM-039,
+  PM-282; PM-116, PM-173, PM-176; PM-072, PM-187, PM-069. Blocked: PM-097,
+  PM-260, PM-083 (sources could not be retrieved) and PM-213 (the cited paper
+  defines a different model from the registry row; the row's mechanism is in
+  later papers by the same group, which would be substitutes).
+- Sources: authors' arXiv versions of the registry's own papers (PM-169,
+  PM-166, PM-030, PM-181, PM-039, PM-116, PM-173, PM-176); the published
+  article from a repository (PM-040 from HAL, PM-120 from Caltech's
+  repository); copies of the published article on university course pages
+  (PM-072, PM-069) and page images from PubMed Central (PM-187) (O-12).
+  PM-282 was built from Part 1 of its source only, the part the author
+  offers openly; it defines the model and every formula used (O-11).
+- The three neural sources each define a single unit, not a network. They
+  are implemented as single units without a network; no coupling was
+  invented (O-13). PM-040 and PM-176 likewise run without a network because
+  their sources define none; PM-173 runs on a network only, as in its source.
+- PM-187: the caption of Fig. 9 prints V2 = -15. With that value no
+  oscillation exists at any current of the figure; +15, as in three other
+  figures of the paper, reproduces it and is the default (O-14).
+- PM-120: three recall statistics of the paper do not reproduce
+  (REGISTRY_ISSUES 10.F.3); the model matches an exact calculation, a separate
+  implementation, and the paper's stability figures for 5 and 10 memories.
+- New rule kinds: field sweep and threshold unit (E1), transport (E9: the
+  exclusion process, zero-range process and loss network). The other models
+  extend existing rules: the linear rule (adjacency operator, growth, a
+  natural end time, reweighted walks), the agent rule (three rule sets), and
+  three ODE systems with a hook that tracks maxima along the solution.
+- One existing test was changed: the E12 substrate assertion now compares
+  each spec's substrates with those its rule functions declare.
+- Ghostscript was installed in the container to render one PostScript
+  source; it is not a dependency of the library.
+
 ## Open, needs the owner's decision
 
 - **O-1** Resolved, see D-020.
@@ -549,3 +584,17 @@ Each is also recorded in the model's spec.
 - **O-10** PM-070 FitzHugh–Nagumo is blocked (source not readable; its
   abstract describes a single membrane, not a network): supply the paper and
   say which paper defines the network coupling, or leave blocked.
+- **O-11** PM-282 Loss network was built from Part 1 of Kelly (1991) only.
+  Accept, supply the full article, or block it.
+- **O-12** PM-072, PM-069 and PM-187 were read from copies of the published
+  articles on course pages and from PubMed Central page images, and PM-120
+  from a repository copy. Accept these copies or supply the articles.
+- **O-13** The neural rows (PM-072, PM-187, PM-069) ask for networks; their
+  sources define single units, which is what is implemented. Say which paper
+  defines the network coupling if a network version is wanted.
+- **O-14** PM-187: confirm reading V2 = +15 where the Fig. 9 caption prints
+  -15.
+- **O-15** PM-213: correct the row's source to the paper that defines the
+  threshold model, or change the row to the cited paper's model.
+- **O-16** PM-097, PM-260, PM-083 are blocked on unreadable sources: supply
+  the papers or approve substitutes.
