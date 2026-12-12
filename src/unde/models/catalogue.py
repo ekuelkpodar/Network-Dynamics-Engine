@@ -3507,6 +3507,8 @@ HODGKIN_HUXLEY = ModelSpec(
     ),
 )
 
+from .traffic import BIHAM_MIDDLETON_LEVINE, INTELLIGENT_DRIVER, NAGEL_SCHRECKENBERG  # noqa: E402
+
 SPECS: tuple[ModelSpec, ...] = (
     SI, SIS, SIR, SIRS, SEIR, SEIRS,
     INDEPENDENT_CASCADE, LINEAR_THRESHOLD, WATTS,
@@ -3530,6 +3532,7 @@ SPECS: tuple[ModelSpec, ...] = (
     TASEP, ZERO_RANGE, LOSS_NETWORK,
     MINORITY_GAME, CODA, KINETIC_EXCHANGE,
     WILSON_COWAN, MORRIS_LECAR, HODGKIN_HUXLEY,
+    NAGEL_SCHRECKENBERG, BIHAM_MIDDLETON_LEVINE, INTELLIGENT_DRIVER,
 )
 
 #: Registry rows that were attempted and could not be implemented, with the reason.

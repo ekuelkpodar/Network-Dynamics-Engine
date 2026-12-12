@@ -2128,3 +2128,58 @@ def hodgkin_huxley_leak_potential(g_Na: float = 120.0, g_K: float = 36.0, g_l: f
     With the constants of Table 3 this gives -10.599 mV; the table prints -10.613."""
     g = hodgkin_huxley_steady_gates(0.0)
     return float((g_K * g["n"] ** 4 * V_K + g_Na * g["m"] ** 3 * g["h"] * V_Na) / -g_l)
+
+
+# ------------------------------------------------------------- road traffic
+def traffic_deterministic_flow(density: float, max_speed: int = 1) -> float:
+    """Flow (vehicles passing a point per time step) that a one-lane ring of
+    cells settles into when vehicles never slow down at random:
+    min(density x max_speed, 1 - density).
+
+    For max_speed 1 this is the one-dimensional analog in Biham, Middleton and
+    Levine (1992): speed 1 below density 1/2 and (1 - p)/p above.  For larger
+    maximum speeds (the Nagel-Schreckenberg rule without randomization) it is
+    a standard result that their source paper does not state: below density
+    1/(max_speed + 1) every vehicle drives at full speed, above it every empty
+    cell is passed by one vehicle per time step.
+    """
+    if not 0.0 <= density <= 1.0:
+        raise ValueError("density must lie between 0 and 1")
+    return float(min(density * max_speed, 1.0 - density))
+
+
+def idm_equilibrium_gap(speed: float, desired_speed: float = 120.0 / 3.6, time_headway: float = 1.6,
+                        acceleration_exponent: float = 4.0, jam_distance: float = 2.0,
+                        jam_distance_1: float = 0.0) -> float:
+    """Gap (m) at which identical vehicles of the intelligent driver model all
+    keep the speed ``speed`` (m/s): Treiber, Hennecke and Helbing (2000), Eq. 8,
+    (s0 + s1 sqrt(v/v0) + v T) / sqrt(1 - (v/v0)^delta).  Defaults: their Table I."""
+    from .engines.e4_traffic import idm_equilibrium_gap as gap
+
+    return float(gap(speed, desired_speed=desired_speed, time_headway=time_headway,
+                     acceleration_exponent=acceleration_exponent, jam_distance=jam_distance,
+                     jam_distance_1=jam_distance_1))
+
+
+def idm_equilibrium_speed(gap: float, desired_speed: float = 120.0 / 3.6, time_headway: float = 1.6,
+                          acceleration_exponent: float = 4.0, jam_distance: float = 2.0,
+                          jam_distance_1: float = 0.0) -> float:
+    """Speed (m/s) at which the gap ``gap`` (m) is kept: Eq. 8 of Treiber,
+    Hennecke and Helbing (2000) solved numerically for the speed.  Their Eqs.
+    9-11 are the cases delta = 1, 2 (with s0 = 0) and delta -> infinity."""
+    from .engines.e4_traffic import idm_equilibrium_speed as speed
+
+    return speed(gap, desired_speed=desired_speed, time_headway=time_headway,
+                 acceleration_exponent=acceleration_exponent, jam_distance=jam_distance,
+                 jam_distance_1=jam_distance_1)
+
+
+def idm_equilibrium_flow(density: float, vehicle_length: float = 5.0, **model: float) -> float:
+    """Flow (vehicles per second) of homogeneous traffic of the intelligent
+    driver model at ``density`` vehicles per metre: density x equilibrium speed
+    at the gap 1/density - vehicle length (Treiber, Hennecke and Helbing 2000,
+    Eq. 12 with Eq. 8).  Further keywords as for :func:`idm_equilibrium_speed`."""
+    if not density > 0:
+        raise ValueError("density must be positive")
+    gap = 1.0 / density - vehicle_length
+    return density * idm_equilibrium_speed(gap, **model) if gap > 0 else 0.0

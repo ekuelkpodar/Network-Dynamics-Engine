@@ -82,6 +82,9 @@ class OdeSystem:
     #: interval with (times, states at those times as columns, context) and keeps
     #: what it needs in the context of the realisation
     track: Callable[[Vec, NDArray[np.float64], dict[str, Any]], None] | None = None
+    #: results of a single run that are not per node (for a system without a
+    #: network: one entry per unit), from (state, context, elapsed time)
+    events: Callable[[Vec, dict[str, Any], float], dict[str, NDArray[Any]]] | None = None
 
 
 # ----------------------------------------------------------------- Bass
@@ -372,6 +375,15 @@ class OdeEngine(SteppedEngine):
     substrate_kinds = ("none", "static")
     needs_max_time = True
 
+    def check_params(self, spec: ModelSpec, params: dict[str, Any], rule: Any) -> None:
+        """A system without a network is prepared from its parameters alone,
+        which is cheap: do it here so that an interface hears of a bad value
+        before the run."""
+        assert isinstance(rule, OdeRule)
+        system = SYSTEMS[rule.system]
+        if system.substrate == "none":
+            system.prepare(spec, None, params)
+
     def _check(self, spec: ModelSpec, graph: Any, params: dict[str, Any], rule: Any) -> dict[str, Any]:
         assert isinstance(rule, OdeRule)
         system = SYSTEMS[rule.system]
@@ -444,3 +456,7 @@ class OdeEngine(SteppedEngine):
         rate = (theta - ctx["theta0"]) / elapsed if elapsed > 0 else np.zeros_like(theta)
         return {"phase": np.angle(np.exp(1j * theta)), "natural_frequency": ctx["omega"].copy(),
                 "mean_frequency": rate}
+
+    def events(self, state: SteppedState) -> dict[str, NDArray[Any]]:
+        listed = self._system(state.compiled).events
+        return listed(state.data["y"], state.data["ctx"], state.time) if listed is not None else {}
