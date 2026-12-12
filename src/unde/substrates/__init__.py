@@ -5,6 +5,7 @@ from . import generators, io, metrics
 from .adaptive import ActivityDrivenGraph, activity_driven
 from .generators import (
     GENERATORS,
+    bank_asset_random,
     barabasi_albert,
     complete,
     directed_lattice,
@@ -38,6 +39,7 @@ __all__ = [
     "StaticGraph",
     "TemporalGraph",
     "activity_driven",
+    "bank_asset_random",
     "barabasi_albert",
     "complete",
     "directed_lattice",

@@ -33,7 +33,8 @@ def _round(  # type: ignore[no-untyped-def]
     frontier, nf, step, mech, p_uniform, use_w,
     indptr, indices, weights, in_deg, thr, active_step, cnt, infl, nxt, rng,
 ):
-    """One round.  ``mech``: 0 edge-probability, 1 fraction threshold, 2 weight threshold."""
+    """One round.  ``mech``: 0 edge-probability, 1 fraction threshold, 2 weight threshold,
+    3 edge weight above the cutoff ``p_uniform``."""
     k = 0
     for i in range(nf):
         v = frontier[i]
@@ -47,6 +48,8 @@ def _round(  # type: ignore[no-untyped-def]
             elif mech == 1:
                 cnt[w] += 1
                 ok = cnt[w] / in_deg[w] >= thr[w]
+            elif mech == 3:
+                ok = weights[j] > p_uniform
             else:
                 infl[w] += weights[j]
                 ok = infl[w] >= thr[w]
@@ -168,7 +171,15 @@ class MonotoneActivationEngine:
         p_uniform = 0.0
         use_w = False
         weights = no_w
-        if rule.mechanism == "edge-probability":
+        if rule.mechanism == "edge-weight-cutoff":
+            mech = 3
+            assert rule.cutoff is not None
+            if graph.weights is None:
+                raise ValueError(f"{spec.id} needs a weighted graph: the weight of a link is the "
+                                 "proximity of the two nodes it joins")
+            p_uniform = float(params[rule.cutoff])
+            weights = graph.weights
+        elif rule.mechanism == "edge-probability":
             mech = 0
             assert rule.probability is not None
             source = "uniform"

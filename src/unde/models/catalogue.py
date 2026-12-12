@@ -4321,3 +4321,6 @@ from .catalogue_crowd import BLOCKED_CROWD, CROWD_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *CROWD_SPECS)
 BLOCKED.update(BLOCKED_CROWD)
+from .catalogue_markets import MARKETS_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *MARKETS_SPECS)

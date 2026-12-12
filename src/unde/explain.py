@@ -33,6 +33,7 @@ from . import explain_epidemic2 as explain_epidemic2
 from . import explain_exchange as explain_exchange
 from . import explain_finance as explain_finance
 from . import explain_growth as explain_growth
+from . import explain_markets as explain_markets
 from . import explain_mobility as explain_mobility
 from . import explain_opinion2 as explain_opinion2
 from . import explain_oscillators as explain_oscillators
@@ -112,6 +113,8 @@ def how_it_works(spec: ModelSpec, variant: str | None = None) -> list[str]:
         return spatial
     if (walks3 := explain_walks3.how(spec, rule)) is not None:
         return walks3
+    if (markets := explain_markets.how(spec, rule)) is not None:
+        return markets
     if (activity := explain_activity.how(spec, rule)) is not None:
         return activity
     if (bistable := explain_bistable.how(spec, rule)) is not None:
@@ -1375,6 +1378,8 @@ def threshold_hints(spec: ModelSpec, graph: Any, p: dict[str, Any]) -> list[dict
         hint(text)
     for text in explain_spatial.hints(spec, graph, p):
         hint(text)
+    for text in explain_markets.hints(spec, graph, p):
+        hint(text)
     if getattr(graph, "kind", "none") != "static":
         return hints
     k1, k2 = metrics.degree_moments(graph)
@@ -1424,6 +1429,8 @@ def what_to_watch(spec: ModelSpec, variant: str | None = None) -> list[str]:
         return spatial
     if (walks3 := explain_walks3.watch(spec, rule)) is not None:
         return walks3
+    if (markets := explain_markets.watch(spec, rule)) is not None:
+        return markets
     if (activity := explain_activity.watch(spec, rule)) is not None:
         return activity
     if (bistable := explain_bistable.watch(spec, rule)) is not None:
