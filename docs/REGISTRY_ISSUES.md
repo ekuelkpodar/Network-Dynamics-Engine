@@ -4780,3 +4780,230 @@ The row's "link capacities" are the source's (1 + α) L_ij.
   per-site results (firing times, final concentrations), which a single run
   stores, so the concentration profile of the source's Fig. 2 can be drawn
   from Python only.
+
+## 14.C popularity package
+
+Three rows filed under engine E5: PM-164, PM-144 and PM-196. All three are
+implemented and none is blocked; PM-144 and PM-196 rest on readings that the
+owner may want to rule on (14.C.2, 14.C.5). None of the three is listed in
+`source_access.json`.
+
+### 14.C.1 PM-164 Renewal-equation epidemic: implemented; continuous time, not discrete; household half of the source not built
+
+Source read in full: Fraser, PLoS ONE 2(8), e758 (2007), the published
+open-access article (printable PDF and article XML from the publisher).
+Appendix S1, which describes the household simulations of Figs. 2 and 4, was
+not fetched.
+
+Implemented: the source's first model (Methods, first section). 'Transmission
+is defined by a Poisson infection process such that the probability that,
+between time t and t+δ, someone infected a time τ ago successfully infects
+someone else is β(t, τ)δ', with β(t, τ) = R(t) w(τ) (Eq. 6), w a gamma density
+(the source's choice for influenza and measles) and no depletion of
+susceptibles ('the infinite population limit'). R(t) is constant, or changes
+once by a factor at a set time (the source's example of transmission 'abruptly
+reduced at a time t = t_I'; it gives no numbers for it, so the default factor
+is 1 and both parameters are marked as chosen). The estimators of Eqs. 9 and
+10 and the relations of Eqs. 8 and 12 are functions in `analytic_popularity`.
+
+Registry row against source:
+
+- The row says discrete time with a count state. The source's model is in
+  continuous time; only its estimators (Eqs. 9-11) are written for incidence
+  counted per reporting interval, with the generation time 'appropriately
+  discretised' (no rule given). The events here have continuous times and the
+  estimators take any interval. Section 4.3 already questions the engine
+  assignment because of the row's 'discrete-time renewal'; with the source's
+  own formulation the model is a point process and E5 fits.
+- The row lists no network and the source has none.
+
+Not implemented: the second half of the article, transmission within and
+between households (Eqs. 13-39) and the household reproduction number R*.
+The registry row describes the renewal equation only. The published values
+R* = 2.26 and R_G = 1.21 belong to that part and were not checked.
+
+Reproduced: R = 1.74 for r = 0.20 per day with the gamma generation time of
+mean 2.85 and standard deviation 0.93 days (Eq. 12 gives 1.739). The simulated
+incidence grows at 0.2002 ± 0.0005 per day (the source's own simulations, of
+the household model, gave 0.19 against 0.20).
+
+Chosen, not from the source: one index case at time 0; the step change's
+factor (1) and time (30 days); the limit of 100,000 infections for a run
+without a time limit.
+
+### 14.C.2 PM-144 SEISMIC: implemented with constant infectiousness and equal follower counts; for the owner to decide
+
+Source read in full: Zhao, Erdogdu, He, Rajaraman, Leskovec, KDD 2015, as
+arXiv:1506.02594v1 (the only arXiv version; PDF and TeX source, ten pages).
+The ACM text was not fetched, so differences are unknown.
+
+The source is a method for predicting observed cascades. Its process, Eq. 1,
+λ_t = p_t Σ n_i φ(t − t_i), is stated in full given two inputs that it leaves
+to the data:
+
+- the infectiousness p_t: 'a stochastic process', modelled 'in a nonparametric
+  way' and estimated per tweet; no law is given;
+- the follower counts n_i: 'independent and identically distributed with mean
+  n*'; no distribution and no value of n* is given (only γ n* = 20 with γ < 1).
+
+To simulate, both must be fixed. Here p is constant, which is the assumption
+of the source's Proposition 4.1 ('the infectiousness parameter p_s is a
+constant p for s ≥ t'), and every resharer has exactly n* followers, the
+original poster n_0. These are assumptions of the implementation, marked as
+chosen with p = 0.005, n_0 = 20,000 and n* = 100 (a mean of 200 reshares, the
+scale of the source's training set, mean 209.8). With a constant p the
+simulated cascades cannot show what the source stresses about real tweets,
+the changing infectiousness; the estimator and predictor are the source's and
+do not depend on that assumption.
+
+Why the model was kept: the rule (Eq. 1), the estimators (Eqs. 3, 5, 6) and
+the predictor (Eqs. 7, 8) are stated in full; the predictor and estimator
+reproduce the source's central result on the authors' data (14.C.4); and the
+simulated process is the special case the source's own proposition treats. If
+the owner reads the missing law of p_t and of n_i as rules left open (D-050),
+the simulation part should go and only the estimator functions remain, or
+the model be blocked.
+
+Registry row against source: the row claims a static-graph substrate with
+medium confidence. The source uses no network ('the data set lacks Twitter
+network information. The only piece of network information available to us
+is the number of followers of a node') and assumes the followers of different
+resharers are disjoint. The model runs without a network.
+
+Chosen, not from the source: p, n_0, n*; the observation time (one hour, the
+time of the source's validation plot and headline number); α = γ = 1 as
+defaults, which give the unbiased predictor of Proposition 4.1 rather than the
+source's shrunk one (its α_t of Table 2 and γ n* = 20 are fitted to Twitter and
+would bias the prediction for the simulated process; they can be set).
+
+### 14.C.3 PM-144: the printed kernel constant does not normalise the kernel
+
+Sec. 5.2 of the source: s0 = 5 minutes, θ = 0.242 'and chose c = 6.27 × 10^-4
+to make ∫ φ(s) ds = 1'. The integral of Eq. 9 is c s0 (1 + 1/θ), which for
+c = 6.27e-4, s0 = 300 s and θ = 0.242 is 0.965; the constant that gives 1 is
+6.495e-4. The printed c would be exact for θ = 0.2317. Which of the three
+printed numbers is rounded or misprinted cannot be told from the source. The
+implementation normalises the kernel (c = θ / ((1 + θ) s0)), as the source
+says it intends; no test asserts 6.27e-4. On the authors' data the two
+constants give the same errors to within 0.01 (14.C.4).
+
+### 14.C.4 PM-144: the source's accuracy on Twitter data, checked outside the test suite
+
+The source's 'Data and Software' section points to snap.stanford.edu/seismic,
+where the authors publish the data of Sec. 5 (166,076 tweets with at least 50
+retweets; index.csv 8 MB, data.csv 299 MB; retweet times and follower counts
+only). The page says the published set keeps tweets without a hashtag whose
+poster's language is English, a filter the paper does not mention. The files
+were fetched on 2026-12-12 and the package's functions `seismic_infectiousness`
+and `seismic_final_size` were applied to the test set as Sec. 5 describes
+(tweets posted on days 8-15, 94,256 of them; final count = retweets within 14
+days; prediction at time t for tweets with at least 50 retweets by then; α_t
+of Table 2; γ n* = 20). Percentiles of the absolute percentage error:
+
+| after | tweets | 50th | 75th | 95th | source |
+|---|---|---|---|---|---|
+| 5 min | 27,333 | 0.380 | 0.574 | 0.782 | |
+| 10 min | 37,340 | 0.250 | 0.441 | 0.714 | 'less than 71%, 44%, and 25%' (95th, 75th, 50th) |
+| 15 min | 43,059 | 0.226 | 0.407 | 0.689 | |
+| 20 min | 47,105 | 0.211 | 0.388 | 0.676 | |
+| 30 min | 52,763 | 0.189 | 0.356 | 0.658 | |
+| 60 min | 61,967 | 0.152 | 0.304 | 0.629 | '62%, 30% and 15%' |
+| 120 min | 70,507 | 0.118 | 0.256 | 0.593 | |
+| 180 min | 74,759 | 0.101 | 0.231 | 0.573 | |
+| 240 min | 77,643 | 0.090 | 0.209 | 0.550 | |
+| 360 min | 81,285 | 0.075 | 0.179 | 0.517 | |
+
+So the source's two printed sets of percentiles are reproduced to the printed
+figure, and its abstract's '15% relative error ... after observing it for just
+one hour' with them. Between 0.00% and 0.04% of the predictions are infinite
+(estimated p times 20 at or above 1). With the printed constant 6.27e-4 in
+place of the normalising one the percentiles differ by at most 0.009.
+
+Other figures from the data: the training set (days 1-7; 71,820 tweets) has a
+mean of 205.5 and a median of 109 retweets within 14 days, against the
+source's 209.8 and 110; the difference is probably the web page's extra
+filter. Not checked: the comparison with the four baseline methods, the rank
+correlation, the breakout coverage (Figs. 6-10), and the fit of θ and α_t.
+The mean follower count of the retweeters in the published data is about
+1,290; it is not a number of the paper and was not used as a default.
+
+This check is not a test: the data are too large for the repository and
+their licence is not stated. The script is `scripts/seismic_twitter_check.py`
+(about 75 seconds once the files are present). The tests in the repository
+check the same functions against numerical integration and against exact
+properties of the simulated process.
+
+### 14.C.5 PM-196 Long-term citation impact model: implemented from the main text; the supplement was not read; Eq. 2 and Eq. 3 differ by m; for the owner to decide
+
+Source read: Wang, Song, Barabási, Science 342, 127 (2013), as
+arXiv:1306.3293v2 (17 pages: the main text, references and figures; all
+read). Not read: the supplementary materials. The publisher answered the
+request for them with HTTP 403; the arXiv version does not include them; the
+copy on the last author's site (barabasi.com, the published article, 7 pages)
+does not either. The main text refers to the supplement for the derivation
+of its Eq. 3 ('Solving the associated master equation', S2.2), for the
+definition of the constants β and A, and for the statistical tests.
+
+What the main text fixes: the cumulative citations of a paper,
+c(t) = m (exp(λ Φ((ln t − μ)/σ)) − 1) (Eq. 3), with m = 30. Differentiating,
+dc/dt = λ (c + m) P(t) with P the log-normal density of Eq. 1; no other rate
+gives Eq. 3. The implementation is the counting process with that rate: one
+citation at a time, at rate λ (c + m) P(t). Its mean is Eq. 3 exactly (the
+rate is linear in c), and the count at any age is negative binomial (shown in
+the tests; not in the source).
+
+Open points:
+
+- Eq. 2 of the main text prints the citation probability as proportional to
+  η c P(t), without m. Taken literally a paper with no citations is never
+  cited and Eq. 3 does not follow. The m must enter in the supplement (a
+  published comment, arXiv:1405.1574, disputes the supplement's derivation;
+  it was seen only as a search result and not used). The rule here is the one
+  Eq. 3 implies, not Eq. 2 as printed.
+- Whether the supplement defines the random process as a single paper's
+  counting process, or only through a growing population of citing papers of
+  which Eq. 3 is the average, was not checked. The registry row ('citation
+  rate combines fitness, preferential attachment and log-normal ageing';
+  count state, continuous time, stochastic, no network) matches the
+  single-paper process.
+- The unit of time is not named in the main text. μ = 7.38 with the curve of
+  Fig. 1E (axis in years, about 420 citations at 30 years) fixes it as days:
+  Eq. 3 gives 422 at 10,957 days.
+
+Why the model was kept: the central result of the source, Eq. 3 and what
+follows from it (Eqs. 5-7), holds exactly for the implemented rule, and the
+printed numbers that depend only on the main text are reproduced. If the
+owner requires the supplement to have been read (it is part of the cited
+paper and holds the derivation), the model should be blocked until it can be.
+
+Reproduced: c∞ = 51.5 for λ = 1 (Eq. 6 gives 51.55); the bound c∞ < 8.5 for
+λ < 0.25 (8.52); C∞ = 300 for Λ = 2.4 (300.7); the curve of Fig. 1E (422
+at 30 years, about 231 at 10 years, against about 420 and 225 read from the
+figure). C∞ = 812 for Λ = 3.33: Eq. 6 gives 808.15; 812 needs Λ = 3.3346, so the
+two printed numbers agree only within the rounding of Λ, and the test asserts
+no more than that. C∞ = 366 and 573 for Cell are printed without their Λ and
+cannot be checked. Not checked (they need the citation data or the
+supplement): the collapse of real papers (Fig. 1F), Eq. 8 for the impact
+factor (its symbols are garbled in the text extracted from the PDF and it
+was not implemented), the prediction envelopes and the model comparison
+(Fig. 4), and the solution λ < 0.25 of Eq. 9 itself.
+
+### 14.C.6 Engineering
+
+- Two new rule kinds of engine E5, each with its engine in
+  `engines/e5_popularity.py`: `delayed-offspring` (every event causes a
+  Poisson number of later events at random delays; gamma or
+  plateau-and-power-law delays; optional weights, one step change of the
+  rate, and the SEISMIC forecast) runs both PM-164 and PM-144;
+  `ageing-attachment` runs PM-196. Both are exact (no time step).
+- A growing process is bounded three ways: the time limit, the step limit
+  (100,000 events by default) and a cap of 2,000,000 waiting events, at which
+  the run ends with 'size-limit'. None of the three models needs a time
+  limit.
+- Closed forms in `analytic_popularity.py`, explain text in
+  `explain_popularity.py`, specs in `models/catalogue_popularity.py`, hooked
+  in by one or two lines each.
+- The web interface needs no change to run the models. It has no input for
+  an observed cascade, so the SEISMIC estimator can be applied to real data
+  from Python only (`analytic.seismic_infectiousness`,
+  `analytic.seismic_final_size`).

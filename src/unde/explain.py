@@ -35,6 +35,7 @@ from . import explain_mobility as explain_mobility
 from . import explain_opinion2 as explain_opinion2
 from . import explain_oscillators as explain_oscillators
 from . import explain_overload as explain_overload
+from . import explain_popularity as explain_popularity
 from . import explain_social as explain_social
 from . import explain_social2 as explain_social2
 from . import explain_transients as explain_transients
@@ -109,6 +110,8 @@ def how_it_works(spec: ModelSpec, variant: str | None = None) -> list[str]:
         return bistable
     if (transients := explain_transients.how(spec, rule)) is not None:
         return transients
+    if (popularity := explain_popularity.how(spec, rule)) is not None:
+        return popularity
     if (oscillators := explain_oscillators.how(spec, rule)) is not None:
         return oscillators
     walks2 = explain_walks2.how(spec, rule)
@@ -1336,6 +1339,8 @@ def threshold_hints(spec: ModelSpec, graph: Any, p: dict[str, Any]) -> list[dict
         hint(text)
     for text in explain_transients.hints(spec, graph, p):
         hint(text)
+    for text in explain_popularity.hints(spec, graph, p):
+        hint(text)
     for text in explain_social.hints(spec, graph, p):
         hint(text)
     for text in explain_oscillators.hints(spec, graph, p):
@@ -1401,6 +1406,8 @@ def what_to_watch(spec: ModelSpec, variant: str | None = None) -> list[str]:
         return bistable
     if (transients := explain_transients.watch(spec, rule)) is not None:
         return transients
+    if (popularity := explain_popularity.watch(spec, rule)) is not None:
+        return popularity
     if (oscillators := explain_oscillators.watch(spec, rule)) is not None:
         return oscillators
     walks2 = explain_walks2.watch(spec, rule)

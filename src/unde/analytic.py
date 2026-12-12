@@ -2999,5 +2999,6 @@ from .analytic_activity import *  # noqa: E402, F403  (results for PM-195, PM-22
 from .analytic_bistable import *  # noqa: E402, F403  (results for PM-316, PM-278 and PM-291)
 from .analytic_epidemic2 import *  # noqa: E402, F403  (results for PM-010 and PM-266)
 from .analytic_mobility import *  # noqa: E402, F403  (results for PM-250, PM-255 and PM-211)
+from .analytic_popularity import *  # noqa: E402, F403  (results for PM-164, PM-144 and PM-196)
 from .analytic_social2 import *  # noqa: E402, F403  (exact results for PM-270)
 from .analytic_walks2 import *  # noqa: E402, F403  (results for PM-204, PM-033 and PM-168)
