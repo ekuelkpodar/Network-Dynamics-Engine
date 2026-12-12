@@ -1,0 +1,495 @@
+"""Declarative model specifications.
+
+A :class:`ModelSpec` is data.  It names the engine that executes it and carries
+an engine-specific *rule* payload; it contains no simulation loop.
+"""
+
+from __future__ import annotations
+
+from typing import Annotated, Literal
+
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+SubstrateKind = Literal["none", "static", "temporal", "multilayer", "higher-order", "adaptive"]
+Status = Literal["implemented-verified", "implemented-unverified", "blocked", "not-started"]
+
+
+class _Frozen(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+
+class ParamSpec(_Frozen):
+    """One model parameter.
+
+    ``default_origin`` says where the default comes from: ``source`` (taken from
+    the source paper, with ``default_reason`` giving the location), ``chosen``
+    (picked by the implementers, with the reason), or ``none`` (no default; the
+    caller must supply a value).
+    """
+
+    name: str
+    symbol: str
+    meaning: str
+    unit: str = ""
+    kind: Literal["scalar", "scalar-or-node-vector", "vector", "choice"] = "scalar"
+    lower: float | None = None
+    upper: float | None = None
+    choices: tuple[str, ...] = ()
+    default: float | str | tuple[float, ...] | None = None
+    default_origin: Literal["source", "chosen", "none"] = "none"
+    default_reason: str = ""
+    source_symbol: str = ""
+
+    @model_validator(mode="after")
+    def _check(self) -> ParamSpec:
+        if self.default_origin == "none" and self.default is not None:
+            raise ValueError(f"{self.name}: a default needs an origin")
+        if self.default_origin != "none":
+            if self.default is None:
+                raise ValueError(f"{self.name}: origin given without a default")
+            if not self.default_reason:
+                raise ValueError(f"{self.name}: a default needs a stated reason or location")
+        if self.kind == "choice" and not self.choices:
+            raise ValueError(f"{self.name}: a choice parameter needs choices")
+        return self
+
+
+class SourceRef(_Frozen):
+    """Where the implementation comes from and how much of it was read."""
+
+    registry_source: str
+    implemented_from: str
+    url: str
+    read: Literal["full", "sections"]
+    locations: str
+    substitute: bool = False
+    notes: str = ""
+
+
+# ---------------------------------------------------------------- E1 rules
+class Spontaneous(_Frozen):
+    """A node in ``src`` moves to ``dst`` at a constant rate."""
+
+    src: str
+    dst: str
+    rate: str
+
+
+class Contact(_Frozen):
+    """A node in ``src`` moves to ``dst`` at ``rate`` per in-neighbour in state ``by``."""
+
+    src: str
+    dst: str
+    by: str
+    rate: str
+
+
+class CompartmentalRule(_Frozen):
+    """Continuous-time Markov compartmental dynamics on node states (engine E1)."""
+
+    kind: Literal["compartmental"] = "compartmental"
+    states: tuple[str, ...]
+    transitions: tuple[Spontaneous | Contact, ...]
+    seed_state: str
+    activation_state: str
+
+    @model_validator(mode="after")
+    def _check(self) -> CompartmentalRule:
+        known = set(self.states)
+        for t in self.transitions:
+            used = {t.src, t.dst} | ({t.by} if isinstance(t, Contact) else set())
+            if not used <= known:
+                raise ValueError(f"transition uses unknown state: {sorted(used - known)}")
+            if t.src == t.dst:
+                raise ValueError("a transition must change the state")
+        if {self.seed_state, self.activation_state} - known:
+            raise ValueError("seed_state and activation_state must be states")
+        return self
+
+
+# ---------------------------------------------------------------- E2 rules
+class ActivationRule(_Frozen):
+    """Monotone activation in discrete rounds (engine E2).
+
+    ``edge-probability``: a newly active node gets one chance to activate each
+    inactive out-neighbour, succeeding with probability ``probability``.
+
+    ``threshold``: a node activates once the influence of its active
+    in-neighbours is at least its threshold.  Influence is either the fraction
+    of in-neighbours that are active (``inverse-in-degree``) or the sum of
+    in-edge weights (``edge-weight``), fixed by the spec or selected by the
+    choice parameter ``influence_param``.  For ``edge-probability`` the choice
+    parameter ``probability_source_param`` selects a uniform probability or
+    the edge weights.  Thresholds are drawn uniformly on [0, 1]
+    per node per realisation (``uniform01``) or given by a parameter.
+    """
+
+    kind: Literal["activation"] = "activation"
+    mechanism: Literal["edge-probability", "threshold"]
+    probability: str | None = None
+    influence: Literal["inverse-in-degree", "edge-weight", "parameter"] | None = None
+    influence_param: str | None = None
+    probability_source_param: str | None = None
+    thresholds: Literal["uniform01", "parameter"] | None = None
+    threshold_param: str | None = None
+
+    @model_validator(mode="after")
+    def _check(self) -> ActivationRule:
+        if self.mechanism == "edge-probability":
+            if self.probability is None:
+                raise ValueError("edge-probability needs a probability parameter")
+        else:
+            if self.influence is None or self.thresholds is None:
+                raise ValueError("threshold mechanism needs influence and thresholds")
+            if self.thresholds == "parameter" and self.threshold_param is None:
+                raise ValueError("parameter thresholds need threshold_param")
+        return self
+
+
+# ---------------------------------------------------------------- E3 rules
+class LinearRule(_Frozen):
+    """Linear dynamics of a node vector (engine E3).
+
+    ``operator`` names a matrix M built from the graph (A is the adjacency
+    matrix with A[i, j] the weight of edge i -> j, D the diagonal of
+    out-strengths):
+
+    * ``T-left``      x <- x T, with T = D^-1 A; stored as M = T^T (column-stochastic).
+    * ``W-row``       x <- W x, with W = D^-1 A (row-stochastic).
+    * ``W-sym``       x <- W x, with W = D^-1/2 A D^-1/2.
+    * ``L-left``      x <- x L, with L = D - A; stored as M = L^T.
+    * ``parameter``   one of the above, selected by the choice parameter
+      ``operator_param`` (``random-walk`` = T-left, ``row`` = W-row,
+      ``symmetric`` = W-sym).
+
+    ``mode``:
+
+    * ``iterate``  x(n+1) = gain * M x(n) + source_gain * x(0)
+    * ``flow``     dx/dt = -rate * M x
+    * ``walker``   sample one walker moving with T (restart to its start node
+      with probability ``restart``, if given)
+
+    ``gain`` and ``source_gain`` are a number, a parameter name, or
+    ``"1-<parameter>"``.
+    """
+
+    kind: Literal["linear"] = "linear"
+    operator: Literal["T-left", "W-row", "W-sym", "L-left", "parameter"]
+    operator_param: str | None = None
+    mode: Literal["iterate", "flow", "walker"]
+    gain: str = "1"
+    source_gain: str = "0"
+    rate: str | None = None
+    restart: str | None = None
+    conserves_sum: bool = False
+
+
+# ---------------------------------------------------------------- E4 rules
+class OdeRule(_Frozen):
+    """A system of ordinary differential equations (engine E4).
+
+    ``system`` names a right-hand side registered in the engine:
+
+    * ``bass``  dF/dT = (p + q F)(1 - F), F(0) = 0, for the fraction F of the
+      eventual ``m`` buyers who have bought by time T.
+    * ``kuramoto``  one phase per node of a static graph,
+      d theta_i / dt = omega_i + k sum_j A_ij sin(theta_j - theta_i), with k the
+      coupling divided by 1, the number of nodes or the mean degree.
+    """
+
+    kind: Literal["ode"] = "ode"
+    system: Literal["bass", "kuramoto"]
+    variables: tuple[str, ...]
+
+
+class TemporalOdeRule(_Frozen):
+    """Differential equations for node values on a network that is redrawn at
+    every time step, possibly depending on the values themselves (engine E4).
+
+    * ``radicalization``  dx_i/dt = -x_i + K sum_j A_ij(t) tanh(alpha x_j), where
+      A_ij(t) = 1 when node i receives input from node j during the step.  The
+      contacts come from an activity-driven network: an active node i contacts
+      ``m`` others, choosing j with probability proportional to
+      |x_i - x_j|^-beta; each contact carries input from i to j, and with
+      probability r also from j to i (Baumann et al. 2020, Eqs. 1-2).
+    """
+
+    kind: Literal["temporal-ode"] = "temporal-ode"
+    system: Literal["radicalization"]
+
+
+# ---------------------------------------------------------------- E5 rules
+class PointProcessRule(_Frozen):
+    """A self-exciting point process simulated event by event (engine E5).
+
+    * ``hawkesn``  intensity (1 - N_t / N) [mu + sum_j kappa theta exp(-theta (t - t_j))]
+      over earlier events j, where N_t counts the events so far.
+    * ``hawkes``  one stream, or one stream per node of a static graph: the
+      intensity of stream i is lam_i + sum over earlier events (of stream j at
+      time s) of a_ij exp(-beta (t - s)), with a_ii = alpha and a_ij =
+      alpha_cross times the weight of edge i-j.
+    """
+
+    kind: Literal["point-process"] = "point-process"
+    process: Literal["hawkesn", "hawkes"]
+
+
+# ---------------------------------------------------------------- E6 rules
+class BranchingRule(_Frozen):
+    """A branching process in generations (engine E6): every individual of a
+    generation independently has k offspring with probability ``offspring[k]``."""
+
+    kind: Literal["branching"] = "branching"
+    offspring: str
+
+
+# ---------------------------------------------------------------- E7 rules
+class LoadRule(_Frozen):
+    """Load redistribution after failures (engine E7).
+
+    * ``shortest-path``  a node's load is the number of shortest paths through
+      it; its capacity is (1 + tolerance) times its initial load; nodes whose
+      load exceeds their capacity are removed and loads are recomputed.
+    """
+
+    kind: Literal["load"] = "load"
+    load: Literal["shortest-path"]
+    tolerance: str
+
+
+class SandpileRule(_Frozen):
+    """A threshold toppling automaton on an open square lattice (engine E7).
+
+    A site whose integer variable exceeds ``threshold`` loses 4 units and each of
+    its nearest neighbours gains one; units sent over the edge of the lattice are
+    lost.  A run prepares an array (random values up to ``initial_excess`` above
+    the threshold, relaxed), adds one unit at one site and relaxes again.
+    ``piles`` is the number of prepared arrays a run can draw and ``pile_seed``
+    fixes them.  Each field names a parameter.
+    """
+
+    kind: Literal["sandpile"] = "sandpile"
+    threshold: str
+    initial_excess: str
+    piles: str
+    pile_seed: str
+
+
+# ---------------------------------------------------------------- E10 rules
+class StructuralRule(_Frozen):
+    """A structural process: what remains connected after removals (engine E10).
+
+    * ``site-percolation``    keep each node with probability ``occupation``
+    * ``bond-percolation``    keep each edge with probability ``occupation``
+    * ``k-core``              keep each node with probability ``occupation``, then
+      repeatedly remove nodes with fewer than ``k`` remaining neighbours
+    * ``mutual-percolation``  two layers whose nodes depend on each other one to
+      one; keep each node with probability ``occupation``, then alternately cut,
+      in each layer, the edges that join different clusters of the other layer
+    """
+
+    kind: Literal["structural"] = "structural"
+    process: Literal["site-percolation", "bond-percolation", "k-core", "mutual-percolation"]
+    occupation: str
+    k: str | None = None
+
+
+# ------------------------------------------------- E1 rules: group updates
+class GroupUpdateRule(_Frozen):
+    """All members of a group update together (engine E1, on a hypergraph
+    in which every node belongs to exactly one hyperedge).
+
+    * ``majority``  one step: the opinions are shuffled uniformly at random over
+      the nodes, then all members of every hyperedge take the opinion held by
+      more than half of them; in a hyperedge split exactly in half all take
+      ``tie``.  All hyperedges update at the same time.
+
+    ``states`` are the two opinions; the initially chosen nodes hold ``states[1]``.
+    """
+
+    kind: Literal["group-update"] = "group-update"
+    update: Literal["majority"]
+    states: tuple[str, str]
+    tie: str
+
+    @model_validator(mode="after")
+    def _check(self) -> GroupUpdateRule:
+        if self.states[0] == self.states[1] or self.tie not in self.states:
+            raise ValueError("needs two different states, and tie must be one of them")
+        return self
+
+
+# ---------------------------------------------------------------- E12 rules
+class AgentRule(_Frozen):
+    """Agents that each follow a rule over continuous state or space (engine E12).
+
+    Not declarative: ``model`` names a set of rule functions registered in
+    :data:`unde.engines.e12_agent.MODELS`.
+
+    * ``vicsek``  particles move at constant speed in a periodic square; each
+      takes the mean heading of the particles within a radius, plus noise.
+    * ``hegselmann-krause``  each agent's opinion becomes the mean of all
+      opinions within a confidence bound of its own.
+    """
+
+    kind: Literal["agent"] = "agent"
+    model: Literal["vicsek", "hegselmann-krause"]
+
+
+# ---------------------------------------------------------------- E8 rules
+class AssignmentRule(_Frozen):
+    """Assignment of persons to objects by bidding (engine E8).
+
+    * ``auction``  every unassigned person bids for the object that is worth most
+      to it at current prices; each object that receives bids goes to the highest
+      bidder at the price bid.  ``increment`` names the bid increment parameter.
+    """
+
+    kind: Literal["assignment"] = "assignment"
+    method: Literal["auction"]
+    increment: str
+
+
+# ---------------------------------------------------------------- E13 rules
+class NetworkSolveRule(_Frozen):
+    """Balance equations solved on the whole network at once (engine E13).
+
+    * ``dc-power-flow``  node angles from node injections and line susceptances
+      (the edge weights), then the flow on every line.
+    * ``fuse``           node voltages between two bars; the edge with the largest
+      voltage drop burns out and the voltages are solved again, until no
+      conducting path is left.  ``occupation`` names the probability that an edge
+      is a fuse to begin with.
+    """
+
+    kind: Literal["network-solve"] = "network-solve"
+    problem: Literal["dc-power-flow", "fuse"]
+    occupation: str | None = None
+
+
+# ---------------------------------------------------------------- E11 rules
+class ClearingRule(_Frozen):
+    """Iteration to a consistent set of payments or of distress levels (engine E11).
+
+    The graph is a network of obligations: an edge u -> v of weight w means
+    that u owes v the amount w.
+
+    * ``payments``  every node pays what it owes if it can; a node that cannot
+      pays out a share ``recovery_external`` of its outside assets
+      (``external``) and a share ``recovery_interbank`` of what it receives
+      from other nodes, split among its creditors in proportion to what they
+      are owed.  A recovery share that is not named is 1 (no default costs).
+      The engine iterates from "everybody pays in full" to the greatest
+      consistent payment vector.
+    * ``debtrank``  a node in distress passes to each creditor a share of its
+      own distress equal to the amount it owes that creditor divided by the
+      creditor's ``equity`` (at most 1), once.  ``shock`` is the initial
+      distress of the starting nodes; ``value`` chooses the weights with which
+      the distress of the nodes is added up.
+    """
+
+    kind: Literal["clearing"] = "clearing"
+    process: Literal["payments", "debtrank"]
+    external: str | None = None
+    recovery_external: str | None = None
+    recovery_interbank: str | None = None
+    equity: str | None = None
+    shock: str | None = None
+    value: str | None = None
+
+    @model_validator(mode="after")
+    def _check(self) -> ClearingRule:
+        if self.process == "payments" and self.external is None:
+            raise ValueError("payment clearing needs the parameter of outside assets")
+        if self.process == "debtrank" and None in (self.equity, self.shock, self.value):
+            raise ValueError("debtrank needs equity, shock and value parameters")
+        return self
+
+
+# ---------------------------------------------------------------- E9 rules
+class QueueRule(_Frozen):
+    """Jobs waiting for service, simulated event by event (engine E9).
+
+    * ``supermarket``    Poisson arrivals at ``servers`` first-in first-out servers
+      with exponential service of mean 1; each arrival samples ``choices`` servers
+      and joins the one with the fewest customers.
+    * ``priority-list``  a list of fixed length; at each time step one task is
+      executed, the highest priority with probability ``p`` and a uniformly chosen
+      one otherwise, and replaced by a new task with a uniform random priority.
+    """
+
+    kind: Literal["queue"] = "queue"
+    process: Literal["supermarket", "priority-list"]
+
+
+AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProcessRule
+           | BranchingRule | LoadRule | StructuralRule
+           | TemporalOdeRule | GroupUpdateRule | AgentRule | AssignmentRule | NetworkSolveRule
+           | ClearingRule | QueueRule | SandpileRule)
+Rule = Annotated[AnyRule, Field(discriminator="kind")]
+
+
+class ModelSpec(_Frozen):
+    """A registered model: a dynamic, the engine that runs it, and its provenance."""
+
+    id: str
+    name: str
+    engine: Literal["E1", "E2", "E3", "E4", "E5", "E6", "E7", "E8", "E9", "E10", "E11", "E12", "E13"]
+    summary: str
+    rule: Rule
+    variants: dict[str, Rule] = Field(default_factory=dict)
+    params: tuple[ParamSpec, ...]
+    substrates: tuple[SubstrateKind, ...] = ("static",)
+    source: SourceRef
+    analytic: tuple[str, ...] = ()
+    verification: tuple[str, ...] = ()
+    notes: str = ""
+
+    def rule_for(self, variant: str | None) -> AnyRule:
+        """The main rule, or a named alternative formulation of the same model."""
+        if variant is None:
+            return self.rule
+        if variant not in self.variants:
+            raise KeyError(f"{self.id} has no variant {variant!r}; has {sorted(self.variants)}")
+        return self.variants[variant]
+
+    def param(self, name: str) -> ParamSpec:
+        for p in self.params:
+            if p.name == name:
+                return p
+        raise KeyError(f"{self.id} has no parameter {name!r}")
+
+    def resolve_params(self, given: dict[str, object]) -> dict[str, object]:
+        """Fill defaults, reject unknown or missing parameters, check bounds."""
+        import numpy as np
+
+        names = {p.name for p in self.params}
+        unknown = set(given) - names
+        if unknown:
+            raise ValueError(f"{self.id}: unknown parameter(s) {sorted(unknown)}; has {sorted(names)}")
+        out: dict[str, object] = {}
+        for p in self.params:
+            if p.name in given:
+                v = given[p.name]
+            elif p.default is not None:
+                v = p.default
+            else:
+                raise ValueError(f"{self.id}: parameter {p.name!r} ({p.meaning}) has no default")
+            if p.kind == "choice":
+                if v not in p.choices:
+                    raise ValueError(f"{self.id}: {p.name} must be one of {p.choices}")
+            else:
+                arr = np.asarray(v, dtype=float)
+                if p.kind == "scalar" and arr.ndim != 0:
+                    raise ValueError(f"{self.id}: {p.name} must be a number")
+                if p.kind == "vector" and (arr.ndim != 1 or arr.size == 0):
+                    raise ValueError(f"{self.id}: {p.name} must be a list of numbers")
+                if not np.all(np.isfinite(arr)):
+                    raise ValueError(f"{self.id}: {p.name} must be finite")
+                if p.lower is not None and np.any(arr < p.lower):
+                    raise ValueError(f"{self.id}: {p.name} must be >= {p.lower}")
+                if p.upper is not None and np.any(arr > p.upper):
+                    raise ValueError(f"{self.id}: {p.name} must be <= {p.upper}")
+                v = float(arr) if arr.ndim == 0 else arr
+            out[p.name] = v
+        return out

@@ -1,0 +1,502 @@
+# Decisions
+
+Each entry: what was chosen, why, and how expensive it is to reverse.
+Versions and dates were read from PyPI and the npm registry on 2026-12-11.
+Maintenance notes come from project pages read the same day; "not verified"
+means I could not confirm the point from a primary page.
+
+## D-001 Core numerics: NumPy 2.5, SciPy 1.18
+
+NumPy 2.5.5 (2026-11-15), SciPy 1.18.1 (2026-08-21). Both current, both
+require Python 3.12 or later. Adopt. Minimum Python for `unde`: 3.12.
+
+## D-002 Hot loops: Numba 0.68
+
+Numba 0.68.1 (2026-10-27) supports Python 3.10 to 3.15 and NumPy up to 2.5.
+Adopt for all kernels.
+
+A throwaway spike on this machine (4 cores) ran 100 exact continuous-time SIR
+realisations on a 10^5-node random graph with mean degree 10 (beta 0.3,
+gamma 1, 59% of runs became large outbreaks) in 0.72 s on 4 threads and 2.2 s
+on 1 thread. This is a feasibility check, not the Phase 1 benchmark.
+
+Numba's documentation says each thread has its own independent random stream
+and gives no reproducibility guidance for `prange`. Decision: kernels use an
+explicit-state generator whose state is passed in, so results do not depend on
+thread count. Cost to reverse: low.
+
+## D-003 JAX and Diffrax: deferred to Phase 4, optional extra
+
+JAX 0.12.1 (2026-11-18) is active. Diffrax 0.7.2 has had no release since
+2026-02-18; issues are still being answered, and one open issue reports a wrong
+gradient with a vmapped adaptive solve on the current JAX. E4 will start on
+`scipy.integrate.solve_ivp` with Numba right-hand sides, plus our own fixed-step
+and Euler-Maruyama integrators. JAX/Diffrax becomes an optional `[jax]` backend
+only if the E4 benchmark shows a need. Cost to reverse: low, because E4 models
+are specs and the backend is behind the engine interface.
+
+## D-004 Graph libraries: own CSR core, NetworkX 3.7 and igraph 1.0 at the edges
+
+- Internal representation is plain CSR arrays (see ARCHITECTURE section 4).
+- NetworkX 3.7 (2026-09-21): input, output, convenience conversion.
+- igraph 1.0.0 (2025-10-23): fast generators and GraphML, and it exports SciPy
+  CSR directly.
+- rustworkx 0.18.1 (2026-07-30) not chosen: sparse-matrix export is still an
+  open request, and I found no published benchmark at 10^5 to 10^6 nodes that
+  would justify it over igraph.
+
+Cost to reverse: low.
+
+## D-005 Higher-order substrate: XGI 1.1 (Phase 5)
+
+XGI 1.1 (2026-11-13) covers hypergraphs and simplicial complexes and returns
+incidence matrices as SciPy CSR. HyperNetX 2.4.3 is maintained, but I could not
+confirm simplicial-complex support or its sparse return type from its own
+documentation. Choose XGI; re-check at Phase 5.
+
+## D-006 Temporal substrate: write our own
+
+Raphtory 0.18 is the only very active option and is GPL-3.0, which would
+constrain the licence of this project. Reticula (last commit mid-2025), DyNetx
+(2024), teneto (low activity) and pathpy (2019) are stale; pathpyG requires
+PyTorch. The structure we need is small: a time-sorted contact array and a
+snapshot iterator. Write it. Cost to reverse: low.
+
+## D-007 Specs and validation: Pydantic 2.14
+
+Pydantic 2.14.4 (2026-11-19). Adopt for `ModelSpec`, `RunConfig` and API
+schemas.
+
+## D-008 Registry loading: pandas 3.1 with openpyxl 3.1.5
+
+Tested against the actual workbook: all 323 rows load, IDs are unique, and
+formula cells (Priority score, Engines counts) return their cached values.
+openpyxl's last release was June 2024; it is stable but slow-moving.
+python-calamine 0.10 (2026-11-27) is the fallback if openpyxl breaks on a
+future Python. The loader opens the workbook read-only and has no write path.
+
+## D-009 Heavy-tail fitting: own estimators, `powerlaw` 2.0 as a cross-check
+
+`powerlaw` 2.0.0 (2026-01-02) is a major refactor led by a new contributor,
+with no detailed changelog, and I could not confirm from its documentation that
+it reports a standard error on the exponent. For a toolkit whose point is tail
+estimates with uncertainty, the estimators (continuous and discrete maximum
+likelihood, Hill, bootstrap intervals, KS-based lower cutoff) will be ours and
+tested on synthetic data. `powerlaw` is a test-time cross-check only.
+
+## D-010 Sensitivity and statistics: SALib 1.6, statsmodels 0.15
+
+Both current (2026-09-19, 2026-08-27). Added when first used, in Phase 3.
+
+## D-011 Hawkes processes: write our own (Phase 4)
+
+`tick` 0.8.0.2 (2026-05-04) was revived for packaging only; its last
+algorithmic commit was March 2023 and correctness issues remain open (a kernel
+estimator that mismatches its reference, a likelihood inference bug).
+`hawkeslib` (2019), `hawkes` (2021) and `pyhawkes` (2017) are abandoned.
+Decision: implement Ogata thinning and the exact cluster (branching)
+construction ourselves and verify against mu T / (1 - branching ratio).
+
+## D-012 Testing, lint, types
+
+pytest 9.2, Hypothesis 6.173, Ruff 0.17, pytest-benchmark 5.3: adopt.
+
+Type checker: **mypy 2.4** with the Pydantic plugin. `ty` reached 1.0 on
+2026-12-01 and `pyrefly` 1.0 in May 2026; both claim production readiness and
+built-in Pydantic support, but I could not verify how well either handles NumPy
+typing, which this code base leans on. Revisit after Phase 1; switching is a
+configuration change.
+
+## D-013 Packaging and CLI: uv, Typer 0.29
+
+`pyproject.toml` with a `src/` layout, uv for environments and locking.
+
+## D-014 Documentation site: decide in Phase 5
+
+MkDocs Material 9.8 is in maintenance mode (fixes only, until May 2027) and its
+team now develops Zensical. Zensical is at 0.1.6, supports mkdocstrings, and
+does not yet call itself production-ready. MkDocs core has had no release since
+August 2024. All documentation is plain Markdown until Phase 5, so nothing is
+locked in. Current lean: Zensical if it is stable by then, otherwise Material.
+
+## D-015 Backend: FastAPI 0.167, Uvicorn 0.56
+
+Both released this week. WebSocket streaming with binary frames; runs in a
+process pool.
+
+## D-016 Front end
+
+- React 19.3, Vite 8.4.
+- **TypeScript 6.x, not 7.0.** TypeScript 7.0 ships without the JavaScript API,
+  and typescript-eslint does not support it yet. Move to 7 when the lint
+  tooling does.
+- Sigma.js 4 with `@react-sigma/core` 6 and Graphology 0.26. Sigma 4.0 has been
+  stable since October; `@react-sigma/core` 6 supports Sigma 4 only. Sigma 4 is
+  WebGL2-only. Its migration guide is still hosted on a site labelled beta, so
+  I will build the network canvas first in Phase 2 to find problems early.
+- Charts: ECharts 6.1. Log scales on both axes, canvas rendering for large
+  series, built-in ARIA descriptions and decal patterns. Non-positive values
+  are dropped on log axes, which is correct for complementary CDFs. uPlot is
+  faster but has had no release since March 2025 and I could not verify its
+  accessibility support.
+- Components: React Aria Components 1.23 (2026-12-02) for keyboard and
+  screen-reader behaviour, styled with our own CSS variables for light and dark
+  themes.
+
+Cost to reverse: chart and component libraries are moderate; the rest low.
+
+## D-017 Results on disk: JSON manifest plus NumPy `.npz`
+
+No extra dependency and readable without `unde`. Revisit if event streams
+grow past what `.npz` handles comfortably.
+
+## D-018 Default clock for compartmental models: exact continuous time
+
+The registry gives SI, SIS and SIR as continuous-time stochastic processes.
+E1 will simulate them as exact event-driven Markov processes by default, with
+synchronous discrete time available as an explicit option. Chosen because the
+spectral threshold and final-size results used for verification are stated for
+the continuous-time process.
+
+## D-019 Source substitutes approved by the owner (2026-12-11)
+
+The owner approved: Kempe, Kleinberg and Tardos (KDD 2003) as the source for
+PM-015 Independent Cascade and PM-019 Linear Threshold, and Pastor-Satorras et
+al. (Rev. Mod. Phys. 2015) as the source for PM-003 SIR. Each spec records
+`substitute = true` and the registry's own source. PM-045 Voter and PM-046
+DeGroot have no approved substitute and stay blocked.
+
+## D-020 The workbook is bundled with the package
+
+The owner approved committing the registry workbook. A byte-for-byte copy
+lives at `src/unde/registry/data/` and is opened read-only; a unit test checks
+that loading leaves its SHA-256 unchanged. `UNDE_REGISTRY` points the loader
+at another copy. The literature survey is not committed (not asked for).
+
+## D-021 One spec, optional named variants
+
+A registry row sometimes has two readings that share a definition (random
+walk: one sampled walker, or the occupation probability). These are `variants`
+of one spec, each with its own rule payload, not separate models.
+
+## D-022 Engine default step limits
+
+Every engine has a default `max_steps` (E1 5e7 events, E2 1e7 rounds, E3 1e4
+iterations) so that no run is unbounded. The value used is written into the
+saved configuration. Continuous-time linear flow requires an explicit
+`max_time` and raises without one.
+
+## D-023 Seeding of graph generators
+
+igraph generators draw from Python's `random.Random(seed)` installed for the
+duration of the call, so a `(generator, arguments, seed)` triple fixes the
+graph. The triple and a fingerprint of the edge list are stored with every
+run; `rerun` refuses a graph whose fingerprint differs. Reproducing a graph
+across igraph versions is not guaranteed, which is why the fingerprint is
+checked.
+
+## D-024 Lint: line length not enforced
+
+Ruff's E501 is switched off. Numba kernels take long flat argument lists and
+citations are long; wrapping them hurt readability.
+
+## D-025 Synchronous rounds for the Watts model
+
+Watts (2002) updates nodes in random asynchronous order. E2 uses synchronous
+rounds. The final active set is identical for any update order because
+activation is monotone (tested against an asynchronous implementation), but
+activation *times* are in rounds, not in Watts' time units. Recorded in the
+spec notes.
+
+## D-026 Network canvas: own Canvas 2D renderer, not Sigma.js (reverses part of D-016)
+
+Sigma 4.1 was built first, as planned, and measured in headless Chromium in
+this container, which has no GPU and renders WebGL in software: about 4 s per
+frame at 2,000 nodes and about 30 s at 10,000 nodes, growing with the number
+of nodes even with no links, and unchanged by Sigma's antialiasing and picking
+settings. A CPU profile put the time in native rendering, not JavaScript. I
+could not measure it on a GPU, where it is probably fine, but a display that
+can take half a minute on machines without working WebGL is not acceptable
+for the default view.
+
+The replacement draws links on one 2-D canvas (redrawn only when the view
+changes) and nodes on another (redrawn when colours change), with wheel, drag
+and keyboard zoom and pan. Measured in the same environment: a 10,000-node,
+40,000-link network is on screen 0.4 s after pressing Build, and a live SIR
+run on it plays at the frame rate the server sends. Drawing is capped at
+50,000 nodes and 60,000 links (a random sample of links beyond that).
+`sigma`, `graphology` and `@react-sigma/core` are not dependencies.
+Cost to reverse: low; the component has a three-method interface.
+
+## D-027 Layout on the server
+
+Node positions are computed once per network by igraph's Fruchterman-Reingold
+layout (grid variant above 2,000 nodes; 0.15 s for 10,000 nodes), centred and
+scaled on the largest connected part. Rings, paths and 2-D lattices use their
+natural coordinates. igraph's DrL layout was tried and took 72 s for 10,000
+nodes. Positions are for display only and are not stored with runs.
+
+## D-028 Runs execute in server threads; frames are JSON (changes ARCHITECTURE section 8)
+
+The proposal said a process pool and binary frames. Built instead: each run
+lives in the server process and is advanced one slice at a time in a worker
+thread; frames are JSON with typed arrays as base64. Simpler, and enough for
+one user on one machine. Consequence: the Numba kernels hold the Python GIL,
+so while a slice is being computed the server answers nothing else. Slices
+are short by construction (single runs: about 2 % of nodes' worth of events;
+ensembles: batches sized to take about 0.25 s). A multi-user deployment would
+need the process pool; not built.
+
+## D-029 Service state is in memory
+
+Networks (12) and runs (40) are kept in bounded least-recently-used stores
+and are lost on restart. Every run exposes its configuration as JSON and as a
+Python script, which reproduces it. (Phase 2 wrote nothing to disk; since
+Phase 3 finished runs are saved, see D-033.)
+
+## D-030 Verification outcomes are recorded in a file
+
+`unde status --write` stores the outcome of every listed verification test in
+`src/unde/registry/data/verification.json`. The service reads it to label
+models; with no record, implemented models are shown as unverified, never as
+verified.
+
+## D-031 The built front end is not committed
+
+`web/dist` is produced by `npm run build` and ignored by git. `unde serve`
+serves it if present and says how to build it if not.
+
+## D-032 Live stepping
+
+Live runs advance in slices: about n/50 events for compartmental models, one
+round for cascades, one iteration for linear iterations, 120 time slices for
+continuous flow, and limit/120 steps for a sampled walker. Slicing does not
+change results: a test checks that a live run ends in the same state as
+`simulate` with the same configuration.
+
+## D-033 Finished runs are saved to disk automatically
+
+Compare needs results that outlive a restart. Every run that finishes in the
+service is written to a result store: one directory per result holding
+`manifest.json`, `arrays.npz` (the Phase 1 result format) and `meta.json`.
+Location: `--data-dir`, else `$UNDE_DATA_DIR`, else `~/.unde`. Runs stopped
+by the user are not saved. Nothing is ever deleted automatically; the Results
+page deletes one result at a time after confirmation. There is no size cap:
+an ensemble stores its per-run scalars (a few numbers per realisation), a
+single run stores one row per frame and the final node states.
+A saved single run holds the series at the live frames, not the full event
+log; the stored configuration reproduces the full record with `unde.rerun`.
+Cost to reverse: low.
+
+## D-034 Extreme-event estimators: methods and sources
+
+Implemented from the standard references, cited in each module:
+Clauset, Shalizi and Newman 2009 (power-law tails); Coles 2001 (generalised
+Pareto and GEV, return levels); Dakos et al. 2012 and Scheffer et al. 2009
+(early-warning indicators); Menck et al. 2013 (basin stability); Garvels 2000
+and L'Ecuyer, Demers and Tuffin 2007 (fixed-effort multilevel splitting).
+I did not re-read these papers during this phase: the formulas were written
+from knowledge of them and then checked against synthetic data with known
+answers (`tests/verification/test_extremes.py`). The correctness claim rests
+on those tests, not on a line-by-line comparison with the sources.
+
+Choices that are mine, not the sources':
+
+- Default generalised Pareto threshold: the 90th percentile of the sample.
+- Early-warning detrending bandwidth: a tenth of the series length.
+- When there are more than 200 distinct values, the search for the start of
+  the tail tries 200 evenly ranked candidates instead of all of them.
+- The discrete lognormal alternative is a lognormal rounded to the nearest
+  integer, not the discretisation in Clauset et al.
+- Splitting reports the mean and standard error over independent repeats
+  rather than a variance formula, because the stages are correlated.
+- Return-level intervals in the interface are parametric-bootstrap percentile
+  intervals (200 resamples); the delta-method interval is also available in
+  Python.
+
+## D-035 Splitting restarts by redrawing pending events
+
+Splitting needs independent continuations of one state. E1 keeps its future
+events in a heap of pre-drawn times, so copying the state would copy the
+future. `DiscreteStateEngine.clone` copies the node states and clock and draws
+every pending event afresh. That is exact because all E1 waiting times are
+exponential (memoryless); a test checks clones against an exact hitting
+probability. It would not be valid for a future engine with non-exponential
+waiting times, which must provide its own clone. Splitting is offered for E1
+models only. The E1 kernel gained one comparison per event (the level check).
+
+## D-036 Explanations are generated from the model specification
+
+`unde.explain` and the Explain panel build their text from the same rule
+object the engine executes (transitions, thresholds, operators) plus the
+parameter and source records. No per-model prose is stored, so an explanation
+cannot describe something other than what runs. Models that are not
+implemented show the registry's mechanism text and say so. Glossary
+definitions are the registry's Concepts sheet, unedited.
+
+## D-037 Interface for rare outcomes
+
+- Results shows, for an ensemble: histogram, share of runs at least x (with a
+  fitted tail when there is one), a tested power-law fit, and return levels.
+  Levels rarer than the number of runs are labelled "beyond the data"; levels
+  larger than the network are labelled as impossible.
+- Basin stability in the interface is the "share of runs at least x" with its
+  Wilson interval (initial nodes are random in every realisation). Varying the
+  size of the disturbance, and multilevel splitting, are available from Python
+  and the command line only (`unde rare`).
+- Compare gives each result a fixed slot (letter, colour, line style) so that
+  removing one does not recolour the others; at most four. A fourth series
+  colour (#c2409f) was added and the four-colour palette passes the same
+  colour-vision checks as before in both themes.
+
+## D-038 Sources in Phase 4: preprints of the same paper, scans, and no new substitutes
+
+- Where the registry's DOI is paywalled but the authors' arXiv version of the
+  *same paper* is open, the arXiv version was read and the spec says which
+  version (Motter–Lai cond-mat/0301086v1, Callaway et al. cond-mat/0007300v2,
+  Dorogovtsev et al. cond-mat/0509102v3, Buldyrev et al. 0907.1182v1, Rizoiu
+  et al. 1711.01679v3). These are not marked as substitutes, because the work
+  is the one the registry cites; a preprint can still differ from the printed
+  text, and one such difference was found (REGISTRY_ISSUES 7.5). If the owner
+  wants these treated as substitutes, that is a one-line change per spec.
+- Bass 1969 and Watson & Galton 1875 exist only as scans without a text
+  layer. They were read page by page as images; the pages read are listed in
+  each spec.
+- The approval given for Phase 1 substitutes (D-019) was for three named
+  models. It was not extended: where only a *different* paper is available
+  (Hawkes 1971, the Kuramoto review), the model is blocked and a candidate is
+  named for the owner to approve.
+
+## D-039 Random numbers in the stepped engines
+
+E4-E7 and E10 draw from NumPy's PCG64, one generator per realisation seeded
+with (run seed, realisation index), instead of the counter-based Numba
+streams of E1-E3. Their random work is vectorised (one draw per node, edge or
+generation), so NumPy is as fast and simpler. Results are identical for any
+thread count because no stream is shared. A run made with these engines is
+reproducible with the same NumPy major version; the version is in the
+provenance.
+
+## D-040 Motter–Lai: what the paper leaves open
+
+The paper does not say (a) how one unit is routed when a pair has several
+shortest paths, (b) whether a path counts at its own end nodes, (c) whether
+overloaded nodes fail together or one by one. Chosen: (a) split equally over
+the shortest paths (betweenness, which is what "the total number of shortest
+paths passing through" becomes when paths are not unique); (b) a parameter,
+`endpoints`, default "counted"; (c) all nodes above capacity after a
+recomputation fail together. A node fails when its load exceeds capacity by
+more than a relative 1e-9, so that rounding in a recomputed but unchanged
+load cannot cause a failure. These are stated in the model's notes and
+appear in the Explain panel.
+
+## D-041 HawkesN sampler
+
+The source defines the intensity but gives no simulation algorithm. With an
+exponential kernel the state (number of events, summed excitation A) is
+Markov and A decays deterministically between events, so the time to the
+next event can be sampled exactly by inverting the integrated intensity. No
+thinning and no time step. `seed_events` (default 1, chosen) are events at
+time 0 that count towards the population, because with zero background rate
+nothing would ever happen.
+
+## D-042 Other Phase 4 choices
+
+- **E4 integration**: SciPy DOP853, relative tolerance 1e-10, reported at 200
+  equal intervals up to the time limit. Bass has a closed form; the solver is
+  used so that the next ODE model needs only a right-hand side, and the
+  closed form is the verification.
+- **Interdependent networks**: node i of layer A depends on node i of layer
+  B. The generator draws the two layers independently, which makes this a
+  random one-to-one pairing, as in the source.
+- **Branching size limit**: a run stops with `size-limit` when a generation
+  exceeds 10^15 individuals, well inside exact integer arithmetic.
+- **Ensembles of stepped engines** return scalars only.
+- **Display of states** for the structural models (vacant / occupied / giant,
+  and so on) is for the interface; the verified quantities are the scalars.
+- **Interface**: quantities with different units are never drawn on one
+  axis; a model without a network gets one small chart per quantity.
+
+## D-043 Substitutes for Hawkes and Kuramoto (owner's approval, Phase 5)
+
+The owner approved the two candidates named in O-4. PM-094 Hawkes process is
+implemented from Laub, Taimre, Pollett, "Hawkes Processes", arXiv:1507.02822v1
+(read in full); PM-058 Kuramoto from Rodrigues, Peron, Ji, Kurths, "The
+Kuramoto model in complex networks", arXiv:1511.07139v1 (sections read are
+listed in the spec). Both specs are marked `substitute=True`. What the
+substitutes do not define is not implemented: the phase lag of the registry
+row for Kuramoto, and pair-specific decay rates or a power-law kernel for
+Hawkes. No substitute was ever proposed for PM-045 Voter and PM-046 DeGroot;
+they stay blocked.
+
+## D-044 Phase 5 was built as parallel work packages
+
+Nine packages (one per engine or substrate, plus Problems) were developed
+separately, each bound by the same rules: implement from the source paper,
+record what the source leaves open, no invented defaults, a verification
+test per model, no weakening of tests. Each was then merged, and its tests
+were rerun on the merged code before the merge was committed. Consequences
+recorded here so they are not mistaken for design: two dispatch mechanisms
+for "one engine code, several implementations" (ARCHITECTURE section 17);
+`explain.py` and `analytic.py` grew by one block per package.
+
+## D-045 Sources in Phase 5: copies that are not the publisher's page
+
+Reported for the owner to accept or reject (O-6). In every case the paper is
+the one the registry cites unless stated.
+- PM-088 Eisenberg–Noe: the published article as a scan hosted on a
+  university faculty page; its text layer is OCR, and formulas were
+  reconstructed from the definitions and cross-checked against the
+  restatement in Rogers–Veraart.
+- PM-134 Rogers–Veraart: the authors' working paper of 23 Sep 2011 (the open
+  "submitted version" of the article), fetched from a mirror because SSRN
+  refused automated access. It is not the published text.
+- PM-188 Random fuse and PM-296 Auction: journal pages hosted by an author.
+- PM-149 DC power flow: accepted author manuscript from the university
+  repository.
+- PM-283 Supermarket: the author's copy of the published article.
+- PM-086 BTW sandpile: scans of the four journal pages, read as images.
+- PM-107 Majority rule, PM-064 Vicsek, PM-214 Priority queue, PM-112 Echo
+  chambers, Problems sources: arXiv versions of the same papers (as D-038).
+- PM-049 Hegselmann–Krause, PM-089 DebtRank: the journals' own open pages.
+
+## D-046 Documentation site
+
+Material for MkDocs 9.8 with mkdocstrings, in a `docs` dependency group. Its
+successor Zensical was at version 0.1.6 and not chosen; `mkdocs.yml` avoids
+features that would block a later move. The model pages are generated, not
+written by hand.
+
+## D-047 Choices made in Phase 5 that are not from a source
+
+Each is also recorded in the model's spec.
+- Hawkes `alpha_cross` defaults to 0 (the source's only printed value, 2 for
+  two streams, makes the process explode on any network of degree 3 or more).
+- Kuramoto: the coupling normalisation is a choice parameter with the
+  source's Eq. 12 as default; Gaussian frequencies as default distribution.
+- Sandpile: threshold 3, initial excess 8, pile seed 0 (the paper says the
+  threshold is immaterial and gives only "z ≫ K"); 200 prepared arrays is the
+  paper's number. One run is one avalanche on an unchanged prepared array.
+- Supermarket: `warmup` 0. DebtRank: edges are stored debtor → creditor, the
+  reverse of the paper's exposure matrix, so one network of obligations
+  serves all three clearing models.
+- Vicsek: 1000 steps as the engine's step limit (the model has no end state).
+- Majority rule: a fixed set of group sizes with uniform random re-seating
+  each cycle is our reading of the paper's finite population.
+- The `assignment_problem` generator and keeping whole-number node names on
+  upload are conveniences of this library.
+
+## Open, needs the owner's decision
+
+- **O-1** Resolved, see D-020.
+- **O-2** Licence for the code. Still open; no licence file has been added.
+- **O-3** Resolved for three models, see D-019. Still open for PM-045 and
+  PM-046.
+- **O-4** Resolved, see D-043.
+- **O-5** Whether arXiv versions of the registry's own papers should be
+  marked as substitutes (D-038).
+- **O-6** Whether the copies listed in D-045 are acceptable sources, in
+  particular the Rogers–Veraart working paper from a mirror and the OCR scan
+  of Eisenberg–Noe.
+- **O-7** PM-038 Jackson network is blocked (paywalled, no open copy listed):
+  supply the paper, approve a substitute, or leave blocked.

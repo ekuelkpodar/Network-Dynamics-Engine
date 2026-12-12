@@ -1,0 +1,583 @@
+# UNDE architecture
+
+Status: **proposal, awaiting approval**. Nothing below is built yet.
+Written 2026-12-11 after reading all eleven tabs of the registry workbook and the
+literature survey. Library versions are the ones checked on that date
+(see `DECISIONS.md`).
+
+## 1. The design idea
+
+A registered model = a **dynamic** × a **substrate** × an **engine**.
+
+- A *dynamic* is data: a `ModelSpec` (states, update rule, parameters, defaults,
+  valid substrates, source). It contains no simulation loop.
+- A *substrate* is the structure the dynamic runs on. It exposes one or more
+  *views* (CSR adjacency, contact sequence, layer stack, incidence matrix).
+- An *engine* is the only place a simulation loop lives. It declares which
+  rule types and which substrate views it can execute.
+
+Adding a model should mean adding a spec and a verification test.
+
+## 2. Package layout
+
+```
+pyproject.toml            uv-managed; extras: [api], [docs], [jax], [dev]
+src/unde/
+  registry/               read-only view of the workbook
+    loader.py             xlsx -> typed tables (never writes the workbook)
+    schema.py             RegistryRow, EngineRow, Relation, Alias, Method, Problem, Concept
+  spec/
+    model.py              ModelSpec, ParamSpec, SourceRef, Verification
+    rules_e1.py           rule payloads executed by E1   (one module per engine)
+    rules_e2.py
+    rules_e3.py
+  models/                 the specs themselves, one module per family (a_compartmental.py ...)
+    __init__.py           catalogue: registry ID -> ModelSpec
+  substrates/
+    base.py               Substrate protocol, view capabilities
+    static.py             StaticGraph (CSR, directed/weighted)
+    generators.py         ER, BA, WS, lattice, SBM, configuration model
+    io.py                 edge list, GraphML, NetworkX/igraph conversion
+    metrics.py            degree distribution, components, spectral radius
+    temporal.py multilayer.py higher_order.py adaptive.py     (Phase 4-5)
+  engines/
+    base.py               Engine protocol, Compiled, StopCondition
+    e1_discrete.py  e2_monotone.py  e3_linear.py              (Phase 1)
+    _kernels/             Numba kernels; no model-specific code
+    rng.py                explicit-state PRNG usable inside Numba
+  observables/            prevalence, cascade size/duration, order parameters,
+                          first-activation time, event stream
+  run/
+    config.py             RunConfig, EnsembleConfig (Pydantic, JSON round-trip)
+    runner.py             simulate(), ensemble()
+    results.py            RunResult, EnsembleResult, provenance, save/load
+    export.py             config -> JSON, config -> runnable Python snippet
+  analytic/               closed-form predictions (thresholds, final sizes, stationary laws)
+  extremes/               tails, EVT return levels, early warning, basin stability, splitting
+  problems/               influence maximization, immunization, source detection, ...
+  api/                    FastAPI app, WebSocket streaming, job manager
+  cli.py                  Typer
+web/                      React + TypeScript + Vite front end
+tests/
+  unit/  property/  verification/  benchmarks/
+docs/
+  ARCHITECTURE.md DECISIONS.md STATUS.md REGISTRY_ISSUES.md
+```
+
+## 3. Model spec format
+
+Specs are Pydantic models written in Python (so they are type-checked and can
+reference rule payload classes), and serialise losslessly to JSON for the API
+and UI.
+
+```python
+ModelSpec(
+    id="PM-003", name="SIR", engine="E1",
+    substrates={"static"},                       # what is implemented AND verified, not what the registry hopes
+    rule=CompartmentalRule(                      # engine-specific payload (discriminated union)
+        states=("S", "I", "R"),
+        transitions=(
+            Contact("S", "I", by="I", rate="beta"),      # per S-I edge
+            Spontaneous("I", "R", rate="gamma"),
+        ),
+        clock="continuous",                      # exact event-driven Markov process
+    ),
+    params=(
+        ParamSpec("beta",  meaning="transmission rate per S-I edge", unit="1/time",
+                  bounds=(0, None), default=None, default_origin="none"),
+        ParamSpec("gamma", meaning="recovery rate", unit="1/time",
+                  bounds=(0, None), default=1.0,
+                  default_origin="chosen", default_reason="sets the time unit"),
+    ),
+    source=SourceRef(doi="10.1098/rspa.1927.0118", read="full|abstract|none",
+                     location="section and equation numbers used", notes="..."),
+    analytic=("sir_final_size_mean_field", "epidemic_threshold_spectral"),
+    verification=("tests/verification/test_sir.py::test_final_size", ...),
+    status="implemented-verified",
+)
+```
+
+Rules that matter:
+
+- `default_origin` is one of `source` (with the location in the paper),
+  `chosen` (with a reason), or `none` (the user must supply it). There is no
+  fourth option; a default cannot be silently invented.
+- `source.read` records how much of the paper was actually read. A spec whose
+  source could not be read in full is not written; the row goes to
+  `REGISTRY_ISSUES.md` instead.
+- `substrates` lists only crossings that have their own verification test.
+  The registry's Yes/No substrate columns are shown in the UI as "claimed".
+- `status` is derived by a script that checks the listed verification tests
+  exist and pass; `STATUS.md` is generated, not hand-edited.
+
+### Rule payloads for the Phase 1 engines
+
+| Engine | Payload | Covers |
+| --- | --- | --- |
+| E1 | `CompartmentalRule`: states, spontaneous and contact transitions, clock (`continuous`, `synchronous`, `random-sequential`) | SI, SIS, SIR, SIRS, SEIR, SEIRS, competitive and cooperative epidemics, rumor models |
+| E1 | `LocalUpdateRule`: a named kernel with the fixed signature `(node, state, neighbour states, params, rng) -> new state` | voter, Glauber, majority-vote, q-voter, cellular automata |
+| E2 | `ActivationRule`: `edge-probability`, `weighted-threshold`, `fractional-threshold`, `count-threshold`; threshold distribution; rounds or random edge delays | Independent Cascade, Linear Threshold, Watts, bootstrap, coordination game, Gai-Kapadia |
+| E3 | `LinearRule`: operator (`A`, `D^-1 A`, `L`, `I - L dt`, ...), mode (`iterate`, `expm`, `solve`, `walkers`), affine term | DeGroot, random walk, restart walk, Laplacian diffusion, Friedkin-Johnsen, Leontief |
+
+`LocalUpdateRule` kernels are engine code, not model code: each kernel is a
+generic local rule (copy-a-neighbour, majority, energy-difference flip) that
+several registry rows share. I will count and report how many models needed a
+new kernel, because that number is the honest measure of whether the design
+idea is holding.
+
+## 4. Substrate interface
+
+```python
+class Substrate(Protocol):
+    kind: Literal["static", "temporal", "multilayer", "higher-order", "adaptive"]
+    n_nodes: int
+    def view(self, name: str) -> Any: ...        # "csr", "csr_in", "contacts", "layers", "incidence"
+    def views(self) -> frozenset[str]: ...
+    def fingerprint(self) -> str: ...            # content hash, stored with every result
+```
+
+- `StaticGraph` stores CSR out- and in-adjacency (`int32` indices, optional
+  `float64` weights) as plain NumPy arrays, so Numba kernels read it directly.
+  NetworkX and igraph are used for input, output and generators, never inside
+  a hot loop.
+- An engine declares the views it needs; `simulate()` refuses a model/substrate
+  pair that is not in `ModelSpec.substrates`, with a message saying why.
+- Temporal = time-ordered contact array plus snapshot iterator; multilayer =
+  list of CSR layers plus an inter-layer coupling table; higher-order =
+  incidence CSR (via XGI); adaptive = a mutable edge store with rewiring hooks
+  that the engine calls between updates. These arrive in Phases 4 and 5.
+
+## 5. Engine interface
+
+```python
+class Engine(Protocol):
+    code: str                                             # "E1"
+    def compile(self, spec, substrate, params) -> Compiled: ...     # validate, build arrays
+    def initialise(self, compiled, init, seed) -> State: ...
+    def advance(self, state, until: StopCondition) -> State: ...    # step or run
+    def observe(self, state, observables) -> dict[str, np.ndarray]: ...
+    def finished(self, state) -> bool: ...
+    def run_batch(self, compiled, init, seeds, observables, stop) -> EnsembleResult: ...
+```
+
+- `StopCondition` always carries `max_steps` and `max_time`, plus optional
+  `absorbing=True`. Every run has finite limits, so models with no guaranteed
+  end state (path-vector routing, endemic SIS) stop and report *why* they
+  stopped (`absorbed`, `step-limit`, `time-limit`).
+- `initialise/advance/observe` is the interactive path (Live Run, stepping,
+  scrubbing). `run_batch` is the fast path: the whole ensemble inside one Numba
+  `prange` loop, recording only the requested observables.
+- Both paths run the same kernel. A test asserts that realisation *k* of a
+  batch equals a single run with the *k*-th derived seed.
+
+### Reproducibility
+
+- One integer seed per experiment. Per-realisation seeds come from
+  `numpy.random.SeedSequence(seed).spawn(n)`.
+- Inside Numba, kernels use an explicit-state generator (state passed as an
+  array), not Numba's hidden per-thread generator. Results are therefore
+  identical for any thread count and any scheduling order.
+- Every result stores: full `RunConfig`, substrate fingerprint, registry file
+  hash, `unde` version and git commit, Python, NumPy, SciPy and Numba versions,
+  platform, wall time, and the stop reason.
+
+## 6. Results format
+
+```
+RunResult
+  config: RunConfig              # enough to re-run exactly
+  provenance: Provenance
+  t: float64[T]
+  series: {name: float64[T] or [T, k]}       # prevalence, order parameter, ...
+  node: {name: array[N]}                     # first-activation time, final state
+  events: optional struct array (t, node, from_state, to_state)
+  stop_reason: str
+
+EnsembleResult
+  config, provenance, seeds: uint64[R]
+  scalars: {name: array[R]}                  # cascade size, duration, peak, ...
+  series: {name: array[R, T]} on a common time grid (optional)
+  node: {name: array[R, N]} (optional, off by default: memory)
+```
+
+On disk a result is a directory or zip with `manifest.json` (config,
+provenance, array index) and `arrays.npz`. No extra dependency, readable
+without `unde`.
+
+## 7. Python API, CLI
+
+```python
+import unde
+g = unde.graphs.erdos_renyi(100_000, mean_degree=10, seed=1)
+run = unde.simulate("SIR", g, beta=0.3, gamma=1.0, seeds_infected=5, seed=42)
+run.plot()                                   # prevalence curves
+ens = unde.ensemble("SIR", g, beta=0.3, gamma=1.0, n=100, seed=42)
+ens.cascade_sizes.ccdf()                     # distribution, not one trajectory
+unde.models.search(family="A", engine="E1", status="implemented-verified")
+unde.explain("SIR")                          # mechanism, parameters, source, threshold on g
+```
+
+CLI (Typer): `unde models list|show`, `unde run config.json`,
+`unde ensemble ...`, `unde status`, `unde bench`, `unde serve`.
+
+## 8. HTTP API (Phase 2)
+
+FastAPI. JSON for metadata, binary frames for state.
+
+| Route | Purpose |
+| --- | --- |
+| `GET /models`, `GET /models/{id}` | all 323 rows with status, spec if implemented, relations, aliases, concepts |
+| `GET /glossary` | Concepts tab |
+| `POST /networks` (generate or upload), `GET /networks/{id}`, `/stats`, `/layout` | Network Builder |
+| `POST /experiments/check` | inline warnings (for example position relative to the epidemic threshold) |
+| `POST /runs`, `GET /runs/{id}`, `GET /runs/{id}/export?format=json|py` | start, fetch, reproduce |
+| `WS /runs/{id}/stream` | live frames: time, changed nodes and new states, series point; pause/step/resume messages |
+
+Runs execute in a worker process pool so the event loop never blocks. The
+server computes graph layout once per network and sends positions with it.
+
+## 9. Web UI (Phases 2 and 3)
+
+React 19, TypeScript, Vite; Sigma.js 4 with Graphology for the network canvas;
+ECharts for charts (log-log axes); React Aria Components for accessible
+controls. Screens: Model Explorer, Network Builder, Experiment Builder, Live
+Run, Results and Extremes, Compare, plus an Explain side panel and a Reproduce
+menu on every result.
+
+Progressive disclosure is structural: each screen has a default view with a
+few controls and an "All details" drawer that shows every spec field,
+parameter origin and provenance record. Unimplemented models appear in the
+Explorer with their registry data and a plain "not implemented" badge; they
+cannot be selected in the Experiment Builder.
+
+## 10. Does every model fit an engine?
+
+Counted from the Registry tab: E1 79, E2 19, E3 30, E4 81, E5 19, E6 6, E7 11,
+E8 5, E9 14, E10 13, E11 6, E12 35, E13 5.
+
+Every row can be housed, but not all of them the way the brief hopes. Four
+findings, listed in full in `REGISTRY_ISSUES.md`:
+
+1. **E12 is not declarative.** Its 35 agent models share a scheduler and a
+   spatial index, but each one needs its own rule function. For E12, "a spec
+   plus a test" will not hold; expect a spec plus roughly 30 to 100 lines of
+   rule code per model.
+2. **Seven models need two engines in one loop.** OPA (PM-081), hidden
+   failure (PM-127), Manchester (PM-128), time-domain cascade (PM-130), random
+   fuse (PM-188), traffic-driven epidemic (PM-101) and Physarum (PM-249) call
+   a power-flow, routing or optimisation solve inside a cascade or update
+   loop. Engines must be composable; this is designed in from the start.
+3. **About twenty rows only fit if an engine is defined more broadly than its
+   name.** Examples: E1 "discrete-state" holds continuous-state rows (XY
+   model, kinetic wealth exchange, Bak-Sneppen, q-model); E3 "linear operator"
+   holds max-plus and min-plus recursions (PM-248, PM-300), a complex-valued
+   quantum walk (PM-148) and a thresholded spreading activation (PM-276); E5
+   "point process" holds deterministic hybrid neurons (PM-062, PM-071, PM-121)
+   that need threshold-crossing detection, not thinning.
+4. **A few engine assignments look wrong** and I would ask to move them rather
+   than bend an engine: Diamond-Dybvig (PM-253, an equilibrium model with no
+   network cascade), Yule-Simon (PM-259, an urn process, on the branching
+   engine), Hawkes intensity process (PM-145, a deterministic regression of
+   expected intensity), stochastic metapopulation counts on the ODE engine
+   (PM-159).
+
+None of these affects Phase 1.
+
+## 11. Testing and verification
+
+- `tests/unit`: spec validation, loader, substrates, seed determinism.
+- `tests/property` (Hypothesis): conservation (compartments sum to N; walk
+  probability sums to 1), monotonicity of E2 activation, permutation
+  invariance under node relabelling, batch-equals-single.
+- `tests/verification`: one or more tests per model against a known result,
+  with the tolerance derived from the ensemble's standard error and stated in
+  the test. A verification test is never loosened to pass; a failing one marks
+  the model `implemented-unverified` and is reported.
+- `tests/benchmarks`: the SIR target and one benchmark per engine, with
+  numbers written to `docs/BENCHMARKS.md` together with the machine.
+
+## 12. Phase plan
+
+Each phase ends with a stop, a report and a commit.
+
+| Phase | Scope | Exit criteria |
+| --- | --- | --- |
+| 1 | Registry loader; spec format; static substrate and generators; E1, E2, E3; ensemble runner; results; 12 models: SI, SIS, SIR, Independent Cascade, Linear Threshold, Watts, voter, DeGroot, random walk, restart walk, Laplacian diffusion, plus one of Friedkin-Johnsen or bootstrap threshold | Each model has a spec with a read source and a passing verification test, or is listed as blocked with the reason. `STATUS.md` generated for all 323 IDs. SIR benchmark measured and reported. Lint, types and tests clean. |
+| 2 | FastAPI service, WebSocket streaming; UI skeleton: Model Explorer, Network Builder, Experiment Builder, Live Run | All 323 models browsable; a Phase 1 model runs end to end from the browser on a 10^4-node graph; keyboard navigation and both themes work. |
+| 3 | Extremes toolkit (CCDF, tail exponent with uncertainty, return levels, early-warning indicators, basin stability, multilevel splitting); Results, Compare and Explain views; glossary; Reproduce export | Each estimator verified on synthetic data with a known answer (for example recovering a planted tail exponent; splitting against brute force on a moderately rare event). |
+| 4 | E5, E4, E6, E7, E10 with their highest-priority models; temporal and multilayer substrates | Same per-model rule as Phase 1; the first engine composition (E7 calling a flow solve) working. |
+| 5 | E8, E9, E11, E12, E13; higher-order and adaptive substrates; Problems modules; documentation site; guided walkthroughs | Remaining models triaged into verified, unverified, blocked; nothing left "not started" without a reason. |
+
+## 13. As built in Phase 1 (differences from the proposal above)
+
+- **Layout.** Specs live in one module, `unde/spec.py` (not a `spec/`
+  package); the 13 specs are in `unde/models/catalogue.py`; observables and
+  analytic results are single modules (`observables.py`, `analytic.py`).
+  Numba kernels sit in the engine modules, not in `_kernels/`. `status.py`
+  generates `docs/STATUS.md`. `extremes/`, `problems/`, `api/` and `web/` do
+  not exist yet.
+- **E1** executes `CompartmentalRule` (spontaneous and contact transitions) in
+  exact continuous time only. The synchronous discrete clock and the general
+  local-update rule (needed for voter, majority-vote and similar models) are
+  not implemented.
+- **E2** has three mechanisms: per-edge probability, fraction-of-neighbours
+  threshold, weighted-sum threshold.
+- **E3** has three modes: `iterate` (x <- gain M x + source_gain x0), `flow`
+  (exp(-rate M t) x0 by `scipy.sparse.linalg.expm_multiply`) and `walker`
+  (sampled particle, optional restart). Ensembles of `iterate` and `flow` runs
+  loop serially; they are deterministic apart from random initial values.
+- **Specs** can carry named `variants` (DECISIONS D-021).
+- **Results.** As proposed: `manifest.json` plus `arrays.npz`. A single run
+  keeps the full event stream (E1) or state trajectory (E3, below 5e6
+  numbers); an ensemble keeps scalars per realisation and, on request, time
+  series on a common grid and per-node first-activation times.
+- **Substrate.** Static graphs only, as planned.
+
+## 14. As built in Phase 2
+
+**Service** (`unde/api/`, needs the `api` extra; `unde serve`). Routes, all
+under `/api`: `meta`, `models`, `models/{id}`, `glossary`, `generators`,
+`networks` (POST), `networks/upload` (POST), `networks/{id}`,
+`networks/{id}/layout`, `experiments/check` (POST), `runs` (POST),
+`runs/{id}`, `runs/{id}/export?format=json|python`, `runs/{id}/scalars`, and
+the WebSocket `runs/{id}/stream`. Interactive API documentation is at
+`/api/docs`. Differences from section 8: threads instead of a process pool
+and JSON frames instead of binary ones (DECISIONS D-028); state in memory
+(D-029).
+
+**Stream protocol.** The server sends `init` (full node state and the series
+so far, so a client can reconnect), then `frame` messages (time, counts per
+state, and either the nodes that changed with their new states, or the full
+value vector), then `done` (stop reason and summary). Ensembles send `batch`
+messages with the scalars of the realisations just finished. The client may
+send `pause`, `resume`, `step`, `stop` and `speed`.
+
+**Live layer** (`unde/run/live.py`). `LiveRun` and `LiveEnsemble` drive the
+same engines through `initialise`, `advance` and `observe` in slices.
+
+**Front end** (`web/`). React 19, TypeScript 6, Vite 8, React Aria Components
+for controls, ECharts for charts, and a Canvas 2D network view (D-026). Four
+screens in one page: Model Explorer (all 323 models, search and filters,
+detail with parameters, source, verification outcomes and the full registry
+row), Network Builder (ten generators or an uploaded edge list; statistics,
+degree distribution, picture), Experiment Builder (form generated from the
+model spec, with the origin of every default; inline checks and threshold
+hints), Live Run (network coloured by state, time series, play, pause, step,
+stop, speed; ensembles with progress, histogram and summary; Reproduce as
+Python or JSON).
+
+Not built in Phase 2: saved results and the Results and Extremes view,
+Compare, the Explain panel and glossary view (all Phase 3, section 15);
+guided walkthroughs (Phase 5).
+
+## 15. As built in Phase 3
+
+**Extreme-event toolkit** (`unde/extremes/`, DECISIONS D-034, D-035).
+
+| Module | What it gives | Checked against |
+|---|---|---|
+| `tails` | `ccdf`, `fit_power_law` (maximum likelihood, start of tail by KS distance, bootstrap intervals, goodness-of-fit p-value), `compare` (likelihood ratio against exponential and lognormal), `sample_power_law` | planted exponents (continuous, discrete), planted start of tail, NumPy's Zipf sampler, known generating families |
+| `evt` | `fit_gpd` and `fit_gev` with return levels and intervals, `mean_excess`, `block_maxima` | exact quantiles of the generating distribution; interval coverage over 300 samples; Gumbel limit of exponential maxima |
+| `early_warning` | `rolling_indicators`, `detrend`, `early_warning` (Kendall trend, AR(1) surrogate significance) | AR(1) processes with known variance and autocorrelation; a planted slowing-down; false-alarm rate on stationary series |
+| `basin` | `basin_stability`, `model_basin_stability`, `proportion`, `wilson_interval` | a bistable equation with basin 2/3; threshold cascade on a complete graph with an exact tipping count |
+| `splitting` | `multilevel_splitting` (any Markov simulator), `model_rare_event` (E1 models) | gambler's ruin (exact, about 5e-5); SIS on a complete graph (exact birth-death chain, about 1e-5); brute force on a sparse random graph |
+
+Engine support: `DiscreteStateEngine.advance(..., level=(state, count))` stops
+when a state's count reaches a level; `DiscreteStateEngine.clone` restarts a
+state with fresh randomness.
+
+**Explanations** (`unde/explain.py`, D-036): `unde.explain(model, graph=None,
+**params)` returns the rule in plain sentences, the parameters with the origin
+of each default, what to look at, the source, and threshold statements for
+the given network. `unde explain MODEL` on the command line.
+
+**Result store** (`unde/run/store.py`, D-033): `ResultStore(root)` with
+`save`, `list`, `load`, `rename`, `delete`.
+
+**Service additions** (all under `/api`): `results` (list), `results/{id}`
+(GET, PATCH name, DELETE), `results/{id}/export`, `results/{id}/extremes`
+(POST: distribution, tail fit, return levels, share above a level),
+`results/{id}/early-warning` (POST), `explain` (POST). The `done` message of a
+run's stream carries the id of the saved result.
+
+**Front end.** Results (list of saved runs; for an ensemble the outcome
+distribution, tail test and return levels; for a single run the time series
+and early-warning indicators; rename, delete, Reproduce), Compare (up to four
+results: what differs in their settings, overlaid distributions or time
+series, summary with differences), Explain (a side sheet with the model
+explanation and a searchable glossary of the registry's 155 concepts).
+
+**Command line additions**: `unde explain`, `unde tail RESULT_DIR`, `unde rare`.
+
+Not built: guided walkthroughs (Phase 5); basin stability with a varying
+disturbance size and multilevel splitting in the browser (Python and command
+line only).
+
+## 16. As built in Phase 4
+
+Five more engines, each with its highest-priority models that could be
+implemented from a readable source (eight models; two are blocked, see
+REGISTRY_ISSUES section 7).
+
+| Engine | Module | Models | Rule payload |
+|---|---|---|---|
+| E4 ODE and mean-field | `engines/e4_ode.py` | Bass Diffusion (PM-024) | `OdeRule(system, variables)` |
+| E5 Point processes | `engines/e5_point.py` | HawkesN (PM-146) | `PointProcessRule(process)` |
+| E6 Branching and trees | `engines/e6_branching.py` | Galton–Watson (PM-082) | `BranchingRule(offspring)` |
+| E7 Load and flow | `engines/e7_load.py` | Motter–Lai (PM-078) | `LoadRule(load, tolerance)` |
+| E10 Structural | `engines/e10_structural.py` | Site percolation (PM-073), Bond percolation (PM-074), k-core (PM-076), Interdependent failure (PM-080) | `StructuralRule(process, occupation, k)` |
+
+**Stepped engines** (`engines/stepped.py`). The five engines share one base
+class, `SteppedEngine`. A subclass supplies `check_params` (cheap parameter
+validation, also called by the service while the user types), `_check`
+(precomputation), `_begin`, `_step`, `_row` (one row of the time series per
+step), `series_names`, `state_names`, `scalars`, and optionally `node` and
+`events`. The base class supplies `compile`, `initialise`, `advance`,
+`summarise`, `run_batch` and the live-run path, so a new engine of this kind
+needs no change to the runner, the service or the front end. Class attributes
+say what the engine needs: `substrate_kinds`, `init_modes`, `needs_max_time`,
+`time_label`, `threaded`. Randomness is one NumPy PCG64 stream per
+realisation, seeded from (run seed, realisation index) (D-039).
+
+**Structural kernels** (`engines/structural.py`, Numba): connected components
+of a node-masked or edge-masked graph, optionally restricted to groups;
+k-core pruning; shortest-path load (Brandes' algorithm over ordered pairs,
+accumulated in 16 fixed blocks so the sum does not depend on the thread
+count).
+
+**Engine composition.** E7 is the first engine that calls another engine's
+kernels: every round of a Motter–Lai cascade recomputes the load and the
+largest component with the structural kernels that E10 uses. This differs
+from the plan in section 12, which named "E7 calling a flow solve": no model
+that needs a flow solve (power-grid DC flow, PM-079) was implemented in this
+phase, so that composition is not built.
+
+**Substrates.**
+
+- `substrates/wellmixed.py`: `NoGraph` (kind `"none"`), for models that have
+  no network. `simulate("PM-024", max_time=20)` takes no graph.
+- `substrates/multilayer.py`: `MultilayerGraph(layers, names)` (kind
+  `"multilayer"`), layers on a common node set; node i of one layer
+  corresponds to node i of the others. Generator `interdependent`.
+- `substrates/temporal.py`: `TemporalGraph` (time-stamped contacts, window
+  snapshots, earliest-arrival times). **No verified model runs on it yet**; it
+  is tested as a data structure only.
+- New generator `power_law_configuration` (scale-free random graphs, used by
+  the Motter–Lai verification).
+
+`ModelSpec.substrates` now decides what a model accepts; the runner, the
+service and the interface refuse a mismatch with a plain message.
+
+**Results.** Ensembles of stepped engines return scalars only (no per-node
+arrays). Stop reasons gained `"size-limit"` (branching population above
+10^15).
+
+**Service and front end.** `network_id` may be null; job and result JSON
+carry `series_labels` and `time_label`; live frames of kind `"series"` carry
+numbers only. The Experiment page works without a network for models that
+need none, hides the starting condition where a model has none, and takes a
+list of numbers for vector parameters. Live Run and Results draw one chart
+per quantity when the quantities have different units (one axis per chart),
+and node counts on one chart otherwise. The Network page builds two-layer
+networks and says which layer is drawn.
+
+Not built in Phase 4: any model on the temporal substrate; Hawkes (PM-094)
+and Kuramoto (PM-058), blocked on their sources; the BTW sandpile (PM-086),
+whose source is readable and whose engine is E7 (an earlier version of this line said E8,
+which was wrong); degree-targeted percolation
+(Callaway Eq. 13); a flow solve.
+
+
+## 17. As built in Phase 5
+
+All thirteen engine codes now have at least one implementation. Fifteen
+models were added (36 implemented in total), plus two approved substitutes
+that left the blocked list. The models were built as nine separate work
+packages, each from its source paper with its own verification tests, and
+then merged and re-tested together (D-044).
+
+| Engine | Module | Models added | Rule payload |
+|---|---|---|---|
+| E1 Discrete state (group updates) | `engines/e1_group.py` | Majority rule (PM-107) | `GroupUpdateRule(update, states, tie)` |
+| E4 ODE on a network | `engines/e4_ode.py` | Kuramoto (PM-058) | `OdeRule(system="kuramoto")` |
+| E4 ODE on a changing network | `engines/e4_temporal.py` | Echo-chamber radicalization (PM-112) | `TemporalOdeRule(system)` |
+| E5 Point processes | `engines/e5_point.py` | Hawkes process (PM-094) | `PointProcessRule(process="hawkes")` |
+| E7 Load and flow | `engines/e7_sandpile.py`, `engines/sandpile.py` | BTW sandpile (PM-086) | `SandpileRule(threshold, initial_excess)` |
+| E8 Flow optimization | `engines/e8_flow.py` | Auction algorithm (PM-296) | `AssignmentRule(method, increment)` |
+| E9 Queueing and particle | `engines/e9_queueing.py` | Supermarket model (PM-283), Priority-queue burst model (PM-214) | `QueueRule(process)` |
+| E11 Fixed-point clearing | `engines/e11_clearing.py` | Eisenberg–Noe (PM-088), Rogers–Veraart (PM-134), DebtRank (PM-089) | `ClearingRule(process, ...)` |
+| E12 Agent-based | `engines/e12_agent.py`, `engines/neighbours.py` | Vicsek (PM-064), Hegselmann–Krause (PM-049) | `AgentRule(model)` |
+| E13 Network solve | `engines/e13_network_solver.py` | DC power flow (PM-149), Random fuse network (PM-188) | `NetworkSolveRule(problem, occupation)` |
+
+All are `SteppedEngine` subclasses (section 16), so the runner, the service
+and the result store needed no change of design.
+
+**One engine code, several implementations.** The registry files rules under
+one code that need different machinery. Two mechanisms exist, both small:
+`engines.engine_for(code, rule)` looks up `RULE_ENGINES[(code, rule.kind)]`
+and falls back to `ENGINES[code]` (used for E1, whose main engine is not a
+stepped engine); and `RuleDispatch` (`engines/dispatch.py`) is a stepped
+engine that stands in `ENGINES` and forwards every call to the member for the
+rule's kind (used for E4). Within one engine class a rule field can also
+select the kernel (E5 `process`, E7 sandpile, E9 `process`, E11 `process`,
+E12 `model`, E13 `problem`). Every caller goes through `engine_for`. Having
+two mechanisms is a result of parallel development; folding `RuleDispatch`
+into `RULE_ENGINES` is a possible clean-up and changes no behaviour.
+
+**Composition.** The random fuse network is the first composed model: its
+cascade loop (find the hottest fuse, remove it, repeat) calls the same sparse
+network solve as DC power flow after every removal. The solve factorises
+small systems and uses a conjugate-gradient kernel with a residual check for
+large ones.
+
+**Per-rule hooks on the stepped base.** `requires_max_time(rule)` and
+`init_modes_for(rule)` let models of one engine differ (Hawkes needs an end
+time, HawkesN does not; DebtRank has starting nodes, the payment models do
+not). `allow_directed` lets an engine accept directed graphs (E11, where an
+edge u → v of weight w means u owes v the amount w).
+
+**New substrates.**
+- `Hypergraph` (`substrates/higher_order.py`, kind "higher-order"): groups of
+  nodes in two CSR layouts, with generators `gatherings`, `equal_groups` and
+  `random_groups`, a fingerprint and a recorded specification. For drawing
+  and for network measures the service uses its projection (links between
+  nodes that share a group).
+- `ActivityDrivenGraph` (`substrates/adaptive.py`, kind "adaptive"): no stored
+  links; each node has an activity and the model draws that step's contacts.
+  The service draws the nodes only.
+- `assignment_problem` generator: a dense persons-by-objects value table as a
+  weighted graph, for the auction algorithm. A convenience of this library.
+
+**Problems** (`unde.problems`, docs/problems.md): influence maximization
+(greedy on one fixed sample of live-edge graphs, with the spread reported on
+an independent sample), acquaintance immunization with its analytic
+threshold, and rumor centrality. Python and command line (`unde influence`,
+`unde immunize`); not in the web interface.
+
+**Triage** (`unde/triage.py`). Every registry row that is not implemented and
+not blocked carries a stated reason in docs/STATUS.md: whether an open copy
+of its source is listed (from OpenAlex metadata for 306 DOIs, stored in
+`registry/data/source_access.json`), and any engine-fit finding from
+REGISTRY_ISSUES section 4. "An open copy is listed" is metadata, not a
+download: Phase 5 found listed copies that refused automated access.
+
+**Interface.** Guided walkthroughs (`web/src/guides.ts`): four step-by-step
+tours that build the network, set the parameters and start the runs. The live
+and results pages put node counts on one chart and every other recorded
+quantity on its own, because their units differ. A model that runs with or
+without a network (Hawkes) offers the choice. The experiment form names the
+kind of network a model needs. Uploaded edge lists whose node names are
+exactly 0 to N−1 keep those numbers, so node lists and per-node values refer
+to the file's own numbering.
+
+**Documentation site.** `mkdocs.yml` with Material for MkDocs and
+mkdocstrings: `uv run --group docs mkdocs serve`. `docs/models.md` is
+generated from the catalogue by `scripts/build_model_pages.py`; a unit test
+fails if it is out of date.
+
+**Not built in Phase 5.** Models on the multilayer substrate beyond PM-080;
+any model on the stored temporal substrate; dynamic network flow (PM-036,
+source is a scan that was not read); AC power flow; Jackson networks
+(blocked); Elliott–Golub–Jackson; Deffuant–Weisbuch; the 3-D sandpile;
+collective-influence dismantling; Problems in the web interface. 284 registry
+rows remain not started, each with a reason in STATUS.md.

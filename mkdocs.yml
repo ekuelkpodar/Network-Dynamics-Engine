@@ -1,0 +1,52 @@
+# Documentation site. Build: uv run --group docs mkdocs build   (output in site/)
+# Preview: uv run --group docs mkdocs serve
+# Material for MkDocs was chosen over Zensical, which is still at 0.1 (DECISIONS D-043);
+# this file is the format Zensical reads too.
+site_name: UNDE
+site_description: Universal Network Dynamics Engine, the simulation core of Complexity Atlas
+docs_dir: docs
+theme:
+  name: material
+  features: [navigation.sections, navigation.top, content.code.copy, toc.follow]
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      toggle: { icon: material/weather-night, name: Switch to dark theme }
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      toggle: { icon: material/weather-sunny, name: Switch to light theme }
+plugins:
+  - search
+  - mkdocstrings:
+      handlers:
+        python:
+          paths: [src]
+          options:
+            show_source: false
+            show_root_heading: true
+            heading_level: 3
+            docstring_style: google
+            members_order: source
+markdown_extensions:
+  - admonition
+  - attr_list
+  - tables
+  - toc: { permalink: true }
+  - pymdownx.highlight
+  - pymdownx.superfences
+nav:
+  - Home: index.md
+  - Using it:
+      - Getting started: getting-started.md
+      - Web interface and guides: web-interface.md
+      - Rare and extreme outcomes: extremes.md
+      - Problems on top of models: problems.md
+  - Models:
+      - Implemented models: models.md
+      - Status of all 323: STATUS.md
+      - Registry issues: REGISTRY_ISSUES.md
+  - Reference:
+      - Python API: api.md
+      - Architecture: ARCHITECTURE.md
+      - Decisions: DECISIONS.md
+      - Benchmarks: BENCHMARKS.md

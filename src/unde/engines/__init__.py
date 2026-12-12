@@ -1,0 +1,56 @@
+"""Computational engines: E1-E13.
+
+``ENGINES`` holds the main implementation of each engine code.  A code can have
+further implementations for other kinds of rule (``RULE_ENGINES``); callers get
+the right one from :func:`engine_for`.
+"""
+
+from __future__ import annotations
+
+from .base import STOP_REASONS, BatchOutput, Compiled, Engine
+from .dispatch import RuleDispatch
+from .e1_discrete import DiscreteStateEngine
+from .e1_group import GroupUpdateEngine
+from .e2_monotone import MonotoneActivationEngine
+from .e3_linear import LinearOperatorEngine
+from .e4_ode import OdeEngine
+from .e4_temporal import TemporalOdeEngine
+from .e5_point import PointProcessEngine
+from .e6_branching import BranchingEngine
+from .e7_load import LoadEngine
+from .e8_flow import FlowEngine
+from .e9_queueing import QueueingEngine
+from .e10_structural import StructuralEngine
+from .e11_clearing import ClearingEngine
+from .e12_agent import AgentEngine
+from .e13_network_solver import NetworkSolverEngine
+
+ENGINES: dict[str, Engine] = {
+    "E1": DiscreteStateEngine(),
+    "E2": MonotoneActivationEngine(),
+    "E3": LinearOperatorEngine(),
+    "E4": RuleDispatch({"ode": OdeEngine(), "temporal-ode": TemporalOdeEngine()}),
+    "E5": PointProcessEngine(),
+    "E6": BranchingEngine(),
+    "E7": LoadEngine(),
+    "E8": FlowEngine(),
+    "E10": StructuralEngine(),
+    "E12": AgentEngine(),
+    "E13": NetworkSolverEngine(),
+    "E11": ClearingEngine(),
+    "E9": QueueingEngine(),
+}
+
+#: further implementations of an engine code, by (engine code, rule kind)
+RULE_ENGINES: dict[tuple[str, str], Engine] = {
+    ("E1", "group-update"): GroupUpdateEngine(),
+}
+
+
+def engine_for(code: str, rule: object) -> Engine:
+    """The implementation of engine ``code`` that executes ``rule``."""
+    return RULE_ENGINES.get((code, getattr(rule, "kind", "")), ENGINES[code])
+
+
+__all__ = ["ENGINES", "RULE_ENGINES", "STOP_REASONS", "BatchOutput", "Compiled", "Engine",
+           "engine_for"]

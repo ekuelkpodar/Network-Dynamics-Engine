@@ -1,0 +1,1503 @@
+"""Model specifications implemented so far.
+
+Each spec states where it was implemented from and how much of that source was
+read.  Parameter names follow the registry's Key parameters column;
+``source_symbol`` records the symbol used in the source when it differs.
+"""
+
+from __future__ import annotations
+
+from ..spec import (
+    ActivationRule,
+    AgentRule,
+    AssignmentRule,
+    BranchingRule,
+    ClearingRule,
+    CompartmentalRule,
+    Contact,
+    GroupUpdateRule,
+    LinearRule,
+    LoadRule,
+    ModelSpec,
+    NetworkSolveRule,
+    OdeRule,
+    ParamSpec,
+    PointProcessRule,
+    QueueRule,
+    SandpileRule,
+    SourceRef,
+    Spontaneous,
+    StructuralRule,
+    TemporalOdeRule,
+)
+
+_RMP = "Pastor-Satorras, Castellano, Van Mieghem, Vespignani, Rev. Mod. Phys. 87, 925 (2015)"
+_RMP_URL = "https://arxiv.org/abs/1408.2701"
+_KEMPE = "Kempe, Kleinberg, Tardos, 'Maximizing the spread of influence through a social network', KDD 2003"
+_KEMPE_URL = "https://www.cs.cornell.edu/home/kleinber/kdd03-inf.pdf"
+_MASUDA = "Masuda, Porter, Lambiotte, 'Random walks and diffusion on networks', Phys. Rep. (2017), arXiv:1612.03281v3"
+_MASUDA_URL = "https://arxiv.org/abs/1612.03281"
+
+_TIME_UNIT = "sets the unit of time; the source gives no numerical value"
+
+
+def _rate(name: str, symbol: str, meaning: str, source_symbol: str = "") -> ParamSpec:
+    return ParamSpec(name=name, symbol=symbol, meaning=meaning, unit="1/time", lower=0.0,
+                     source_symbol=source_symbol)
+
+
+def _unit_rate(name: str, symbol: str, meaning: str, source_symbol: str = "") -> ParamSpec:
+    return ParamSpec(name=name, symbol=symbol, meaning=meaning, unit="1/time", lower=0.0,
+                     default=1.0, default_origin="chosen", default_reason=_TIME_UNIT,
+                     source_symbol=source_symbol)
+
+
+_BETA = _rate("beta", "β", "infection rate along each edge from an infected to a susceptible node")
+
+_COMPARTMENTAL_NOTE = (
+    "Simulated as an exact continuous-time Markov process on the graph: each "
+    "infected node infects each susceptible neighbour at rate beta (times the "
+    "edge weight on weighted graphs). The review states the reactions; "
+    "the per-edge reading follows its Sec. V.A.2 ('infection rate beta from "
+    "each infected neighbor')."
+)
+
+SI = ModelSpec(
+    id="PM-001", name="SI", engine="E1",
+    summary="Susceptible nodes become infected through contact and stay infected.",
+    rule=CompartmentalRule(
+        states=("S", "I"),
+        transitions=(Contact(src="S", dst="I", by="I", rate="beta"),),
+        seed_state="I", activation_state="I",
+    ),
+    params=(_BETA,),
+    source=SourceRef(
+        registry_source="https://doi.org/10.1103/revmodphys.87.925",
+        implemented_from=_RMP, url=_RMP_URL, read="sections",
+        locations="Sec. II.A: SI is 'the first transition in Eqs. (2) and (3)', S + I -> 2I at rate beta",
+        notes="The registry source is a review, not a primary paper.",
+    ),
+    analytic=("si_complete_graph_mean_time",),
+    verification=(
+        "tests/verification/test_e1_exact.py::test_matches_exact_markov_chain[PM-001]",
+        "tests/verification/test_e1_exact.py::test_si_complete_graph_time_to_full_infection",
+    ),
+    notes=_COMPARTMENTAL_NOTE,
+)
+
+SIS = ModelSpec(
+    id="PM-002", name="SIS", engine="E1",
+    summary="Infected nodes recover and become susceptible again, so infection can persist.",
+    rule=CompartmentalRule(
+        states=("S", "I"),
+        transitions=(
+            Contact(src="S", dst="I", by="I", rate="beta"),
+            Spontaneous(src="I", dst="S", rate="mu"),
+        ),
+        seed_state="I", activation_state="I",
+    ),
+    params=(_BETA, _unit_rate("mu", "μ", "recovery rate of an infected node")),
+    source=SourceRef(
+        registry_source="https://doi.org/10.1103/revmodphys.87.925",
+        implemented_from=_RMP, url=_RMP_URL, read="sections",
+        locations="Sec. II.A Eq. (2): S + I -> 2I at rate beta, I -> S at rate mu; "
+                  "Sec. V.A.2 Eq. (34) and (43) for the threshold 1/Lambda_1",
+        notes="The registry source is a review, not a primary paper.",
+    ),
+    analytic=("sis_threshold_lower_bound",),
+    verification=(
+        "tests/verification/test_e1_exact.py::test_matches_exact_markov_chain[PM-002]",
+        "tests/verification/test_e1_thresholds.py::test_sis_spectral_threshold",
+    ),
+    notes=_COMPARTMENTAL_NOTE,
+)
+
+SIR = ModelSpec(
+    id="PM-003", name="SIR", engine="E1",
+    summary="Infected nodes are removed (recovered or dead) and cannot be infected again.",
+    rule=CompartmentalRule(
+        states=("S", "I", "R"),
+        transitions=(
+            Contact(src="S", dst="I", by="I", rate="beta"),
+            Spontaneous(src="I", dst="R", rate="gamma"),
+        ),
+        seed_state="I", activation_state="I",
+    ),
+    params=(_BETA, _unit_rate("gamma", "γ", "removal rate of an infected node", source_symbol="μ")),
+    source=SourceRef(
+        registry_source="https://doi.org/10.1098/rspa.1927.0118",
+        implemented_from=_RMP, url=_RMP_URL, read="sections", substitute=True,
+        locations="Sec. II.A Eq. (3): S + I -> 2I at rate beta, I -> R at rate mu; "
+                  "Sec. V.B.4 Eqs. (59)-(62) for the percolation mapping and threshold",
+        notes="Substitute approved by the owner on 2026-12-11: Kermack & McKendrick 1927 could "
+              "not be retrieved, and it describes a deterministic fully mixed model, not the "
+              "stochastic network process in the registry row.",
+    ),
+    analytic=("sir_final_size", "sir_threshold_tree"),
+    verification=(
+        "tests/verification/test_e1_exact.py::test_matches_exact_markov_chain[PM-003]",
+        "tests/verification/test_e1_thresholds.py::test_sir_final_size_dense_random_graph",
+        "tests/verification/test_e1_thresholds.py::test_sir_threshold_random_graph",
+    ),
+    notes=_COMPARTMENTAL_NOTE,
+)
+
+SIRS = ModelSpec(
+    id="PM-004", name="SIRS", engine="E1",
+    summary="As SIR, but immunity wears off and removed nodes become susceptible again.",
+    rule=CompartmentalRule(
+        states=("S", "I", "R"),
+        transitions=(
+            Contact(src="S", dst="I", by="I", rate="beta"),
+            Spontaneous(src="I", dst="R", rate="gamma"),
+            Spontaneous(src="R", dst="S", rate="omega"),
+        ),
+        seed_state="I", activation_state="I",
+    ),
+    params=(
+        _BETA,
+        _unit_rate("gamma", "γ", "removal rate of an infected node", source_symbol="μ"),
+        _rate("omega", "ω", "rate at which immunity is lost", source_symbol="η"),
+    ),
+    source=SourceRef(
+        registry_source="https://doi.org/10.1103/revmodphys.87.925",
+        implemented_from=_RMP, url=_RMP_URL, read="sections",
+        locations="Sec. II.A Eq. (4): SIR plus R -> S at rate eta",
+        notes="The registry source is a review, not a primary paper.",
+    ),
+    verification=("tests/verification/test_e1_exact.py::test_matches_exact_markov_chain[PM-004]",),
+    notes=_COMPARTMENTAL_NOTE,
+)
+
+SEIR = ModelSpec(
+    id="PM-005", name="SEIR", engine="E1",
+    summary="As SIR, with a latent stage: exposed nodes are infected but not yet infectious.",
+    rule=CompartmentalRule(
+        states=("S", "E", "I", "R"),
+        transitions=(
+            Contact(src="S", dst="E", by="I", rate="beta"),
+            Spontaneous(src="E", dst="I", rate="sigma"),
+            Spontaneous(src="I", dst="R", rate="gamma"),
+        ),
+        seed_state="I", activation_state="E",
+    ),
+    params=(
+        _BETA,
+        _rate("sigma", "σ", "rate at which an exposed node becomes infectious", source_symbol="γ"),
+        _unit_rate("gamma", "γ", "removal rate of an infectious node", source_symbol="μ"),
+    ),
+    source=SourceRef(
+        registry_source="https://doi.org/10.1103/revmodphys.87.925",
+        implemented_from=_RMP, url=_RMP_URL, read="sections",
+        locations="Sec. II.A Eq. (5): S + I -> E + I at rate beta, E -> I at rate gamma, "
+                  "I -> R at rate mu",
+        notes="The registry source is a review. Note the symbol clash: the review's gamma is "
+              "the E -> I rate, which the registry calls sigma.",
+    ),
+    analytic=("sir_final_size",),
+    verification=(
+        "tests/verification/test_e1_exact.py::test_matches_exact_markov_chain[PM-005]",
+        "tests/verification/test_e1_thresholds.py::test_seir_final_size_equals_sir",
+    ),
+    notes=_COMPARTMENTAL_NOTE,
+)
+
+SEIRS = ModelSpec(
+    id="PM-006", name="SEIRS", engine="E1",
+    summary="SEIR with waning immunity.",
+    rule=CompartmentalRule(
+        states=("S", "E", "I", "R"),
+        transitions=(
+            Contact(src="S", dst="E", by="I", rate="beta"),
+            Spontaneous(src="E", dst="I", rate="sigma"),
+            Spontaneous(src="I", dst="R", rate="gamma"),
+            Spontaneous(src="R", dst="S", rate="omega"),
+        ),
+        seed_state="I", activation_state="E",
+    ),
+    params=(
+        _BETA,
+        _rate("sigma", "σ", "rate at which an exposed node becomes infectious", source_symbol="γ"),
+        _unit_rate("gamma", "γ", "removal rate of an infectious node", source_symbol="μ"),
+        _rate("omega", "ω", "rate at which immunity is lost", source_symbol="η"),
+    ),
+    source=SourceRef(
+        registry_source="https://doi.org/10.1103/revmodphys.87.925",
+        implemented_from=_RMP, url=_RMP_URL, read="sections",
+        locations="Sec. VII.A.3 (The SEIR model): SEIRS is SEIR, Eq. (5), with 'one additional transition rule, Eq. (4)'",
+        notes="The registry source is a review, not a primary paper.",
+    ),
+    verification=("tests/verification/test_e1_exact.py::test_matches_exact_markov_chain[PM-006]",),
+    notes=_COMPARTMENTAL_NOTE,
+)
+
+INDEPENDENT_CASCADE = ModelSpec(
+    id="PM-015", name="Independent Cascade", engine="E2",
+    summary="Each newly active node gets one chance to activate each inactive neighbour.",
+    rule=ActivationRule(mechanism="edge-probability", probability="p",
+                        probability_source_param="edge_probabilities"),
+    params=(
+        ParamSpec(name="p", symbol="p", meaning="probability that an activation attempt along an edge succeeds",
+                  lower=0.0, upper=1.0, default=0.1, default_origin="source",
+                  default_reason="Kempe et al. 2003, Sec. 3: uniform p of 1% and 10% in separate trials; "
+                                 "the larger value is used here",
+                  source_symbol="p_{v,w}"),
+        ParamSpec(name="edge_probabilities", symbol="", kind="choice", choices=("uniform", "edge-weights"),
+                  meaning="use the single probability p on every edge, or read each edge's "
+                          "probability from its weight",
+                  default="uniform", default_origin="chosen",
+                  default_reason="the source defines per-edge probabilities; uniform is its experimental setting"),
+    ),
+    source=SourceRef(
+        registry_source="https://doi.org/10.1023/a:1011122126881",
+        implemented_from=_KEMPE, url=_KEMPE_URL, read="full", substitute=True,
+        locations="Sec. 1, 'Independent Cascade Model' paragraph; Claim 2.3 for the live-edge equivalence",
+        notes="Substitute approved by the owner on 2026-12-11: Goldenberg, Libai & Muller 2001 "
+              "could not be retrieved. The row has not been compared with that paper.",
+    ),
+    analytic=("bond_percolation_threshold", "percolation_giant_fraction"),
+    verification=(
+        "tests/verification/test_e2.py::test_ic_matches_exact_enumeration",
+        "tests/verification/test_e2.py::test_ic_bond_percolation_threshold",
+    ),
+)
+
+LINEAR_THRESHOLD = ModelSpec(
+    id="PM-019", name="Linear Threshold", engine="E2",
+    summary="A node activates when the total weight of its active neighbours reaches its random threshold.",
+    rule=ActivationRule(mechanism="threshold", influence="parameter", influence_param="weights",
+                        thresholds="uniform01"),
+    params=(
+        ParamSpec(name="weights", symbol="b", kind="choice", choices=("inverse-in-degree", "edge-weight"),
+                  meaning="influence weight of each in-neighbour: 1/in-degree, or the edge weights "
+                          "(which must sum to at most 1 into every node)",
+                  default="inverse-in-degree", default_origin="source",
+                  default_reason="Kempe et al. 2003, Sec. 3: edge (u,v) has weight c_uv/d_v, which is "
+                                 "1/d_v on a simple graph",
+                  source_symbol="b_{v,w}"),
+    ),
+    source=SourceRef(
+        registry_source="https://doi.org/10.1086/226707",
+        implemented_from=_KEMPE, url=_KEMPE_URL, read="full", substitute=True,
+        locations="Sec. 1, 'Linear Threshold Model' paragraph (thresholds uniform on [0,1], "
+                  "activation when the active weight is at least the threshold); Claim 2.6 "
+                  "for the live-edge equivalence",
+        notes="Substitute approved by the owner on 2026-12-11: Granovetter 1978 could not be "
+              "retrieved and, as far as the registry's own Reclassified tab indicates, describes a "
+              "fully mixed threshold model without edge weights.",
+    ),
+    verification=("tests/verification/test_e2.py::test_lt_matches_live_edge_enumeration",),
+)
+
+WATTS = ModelSpec(
+    id="PM-020", name="Watts Cascade", engine="E2",
+    summary="A node switches on when at least a fraction phi of its neighbours are on.",
+    rule=ActivationRule(mechanism="threshold", influence="inverse-in-degree",
+                        thresholds="parameter", threshold_param="phi"),
+    params=(
+        ParamSpec(name="phi", symbol="φ", kind="scalar-or-node-vector",
+                  meaning="threshold fraction of neighbours that must be active; one number for "
+                          "all nodes or one per node",
+                  lower=0.0, upper=1.0, default=0.18, default_origin="source",
+                  default_reason="Watts 2002, Fig. 2: cross-section of the cascade window at phi* = 0.18",
+                  source_symbol="φ*"),
+    ),
+    source=SourceRef(
+        registry_source="https://doi.org/10.1073/pnas.082090499",
+        implemented_from="Watts, 'A simple model of global cascades on random networks', PNAS (2002)",
+        url="https://pmc.ncbi.nlm.nih.gov/articles/PMC122850/", read="sections",
+        locations="Model section (update rule, single-seed initial condition, homogeneous "
+                  "thresholds); text after Eq. 5 for the Poisson cascade condition z Q(K*-1, z) = 1",
+        notes="Read as the PubMed Central HTML, in which equations 1-5 are images. The cascade "
+              "condition was taken from the surrounding text. The paper updates nodes in random "
+              "asynchronous order; this engine uses synchronous rounds, which reach the same final "
+              "active set because activation is monotone (tested), but the time course differs.",
+    ),
+    analytic=("watts_cascade_window_poisson",),
+    verification=(
+        "tests/verification/test_e2.py::test_watts_cascade_window",
+        "tests/verification/test_e2.py::test_threshold_final_set_is_order_independent",
+    ),
+)
+
+RANDOM_WALK = ModelSpec(
+    id="PM-027", name="Random walk", engine="E3",
+    summary="A walker hops to a neighbour chosen with probability proportional to edge weight.",
+    rule=LinearRule(operator="T-left", mode="walker"),
+    variants={"distribution": LinearRule(operator="T-left", mode="iterate", conserves_sum=True)},
+    params=(),
+    source=SourceRef(
+        registry_source="https://doi.org/10.1016/j.physrep.2017.07.007",
+        implemented_from=_MASUDA, url=_MASUDA_URL, read="sections",
+        locations="Sec. 3.2.1 Eqs. (26)-(29): p(n+1) = p(n) T; Sec. 3.2.2 Eq. (31): stationary "
+                  "density proportional to strength on undirected networks",
+        notes="The registry source is a review. Biased walks (the registry's 'biased "
+              "probabilities') are obtained by supplying edge weights. The 'distribution' variant "
+              "iterates the master equation instead of sampling a walker.",
+    ),
+    analytic=("random_walk_stationary",),
+    verification=(
+        "tests/verification/test_e3.py::test_random_walk_stationary_distribution",
+        "tests/verification/test_e3.py::test_random_walk_distribution_converges",
+    ),
+)
+
+RANDOM_WALK_RESTART = ModelSpec(
+    id="PM-029", name="Random Walk with Restart", engine="E3",
+    summary="A walker that keeps returning to its start; its visit distribution scores "
+            "relevance to the start (personalized PageRank).",
+    rule=LinearRule(operator="parameter", operator_param="normalization", mode="iterate",
+                    gain="1-restart", source_gain="restart"),
+    variants={"walker": LinearRule(operator="T-left", mode="walker", restart="restart")},
+    params=(
+        ParamSpec(name="restart", symbol="r", meaning="probability of returning to the start at each step",
+                  lower=0.0, upper=1.0, source_symbol="1 - c"),
+        ParamSpec(name="normalization", symbol="", kind="choice", choices=("random-walk", "symmetric"),
+                  meaning="how the adjacency matrix is normalised: column-stochastic (a true "
+                          "random walk) or symmetric D^-1/2 A D^-1/2",
+                  default="random-walk", default_origin="chosen",
+                  default_reason="gives the walker interpretation the registry row describes; the "
+                                 "source itself uses the symmetric form"),
+    ),
+    source=SourceRef(
+        registry_source="https://doi.org/10.1109/icdm.2006.70",
+        implemented_from="Tong, Faloutsos, Pan, 'Fast random walk with restart and its applications', ICDM 2006",
+        url="https://www.cs.cmu.edu/~htong/pdf/ICDM06_tong.pdf", read="sections",
+        locations="Sec. 2.1 Eq. (1): r = c W r + (1 - c) e; Eq. (2): r = (1 - c)(I - c W)^-1 e; "
+                  "Sec. 2.3 on normalisation",
+        notes="The source calls c 'the restart probability' in its symbol table, but in its "
+              "Eq. (1) the restart term carries weight 1 - c. This implementation follows Eq. (1) "
+              "and exposes restart = 1 - c.",
+    ),
+    analytic=("restart_walk_closed_form",),
+    verification=(
+        "tests/verification/test_e3.py::test_restart_walk_matches_closed_form",
+        "tests/verification/test_e3.py::test_restart_walk_matches_sampled_walker",
+    ),
+)
+
+LAPLACIAN_DIFFUSION = ModelSpec(
+    id="PM-031", name="Graph Laplacian diffusion", engine="E3",
+    summary="A quantity on the nodes flows along edges from high to low values; the heat equation on a graph.",
+    rule=LinearRule(operator="L-left", mode="flow", rate="diffusion", conserves_sum=True),
+    params=(
+        ParamSpec(name="diffusion", symbol="D", meaning="diffusion constant multiplying the Laplacian",
+                  unit="1/time", lower=0.0, default=1.0, default_origin="chosen",
+                  default_reason="sets the unit of time; the source normalises the rate to 1"),
+    ),
+    source=SourceRef(
+        registry_source="https://doi.org/10.1016/j.physrep.2017.07.007",
+        implemented_from=_MASUDA, url=_MASUDA_URL, read="sections",
+        locations="Sec. 3.3.1 Eqs. (76), (78)-(80): dp/dt = -p L with L = D - A; uniform "
+                  "stationary state on connected undirected networks",
+        notes="The registry source is a review.",
+    ),
+    analytic=("laplacian_relaxation",),
+    verification=(
+        "tests/verification/test_e3.py::test_laplacian_diffusion_ring_modes",
+        "tests/verification/test_e3.py::test_laplacian_diffusion_reaches_uniform",
+    ),
+)
+
+FRIEDKIN_JOHNSEN = ModelSpec(
+    id="PM-047", name="Friedkin–Johnsen", engine="E3",
+    summary="Opinions are repeatedly averaged with neighbours while staying anchored to their initial values.",
+    rule=LinearRule(operator="W-row", mode="iterate", gain="alpha", source_gain="beta"),
+    params=(
+        ParamSpec(name="alpha", symbol="α", meaning="weight of neighbours' current opinions",
+                  lower=0.0, upper=1.0),
+        ParamSpec(name="beta", symbol="β", meaning="weight of each node's initial opinion",
+                  lower=0.0, upper=1.0),
+    ),
+    source=SourceRef(
+        registry_source="https://doi.org/10.1080/0022250x.1990.9990069",
+        implemented_from="Friedkin & Johnsen, 'Social influence and opinions', J. Math. Sociol. 15(3-4), 193-205 (1990)",
+        url="https://escholarship.org/uc/item/2r82w1vs", read="sections",
+        locations="Eqs. (4)-(5): Y_t = alpha W Y_{t-1} + beta Y_1; Eq. (6): "
+                  "Y_inf = (I - alpha W)^-1 beta Y_1",
+        notes="Read from a scanned copy with noisy OCR. The 1990 paper uses scalar weights alpha "
+              "and beta; the per-node susceptibilities in the registry's Key parameters column "
+              "belong to later formulations and are not implemented. W is taken as the "
+              "row-normalised adjacency matrix; the source allows any W.",
+    ),
+    analytic=("friedkin_johnsen_fixed_point",),
+    verification=("tests/verification/test_e3.py::test_friedkin_johnsen_fixed_point",),
+)
+
+# ----------------------------------------------------------------- Phase 4
+_SCAN = ("Read page by page from a scanned copy of the original (page images, no text layer).")
+
+BASS = ModelSpec(
+    id="PM-024", name="Bass Diffusion", engine="E4",
+    summary="Adoption of a new product: some buy independently, others imitate previous buyers.",
+    rule=OdeRule(system="bass", variables=("F",)),
+    params=(
+        ParamSpec(name="p", symbol="p", meaning="coefficient of innovation: purchase rate with no previous buyers",
+                  unit="1/time", lower=0.0, default=0.027877, default_origin="source",
+                  default_reason="Table I, row 'Black and white television' (time in years); "
+                                 "the choice of that row among the eleven products is ours"),
+        ParamSpec(name="q", symbol="q", meaning="coefficient of imitation", unit="1/time", lower=0.0,
+                  default=0.25105, default_origin="source",
+                  default_reason="Table I, row 'Black and white television'"),
+        ParamSpec(name="m", symbol="m", meaning="total number of initial purchases over the life of the product",
+                  lower=0.0, default=96717.0, default_origin="source",
+                  default_reason="Table I, row 'Black and white television' (thousands of units)"),
+    ),
+    substrates=("none",),
+    source=SourceRef(
+        registry_source="https://doi.org/10.1287/mnsc.15.5.215",
+        implemented_from="Bass, 'A new product growth for model consumer durables', Management Science 15(5), 215-227 (1969)",
+        url="https://pdodds.w3.uvm.edu/files/papers/others/1969/bass1969a.pdf", read="sections",
+        locations="pp. 216-218: f(T)/[1-F(T)] = p + q F(T); F(T) closed form; T* and S(T*); "
+                  "Table I (p. 218) and Table 2 (p. 221)",
+        notes=_SCAN + " Pages 215-221 read; the estimation and forecasting sections after p. 221 "
+              "were not needed. The model is aggregate: it has no network.",
+    ),
+    analytic=("bass_fraction", "bass_peak"),
+    verification=(
+        "tests/verification/test_e4.py::test_bass_matches_closed_form",
+        "tests/verification/test_e4.py::test_bass_reproduces_table_2",
+    ),
+)
+
+HAWKESN = ModelSpec(
+    id="PM-146", name="HawkesN (SIR-Hawkes)", engine="E5",
+    summary="A self-exciting stream of events in a finite population: every event raises the rate "
+            "of further events, and the rate falls as the population is used up.",
+    rule=PointProcessRule(process="hawkesn"),
+    params=(
+        ParamSpec(name="mu", symbol="μ", meaning="background event rate", unit="1/time", lower=0.0,
+                  default=0.0, default_origin="source",
+                  default_reason="Sec. 5.1: for cascades 'the background intensity is zero'"),
+        ParamSpec(name="kappa", symbol="κ", meaning="expected number of events triggered by one event "
+                  "while the population is far from exhausted", lower=0.0, default=5.0,
+                  default_origin="source", default_reason="Sec. 5.2 synthetic experiment: kappa = 5"),
+        ParamSpec(name="theta", symbol="θ", meaning="decay rate of an event's influence", unit="1/time",
+                  lower=1e-12, default=0.2, default_origin="source",
+                  default_reason="Sec. 5.2 synthetic experiment: theta = 0.2"),
+        ParamSpec(name="population", symbol="N", meaning="maximum number of events", lower=1.0,
+                  default=100.0, default_origin="source",
+                  default_reason="Sec. 5.2 synthetic experiment: N = 100"),
+        ParamSpec(name="seed_events", symbol="n₀", meaning="events at time 0 that start the stream",
+                  lower=0.0, default=1.0, default_origin="chosen",
+                  default_reason="with mu = 0 nothing happens without a first event; one is the "
+                                 "smallest start (the source's cascades begin with one post)"),
+    ),
+    substrates=("none",),
+    source=SourceRef(
+        registry_source="https://doi.org/10.1145/3178876.3186108",
+        implemented_from="Rizoiu, Mishra, Kong, Carman, Xie, 'SIR-Hawkes: linking epidemic models and "
+                         "Hawkes processes to model diffusions in finite populations', WWW 2018 (arXiv:1711.01679v3)",
+        url="https://arxiv.org/abs/1711.01679", read="sections",
+        locations="Eq. (7): intensity (1 - N_t/N)[mu + sum phi(t - t_j)]; Eq. (8): phi = kappa theta "
+                  "exp(-theta tau); Sec. 5.1-5.2 parameter values; Appendix I Eq. (42): n* = kappa",
+        notes="The paper gives no simulation algorithm; the exact event-by-event sampler is ours and is "
+              "verified against the stated intensity. Seed events count towards N_t. The registry's "
+              "plain Hawkes process (PM-094) is a separate row.",
+    ),
+    analytic=("hawkesn_pure_birth_mean",),
+    verification=(
+        "tests/verification/test_e5.py::test_hawkesn_time_rescaling",
+        "tests/verification/test_e5.py::test_hawkesn_pure_birth_mean",
+        "tests/verification/test_e5.py::test_hawkesn_large_population_branching",
+        "tests/verification/test_e5.py::test_hawkesn_matches_discretised_simulation",
+    ),
+)
+
+HAWKES = ModelSpec(
+    id="PM-094", name="Hawkes process", engine="E5",
+    summary="A stream of events in which every event raises the rate of further events for a "
+            "while; on a network every node has its own stream and events also excite the neighbours.",
+    rule=PointProcessRule(process="hawkes"),
+    params=(
+        ParamSpec(name="lam", symbol="λ", kind="scalar-or-node-vector",
+                  meaning="background event rate of a stream; one number for all streams or one per node",
+                  unit="1/time", lower=0.0, default=1.0, default_origin="source",
+                  default_reason="Fig. 11 (a pair of mutually exciting processes): lambda_1 = lambda_2 = 1"),
+        ParamSpec(name="alpha", symbol="α", meaning="jump in a stream's rate at each of its own events",
+                  unit="1/time", lower=0.0, default=2.0, default_origin="source",
+                  default_reason="Fig. 11: alpha_{1,1} = alpha_{2,2} = 2"),
+        ParamSpec(name="alpha_cross", symbol="α×", source_symbol="α_{i,j}, i ≠ j",
+                  meaning="jump in a stream's rate at each event of a neighbouring node, per unit "
+                          "of edge weight (ignored when there is no network)",
+                  unit="1/time", lower=0.0, default=0.0, default_origin="chosen",
+                  default_reason="0 leaves the streams independent, each the one-stream process of "
+                                 "Definition 5. The source's only value (Fig. 11: 2, for two streams) "
+                                 "makes the process explode on any network whose nodes have three or "
+                                 "more neighbours, so it is not used as the default"),
+        ParamSpec(name="beta", symbol="β", meaning="rate at which the effect of an event decays",
+                  unit="1/time", lower=1e-12, default=8.0, default_origin="source",
+                  default_reason="Fig. 11: all beta_{i,j} = 8"),
+    ),
+    substrates=("none", "static"),
+    source=SourceRef(
+        registry_source="https://doi.org/10.1093/biomet/58.1.83",
+        implemented_from="Laub, Taimre, Pollett, 'Hawkes Processes', arXiv:1507.02822v1 (2015)",
+        url="https://arxiv.org/abs/1507.02822", read="full", substitute=True,
+        locations="Definition 5 and Eq. (3): the process; Eq. (4): exponential excitation "
+                  "alpha exp(-beta t); Eq. (5): branching ratio n = alpha/beta; Eqs. (6)-(7): mean "
+                  "intensity lambda/(1-n); Sec. 3.3: immigration-birth representation; Theorem 1: "
+                  "asymptotic normality; Definition 7 and Eq. (13): mutually exciting processes; "
+                  "Eq. (18) and Theorem 4: compensator and random time change; Algorithm 2: thinning; "
+                  "Fig. 11: parameter values",
+        notes="Substitute source, approved by the project owner: the registry's source (Hawkes 1971, "
+              "Biometrika) is behind a paywall and was not read. Only the exponential excitation "
+              "function is implemented (the source's power-law form is not). The source defines "
+              "mutual excitation with a free matrix alpha_{i,j} and a decay rate beta_{i,j} for "
+              "every pair (Eq. 13). Implemented here is the special case the network gives: "
+              "alpha_{i,i} = alpha, alpha_{i,j} = alpha_cross times the weight of the edge between i "
+              "and j (0 without an edge), and one decay rate beta for all pairs. Pair-specific "
+              "decay rates, asymmetric influence (directed graphs) and temporal networks are not "
+              "implemented. The run starts at time 0 with no earlier events (Definition 5). The "
+              "source gives no simulation method for several streams (Sec. 6.4); the exact "
+              "event-by-event sampler is ours and is verified against the source's thinning "
+              "algorithm and its stated results. alpha = 0 and alpha >= beta are allowed: the "
+              "first is a Poisson process, the second grows without bound (Sec. 3.3).",
+    ),
+    analytic=("hawkes_branching_ratio", "hawkes_stationary_rate", "hawkes_mean_count",
+              "hawkes_network_branching_ratio", "hawkes_network_mean_counts"),
+    verification=(
+        "tests/verification/test_e5.py::test_hawkes_mean_and_variance_of_counts",
+        "tests/verification/test_e5.py::test_hawkes_time_rescaling",
+        "tests/verification/test_e5.py::test_hawkes_background_fraction",
+        "tests/verification/test_e5.py::test_hawkes_matches_thinning",
+        "tests/verification/test_e5.py::test_hawkes_pair_pools_to_one_stream",
+        "tests/verification/test_e5.py::test_hawkes_network_time_rescaling_and_rates",
+    ),
+)
+
+KURAMOTO = ModelSpec(
+    id="PM-058", name="Kuramoto", engine="E4",
+    summary="Every node is an oscillator with its own natural frequency; linked oscillators pull "
+            "each other's phases together, and with enough coupling they fall into step.",
+    rule=OdeRule(system="kuramoto", variables=("theta",)),
+    params=(
+        ParamSpec(name="coupling", symbol="λ", meaning="coupling strength between linked oscillators "
+                  "(negative values push linked oscillators apart)",
+                  unit="1/time", source_symbol="λ (the registry's K)"),
+        ParamSpec(name="normalisation", symbol="norm", kind="choice",
+                  choices=("none", "size", "mean-degree"),
+                  meaning="what the coupling is divided by: nothing, the number of nodes, or the mean degree",
+                  default="none", default_origin="source",
+                  default_reason="Eq. (12): constant coupling with no normalisation, the form the "
+                                 "review adopts for networks. 'size' is Eq. (1) (lambda/N, complete "
+                                 "graph); 'mean-degree' is lambda/<k> (Sec. 2.1)"),
+        ParamSpec(name="frequencies", symbol="g", kind="choice",
+                  choices=("lorentzian", "gaussian", "uniform", "given"),
+                  meaning="distribution the natural frequencies are drawn from (centred on 0), or "
+                          "'given' to use omega",
+                  default="gaussian", default_origin="source",
+                  default_reason="Sec. 2.1: the first network study the review reports draws the "
+                                 "frequencies from a Gaussian. The choice of this one among the "
+                                 "distributions the review uses is ours: a Lorentzian (Eq. 89) "
+                                 "produces a few very fast oscillators that make integration slow",
+                  source_symbol="g(ω)"),
+        ParamSpec(name="frequency_width", symbol="Δ", lower=0.0,
+                  meaning="width of the frequency distribution: half-width at half-maximum "
+                          "(lorentzian), standard deviation (gaussian), or half-range (uniform on "
+                          "[-width, width])",
+                  unit="1/time", default=1.0, default_origin="source",
+                  default_reason="the Gaussian printed after Eq. (302) has unit variance; the "
+                                 "Lorentzian of Eq. (89) has unit width"),
+        ParamSpec(name="omega", symbol="ω", kind="scalar-or-node-vector",
+                  meaning="natural frequencies used when frequencies = 'given': one number for all "
+                          "nodes or one per node",
+                  unit="1/time", default=0.0, default_origin="chosen",
+                  default_reason="only read when frequencies = 'given'; 0 means identical "
+                                 "oscillators in the frame rotating at the mean frequency, which the "
+                                 "source adopts (after Eq. 1)"),
+    ),
+    substrates=("static",),
+    source=SourceRef(
+        registry_source="https://doi.org/10.1103/revmodphys.77.137",
+        implemented_from="Rodrigues, Peron, Ji, Kurths, 'The Kuramoto model in complex networks', "
+                         "arXiv:1511.07139v1 (2015)",
+        url="https://arxiv.org/abs/1511.07139", read="sections", substitute=True,
+        locations="Eq. (1): complete graph; Eq. (2): order parameter; Eqs. (8)-(10): self-consistent "
+                  "equation and critical coupling 2/(pi g(0)); Eqs. (11)-(12): the model on a network "
+                  "and the choice of normalisation; Eq. (26) and Eq. (37): critical coupling on "
+                  "networks; Eq. (89): Lorentzian frequencies; Eqs. (120)-(124): two oscillators",
+        notes="Substitute source, approved by the project owner: the registry's source (Acebrón et al., "
+              "Rev. Mod. Phys. 2005) is behind a paywall and was not read. Read: Sec. 2 up to "
+              "Eq. (48) and the passages listed; Secs. 3-10 (delays, adaptive coupling, explosive "
+              "synchronisation, noise, inertia, applications) were searched, not read in full. "
+              "The registry row lists an optional phase lag alpha (Sakaguchi-Kuramoto). The "
+              "substitute does not define that model for first-order oscillators (a phase lag "
+              "appears only in Eq. (332), for oscillators with inertia), so it is not implemented. "
+              "The review covers only static, single-layer networks for this model as implemented; "
+              "the registry's temporal, multilayer, higher-order and adaptive substrates are not "
+              "implemented. Edge weights multiply the coupling (lambda_ij of Eq. 11). The source "
+              "does not prescribe initial phases: they are drawn uniformly on [-pi, pi) (the "
+              "incoherent state described under Eq. 2) unless given explicitly. Frequencies are "
+              "drawn first, then phases, from the realisation's random stream.",
+    ),
+    analytic=("kuramoto_critical_coupling", "kuramoto_order_parameter",
+              "kuramoto_network_critical_coupling", "kuramoto_pair_phase_difference"),
+    verification=(
+        "tests/verification/test_e4.py::test_kuramoto_matches_independent_integration",
+        "tests/verification/test_e4.py::test_kuramoto_two_oscillators",
+        "tests/verification/test_e4.py::test_kuramoto_order_parameter_lorentzian",
+        "tests/verification/test_e4.py::test_kuramoto_order_parameter_gaussian",
+        "tests/verification/test_e4.py::test_kuramoto_incoherent_below_threshold",
+    ),
+)
+
+GALTON_WATSON = ModelSpec(
+    id="PM-082", name="Galton–Watson", engine="E6",
+    summary="Each individual independently leaves a random number of offspring; lines die out or grow.",
+    rule=BranchingRule(offspring="offspring"),
+    params=(
+        ParamSpec(name="offspring", symbol="t", kind="vector", lower=0.0, upper=1.0,
+                  meaning="probabilities t_0, t_1, ... of having 0, 1, ... offspring (must sum to 1)",
+                  default=(1 / 3, 1 / 3, 1 / 3), default_origin="source",
+                  default_reason="Watson's first illustration, p. 141: q = 2 and t_0 = t_1 = t_2 = 1/3",
+                  source_symbol="t_0 ... t_q"),
+    ),
+    substrates=("none",),
+    source=SourceRef(
+        registry_source="https://doi.org/10.2307/2841222",
+        implemented_from="Watson & Galton, 'On the probability of the extinction of families', "
+                         "J. Anthropol. Inst. 4, 138-144 (1875)",
+        url="https://pdf.galton.org/essays/1870-1879/galton-1874-jaigi-family-extinction.pdf", read="sections",
+        locations="pp. 139-143: problem statement; f_r(x) = f_{r-1}(f(x)); worked examples "
+                  "(1 + x + x^2)/3 and (3 + x)^5/4^5 with extinction fractions by generation",
+        notes=_SCAN + " Pages 138-143 read. Watson concludes (p. 143) that all surnames tend to "
+              "extinction; that is wrong when the mean number of offspring exceeds 1 and is not "
+              "implemented as a claim. Two of his printed values for the first example differ from "
+              "exact iteration. Both are recorded in docs/REGISTRY_ISSUES.md.",
+    ),
+    analytic=("galton_watson_extinction", "galton_watson_ultimate_extinction"),
+    verification=(
+        "tests/verification/test_e6.py::test_extinction_iteration_reproduces_watson_binomial_table",
+        "tests/verification/test_e6.py::test_extinction_iteration_against_watson_first_example",
+        "tests/verification/test_e6.py::test_simulated_extinction_matches_iteration",
+        "tests/verification/test_e6.py::test_simulated_generation_sizes_match_exact_distribution",
+    ),
+)
+
+_ML_SILENT = ("The paper does not say how a unit is routed when a pair has several shortest paths, "
+              "whether a path counts at its own end nodes, or whether overloaded nodes fail together "
+              "or one at a time. Here the unit is split equally over the shortest paths, all nodes "
+              "over capacity after a recomputation fail together, and the end-node convention is the "
+              "parameter 'endpoints'.")
+
+MOTTER_LAI = ModelSpec(
+    id="PM-078", name="Motter–Lai", engine="E7",
+    summary="Removing a node reroutes shortest paths; nodes pushed above their capacity fail in turn.",
+    rule=LoadRule(load="shortest-path", tolerance="alpha"),
+    params=(
+        ParamSpec(name="alpha", symbol="α", meaning="tolerance: capacity is (1 + α) times the initial load",
+                  lower=0.0),
+        ParamSpec(name="attack", symbol="", kind="choice", choices=("random", "highest-load", "highest-degree"),
+                  meaning="how the initially removed node(s) are chosen", default="random",
+                  default_origin="chosen",
+                  default_reason="the paper studies all three; random breakdown assumes nothing about an attacker"),
+        ParamSpec(name="endpoints", symbol="", kind="choice", choices=("counted", "not-counted"),
+                  meaning="whether a shortest path counts towards the load of its own two end nodes",
+                  default="counted", default_origin="chosen",
+                  default_reason="the paper is silent; with end nodes counted a node of degree 1 has a "
+                                 "non-zero load, as a node that sends and receives should"),
+    ),
+    source=SourceRef(
+        registry_source="https://doi.org/10.1103/physreve.66.065102",
+        implemented_from="Motter & Lai, 'Cascade-based attacks on complex networks', Phys. Rev. E 66, 065102(R) "
+                         "(2002) (arXiv:cond-mat/0301086v1)",
+        url="https://arxiv.org/abs/cond-mat/0301086", read="full",
+        locations="load definition; Eq. (1): C_j = (1 + alpha) L_j; failure when the load 'becomes larger "
+                  "than the capacity'; Eq. (3): G = N'/N; Figs. 1-2 settings and the quantitative statements in the text",
+        notes="Read as the arXiv v1 text; figures could not be read, only their captions. " + _ML_SILENT,
+    ),
+    verification=(
+        "tests/verification/test_e7.py::test_load_matches_igraph_betweenness",
+        "tests/verification/test_e7.py::test_cascade_on_hand_worked_graph",
+        "tests/verification/test_e7.py::test_matches_independent_reference_implementation",
+        "tests/verification/test_e7.py::test_homogeneous_network_does_not_cascade",
+        "tests/verification/test_e7.py::test_scale_free_network_statements",
+    ),
+    notes=_ML_SILENT,
+)
+
+_BTW_OPEN = (
+    "Points the paper leaves open, and what is done here. (1) The critical value K has no number: the paper "
+    "says a shift of K only shifts z. K is the parameter 'threshold'. (2) The paper topples a site whose z "
+    "'exceeds' K but also says the array stops when all z are 'less than' K; 'exceeds' is used, so z = K is "
+    "stable. (3) 'Random initial conditions z >> K' has no distribution: integers uniform on K+1 .. "
+    "K+initial_excess are used. (4) 'Fixed boundary conditions, z = 0 on boundaries' does not say whether "
+    "the boundary is the outer row of the array or lies just outside it: here every site of the array is "
+    "active and units sent over the edge are removed, so an array of side L here has L, not L-2, active rows. "
+    "(5) The 'small local perturbation' is not defined: one unit is added to z at one site, which topples "
+    "the site only if it was at K. (6) Whether the array is restored between perturbations is not said: "
+    "here every run starts from an unchanged copy of a prepared array. (7) 'Number of affected sites' is "
+    "taken as the number of distinct sites that toppled. (8) The rule is printed for two dimensions only; "
+    "the one- and three-dimensional arrays the paper mentions are not implemented, and nothing is assumed "
+    "about other graphs."
+)
+
+BTW_SANDPILE = ModelSpec(
+    id="PM-086", name="Bak–Tang–Wiesenfeld sandpile", engine="E7",
+    summary="A site above its critical value passes four units to its neighbours, which may topple in turn; "
+            "one added unit can set off an avalanche of any size.",
+    rule=SandpileRule(threshold="threshold", initial_excess="initial_excess", piles="piles",
+                      pile_seed="pile_seed"),
+    params=(
+        ParamSpec(name="threshold", symbol="K", meaning="critical value: a site topples when its value exceeds it",
+                  default=3.0, default_origin="chosen", source_symbol="K",
+                  default_reason="the paper gives no number and states that shifting K only shifts z (p. 382); "
+                                 "with 3 the stable values are 0 to 3 and can be read as a count of units"),
+        ParamSpec(name="initial_excess", symbol="m", lower=1.0,
+                  meaning="an array starts from whole numbers drawn uniformly from K+1 to K+m, then relaxes",
+                  default=8.0, default_origin="chosen",
+                  default_reason="the paper says only 'random initial conditions z >> K'; 8 starts every site "
+                                 "unstable by up to two topplings. Measured slope of the size distribution on "
+                                 "50 x 50 arrays: 0.99 to 1.02 for m = 4, 8, 16 and 32 (standard error about "
+                                 "0.008 each), but 0.96 for m = 2, which leaves a nearly regular array"),
+        ParamSpec(name="piles", symbol="", lower=1.0,
+                  meaning="number of independently prepared arrays; each run uses one of them, drawn at random",
+                  default=200.0, default_origin="source",
+                  default_reason="Fig. 2 caption: distributions averaged over 200 samples"),
+        ParamSpec(name="pile_seed", symbol="", lower=0.0,
+                  meaning="whole number that fixes the prepared arrays (array i is built from this number and i)",
+                  default=0.0, default_origin="chosen",
+                  default_reason="any value serves; a fixed one makes the prepared arrays, and so every run, "
+                                 "reproducible from the stored parameters"),
+    ),
+    source=SourceRef(
+        registry_source="https://doi.org/10.1103/physrevlett.59.381",
+        implemented_from="Bak, Tang, Wiesenfeld, 'Self-organized criticality: an explanation of 1/f noise', "
+                         "Phys. Rev. Lett. 59, 381 (1987), the journal pages 381-384",
+        url="https://doi.org/10.1103/physrevlett.59.381", read="full",
+        locations="p. 382: the two-dimensional update (z - 4 at the site, + 1 at the four neighbours, when z "
+                  "exceeds K), 'no parameters', fixed boundary with z = 0, preparation from random z >> K, "
+                  "probing by local perturbations; p. 383: cluster size = number of affected sites from a seed "
+                  "at one site, D(s) ~ s^-tau with tau = 0.98 (Fig. 2a, 50 x 50, 200 samples), lifetimes "
+                  "weighted by s/t with alpha = 0.42 (Eq. 2, Fig. 3a)",
+        notes="Read from a scan of the journal pages. " + _BTW_OPEN + " Not reproduced: the lifetime exponent "
+              "alpha = 0.42; this implementation gives 0.49 to 0.52 depending on the fitted range, so it is "
+              "not asserted. Differences from the later 'Abelian sandpile' convention: the pile is prepared by "
+              "relaxing from far above the critical value, not built up grain by grain; the prepared array is "
+              "probed and not driven continuously; size means distinct sites, not topplings (both are reported); "
+              "the paper's z is a local slope or force, not a height.",
+    ),
+    analytic=("btw_reported_exponents",),
+    verification=(
+        "tests/verification/test_e7_sandpile.py::test_small_piles_worked_by_hand",
+        "tests/verification/test_e7_sandpile.py::test_final_configuration_does_not_depend_on_toppling_order",
+        "tests/verification/test_e7_sandpile.py::test_units_are_conserved_except_at_the_edge",
+        "tests/verification/test_e7_sandpile.py::test_prepared_arrays_and_runs_are_reproducible",
+        "tests/verification/test_e7_sandpile.py::test_size_distribution_slope_matches_paper",
+        "tests/verification/test_e7_sandpile.py::test_unbounded_power_law_is_rejected_by_tail_fit",
+    ),
+    notes=_BTW_OPEN,
+)
+
+_CALLAWAY = ("Callaway, Newman, Strogatz, Watts, 'Network robustness and fragility: percolation on random "
+             "graphs', Phys. Rev. Lett. 85, 5468 (2000) (arXiv:cond-mat/0007300v2)")
+
+SITE_PERCOLATION = ModelSpec(
+    id="PM-073", name="Site percolation", engine="E10",
+    summary="Each node is kept with a fixed probability; what matters is the largest connected piece left.",
+    rule=StructuralRule(process="site-percolation", occupation="occupation"),
+    params=(ParamSpec(name="occupation", symbol="q", meaning="probability that a node is kept",
+                      lower=0.0, upper=1.0),),
+    source=SourceRef(
+        registry_source="https://doi.org/10.1103/physrevlett.85.5468",
+        implemented_from=_CALLAWAY, url="https://arxiv.org/abs/cond-mat/0007300", read="full",
+        locations="uniform site occupation, Eqs. (5)-(6); threshold Eq. (12): q_c = 1/G_1'(1); "
+                  "giant component Eqs. (14)-(15)",
+        notes="Only uniform occupation is implemented; the paper's degree-dependent occupation "
+              "(Eq. 13, targeted removal) is not.",
+    ),
+    analytic=("poisson_site_percolation", "percolation_giant_fraction"),
+    verification=(
+        "tests/verification/test_e10.py::test_percolation_components_match_scipy[site-percolation]",
+        "tests/verification/test_e10.py::test_site_percolation_matches_generating_function",
+    ),
+)
+
+BOND_PERCOLATION = ModelSpec(
+    id="PM-074", name="Bond percolation", engine="E10",
+    summary="Each edge is kept with a fixed probability; what matters is the largest connected piece left.",
+    rule=StructuralRule(process="bond-percolation", occupation="occupation"),
+    params=(ParamSpec(name="occupation", symbol="q", meaning="probability that an edge is kept",
+                      lower=0.0, upper=1.0),),
+    source=SourceRef(
+        registry_source="https://doi.org/10.1103/physrevlett.85.5468",
+        implemented_from=_CALLAWAY, url="https://arxiv.org/abs/cond-mat/0007300", read="full",
+        locations="uniform bond occupation, Eq. (7) with H_1 from Eq. (5)",
+        notes="The paper prints no separate threshold for bonds; q_c = 1/G_1'(1) follows from its "
+              "Eqs. (5), (7) and (11) and is used only in the verification test.",
+    ),
+    analytic=("poisson_bond_percolation",),
+    verification=(
+        "tests/verification/test_e10.py::test_percolation_components_match_scipy[bond-percolation]",
+        "tests/verification/test_e10.py::test_bond_percolation_matches_generating_function",
+    ),
+)
+
+K_CORE = ModelSpec(
+    id="PM-076", name="k-core percolation", engine="E10",
+    summary="Nodes with fewer than k remaining neighbours are removed again and again; what is left is the k-core.",
+    rule=StructuralRule(process="k-core", occupation="occupation", k="k"),
+    params=(
+        ParamSpec(name="k", symbol="k", meaning="minimum number of neighbours inside the core", lower=1.0),
+        ParamSpec(name="occupation", symbol="p", meaning="probability that a node survives the initial random damage",
+                  lower=0.0, upper=1.0, default=1.0, default_origin="chosen",
+                  default_reason="no damage: the k-core of the graph as given (the source's p = 1 case)"),
+    ),
+    source=SourceRef(
+        registry_source="https://doi.org/10.1103/physrevlett.96.040601",
+        implemented_from="Dorogovtsev, Goltsev, Mendes, 'k-core organization of complex networks', "
+                         "Phys. Rev. Lett. 96, 040601 (2006) (arXiv:cond-mat/0509102v3)",
+        url="https://arxiv.org/abs/cond-mat/0509102", read="full",
+        locations="pruning rule (Introduction); Eqs. (1)-(4); Erdős–Rényi case, Eq. (11)",
+    ),
+    analytic=("poisson_k_core",),
+    verification=(
+        "tests/verification/test_e10.py::test_k_core_matches_igraph_coreness",
+        "tests/verification/test_e10.py::test_k_core_matches_theory_on_poisson_graphs",
+    ),
+)
+
+INTERDEPENDENT = ModelSpec(
+    id="PM-080", name="Interdependent network failure", engine="E10",
+    summary="Two networks whose nodes depend on each other: a failure in one cuts links in the other, back and forth.",
+    rule=StructuralRule(process="mutual-percolation", occupation="p"),
+    params=(ParamSpec(name="p", symbol="p", meaning="fraction of nodes that survive the initial attack "
+                      "(1 - p is the registry's initial removal fraction)", lower=0.0, upper=1.0),),
+    substrates=("multilayer",),
+    source=SourceRef(
+        registry_source="https://doi.org/10.1038/nature08932",
+        implemented_from="Buldyrev, Parshani, Paul, Stanley, Havlin, 'Catastrophic cascade of failures in "
+                         "interdependent networks', Nature 464, 1025 (2010) (arXiv:0907.1182v1)",
+        url="https://arxiv.org/abs/0907.1182", read="full",
+        locations="Sec. II: one-to-one dependency and the stage-by-stage removal of edges joining "
+                  "different clusters of the other network; Sec. IV Eqs. (15)-(22): Erdős–Rényi solution, "
+                  "p_c = 2.4554/<k>, P_inf(p_c) = 1.2564/<k>",
+        notes="Read as the arXiv v1 preprint, not the Nature text. Its abstract gives 2.445 where the body "
+              "gives 2.4554; the body value is used (docs/REGISTRY_ISSUES.md). Node i of one layer depends "
+              "on node i of the other, which is a random pairing when the layers are independent. The "
+              "paper's general case of unequal dependencies is not solved there and not implemented.",
+    ),
+    analytic=("mutual_percolation_er", "mutual_percolation_er_threshold"),
+    verification=(
+        "tests/verification/test_e10.py::test_mutual_percolation_matches_brute_force",
+        "tests/verification/test_e10.py::test_mutual_percolation_matches_er_theory",
+        "tests/verification/test_e10.py::test_mutual_percolation_threshold",
+    ),
+)
+
+ECHO_CHAMBERS = ModelSpec(
+    id="PM-112", name="Echo-chamber radicalization", engine="E4",
+    summary="Opinions on a two-sided issue: people who agree push each other to stronger views, people "
+            "who disagree pull each other back, and everyone mostly talks to the like-minded.",
+    rule=TemporalOdeRule(system="radicalization"),
+    params=(
+        ParamSpec(name="K", symbol="K", meaning="social interaction strength: how strongly one input moves an opinion",
+                  lower=0.0),
+        ParamSpec(name="alpha", symbol="α", meaning="controversialness of the issue: how steeply the influence "
+                  "a person exerts grows with the strength of their opinion", lower=0.0),
+        ParamSpec(name="beta", symbol="β", meaning="homophily: how strongly people prefer to contact others "
+                  "with similar opinions (0 means no preference)", lower=0.0),
+        ParamSpec(name="r", symbol="r", meaning="reciprocity: probability that a contacted person also "
+                  "influences the one who contacted them", lower=0.0, upper=1.0,
+                  default=0.5, default_origin="source",
+                  default_reason="main text, p. 2: 'fix the reciprocity parameter to r = 0.5, where not "
+                                 "differently indicated'"),
+        ParamSpec(name="dt", symbol="dt", meaning="length of a time step: the contacts are redrawn after every step",
+                  unit="time", lower=0.0, default=0.01, default_origin="source",
+                  default_reason="main text, p. 2, and Supplemental Material, 'Numerical simulations': dt = 0.01"),
+    ),
+    substrates=("adaptive",),
+    source=SourceRef(
+        registry_source="https://doi.org/10.1103/physrevlett.124.048301",
+        implemented_from="Baumann, Lorenz-Spreen, Sokolov, Starnini, 'Modeling echo chambers and polarization "
+                         "dynamics in social networks', Phys. Rev. Lett. 124, 048301 (2020) (arXiv:1906.12325v2, "
+                         "main text and Supplemental Material)",
+        url="https://arxiv.org/abs/1906.12325", read="full",
+        locations="Eq. (1): opinion dynamics; Eq. (2): homophily; p. 2: activity-driven network, parameters "
+                  "and initial condition; Eq. (3) and Supplemental Material Eqs. (4)-(10): critical "
+                  "controversialness; Supplemental Material, 'Numerical simulations': the five steps of the "
+                  "algorithm, activity distribution, fourth-order Runge-Kutta with dt = 0.01; Fig. 1 caption",
+        notes="Read as arXiv v2 (the version that carries the journal reference); text and captions were "
+              "read, the figures themselves only through their captions and the text. The comparison with "
+              "Twitter data (Figs. 3-4) is not part of the model. Points the source leaves open, and what "
+              "was chosen: (1) how 'm distinct agents' are drawn from Eq. (2): one after another without "
+              "replacement, each with probability proportional to its weight among those not yet chosen; "
+              "(2) Eq. (2) is undefined when two opinions are exactly equal: such a peer is chosen before "
+              "any peer at a finite distance, equal ones in random order (the limit of the formula); "
+              "(3) which agent gets which of the 'uniformly spaced' initial opinions: node order, which is "
+              "equivalent to any other assignment because activities are drawn independently; other initial "
+              "opinions can be given as an explicit vector; (4) whether reciprocity is decided per contact "
+              "or per active agent: per contact (step 3 of the algorithm speaks of 'the directed link'); "
+              "(5) a pair linked twice in the same direction in one step counts once (A_ij is 0 or 1). "
+              "K = 0 and alpha = 0 are allowed as limiting cases although the source states K, alpha > 0. "
+              "Eq. (3) is a mean-field estimate that replaces all activities by their mean: the simulation "
+              "agrees with it when activities are equal, and for the source's power-law activities the "
+              "consensus becomes unstable at a lower alpha (see the verification tests).",
+    ),
+    analytic=("power_law_activity_mean", "radicalization_mean_field_rate", "radicalization_alpha_c",
+              "radicalization_rate_from_activities"),
+    verification=(
+        "tests/verification/test_e4_temporal.py::test_activity_distribution_matches_source",
+        "tests/verification/test_e4_temporal.py::test_time_averaged_network_matches_eq5",
+        "tests/verification/test_e4_temporal.py::test_homophily_choice_follows_eq2",
+        "tests/verification/test_e4_temporal.py::test_integration_matches_scipy_on_the_recorded_network",
+        "tests/verification/test_e4_temporal.py::test_consensus_threshold_with_equal_activities_matches_eq3[1.0]",
+        "tests/verification/test_e4_temporal.py::test_consensus_threshold_with_equal_activities_matches_eq3[2.0]",
+        "tests/verification/test_e4_temporal.py::test_consensus_threshold_with_power_law_activities",
+        "tests/verification/test_e4_temporal.py::test_figure_1_regimes",
+        "tests/verification/test_e4_temporal.py::test_polarised_state_is_an_echo_chamber",
+    ),
+    notes="Runs on an activity-driven network (unde.graphs.activity_driven); its three parameters "
+          "(contacts per activation m, activity exponent gamma, smallest activity epsilon) belong to the "
+          "network. The source uses N = 1000, m = 10, gamma = 2.1, epsilon = 0.01.",
+)
+
+MAJORITY_RULE = ModelSpec(
+    id="PM-107", name="Majority rule", engine="E1",
+    summary="People meet in small groups, each group adopts the opinion of its majority, and a "
+            "group split in half sides against the proposal.",
+    rule=GroupUpdateRule(update="majority", states=("against", "in favour"), tie="against"),
+    params=(),
+    substrates=("higher-order",),
+    source=SourceRef(
+        registry_source="https://doi.org/10.1140/epjb/e20020045",
+        implemented_from="Galam, 'Minority opinion spreading in random geometry', Eur. Phys. J. B 25, "
+                         "403-406 (2002); read as the author's preprint arXiv:cond-mat/0203553v1 "
+                         "(same paper, same DOI)",
+        url="https://arxiv.org/abs/cond-mat/0203553", read="full",
+        locations="model definition pp. 3-4 (Eqs. 1-3, local majority, tie against the proposal); "
+                  "update map Eq. 4; worked series pp. 5, 7, 9; Table 1; Eqs. 6-7; Figs. 1-2",
+        notes="The registry's parameter 'group size distribution' is the substrate here: the sizes of "
+              "the hyperedges. The paper analyses an infinite population through the map of Eq. 4 and "
+              "reports no simulation; the finite process run here is its verbal definition. Left open "
+              "by the paper and chosen here: (1) how a finite population is divided: the set of group "
+              "sizes is fixed (the paper: people meet again 'in the same cluster configuration') and "
+              "people are reassigned to seats uniformly at random at every cycle; (2) a_i is read as the "
+              "probability that a person, not a group, has size i, as the text before Eq. 4 says. "
+              "Errors in the paper, not followed: Eq. 5 as printed (lower limit N[k/2]) counts minority "
+              "outcomes for odd group sizes, so Eqs. 4 and 5 do not sum to 1; P- = 1 - P+ is used. "
+              "'P+(t+m) = P+Y = 0' on p. 5 should read 1. Three printed series values (0.41, 0.41, "
+              "0.30) differ from exact iteration of Eq. 4 (0.405, 0.415, 0.305) by up to 0.005 beyond "
+              "rounding. The statement that the stable fixed points are always 0 and 1 fails when "
+              "a_1 + 2 a_2 > 1 with larger groups present (unanimity is then unstable). The registry "
+              "also claims static networks; the paper has none and that is not implemented.",
+    ),
+    analytic=("majority_rule_map", "majority_rule_faith_point", "majority_rule_unanimity_is_stable"),
+    verification=(
+        "tests/verification/test_e1_group.py::test_map_reproduces_printed_series",
+        "tests/verification/test_e1_group.py::test_map_is_a_probability_and_symmetric_for_odd_groups",
+        "tests/verification/test_e1_group.py::test_faith_points_match_table_and_text",
+        "tests/verification/test_e1_group.py::test_unanimity_can_be_unstable",
+        "tests/verification/test_e1_group.py::test_exact_small_case_matches_markov_chain",
+        "tests/verification/test_e1_group.py::test_one_cycle_matches_eq4",
+        "tests/verification/test_e1_group.py::test_large_population_follows_printed_series",
+        "tests/verification/test_e1_group.py::test_faith_point_separates_outcomes",
+    ),
+    notes="Runs on a hypergraph in which every node belongs to exactly one group. The run ends when "
+          "everyone holds the same opinion. There are no rate parameters: the outcome depends only on "
+          "the group sizes and the initial number in favour.",
+)
+
+VICSEK = ModelSpec(
+    id="PM-064", name="Vicsek", engine="E12",
+    summary="Particles move at constant speed and keep turning to the average heading of the "
+            "particles near them, with some random error.",
+    rule=AgentRule(model="vicsek"),
+    params=(
+        ParamSpec(name="eta", symbol="η", meaning="noise: every new heading is off by a random angle "
+                  "between -η/2 and +η/2", unit="radians", lower=0.0, upper=6.283185307179586),
+        ParamSpec(name="L", symbol="L", meaning="side of the square the particles move in "
+                  "(what leaves on one side re-enters on the opposite side)", unit="length", lower=0.0),
+        ParamSpec(name="v", symbol="v", meaning="distance a particle travels per time step", unit="length",
+                  lower=0.0, default=0.03, default_origin="source",
+                  default_reason="'We used v = 0.03 in the simulations we report on' (text after Eq. 2; Fig. 1 caption)"),
+        ParamSpec(name="r", symbol="r", meaning="interaction radius: a particle averages over the particles "
+                  "at most this far away", unit="length", lower=0.0, default=1.0, default_origin="source",
+                  default_reason="the source uses the interaction radius as its unit of length, r = 1"),
+    ),
+    substrates=("none",),
+    source=SourceRef(
+        registry_source="https://doi.org/10.1103/physrevlett.75.1226",
+        implemented_from="Vicsek, Czirók, Ben-Jacob, Cohen, Shochet, 'Novel type of phase transition in a system "
+                         "of self-driven particles', Phys. Rev. Lett. 75, 1226 (1995) (arXiv:cond-mat/0611743v1)",
+        url="https://arxiv.org/abs/cond-mat/0611743", read="full",
+        locations="Eq. (1): position update with the velocity of time t; Eq. (2) and the sentence after it: "
+                  "new heading = direction of the mean of sin and cos over the particles within r (the particle "
+                  "itself included) plus a uniform random angle in [-η/2, η/2]; Eq. (3): order parameter v_a; "
+                  "initial condition (random positions and headings), r = 1, Δt = 1, v = 0.03: the paragraph "
+                  "around Eqs. (1)-(2); Fig. 2a and its caption (N and L of each curve)",
+        notes="Read as the arXiv v1 text, which is the authors' copy of the PRL paper. The source gives no "
+              "values for η, N or L that could serve as defaults (they are what it varies), so η and L have "
+              "none and N is the run's count. The text states its critical-noise estimate 'for ρ = 0.4' while "
+              "the systems of Fig. 2a all have ρ = N/L² = 4; the engine does not use that estimate. The numbers "
+              "of Fig. 2a are not reproduced: at ρ = 4 this implementation of Eq. (2) gives higher v_a than "
+              "the figure (N = 40, η = 2.7: 0.71 against 0.60) and matches it only with noise 1.2 times wider "
+              "than the figure's axis says; see test_vicsek_order_falls_with_noise. The source "
+              "does not say what the mean heading is when the summed vector is exactly zero (it cannot be for "
+              "a particle alone and has probability zero otherwise): the code then uses heading 0. The source "
+              "does not say over which time steps v_a was averaged; 'late_mean_order_parameter' averages over "
+              "the second half of the run, which is our choice.",
+    ),
+    analytic=("vicsek_random_headings_order", "vicsek_order_upper_bound"),
+    verification=(
+        "tests/verification/test_e12.py::test_cell_list_neighbours_equal_brute_force",
+        "tests/verification/test_e12.py::test_vicsek_trajectory_identical_with_brute_force_search",
+        "tests/verification/test_e12.py::test_vicsek_matches_independent_implementation",
+        "tests/verification/test_e12.py::test_vicsek_two_particles_by_hand",
+        "tests/verification/test_e12.py::test_vicsek_zero_noise_aligns",
+        "tests/verification/test_e12.py::test_vicsek_maximal_noise_is_random_headings",
+        "tests/verification/test_e12.py::test_vicsek_noise_is_uniform_on_the_stated_interval",
+        "tests/verification/test_e12.py::test_vicsek_order_falls_with_noise",
+    ),
+)
+
+HEGSELMANN_KRAUSE = ModelSpec(
+    id="PM-049", name="Hegselmann–Krause", engine="E12",
+    summary="Everyone repeatedly replaces their opinion by the average of all opinions close enough to their own.",
+    rule=AgentRule(model="hegselmann-krause"),
+    params=(ParamSpec(name="epsilon", symbol="ε", meaning="confidence bound: an agent takes into account "
+                      "exactly the opinions that differ from its own by at most ε", lower=0.0),),
+    substrates=("none",),
+    source=SourceRef(
+        registry_source="Hegselmann & Krause 2002 (JASSS, no DOI)",
+        implemented_from="Hegselmann, Krause, 'Opinion dynamics and bounded confidence: models, analysis and "
+                         "simulation', Journal of Artificial Societies and Social Simulation 5(3), paper 2 (2002)",
+        url="https://www.jasss.org/5/3/2.html", read="sections",
+        locations="Sec. 2, Eq. (2.3) and model (BC): equal-weight average over I(i, x) = {j : |x_i - x_j| ≤ ε}, "
+                  "simultaneous updating; Sec. 3 D: Properties I-IV and the remarks on five and six agents, "
+                  "Result 6 (stabilisation in finite time); Sec. 4.1: random start profile on [0, 1], runs "
+                  "'until the dynamics becomes stable', Figs. 4, 5, 7, 8 (regular start profiles)",
+        notes="Read: Secs. 1, 2, 3 D and 4.1 of the journal's own PDF. Not read closely: Secs. 3 A-C (the "
+              "linear models), 4.2-4.3 and the appendix. Only the uniform, symmetric confidence bound of "
+              "Secs. 2-3 is implemented; the asymmetric (ε_l, ε_r) and opinion-dependent bounds of "
+              "Secs. 4.2-4.3 are not. The registry row claims network substrates and speaks of 'neighbours'; "
+              "in the source every agent can hear every other and the only restriction is the confidence "
+              "bound, so the model runs without a network. The source prints no value of ε that could serve "
+              "as a default. A 'regular' start profile is not defined by formula in the source; the tests "
+              "use equally spaced opinions from 0 to 1 inclusive. Whether two opinions exactly ε apart hear "
+              "each other ('≤' in Eq. 2.3) is decided in floating point: it is exact for numbers that are "
+              "exact in binary, and can go either way for decimal fractions such as 0.3 - 0.1 against 0.2.",
+    ),
+    verification=(
+        "tests/verification/test_e12.py::test_hk_matches_exact_rational_reference",
+        "tests/verification/test_e12.py::test_hk_two_agents_by_hand",
+        "tests/verification/test_e12.py::test_hk_small_groups_property_iv",
+        "tests/verification/test_e12.py::test_hk_order_and_splits_properties_i_ii",
+        "tests/verification/test_e12.py::test_hk_regular_profiles_of_the_source",
+        "tests/verification/test_e12.py::test_hk_random_start_examples_of_fig_2",
+    ),
+)
+
+DC_POWER_FLOW = ModelSpec(
+    id="PM-149", name="DC power flow", engine="E13",
+    summary="Power fed in and drawn at the nodes spreads over the lines in proportion to how "
+            "easily each line carries it.",
+    rule=NetworkSolveRule(problem="dc-power-flow"),
+    params=(
+        ParamSpec(name="injections", symbol="P", kind="vector",
+                  meaning="power fed in at each node, one value per node in node order: positive "
+                          "for supply, negative for demand, 0 for neither; they must sum to zero "
+                          "within every connected part of the network",
+                  source_symbol="P_i"),
+    ),
+    source=SourceRef(
+        registry_source="https://doi.org/10.1145/3199524.3199559",
+        implemented_from="Cetinay, Soltan, Kuipers, Zussman, Van Mieghem, 'Analyzing cascading failures in "
+                         "power grids under the AC and DC power flow models', ACM SIGMETRICS Perform. Eval. "
+                         "Rev. 45(3), 198-203 (2018), accepted author manuscript from the TU Delft repository",
+        url="https://repository.tudelft.nl/file/File_ed8a6bea-6338-4781-b54e-73366ff1d50d", read="full",
+        locations="Sec. 2.2: the three linearisation conditions and the DC power flow equations "
+                  "P_i = sum_k B_ik (theta_i - theta_k) (Eq. 4); Sec. 3.2: the flow on line {i, k} is "
+                  "|P_ik|, the flows do not depend on the slack node, and a solution exists for a "
+                  "connected network with balanced supply and demand; Sec. 3: each connected "
+                  "component operates on its own",
+        notes="The line susceptances B_ik are the edge weights (1 on an unweighted network, the library's "
+              "convention). Only the power flow equations are implemented, not the paper's cascade model "
+              "(line capacities, load shedding, outage rules) and not its AC equations. The paper prints "
+              "no worked DC example: its numbers are for IEEE test networks solved with MATPOWER, whose "
+              "data were not read. Supply and demand that do not balance are refused; the paper's "
+              "balancing rules belong to its cascade model. The reference node (angle 0) is the "
+              "lowest-numbered node of each connected part; the flows do not depend on it.",
+    ),
+    verification=(
+        "tests/verification/test_e13.py::test_dc_flow_matches_independent_dense_solve",
+        "tests/verification/test_e13.py::test_dc_flow_obeys_kirchhoff_laws",
+        "tests/verification/test_e13.py::test_dc_flow_on_hand_worked_networks",
+        "tests/verification/test_e13.py::test_dc_flow_is_slack_independent_and_linear",
+        "tests/verification/test_e13.py::test_dc_flow_large_networks_iterative_path",
+    ),
+)
+
+_FUSE_OPEN = (
+    "Points the paper leaves open and what is done here. (1) The paper says 'L x L' without saying "
+    "whether L counts nodes or bonds; here the network and the two bars are whatever you supply, and "
+    "the system length used to normalise the voltage is the smallest number of links between the "
+    "bars. (2) When several fuses are equally hot (always the case in an undiluted lattice) the "
+    "paper does not say which burns; here the first in link order (links sorted by their lower and "
+    "then their higher node number). (3) The paper solves the voltages by Gauss-Seidel relaxation on "
+    "the conducting backbone; here by a direct sparse solve on every part connected to a bar, which "
+    "gives the same voltages."
+)
+
+RANDOM_FUSE = ModelSpec(
+    id="PM-188", name="Random fuse network", engine="E13",
+    summary="A network of identical fuses between two bars: the fuse under the highest voltage burns "
+            "out, the current finds new routes, and this repeats until the network is cut in two.",
+    rule=NetworkSolveRule(problem="fuse", occupation="p"),
+    params=(
+        ParamSpec(name="p", symbol="p", lower=0.0, upper=1.0,
+                  meaning="probability that a link is a fuse to begin with; otherwise it is an insulator"),
+        ParamSpec(name="positive", symbol="", kind="vector", lower=0.0,
+                  meaning="node numbers that form the bar held at the applied voltage"),
+        ParamSpec(name="negative", symbol="", kind="vector", lower=0.0,
+                  meaning="node numbers that form the bar held at voltage zero"),
+    ),
+    source=SourceRef(
+        registry_source="https://doi.org/10.1051/jphyslet:019850046013058500",
+        implemented_from="de Arcangelis, Redner, Herrmann, 'A random fuse model for breaking processes', "
+                         "J. Physique Lett. 46, L-585 - L-590 (1985), the journal's pages as hosted by S. Redner",
+        url="https://sites.santafe.edu/~redner/pubs/pdf/jpl46-L585.pdf", read="full",
+        locations="p. L-586: the model (square lattice, a fuse with probability p, resistance 1 and "
+                  "critical voltage 1, irreversible burning) and the procedure (solve the node voltages, "
+                  "find the hottest bond, set the external voltage so that it just burns, divide that "
+                  "voltage by the system length, remove the bond, solve again, until the network is in "
+                  "two pieces); Fig. 2 caption (bars on two opposite sides, free sides); p. L-588: V_in, "
+                  "V_fin, G_in, G_fin and the statements about p = 1; Fig. 3 (values read off the plot)",
+        notes="The registry lists a 'threshold distribution' as a key parameter. The paper has none: all "
+              "fuses are identical (threshold 1) and the disorder is which links are fuses. A weighted "
+              "network is therefore refused. The registry's 'applied voltage' is not a free parameter "
+              "either: the paper adjusts it after every burning. The paper prints 'At p = 1, V_fin equals "
+              "unity' with a reason (equal drop across every bond) that applies to the intact network, "
+              "and says two sentences later that V_fin is considerably smaller than V_in near p = 1; "
+              "V_in = 1 is what is verified. The exponents z, x, t, v were not reproduced (no attempt). "
+              "The six voltages printed in the caption of Fig. 2 (about 0.1 on a 20 x 20 lattice at "
+              "p = 0.7) could not be reproduced with the normalisation the text defines and Fig. 3 uses "
+              "(which gives about 0.3 to 0.6 here); they are not asserted. " + _FUSE_OPEN,
+    ),
+    analytic=("uniform_lattice_conductance",),
+    verification=(
+        "tests/verification/test_e13.py::test_fuse_series_and_parallel_by_hand",
+        "tests/verification/test_e13.py::test_fuse_voltages_match_independent_dense_solve",
+        "tests/verification/test_e13.py::test_fuse_undiluted_lattice_statements",
+        "tests/verification/test_e13.py::test_fuse_last_fuse_carries_the_whole_current",
+        "tests/verification/test_e13.py::test_fuse_matches_independent_reference_implementation",
+        "tests/verification/test_e13.py::test_fuse_voltages_match_figure_3",
+    ),
+    notes=_FUSE_OPEN,
+)
+
+_AUCTION_OPEN = (
+    "Points the paper leaves open and what is done here. (1) Starting point: the paper allows any "
+    "prices with an empty assignment; here all prices start at 0, as in the paper's own example "
+    "(Fig. 6). (2) Ties: of equally good objects a person bids for the first in its list; of equal "
+    "highest bids the lowest-numbered person wins. (3) A person with a single admissible object has "
+    "no second-best value; the paper allows any bid from the current price plus epsilon upwards, and "
+    "here it bids exactly the price plus epsilon. (4) The paper assumes whole-number values; other "
+    "values are accepted, and then only the bound N x epsilon holds."
+)
+
+AUCTION = ModelSpec(
+    id="PM-296", name="Auction algorithm", engine="E8",
+    summary="Persons bid for objects. Each unassigned person bids for the object it values most at "
+            "current prices; the highest bidder takes the object and its price rises, until everyone has one.",
+    rule=AssignmentRule(method="auction", increment="epsilon"),
+    params=(
+        ParamSpec(name="epsilon", symbol="ε", lower=0.0,
+                  meaning="bid increment: the least amount by which a bid raises a price. The final "
+                          "assignment is within N × ε of the best total value, and is the best one when "
+                          "the values are whole numbers and ε < 1/N (N persons)",
+                  source_symbol="epsilon"),
+    ),
+    source=SourceRef(
+        registry_source="https://doi.org/10.1007/bf02186476",
+        implemented_from="Bertsekas, 'The auction algorithm: a distributed relaxation method for the "
+                         "assignment problem', Annals of Operations Research 14, 105-123 (1988), the "
+                         "journal's pages as hosted by the author",
+        url="https://web.mit.edu/dimitrib/www/TheAuctionAP.pdf", read="full",
+        locations="Sec. 2: the assignment problem, profit margin (Eq. 1), epsilon-complementary slackness "
+                  "(Eq. 4), bidding phase (Eqs. 5-7) and assignment phase (Eq. 8); Sec. 3: Proposition 1 "
+                  "(within N epsilon of optimal; optimal for integer values if epsilon < 1/N), Proposition 2 "
+                  "(termination if a complete assignment exists), facts a) and b), and the example of Fig. 6",
+        notes="Implemented: the synchronous (Jacobi) algorithm of Sec. 2 with a fixed epsilon. Not "
+              "implemented: epsilon-scaling (end of Sec. 3; its formula is not legible in the copy read), "
+              "the Gauss-Seidel and asynchronous variants, and the asymmetric problem. The computing times "
+              "of Sec. 5 (NETGEN problems on a VAX) were not reproduced. The network is read as persons "
+              "(nodes 0 to N-1) and objects (nodes N to 2N-1) with the value of a pair as the weight of "
+              "the link between them; a link of value exactly 0 cannot be stored as a link, so add the "
+              "same constant to every value, which does not change which assignment is best. "
+              + _AUCTION_OPEN,
+    ),
+    analytic=("auction_value_bound",),
+    verification=(
+        "tests/verification/test_e8.py::test_auction_is_optimal_for_integer_values",
+        "tests/verification/test_e8.py::test_auction_on_sparse_problems",
+        "tests/verification/test_e8.py::test_auction_within_n_epsilon_for_any_epsilon",
+        "tests/verification/test_e8.py::test_epsilon_complementary_slackness_every_round",
+        "tests/verification/test_e8.py::test_figure_6_rounds_grow_like_c_over_epsilon",
+        "tests/verification/test_e8.py::test_engine_run_matches_kernel_and_scipy",
+    ),
+    notes=_AUCTION_OPEN,
+)
+
+_OWES = ("The network is a network of obligations: an edge u -> v of weight w means that u owes v "
+         "the amount w (an unweighted edge is an obligation of 1; an undirected edge is a pair of "
+         "equal obligations in both directions).")
+
+_EN_OPEN = ("The paper's algorithm section assumes a unique clearing vector (guaranteed for 'regular' "
+            "systems, Theorem 2). Here the iteration is run for any system; started from full payment "
+            "it then ends at the greatest clearing vector (checked in the tests against a linear "
+            "program). The paper does not discuss rounding: a node counts as defaulting when what it "
+            "has is below what it owes by more than 1e-12 of what it owes.")
+
+EISENBERG_NOE = ModelSpec(
+    id="PM-088", name="Eisenberg–Noe", engine="E11",
+    summary="Firms owe each other money; each pays what it owes if it can and everything it has if it "
+            "cannot. The payments that are consistent with each other are found round by round.",
+    rule=ClearingRule(process="payments", external="external_assets"),
+    params=(
+        ParamSpec(name="external_assets", symbol="e", kind="scalar-or-node-vector", lower=0.0,
+                  meaning="cash each node receives from outside the network (the paper's operating "
+                          "cash flow; the registry's external assets): one number for all nodes or one per node"),
+    ),
+    source=SourceRef(
+        registry_source="https://doi.org/10.1287/mnsc.47.2.236.9835",
+        implemented_from="Eisenberg & Noe, 'Systemic Risk in Financial Systems', Management Science 47(2), "
+                         "236-249 (2001), the published article",
+        url="https://ms.mcmaster.ca/tom/Research%20Papers/EiseNoe01.pdf", read="sections",
+        locations="Sec. 2.2: liabilities matrix, Eqs. (1)-(2), Definition 1 (limited liability, absolute "
+                  "priority, proportionality); Sec. 2.3: the map Phi and Theorem 1; Sec. 2.4: Definitions 2-5 "
+                  "and Theorem 2 (statements); Sec. 3.1: default set, the map FF, the sequence (FDS) and "
+                  "Lemma 3; Sec. 3.2: programming problem and Lemma 4; Appendix 2 (example)",
+        notes="Read as a scanned copy of the published article (JSTOR scan) on a university web page; the "
+              "text layer is an OCR, so formulas were reconstructed from the surrounding definitions and "
+              "cross-checked against the restatement in Rogers & Veraart (2013). Not read: Sec. 4 "
+              "(comparative statics), Sec. 5 and the proofs in Appendix 1. " + _OWES + " " + _EN_OPEN,
+    ),
+    verification=(
+        "tests/verification/test_e11.py::test_eisenberg_noe_appendix_example",
+        "tests/verification/test_e11.py::test_eisenberg_noe_hand_worked_chain",
+        "tests/verification/test_e11.py::test_eisenberg_noe_matches_linear_program",
+        "tests/verification/test_e11.py::test_eisenberg_noe_satisfies_definition_and_lemma_3",
+        "tests/verification/test_e11.py::test_eisenberg_noe_matches_picard_iteration",
+    ),
+    notes=_OWES + " " + _EN_OPEN,
+)
+
+_RV_OPEN = ("Of the clearing vectors that may exist, the greatest is computed (the paper's algorithm GA; "
+            "the paper argues it is the one of practical interest). The paper does not discuss rounding: "
+            "a bank counts as insolvent when its assets are below its obligations by more than 1e-12 of "
+            "its obligations.")
+
+ROGERS_VERAART = ModelSpec(
+    id="PM-134", name="Rogers–Veraart", engine="E11",
+    summary="Clearing of interbank payments when default is costly: a bank that cannot pay recovers "
+            "only part of its assets, so losses are amplified as they spread.",
+    rule=ClearingRule(process="payments", external="external_assets", recovery_external="alpha",
+                      recovery_interbank="beta"),
+    params=(
+        ParamSpec(name="external_assets", symbol="e", kind="scalar-or-node-vector", lower=0.0,
+                  meaning="net assets of each bank from outside the network: one number for all banks "
+                          "or one per bank"),
+        ParamSpec(name="alpha", symbol="α", lower=0.0, upper=1.0,
+                  meaning="share of its outside assets a defaulting bank recovers (above 0, at most 1)"),
+        ParamSpec(name="beta", symbol="β", lower=0.0, upper=1.0,
+                  meaning="share of the payments it receives from other banks a defaulting bank recovers "
+                          "(above 0, at most 1)"),
+    ),
+    source=SourceRef(
+        registry_source="https://doi.org/10.1287/mnsc.1120.1569",
+        implemented_from="Rogers & Veraart, 'Failure and Rescue in an Interbank Network', working-paper "
+                         "version dated 23 September 2011 (SSRN 1932911) of Management Science 59(4), 882-898 (2013)",
+        url="https://typeset.io/pdf/failure-and-rescue-in-an-interbank-network-3zqqfoh4pv.pdf", read="sections",
+        locations="Sec. 2: Definitions 2.1-2.6 (clearing vector, Eq. 1), Definition 2.9 (value of a bank); "
+                  "Sec. 3: Theorem 3.1, Example 3.3, Definition 3.6 (algorithm GA), Theorem 3.8, "
+                  "Definition 3.9; Lemma 4.8; Sec. 5.1-5.3: Lemmas 5.2 and 5.6, Eq. (21)",
+        notes="Read as the authors' 2011 working paper (the submitted version listed as the open copy of "
+              "this article; fetched from a mirror of the SSRN file), not the published text. Not read: "
+              "Sec. 4 on rescue consortia beyond Lemma 4.8, Sec. 6, the appendices except the proofs of "
+              "Lemmas 5.2 and 5.6. Rescue consortia and mergers are not implemented. In this version "
+              "Eq. (14) prints the payment of the defaulting bank as a + αγ(1+ε); Definition 2.6 and the "
+              "proof of Lemma 5.2 give βa + αγ(1+ε), which is what the implementation produces (the two "
+              "agree for β = 1). " + _OWES + " " + _RV_OPEN,
+    ),
+    analytic=("rogers_veraart_circular", "rogers_veraart_star", "minimum_outside_assets"),
+    verification=(
+        "tests/verification/test_e11.py::test_rogers_veraart_example_3_3",
+        "tests/verification/test_e11.py::test_rogers_veraart_circular_lemma_5_2",
+        "tests/verification/test_e11.py::test_rogers_veraart_star_lemma_5_6",
+        "tests/verification/test_e11.py::test_rogers_veraart_asymmetric_example_minimum_assets",
+        "tests/verification/test_e11.py::test_rogers_veraart_loss_identity_lemma_4_8",
+        "tests/verification/test_e11.py::test_rogers_veraart_is_greatest_clearing_vector",
+        "tests/verification/test_e11.py::test_rogers_veraart_without_costs_is_eisenberg_noe",
+    ),
+    notes=_OWES + " " + _RV_OPEN,
+)
+
+_DR_OPEN = ("The paper writes A_ij for the amount i has invested in j; here that amount is the weight of "
+            "the edge j -> i, so that distress travels along the edges. Eq. (4) lists overlapping cases; "
+            "following the text, a distressed node becomes inactive one step later and an undistressed "
+            "node whose distress becomes positive becomes distressed. Every node, inactive ones included, "
+            "keeps receiving distress (stated in the Supplementary Information). The run starts at the "
+            "paper's time 1, shown as round 0. The rescaled impact matrix of the paper's empirical "
+            "application (its factor α and the capitalisation ratio) is a proxy for missing exposure "
+            "data and is not implemented.")
+
+DEBTRANK = ModelSpec(
+    id="PM-089", name="DebtRank", engine="E11",
+    summary="A bank in distress passes a share of its distress to each bank that has lent to it, once; "
+            "DebtRank is the share of the system's economic value that ends up affected.",
+    rule=ClearingRule(process="debtrank", equity="equity", shock="psi", value="economic_value"),
+    params=(
+        ParamSpec(name="equity", symbol="E", kind="scalar-or-node-vector", lower=0.0,
+                  meaning="capital buffer of each node (must be positive): one number for all nodes or one per node"),
+        ParamSpec(name="psi", symbol="ψ", lower=0.0, upper=1.0, default=1.0, default_origin="source",
+                  default_reason="Methods: for a single starting node 'it is of interest to set ψ = 1', a default "
+                                 "of that node; also used in the worked example of the Supplementary Information",
+                  meaning="initial distress of the starting nodes, between 0 and 1 (1 means default)"),
+        ParamSpec(name="economic_value", symbol="v", kind="choice", choices=("lending", "equal"),
+                  default="lending", default_origin="source",
+                  default_reason="Methods: v_j = A_j / Σ A_l, a node's share of all amounts lent; the paper "
+                                 "allows other proxies and its worked example uses equal values",
+                  meaning="how much each node counts when distress is added up: its share of all amounts "
+                          "lent, or the same for every node"),
+    ),
+    source=SourceRef(
+        registry_source="https://doi.org/10.1038/srep00541",
+        implemented_from="Battiston, Puliga, Kaushik, Tasca, Caldarelli, 'DebtRank: Too Central to Fail? "
+                         "Financial Networks, the FED and Systemic Risk', Scientific Reports 2, 541 (2012), "
+                         "open access, with its Supplementary Information",
+        url="https://www.nature.com/articles/srep00541", read="sections",
+        locations="Methods, 'DebtRank. Methodology': impact W_ij = min{1, A_ji/E_j}, economic value v_j, "
+                  "Eqs. (3)-(5); 'DebtRank. Empirical application' (read, not implemented); Supplementary "
+                  "Information Sec. 3.2.1 (worked example, Fig. 5) and Sec. 3.2.2 (impact matrix, Fig. 6)",
+        notes="Not read closely: the Results on the FED data set and the other Methods subsections. " + _DR_OPEN,
+    ),
+    verification=(
+        "tests/verification/test_e11.py::test_debtrank_supplementary_worked_example",
+        "tests/verification/test_e11.py::test_debtrank_impact_matrix_example",
+        "tests/verification/test_e11.py::test_debtrank_hand_worked_cases",
+        "tests/verification/test_e11.py::test_debtrank_matches_independent_reference",
+        "tests/verification/test_e11.py::test_debtrank_on_a_tree_is_a_product_of_impacts",
+    ),
+    notes=_OWES + " " + _DR_OPEN,
+)
+
+SUPERMARKET = ModelSpec(
+    id="PM-283", name="Supermarket model (power of two choices)", engine="E9",
+    summary="Each arriving customer looks at a few servers chosen at random and joins the "
+            "shortest of those queues.",
+    rule=QueueRule(process="supermarket"),
+    params=(
+        ParamSpec(name="servers", symbol="n", meaning="number of servers, each with its own queue",
+                  lower=1.0),
+        ParamSpec(name="arrival_rate", symbol="λ", meaning="arrival rate per server, in units of the "
+                  "service rate (customers arrive at rate λ × n in total); must be below 1",
+                  unit="1/time", lower=0.0, upper=1.0),
+        ParamSpec(name="choices", symbol="d", meaning="number of servers each arriving customer samples",
+                  lower=1.0),
+        ParamSpec(name="sampling", symbol="", kind="choice",
+                  choices=("with-replacement", "without-replacement"),
+                  meaning="whether a customer may sample the same server more than once",
+                  default="with-replacement", default_origin="source",
+                  default_reason="Secs. 1 and 2.1 define the model with replacement; the paper's own "
+                                 "simulations (Sec. 4) sample without replacement"),
+        ParamSpec(name="warmup", symbol="", meaning="time at the start of the run left out of the "
+                  "reported averages (customers who arrive before it are not counted)", unit="time",
+                  lower=0.0, default=0.0, default_origin="chosen",
+                  default_reason="no warm-up: the averages cover the whole run from the empty system, "
+                                 "the quantity bounded in Theorem 5; the paper's simulations discard "
+                                 "the first 10,000 of 100,000 'time steps'"),
+    ),
+    substrates=("none",),
+    source=SourceRef(
+        registry_source="https://doi.org/10.1109/71.963420",
+        implemented_from="Mitzenmacher, 'The power of two choices in randomized load balancing', IEEE "
+                         "Trans. Parallel Distrib. Syst. 12(10), 1094-1104 (2001), the author's copy of "
+                         "the published article",
+        url="https://www.eecs.harvard.edu/~michaelm/postscripts/tpds2001.pdf", read="sections",
+        locations="model definition (Secs. 1, 2.1); limiting equations, Eq. (1); fixed point, Lemma 2; "
+                  "expected time, Corollary 2 and T_1 = 1/(1 - lambda); Theorems 5-6; Sec. 4 with "
+                  "Tables 1-2 (simulation settings and printed values)",
+        notes="Read in full except the proofs of Theorems 2-4 and the appendix on Kurtz's theorem, which "
+              "were skimmed. The service rate is 1, as in the paper, and fixes the unit of time. The "
+              "paper breaks ties 'arbitrarily'; here the first sampled of the tied servers is taken, "
+              "which is a uniformly random one of them. Runs start empty, as in the paper. The paper does "
+              "not say whether its simulation 'time steps' are units of time or events; the tests read "
+              "them as units of time, and its Tables 1 and 3 are reproduced on that reading. Table 1 "
+              "prints the prediction for d = 2, lambda = 0.80 as 1.9475; Corollary 2 gives 1.9474 (a "
+              "misprint: the table's own relative error matches 1.9473). The registry lists a static network as substrate; the paper has "
+              "no network (any customer may sample any server), so the model runs without one.",
+    ),
+    analytic=("supermarket_tail", "supermarket_expected_time"),
+    verification=(
+        "tests/verification/test_e9.py::test_supermarket_one_choice_is_mm1",
+        "tests/verification/test_e9.py::test_supermarket_small_system_matches_markov_chain[with-replacement]",
+        "tests/verification/test_e9.py::test_supermarket_small_system_matches_markov_chain[without-replacement]",
+        "tests/verification/test_e9.py::test_supermarket_fixed_point_formulas",
+        "tests/verification/test_e9.py::test_supermarket_reproduces_table_1[2]",
+        "tests/verification/test_e9.py::test_supermarket_reproduces_table_1[3]",
+        "tests/verification/test_e9.py::test_supermarket_reproduces_table_1[5]",
+        "tests/verification/test_e9.py::test_supermarket_approaches_fixed_point_with_more_servers",
+    ),
+)
+
+PRIORITY_LIST = ModelSpec(
+    id="PM-214", name="Priority-queue burst model", engine="E9",
+    summary="Someone with a fixed-length to-do list always does the most urgent task next; most "
+            "tasks are done at once and a few wait a very long time.",
+    rule=QueueRule(process="priority-list"),
+    params=(
+        ParamSpec(name="list_length", symbol="L", meaning="number of tasks on the list (constant)",
+                  lower=1.0),
+        ParamSpec(name="p", symbol="p", meaning="probability that the highest-priority task is executed; "
+                  "otherwise a task chosen uniformly from the list is executed", lower=0.0, upper=1.0),
+    ),
+    substrates=("none",),
+    source=SourceRef(
+        registry_source="https://doi.org/10.1038/nature03459",
+        implemented_from="Barabási, 'The origin of bursts and heavy tails in human dynamics', Nature 435, "
+                         "207 (2005) (arXiv:cond-mat/0505371v1)",
+        url="https://arxiv.org/abs/cond-mat/0505371", read="full",
+        locations="model definition (the two paragraphs before Eq. (1)); Eqs. (1)-(2); Fig. 3 caption: "
+                  "uniform priorities, L = 100, T = 10^6, p = 0.99999 and p = 0.00001",
+        notes="Read as the arXiv v1 preprint, not the Nature text; the Supplementary Information was not "
+              "read. Priorities are uniform on [0, 1], as in the paper's simulations; with p = 1 only "
+              "their order matters. The list starts with L new tasks. A task's waiting time is the "
+              "number of steps from the step at which it was added to the step at which it is executed, "
+              "so the shortest possible wait is 1 (the convention of the paper's f(x, t), t = 1, 2, ...). "
+              "Tasks still on the list when the run ends have no waiting time and are not counted. "
+              "With probability 1 - p the task is chosen from the whole list, the highest-priority one "
+              "included. The paper's variable-length variant (Cobham's queue) is not implemented.",
+    ),
+    analytic=("priority_list_random_wait", "priority_list_at_once"),
+    verification=(
+        "tests/verification/test_e9.py::test_priority_list_random_choice_is_geometric",
+        "tests/verification/test_e9.py::test_priority_list_strict_priority_exact_transient",
+        "tests/verification/test_e9.py::test_priority_list_matches_reference_implementation",
+        "tests/verification/test_e9.py::test_priority_list_heavy_tail",
+    ),
+)
+
+SPECS: tuple[ModelSpec, ...] = (
+    SI, SIS, SIR, SIRS, SEIR, SEIRS,
+    INDEPENDENT_CASCADE, LINEAR_THRESHOLD, WATTS,
+    RANDOM_WALK, RANDOM_WALK_RESTART, LAPLACIAN_DIFFUSION, FRIEDKIN_JOHNSEN,
+    BASS, KURAMOTO, HAWKESN, HAWKES, GALTON_WATSON, MOTTER_LAI, BTW_SANDPILE,
+    SITE_PERCOLATION, BOND_PERCOLATION, K_CORE, INTERDEPENDENT,
+    ECHO_CHAMBERS,
+    MAJORITY_RULE,
+    VICSEK, HEGSELMANN_KRAUSE,
+    DC_POWER_FLOW, RANDOM_FUSE, AUCTION,
+    EISENBERG_NOE, DEBTRANK, ROGERS_VERAART,
+    SUPERMARKET, PRIORITY_LIST,
+)
+
+#: Registry rows that were attempted and could not be implemented, with the reason.
+BLOCKED: dict[str, str] = {
+    "PM-045": "Voter: source (Holley & Liggett 1975) could not be retrieved; no substitute approved.",
+    "PM-046": "DeGroot: source (DeGroot 1974) could not be retrieved; no substitute approved.",
+    "PM-038": "Jackson queueing network: source (Jackson 1957, Operations Research 5(4), 518) is behind "
+              "a paywall (HTTP 403 at pubsonline.informs.org) and OpenAlex lists no open copy; "
+              "no substitute approved.",
+}

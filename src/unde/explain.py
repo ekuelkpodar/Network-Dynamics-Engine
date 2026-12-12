@@ -1,0 +1,943 @@
+"""Plain-language explanations of a model, generated from its specification.
+
+Nothing here is free text about a particular model: the steps are derived
+from the same rule the engine runs, so the explanation cannot drift from the
+simulation.  Threshold statements come from :mod:`unde.analytic` and each says
+which approximation it rests on.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from typing import Any
+
+import numpy as np
+
+from . import analytic, models
+from .registry import load_registry
+from .spec import (
+    ActivationRule,
+    AgentRule,
+    AssignmentRule,
+    BranchingRule,
+    ClearingRule,
+    CompartmentalRule,
+    Contact,
+    GroupUpdateRule,
+    LinearRule,
+    LoadRule,
+    ModelSpec,
+    NetworkSolveRule,
+    OdeRule,
+    PointProcessRule,
+    QueueRule,
+    SandpileRule,
+    StructuralRule,
+    TemporalOdeRule,
+)
+from .substrates import metrics
+
+STATE_NAMES = {"S": "susceptible", "I": "infected", "R": "removed", "E": "exposed"}
+
+
+def _state(code: str) -> str:
+    return STATE_NAMES.get(code, code)
+
+
+def _sym(spec: ModelSpec, name: str | None) -> str:
+    if name is None:
+        return ""
+    if name.startswith("1-"):
+        return f"1 − {_sym(spec, name[2:])}"
+    try:
+        return spec.param(name).symbol or name
+    except KeyError:
+        return name
+
+
+def _a(word: str) -> str:
+    return ("An " if word[0] in "aeiou" else "A ") + word
+
+
+def how_it_works(spec: ModelSpec, variant: str | None = None) -> list[str]:
+    """The model's rule as a list of plain sentences."""
+    rule = spec.rule_for(variant)
+    out: list[str] = []
+    if isinstance(rule, CompartmentalRule):
+        names = ", ".join(f"{_state(s)} ({s})" for s in rule.states)
+        out.append(f"Every node is in one of {len(rule.states)} states: {names}.")
+        for t in rule.transitions:
+            if isinstance(t, Contact):
+                out.append(
+                    f"{_a(_state(t.src))} node becomes {_state(t.dst)} at rate {_sym(spec, t.rate)} "
+                    f"for each {_state(t.by)} neighbour it has (times the link weight, on a "
+                    "weighted network).")
+            else:
+                out.append(f"{_a(_state(t.src))} node becomes {_state(t.dst)} at rate "
+                           f"{_sym(spec, t.rate)}, whatever its neighbours are doing.")
+        out.append("Time is continuous. A rate r means the waiting time is random with mean 1/r "
+                   "(exponentially distributed), so events happen one at a time, in random order.")
+        out.append(f"The run starts with the chosen nodes {_state(rule.seed_state)} and all "
+                   f"others {_state(rule.states[0])}. It ends when no further change is possible "
+                   "or a limit is reached.")
+    elif isinstance(rule, ActivationRule):
+        out.append("Every node is either inactive or active. An active node stays active.")
+        if rule.mechanism == "edge-probability":
+            src = (f" The choice parameter '{rule.probability_source_param}' selects one "
+                   "probability for all links or the link weights as probabilities."
+                   if rule.probability_source_param else "")
+            out.append(
+                "When a node becomes active it gets exactly one chance to activate each inactive "
+                f"neighbour it points to, succeeding with probability {_sym(spec, rule.probability)}, "
+                f"independently for each link.{src}")
+        else:
+            if rule.influence == "inverse-in-degree":
+                infl = "the fraction of its neighbours that are active"
+            elif rule.influence == "edge-weight":
+                infl = "the total weight of the links from its active neighbours"
+            else:
+                infl = ("the influence of its active neighbours (their fraction, or the total "
+                        f"weight of their links, selected by '{rule.influence_param}')")
+            if rule.thresholds == "uniform01":
+                thr = ("its threshold, a number drawn uniformly between 0 and 1 for each node at "
+                       "the start of each run")
+            else:
+                thr = f"its threshold {_sym(spec, rule.threshold_param)}"
+            out.append(f"An inactive node becomes active as soon as {infl} is at least {thr}.")
+        out.append("Time advances in rounds: all nodes that can activate in a round do so together. "
+                   "The run ends in the first round in which nothing changes.")
+    elif isinstance(rule, OdeRule | PointProcessRule | BranchingRule | LoadRule | StructuralRule
+                    | TemporalOdeRule | GroupUpdateRule | AssignmentRule | NetworkSolveRule
+                    | ClearingRule | QueueRule | SandpileRule):
+        out.extend(_how_phase4(spec, rule))
+    elif isinstance(rule, AgentRule):
+        out.extend(_how_agents(spec, rule))
+    else:
+        assert isinstance(rule, LinearRule)
+        op = {
+            "T-left": "moves along a link chosen in proportion to its weight (each node passes "
+                      "its content to its neighbours in equal shares on an unweighted network)",
+            "W-row": "replaces each node's value by the weighted average of its neighbours' values",
+            "W-sym": "mixes each node's value with its neighbours', using the symmetric "
+                     "normalisation D^-1/2 A D^-1/2",
+            "L-left": "moves content along every link in proportion to the difference between "
+                      "its two ends",
+            "parameter": f"mixes values between neighbours, normalised as selected by "
+                         f"'{rule.operator_param}'",
+        }[rule.operator]
+        if rule.mode == "walker":
+            out.append(f"A single walker sits on one node and at every step {op.split(' (')[0]}.")
+            if rule.restart:
+                out.append(f"Before each step, with probability {_sym(spec, rule.restart)} it jumps "
+                           "back to its start node instead.")
+            out.append("The run records where the walker has been.")
+        elif rule.mode == "flow":
+            out.append("Every node holds a number. In continuous time the dynamics "
+                       f"{op}, at rate {_sym(spec, rule.rate)}.")
+            out.append("There is no randomness: the same start always gives the same result. "
+                       "The solution is computed exactly at the requested times, not by small "
+                       "time steps.")
+        else:
+            gain = "" if rule.gain == "1" else f", scaled by {_sym(spec, rule.gain) or rule.gain}"
+            out.append(f"Every node holds a number. Each iteration {op}{gain}.")
+            if rule.source_gain != "0":
+                out.append(f"Then a share {_sym(spec, rule.source_gain)} of each node's starting value is added back.")
+            out.append("There is no randomness. The run ends when the values stop changing "
+                       "(to within numerical precision) or at the iteration limit.")
+        if rule.conserves_sum:
+            out.append("The total over all nodes stays constant.")
+    return out
+
+
+def _how_phase4(spec: ModelSpec, rule: Any) -> list[str]:
+    """Sentences for the rules of engines E4-E8, E10 and E13, and for group updates."""
+    if isinstance(rule, GroupUpdateRule):
+        lose, win = rule.states
+        return [
+            f"Every node is a seat in a meeting place and holds one of two opinions: {lose} or {win}. "
+            "The network is a set of groups (meeting places); every seat belongs to exactly one group.",
+            "One cycle: first everyone moves. The opinions are dealt out again over all seats "
+            "completely at random, so each cycle people meet different people in groups of the same sizes.",
+            "Then every group discusses, all groups at the same time. Each group counts its members: "
+            "if more than half hold one opinion, every member of the group adopts it.",
+            f"A group split exactly in half (possible only in groups of even size) turns entirely {rule.tie}. "
+            "This is the only asymmetry between the two opinions.",
+            "Groups of one member never change. The run ends when everyone holds the same opinion, "
+            "or at the cycle limit.",
+            f"The run starts with the chosen nodes {win} and all others {lose}.",
+        ]
+    if isinstance(rule, OdeRule) and rule.system == "kuramoto":
+        return [
+            "Every node is an oscillator. Its state is a phase, an angle that keeps turning.",
+            "Left alone, each oscillator turns at its own natural frequency. The natural "
+            "frequencies are drawn at random from the chosen distribution "
+            f"({_sym(spec, 'frequencies')}, centred on 0, width {_sym(spec, 'frequency_width')}), "
+            "or are the values you give.",
+            "Every link pulls the two oscillators it joins towards each other: an oscillator's "
+            f"speed is its natural frequency plus {_sym(spec, 'coupling')} times the sum, over "
+            "its neighbours, of the sine of (the neighbour's phase minus its own phase), times "
+            "the weight of the link if links have weights. The coupling can be divided by the "
+            "number of nodes or by the mean degree first.",
+            "The run starts from phases drawn uniformly at random around the circle, unless "
+            "you give the starting phases.",
+            "The order parameter r measures how much the oscillators are in step: it is the "
+            "length of the average of all phases seen as points on a circle. 0 means spread "
+            "evenly, 1 means all at the same phase.",
+            "Once frequencies and starting phases are drawn there is no further randomness. "
+            "The equations are integrated numerically to high accuracy up to the time limit you set.",
+        ]
+    if isinstance(rule, PointProcessRule) and rule.process == "hawkes":
+        return [
+            "The model produces events in time. Without a network there is one stream of "
+            "events; on a network every node has its own stream.",
+            f"Every stream has a constant background rate {_sym(spec, 'lam')} of events.",
+            f"Each event raises the rate of its own stream by {_sym(spec, 'alpha')}"
+            f" and, on a network, the rate of every neighbouring node by {_sym(spec, 'alpha_cross')}"
+            " (times the weight of the link if links have weights).",
+            f"Every such rise then fades exponentially at rate {_sym(spec, 'beta')}. The rises "
+            "from different events add up.",
+            "The run starts at time 0 with no earlier events. Event times are sampled exactly, "
+            "one event at a time, not on a time grid. For each event the run records whether it "
+            "came from the background rate or was triggered by earlier events.",
+        ]
+    if isinstance(rule, OdeRule):
+        return [
+            "There is no network: the model follows one number, the fraction F of eventual "
+            "buyers who have already bought.",
+            f"Someone who has not bought yet buys at rate {_sym(spec, 'p')} + {_sym(spec, 'q')} × F: "
+            f"a constant part ({_sym(spec, 'p')}, innovation) plus a part that grows with the "
+            f"share who have already bought ({_sym(spec, 'q')}, imitation).",
+            f"Sales at any time are {_sym(spec, 'm')} times the rate at which F grows.",
+            "There is no randomness: the same parameters always give the same curve. The "
+            "equation is integrated numerically to high accuracy up to the time limit you set.",
+        ]
+    if isinstance(rule, TemporalOdeRule):
+        k, al, be, r = (_sym(spec, x) for x in ("K", "alpha", "beta", "r"))
+        return [
+            "Every person holds an opinion on a two-sided issue: a number whose sign is the side "
+            "taken and whose size is the strength of conviction. At the start the opinions are "
+            "spread evenly between −1 and 1.",
+            "There are no lasting links. Time advances in short steps of length "
+            f"{_sym(spec, 'dt')}. In each step every person becomes active with their own "
+            "probability (their activity, fixed by the network) and an active person contacts a "
+            "fixed number of others. After the step the contacts are forgotten.",
+            f"Whom to contact is chosen by similarity: the chance of picking someone falls with "
+            f"the difference d between the two opinions as d^−{be}. With {be} = 0 everyone is "
+            "equally likely; the larger it is, the more people talk only to the like-minded.",
+            f"A contact lets the active person influence the one contacted. With probability {r} "
+            "the influence also goes the other way.",
+            "During the step each opinion drifts back towards zero at a rate equal to its size, and "
+            f"is pushed by every person currently influencing it by {k} × tanh({al} × their opinion): "
+            "in the direction of that person's side, more strongly the more convinced they are, but "
+            f"never by more than {k} per unit time. So two people on the same side strengthen each "
+            "other and two on opposite sides pull each other back.",
+            "The equations are integrated step by step (fourth-order Runge–Kutta) with the "
+            "contacts held fixed within a step. Randomness enters only through who is active, "
+            "whom they contact and which contacts are returned.",
+        ]
+    if isinstance(rule, PointProcessRule):
+        return [
+            "There is no network: the model produces a stream of events in time.",
+            f"Events arrive at a rate with two parts: a constant background {_sym(spec, 'mu')}, "
+            "and a contribution from every earlier event that starts at "
+            f"{_sym(spec, 'kappa')} × {_sym(spec, 'theta')} and decays exponentially at rate "
+            f"{_sym(spec, 'theta')}. Each event therefore triggers {_sym(spec, 'kappa')} further "
+            "events on average while the population is far from used up.",
+            f"The whole rate is multiplied by the share of the population {_sym(spec, 'population')} "
+            "that has not yet produced an event, so it falls to zero as the population is exhausted.",
+            "Event times are sampled exactly, one event at a time, not on a time grid.",
+        ]
+    if isinstance(rule, BranchingRule):
+        return [
+            "There is no network: the model follows the size of successive generations.",
+            "Every individual of a generation independently has 0, 1, 2, ... offspring with the "
+            f"probabilities given in {_sym(spec, rule.offspring)}; the offspring form the next generation.",
+            "The run ends when a generation is empty (the line is extinct) or at the generation limit.",
+        ]
+    if isinstance(rule, LoadRule):
+        return [
+            "One unit of traffic travels between every pair of connected nodes along the "
+            "shortest path between them (split equally if there are several). A node's load is "
+            "the amount passing through it.",
+            f"Each node can carry (1 + {_sym(spec, rule.tolerance)}) times the load it has in the intact network.",
+            "The chosen node(s) are removed. Paths reroute, loads are recomputed, and every node "
+            "now above its capacity fails and is removed, all at once.",
+            "This repeats until no node is overloaded. The damage is measured by G: the size of "
+            "the largest connected part afterwards divided by its size before.",
+        ]
+    if isinstance(rule, AssignmentRule):
+        eps = _sym(spec, rule.increment)
+        return [
+            "The network has two kinds of node: persons (the first half of the nodes) and objects "
+            "(the second half). A link says that a person may be given an object, and its weight "
+            "is what the object is worth to that person. Every object has a price, 0 at the start, "
+            "and nobody holds anything.",
+            "In each round every person without an object looks at what each object it may have is "
+            f"worth to it minus its current price, picks the best, and bids for it: the price at "
+            f"which that object would be exactly as good for it as its second-best choice, plus {eps}.",
+            "Every object that received bids goes to the highest bidder and its price becomes that "
+            "bid. Whoever held it before is without an object again and will bid in the next round.",
+            f"The run ends when every person holds an object. The total value is then within N × {eps} "
+            f"of the best possible (N persons), and is the best possible if all values are whole "
+            f"numbers and {eps} < 1/N.",
+        ]
+    if isinstance(rule, NetworkSolveRule):
+        if rule.problem == "dc-power-flow":
+            return [
+                "Every node feeds power into the network (supply), draws power from it (demand) or "
+                "does neither. Supply and demand must be equal in total.",
+                "Every node has an angle. The power flowing along a line from one node to the other is "
+                "the line's susceptance (the link weight; 1 if the network has no weights) times the "
+                "difference of the two angles.",
+                "The angles are found so that at every node the power leaving along its lines equals "
+                "what the node feeds in. This is one system of linear equations for the whole "
+                "network, solved once; there is no randomness and no time.",
+                "This is the usual simplification of the full alternating-current equations: small "
+                "angle differences, no losses on the lines, the same voltage magnitude everywhere.",
+            ]
+        return [
+            f"Every link is a fuse with probability {_sym(spec, rule.occupation)} and an insulator "
+            "otherwise. All fuses are alike: resistance 1, and a fuse burns out for good when the "
+            "voltage across it exceeds 1.",
+            "A voltage is applied between two sets of nodes, the positive and the negative bar. The "
+            "voltages of all other nodes follow from the rule that the currents into every node "
+            "sum to zero; they are solved for the whole network at once.",
+            "The fuse with the largest voltage across it (the hottest) is found, and the applied "
+            "voltage that would just burn it is recorded, divided by the number of links between "
+            "the bars. That fuse is removed and the voltages are solved again.",
+            "This repeats, one fuse at a time, until no conducting path joins the two bars.",
+        ]
+    if isinstance(rule, ClearingRule):
+        return _how_clearing(spec, rule)
+    if isinstance(rule, QueueRule):
+        return _how_queue(spec, rule)
+    if isinstance(rule, SandpileRule):
+        k, m = _sym(spec, rule.threshold), _sym(spec, rule.initial_excess)
+        return [
+            "Every site of a square grid holds a whole number. A site is stable while its number "
+            f"is at most the critical value {k}.",
+            f"A site above {k} topples: it loses 4 and each of its neighbours gains 1. At the edge "
+            "of the grid the units that have no neighbour to go to are lost.",
+            "All sites that are above the critical value topple together, once per round. The "
+            "gains can push neighbours over, so toppling can spread.",
+            f"Before the run, a grid is filled with random numbers from {k}+1 to {k}+{m} and left "
+            "to topple until every site is stable. This is done once for each of a fixed set of "
+            "grids, which depend only on the parameters.",
+            "The run takes a copy of one of these grids, adds 1 at a single site and lets the "
+            "grid topple until it is stable again. If that site was below the critical value "
+            "nothing happens.",
+        ]
+    assert isinstance(rule, StructuralRule)
+    q = _sym(spec, rule.occupation)
+    if rule.process == "site-percolation":
+        return [f"Every node is kept with probability {q}, independently, and removed otherwise.",
+                "What is left falls into connected pieces. The run reports the largest one."]
+    if rule.process == "bond-percolation":
+        return [f"Every link is kept with probability {q}, independently, and removed otherwise. "
+                "All nodes stay.",
+                "What is left falls into connected pieces. The run reports the largest one."]
+    if rule.process == "k-core":
+        return [f"First every node is kept with probability {q} (1 means no damage).",
+                f"Then every node with fewer than {_sym(spec, rule.k)} remaining neighbours is "
+                "removed. Removing nodes lowers the count for others, so this is repeated until "
+                "every remaining node has enough neighbours.",
+                "What remains is the k-core. It can be empty."]
+    return [
+        "There are two networks, A and B, on the same set of nodes. A node works only if it "
+        "is connected in both.",
+        f"A fraction 1 − {q} of the nodes is removed at the start.",
+        "The remaining nodes fall into clusters in network A. Links of B that join different "
+        "A-clusters are cut. That splits B's clusters, so links of A that join different "
+        "B-clusters are cut, and so on in turn.",
+        "The run ends when nothing splits any more. The largest cluster left is connected in "
+        "both networks; the run reports its size.",
+    ]
+
+
+def _how_agents(spec: ModelSpec, rule: AgentRule) -> list[str]:
+    """Steps of the agent models (engine E12), one branch per rule function."""
+    if rule.model == "vicsek":
+        eta, v, r, box = (_sym(spec, k) for k in ("eta", "v", "r", "L"))
+        return [
+            f"There is no network. The particles (as many as you ask for) start at random places in a "
+            f"square of side {box}, each heading in a random direction. The square has no walls: a "
+            "particle that leaves on one side comes back in on the opposite side.",
+            f"Every time step, each particle looks at all particles within distance {r} of it, itself "
+            "included, and finds their average heading: it adds up their directions as arrows of equal "
+            "length and takes the direction of the total.",
+            f"Its new heading is that average plus a random error, drawn evenly between -{eta}/2 and "
+            f"+{eta}/2. With {eta} = 0 there is no error; with {eta} = 2π the new heading is completely random.",
+            f"All particles do this at the same moment, and each moves a distance {v} along the heading "
+            "it had before the update. The speed never changes, only the direction.",
+            "The run reports the order parameter: the length of the average of all heading arrows. It is 1 "
+            "when every particle moves the same way and close to 0 when directions are scattered. The model "
+            "has no end state, so the run stops at the step limit.",
+        ]
+    eps = _sym(spec, "epsilon")
+    return [
+        "There is no network: every agent can hear every other. Each agent holds an opinion, a number. "
+        "By default the opinions start as random numbers between 0 and 1.",
+        f"Every period, each agent looks for all agents whose opinion differs from its own by at most "
+        f"{eps} (itself included) and adopts the plain average of those opinions. Opinions further away "
+        "are ignored completely.",
+        "All agents do this at the same moment, using the opinions of the period before.",
+        f"Once two neighbouring opinions are more than {eps} apart they can never influence each other "
+        "again, so the population can break into groups. Within a group opinions merge into one value.",
+        "The run ends when no opinion changes any more, which always happens after a finite number of periods.",
+    ]
+
+
+def _how_clearing(spec: ModelSpec, rule: ClearingRule) -> list[str]:
+    """Sentences for the rules of engine E11."""
+    owes = ("The network records who owes what: a link from u to v with weight w means that u "
+            "owes v the amount w. A link without a weight is a debt of 1; a link without a "
+            "direction is a pair of equal debts, one each way.")
+    if rule.process == "payments":
+        e = _sym(spec, rule.external)
+        costly = rule.recovery_external is not None
+        if costly:
+            a, b = _sym(spec, rule.recovery_external), _sym(spec, rule.recovery_interbank)
+            pays = (f"A node that cannot pay everything is in default. It recovers only a share {a} of "
+                    f"its outside assets and a share {b} of what it receives from other nodes, and "
+                    "pays out all of that; the rest is lost.")
+        else:
+            pays = ("A node that cannot pay everything is in default and pays out all it has: its "
+                    "outside cash plus what it receives. Nothing is lost on the way.")
+        return [
+            owes,
+            f"Each node also has {e}, money from outside the network. What a node has is {e} plus "
+            "what the other nodes actually pay it.",
+            "A node that has at least as much as it owes pays in full. " + pays + " A node in default "
+            "pays its creditors in proportion to what it owes each of them.",
+            "What one node can pay depends on what it receives, so the payments have to be found "
+            "together. The run starts by assuming that everybody pays in full. In each round it marks "
+            "the nodes that could not pay if the others paid as in the round before, then recomputes "
+            "what all the marked nodes pay, assuming every other node pays in full (one set of linear "
+            "equations).",
+            "The run ends in the first round that marks no new node. The payments are then consistent: "
+            "every node pays the smaller of what it owes and what it"
+            + (" recovers." if costly else " has.") + " A node marked in a later round failed only "
+            "because others failed first.",
+            "There is no randomness.",
+        ]
+    eq, psi = _sym(spec, rule.equity), _sym(spec, rule.shock)
+    return [
+        owes + " The node that is owed the money (the lender) is the one exposed to a loss.",
+        f"Every node has a level of distress between 0 (none) and 1 (default), and a capital buffer {eq}.",
+        f"The starting nodes are given distress {psi}; all others start at 0.",
+        "In each round, every node that became distressed in the round before passes distress to "
+        "each of its lenders: its own distress multiplied by the amount it owes that lender divided "
+        f"by the lender's {eq} (the multiplier is at most 1). A lender's distress is the sum of what "
+        "it has received, capped at 1.",
+        "A node passes distress on only once, in the round after it first became distressed; after "
+        "that it is inactive. It can still receive distress later, but does not pass that on. This "
+        "stops losses from being counted again and again around a loop.",
+        "The run ends when no node became newly distressed. DebtRank is the distress of all nodes "
+        "at the end, each weighted by its economic value, minus the same sum at the start: the "
+        "share of the system's value affected beyond the initial shock.",
+        "There is no randomness once the starting nodes are chosen.",
+    ]
+
+
+def _how_queue(spec: ModelSpec, rule: QueueRule) -> list[str]:
+    """Sentences for the rules of engine E9."""
+    if rule.process == "supermarket":
+        n, lam, d = (_sym(spec, x) for x in ("servers", "arrival_rate", "choices"))
+        return [
+            f"There is no network: there are {n} servers, each with its own queue, and every "
+            "customer can go to any of them. The run starts with all queues empty.",
+            f"Customers arrive at random moments, on average {lam} × {n} per unit of time "
+            "(a Poisson stream).",
+            f"Each arriving customer picks {d} servers at random and joins the one with the fewest "
+            "customers (the first one picked, if several are equally short). The parameter "
+            "'sampling' says whether the same server may be picked twice.",
+            "Each server serves its customers in order of arrival. A service takes a random time "
+            "with mean 1 (exponentially distributed), which fixes the unit of time.",
+            "Arrivals and departures are simulated one by one at their exact times, not on a time "
+            "grid, and the time every customer spends in the system (waiting plus service) is "
+            "measured directly.",
+            "The run lasts until the time limit you set. Customers who arrive during the warm-up "
+            "are left out of the averages.",
+        ]
+    length, p = _sym(spec, "list_length"), _sym(spec, "p")
+    return [
+        f"There is no network: the model follows one to-do list that always holds {length} tasks. "
+        "Every task has a priority, a random number between 0 and 1.",
+        f"At each time step one task is executed. With probability {p} it is the task with the "
+        f"highest priority; otherwise (probability 1 − {p}) it is a task picked at random from "
+        "the whole list.",
+        "The executed task leaves the list and a new task with a fresh random priority takes its place.",
+        "A task's waiting time is the number of steps from the step it was added to the step it "
+        "is executed; the shortest possible wait is 1. Tasks still on the list at the end of the "
+        "run are not counted.",
+        "The run lasts for the number of time steps you set as the time limit.",
+    ]
+
+
+def _phase4_hints(spec: ModelSpec, graph: Any, p: dict[str, Any]) -> list[str]:
+    out: list[str] = []
+    if spec.id == "PM-064":
+        eta = float(p["eta"])
+        if eta == 0.0:
+            out.append("With no noise, particles that can see each other end up moving the same way: the "
+                       "order parameter rises towards 1 (groups that never meet can keep different directions).")
+        elif eta >= 2 * np.pi:
+            out.append("At η = 2π every new heading is completely random, so nothing is passed on between "
+                       "particles. The order parameter stays near 1/√N (root mean square exactly 1/√N), "
+                       "which is what N unrelated directions give.")
+    if spec.id == "PM-049":
+        eps = float(p["epsilon"])
+        out.append(f"Agents whose opinions are more than ε = {eps:.3g} apart ignore each other. In the "
+                   "source's example runs with 625 agents and random start opinions between 0 and 1, "
+                   "38 different opinions survive at ε = 0.01, two camps at ε = 0.15 and a single "
+                   "shared opinion at ε = 0.25.")
+    if spec.id == "PM-283":
+        lam, d = float(p["arrival_rate"]), int(p["choices"])
+        one = analytic.supermarket_expected_time(lam, 1)
+        if d == 1:
+            out.append(f"With one choice every server is an independent queue and a customer spends "
+                       f"1/(1 − λ) = {one:.4g} time units in the system on average, in the long run.")
+        else:
+            td = analytic.supermarket_expected_time(lam, d)
+            out.append(f"With very many servers a customer spends {td:.4g} time units in the system "
+                       f"on average in the long run (the limit of infinitely many servers; a finite "
+                       f"system is somewhat slower, more so close to λ = 1). With one choice it "
+                       f"would be 1/(1 − λ) = {one:.4g}.")
+    if spec.id == "PM-214":
+        length, prob = int(p["list_length"]), float(p["p"])
+        if prob == 0.0:
+            out.append(f"With p = 0 every task is equally likely to be executed at each step, so waits "
+                       f"follow a geometric distribution with mean {length} (the list length).")
+        elif prob > 0.99:
+            out.append("With p this close to 1 most tasks are executed one step after they arrive, and "
+                       "the few that are not wait very long: the number of tasks with a wait between "
+                       "τ and 2τ is roughly the same for every τ well above the list length (a "
+                       "waiting-time distribution falling off as 1/τ).")
+    kind = getattr(graph, "kind", "none")
+    if spec.id in {"PM-073", "PM-074"} and kind == "static":
+        k1, k2 = metrics.degree_moments(graph)
+        if k2 > k1:
+            qc = analytic.bond_percolation_threshold(graph)
+            q = float(p["occupation"])
+            out.append(f"q = {q:.3g} is {'above' if q > qc else 'below'} the percolation threshold "
+                       f"{qc:.3g} = 1/G₁′(1) (estimate for random networks without short loops or "
+                       f"degree correlations): {'a giant component is expected' if q > qc else 'only small pieces are expected'}.")
+    if spec.id == "PM-080" and kind == "multilayer":
+        ka, kb = (2 * g.n_edges / g.n_nodes for g in graph.layers[:2])
+        if abs(ka - kb) <= 0.05 * max(ka, kb) and ka > 0:
+            pc = analytic.mutual_percolation_er_threshold((ka + kb) / 2)
+            pv = float(p["p"])
+            if pc >= 1:
+                out.append(f"With mean degree {ka:.2f} the two networks cannot support each other "
+                           "even with no nodes removed, if they are random graphs (p_c = 2.4554/⟨k⟩ > 1).")
+            else:
+                out.append(f"p = {pv:.3g} is {'above' if pv > pc else 'below'} the collapse threshold "
+                           f"p_c = 2.4554/⟨k⟩ = {pc:.3g}, which holds for two random (Erdős–Rényi) "
+                           "networks of equal mean degree. Below it the system fragments completely; "
+                           "the change at the threshold is abrupt.")
+    if spec.id == "PM-112" and kind == "adaptive":
+        k, al, r = float(p["K"]), float(p["alpha"]), float(p["r"])
+        if k > 0:
+            ac = analytic.radicalization_alpha_c(k, graph.m, r, float(graph.activity.mean()))
+            rate = analytic.radicalization_rate_from_activities(k, 1.0, graph.m, r, graph.activity) + 1.0
+            out.append(f"The source's estimate of the controversialness above which opinions stop "
+                       f"dying out is α_c = 1/((1+r) K m ⟨a⟩) = {ac:.3g}. It treats everyone as equally "
+                       "active and ignores homophily.")
+            if rate > 0:
+                own = 1.0 / rate
+                side = "above" if al > own else "below"
+                out.append(f"Keeping each node's own activity (our calculation from the same time-averaged "
+                           f"network, without homophily and for very short time steps) the value is {own:.3g}; "
+                           f"α = {al:.3g} is {side} it: "
+                           + ("opinions are expected to grow away from zero."
+                              if al > own else "all opinions are expected to decay to zero."))
+    if spec.id == "PM-107" and kind == "higher-order" and graph.is_partition() and graph.sizes.max() > 1:
+        shares = graph.size_shares()
+        pf = analytic.majority_rule_faith_point(shares)
+        base = "for a very large population (Galam 2002, Eq. 4, with this network's group sizes)"
+        if pf >= 1:
+            out.append("With these group sizes any support short of everyone ends with everyone "
+                       f"against, {base}.")
+        else:
+            up = ("grows until everyone is in favour"
+                  if analytic.majority_rule_unanimity_is_stable(shares)
+                  else "grows but stalls just short of everyone, because pairs and single seats dominate")
+            out.append(f"The tipping point is {100 * pf:.1f}% in favour at the start, {base}: below it "
+                       f"support collapses to nobody, above it support {up}. In a population of "
+                       f"{graph.n_nodes:,} chance can decide runs that start close to the tipping point.")
+    if spec.id == "PM-296" and kind == "static" and graph.n_nodes % 2 == 0:
+        n_persons = graph.n_nodes // 2
+        bound = analytic.auction_value_bound(n_persons, float(p["epsilon"]))
+        whole = graph.weights is None or bool(np.all(graph.weights == np.round(graph.weights)))
+        if whole and bound < 1:
+            out.append(f"ε = {float(p['epsilon']):.3g} is below 1/N = {1 / n_persons:.3g} and all values are "
+                       "whole numbers: the assignment found is the best one (Bertsekas 1988, Proposition 1).")
+        else:
+            out.append(f"The total value found is within N × ε = {bound:.3g} of the best possible "
+                       "(Bertsekas 1988, Proposition 1)"
+                       + (f"; choose ε below 1/N = {1 / n_persons:.3g} to get the best one." if whole
+                          else "."))
+    if spec.id in {"PM-088", "PM-134"} and kind == "static":
+        need = analytic.minimum_outside_assets(graph)
+        have = np.asarray(p["external_assets"], float)
+        if have.ndim == 0 or have.shape == need.shape:
+            short = int(np.count_nonzero(have < need))
+            out.append(f"{short} of {graph.n_nodes} nodes could not pay what they owe even if every "
+                       "other node paid in full (their outside assets are below what they owe minus "
+                       "what they are owed)"
+                       + (": nobody defaults." if short == 0 else "; they default in the first round "
+                          "and may bring others down."))
+    if spec.id == "PM-086":
+        tau = analytic.btw_reported_exponents()["size"]
+        out.append("There is no threshold to tune: the prepared grid is already in the state where "
+                   "avalanches of all sizes occur, limited only by the size of the grid. Its authors "
+                   f"measured a size distribution falling roughly as size^-{tau} on a 50 by 50 grid "
+                   "(a slope read from a plot, not an exact law).")
+    if spec.id == "PM-082":
+        t = np.asarray(p["offspring"], float)
+        mean = float(np.arange(t.size) @ t)
+        ext = analytic.galton_watson_ultimate_extinction(t)
+        out.append(f"The mean number of offspring is {mean:.3g}. A line started by one individual "
+                   f"eventually dies out with probability {ext:.3g}"
+                   + (" (certain, because the mean is at most 1)." if mean <= 1 else "."))
+    if spec.id == "PM-024" and float(p["q"]) > float(p["p"]) > 0:
+        ts, ss = analytic.bass_peak(float(p["p"]), float(p["q"]), float(p["m"]))
+        out.append(f"Sales peak at time T* = ln(q/p)/(p+q) = {ts:.3g} with size m(p+q)²/4q = {ss:.4g}.")
+    if spec.id == "PM-024" and float(p["q"]) <= float(p["p"]):
+        out.append("With q ≤ p sales are highest at the start and fall from then on.")
+    if spec.id == "PM-094":
+        alpha, cross, beta = float(p["alpha"]), float(p["alpha_cross"]), float(p["beta"])
+        if kind == "static" and graph.n_edges <= 5_000_000:
+            n = analytic.hawkes_network_branching_ratio(graph, alpha, cross, beta)
+            what = (f"The largest eigenvalue of the matrix (α + α× × links)/β is {n:.3g}: it plays "
+                    "the role the branching ratio α/β plays for one stream (our extension of the "
+                    "source's one-stream argument).")
+        else:
+            n = analytic.hawkes_branching_ratio(alpha, beta)
+            what = f"Each event triggers n = α/β = {n:.3g} further events directly on average."
+        if n < 1:
+            what += " That is below 1, so the event rate settles down"
+            if np.isscalar(p["lam"]) and (kind != "static" or cross == 0):
+                rate = analytic.hawkes_stationary_rate(float(p["lam"]), alpha, beta)  # type: ignore[arg-type]
+                what += (f" to λ/(1 − n) = {rate:.3g} per stream, and a share n of all events "
+                         "is triggered by earlier events")
+            what += "."
+        else:
+            what += (" That is 1 or more, so the event rate grows without bound: keep the time "
+                     "limit short.")
+        out.append(what)
+    if spec.id == "PM-058" and kind == "static" and p["frequencies"] != "given" \
+            and float(p["frequency_width"]) > 0 and graph.n_edges > 0:
+        dist, width = str(p["frequencies"]), float(p["frequency_width"])
+        n_nodes = graph.n_nodes
+        scale = {"none": 1.0, "size": 1.0 / n_nodes,
+                 "mean-degree": n_nodes / (2.0 * graph.n_edges)}[str(p["normalisation"])]
+        k = float(p["coupling"]) * scale
+        if graph.weights is None and graph.n_edges == n_nodes * (n_nodes - 1) // 2:
+            kc = analytic.kuramoto_critical_coupling(dist, width) / n_nodes
+            out.append(f"Every pair of nodes is linked. Coupling per link {k:.3g} is "
+                       f"{'above' if k > kc else 'at or below'} the critical value 2/(π g(0) N) = {kc:.3g} "
+                       "(exact for very many oscillators): "
+                       + ("partial synchronisation is expected." if k > kc
+                          else "the oscillators are expected to stay out of step."))
+        elif graph.n_edges <= 5_000_000:
+            est = analytic.kuramoto_network_critical_coupling(graph, dist, width)
+            lo, hi = sorted(est.values())
+            side = "above both" if k > hi else "below both" if k < lo else "between the"
+            out.append(f"Coupling per link {k:.3g} is {side} estimates of the critical coupling: "
+                       f"{est['eigenvalue']:.3g} (2/(π g(0)) divided by the largest adjacency "
+                       f"eigenvalue) and {est['mean-field']:.3g} (2/(π g(0)) × ⟨k⟩/⟨k²⟩). Both are "
+                       "approximations for well-connected networks without communities.")
+    if spec.id == "PM-146":
+        kappa = float(p["kappa"])
+        out.append(f"Each event triggers κ = {kappa:.3g} further events on average at the start. "
+                   + ("That is above 1, so a cascade can grow until the population limits it."
+                      if kappa > 1 else "That is at most 1, so cascades stay small."))
+    return out
+
+
+def threshold_hints(spec: ModelSpec, graph: Any, p: dict[str, Any]) -> list[dict[str, str]]:
+    """Where the chosen parameters sit relative to known thresholds on this
+    network.  Each statement names the approximation it rests on."""
+    hints: list[dict[str, str]] = []
+
+    def hint(text: str) -> None:
+        hints.append({"level": "info", "text": text})
+
+    for text in _phase4_hints(spec, graph, p):
+        hint(text)
+    if getattr(graph, "kind", "none") != "static":
+        return hints
+    k1, k2 = metrics.degree_moments(graph)
+    tree = "estimate for random networks without short loops or degree correlations"
+    if spec.id in {"PM-003", "PM-005"} and k2 > 2 * k1 and float(p["gamma"]) > 0:
+        lam = float(p["beta"]) / float(p["gamma"])
+        lam_c = analytic.sir_threshold_tree(graph)
+        side = "above" if lam > lam_c else "below"
+        what = ("large outbreaks are possible" if lam > lam_c
+                else "outbreaks are expected to stay small")
+        hint(f"β/γ = {lam:.3g} is {side} the epidemic threshold {lam_c:.3g} ({tree}): {what}.")
+    if spec.id == "PM-002" and graph.n_edges <= 5_000_000 and float(p["mu"]) > 0:
+        lam = float(p["beta"]) / float(p["mu"])
+        bound = analytic.sis_threshold_lower_bound(graph)
+        if lam < bound:
+            hint(f"β/μ = {lam:.3g} is below 1/λmax = {bound:.3g}, a rigorous lower bound "
+                 "on the threshold: the infection will die out.")
+        else:
+            hint(f"β/μ = {lam:.3g} is above 1/λmax = {bound:.3g}. That value is the "
+                 "mean-field threshold and a lower bound on the true one, so persistence is "
+                 "possible but not guaranteed on a sparse network.")
+    if spec.id == "PM-015" and p.get("edge_probabilities") == "uniform" and k2 > k1:
+        pc = analytic.bond_percolation_threshold(graph)
+        prob = float(p["p"])
+        side = "above" if prob > pc else "below"
+        hint(f"p = {prob:.3g} is {side} the percolation threshold {pc:.3g} ({tree}).")
+    if spec.id == "PM-020" and np.isscalar(p["phi"]):
+        phi = float(p["phi"])  # type: ignore[arg-type]
+        window = analytic.watts_cascade_window_poisson(phi) if 0 < phi < 1 else None
+        if window is None:
+            hint(f"With threshold φ = {phi:.3g} no mean degree allows global cascades "
+                 "on a Poisson random graph (Watts' cascade condition).")
+        else:
+            inside = window[0] < k1 < window[1]
+            hint(f"Watts' cascade condition for a Poisson random graph with φ = {phi:.3g} "
+                 f"allows global cascades for mean degree between {window[0]:.2f} and "
+                 f"{window[1]:.2f}. This network's mean degree is {k1:.2f}: "
+                 f"{'inside' if inside else 'outside'} that window. The condition is exact only "
+                 "for Poisson random graphs.")
+    return hints
+
+
+def what_to_watch(spec: ModelSpec, variant: str | None = None) -> list[str]:
+    """The quantities a run reports, in words."""
+    rule = spec.rule_for(variant)
+    if isinstance(rule, CompartmentalRule):
+        act = _state(rule.activation_state)
+        return [
+            "Nodes ever reached (cascade size): how many nodes were ever "
+            f"{act}, initial ones included.",
+            f"Peak {act}: the largest number of nodes {act} at the same time, and when.",
+            "Time of last change: when the run stopped moving.",
+            "Across many runs these vary: look at the whole distribution, not the average. Near "
+            "a threshold most runs die out early and a few become large.",
+        ]
+    if isinstance(rule, ActivationRule):
+        return [
+            "Nodes ever reached (cascade size): how many nodes ended active, seeds included.",
+            "Rounds until nothing changed.",
+            "Across many runs cascade sizes are often split between small ones and ones that "
+            "take over most of the network; the average describes neither.",
+        ]
+    if isinstance(rule, GroupUpdateRule):
+        lose, win = rule.states
+        return [f"The number of nodes {win} after each cycle, and the final share (support).",
+                f"Whether the run ended with everyone {win} or everyone {lose}, and after how many cycles.",
+                f"Vary the initial number {win}: there is a tipping point. With groups of even size "
+                "it lies above one half, so an initial majority can lose.",
+                "Across many runs that start near the tipping point, some end one way and some the other."]
+    if isinstance(rule, OdeRule) and rule.system == "kuramoto":
+        return ["r, the order parameter, over time: near 0 the oscillators are out of step, "
+                "near 1 they move together.",
+                "The average of r over the second half of the run, as a summary of where it settles.",
+                "Each node's final phase, and its average speed over the run next to its natural "
+                "frequency: oscillators that have locked together share the same average speed.",
+                "Repeat with stronger coupling: r stays small up to a critical coupling and rises beyond it."]
+    if isinstance(rule, PointProcessRule) and rule.process == "hawkes":
+        return ["Number of events and the average event rate over the run.",
+                "The total event rate over time: bursts follow events.",
+                "How many events came from the background rate and how many were triggered by "
+                "earlier events.",
+                "On a network: how many events each node produced."]
+    if isinstance(rule, OdeRule):
+        return ["F: the fraction of eventual buyers who have bought so far.",
+                "Sales over time: they rise to a peak and fall when imitation outweighs "
+                "innovation (q > p); otherwise they fall from the start.",
+                "The time and size of the sales peak."]
+    if isinstance(rule, TemporalOdeRule):
+        return ["How many people are on each side (negative, positive) over time.",
+                "Mean opinion: near zero when the population is balanced or everyone is neutral; "
+                "far from zero when one side has absorbed the other.",
+                "Mean conviction: the average size of the opinions whatever their sign. If it "
+                "shrinks to zero the population reaches a neutral consensus; if it grows, opinions "
+                "radicalise.",
+                "Mean opinion near zero together with a large mean conviction is polarisation: two "
+                "camps. With weak homophily one camp eventually absorbs the other; the stronger "
+                "the homophily, the longer both last.",
+                "Across many runs: which side wins a one-sided outcome is a matter of chance."]
+    if isinstance(rule, PointProcessRule):
+        return ["Number of events (cascade size) and when the last one happened.",
+                "The event rate over time: bursts follow events.",
+                "Across many runs: with κ above 1 a run either dies out after a few events or "
+                "takes over most of the population."]
+    if isinstance(rule, BranchingRule):
+        return ["Whether the line died out, and in which generation.",
+                "The size of each generation and the total number of individuals.",
+                "Across many runs: the fraction extinct by each generation. With mean offspring "
+                "above 1 a fraction of lines never dies out and grows without bound."]
+    if isinstance(rule, LoadRule):
+        return ["G: the largest connected part after the cascade, relative to before. 1 means no damage.",
+                "How many nodes failed from overload, and in how many rounds.",
+                "Compare the three ways of choosing the first node: on networks with hubs, "
+                "removing one high-load node does far more damage than removing a random one."]
+    if isinstance(rule, AgentRule):
+        if rule.model == "vicsek":
+            return ["The order parameter over time: 1 means all particles move in the same direction, "
+                    "values near 0 mean no common direction.",
+                    "Its average over the second half of the run (the first half is left out so that the "
+                    "random start does not count).",
+                    "Vary the noise η at a fixed number of particles and box size: the order parameter "
+                    "falls from 1 towards 1/√N as η grows, and the fall gets sharper in larger systems."]
+        return ["How many different opinions are left at the end: one means consensus, two is polarisation, "
+                "many is fragmentation.",
+                "The number of opinion groups over time (groups are separated by gaps wider than ε): "
+                "it can only grow, because a gap never closes.",
+                "The number of periods until nothing changed.",
+                "Vary ε: larger confidence bounds leave fewer opinions."]
+    if isinstance(rule, ClearingRule):
+        if rule.process == "payments":
+            return ["How many nodes end in default, and in which round each one failed: round 1 "
+                    "failures cannot pay even if everyone else does; later ones were brought down by others.",
+                    "Total payments compared with total obligations (the shortfall).",
+                    "The value left in each node after clearing, and the value destroyed by default "
+                    "costs (zero when a defaulting node recovers all its assets).",
+                    "Lower the outside assets step by step: defaults appear one wave at a time."]
+        return ["DebtRank: the share of the system's economic value affected beyond the initial shock.",
+                "How many other nodes received any distress, and how many reached 1 (default).",
+                "Run it once from every node to rank the nodes by the damage their default would cause.",
+                "Smaller capital buffers make every link carry more distress."]
+    if isinstance(rule, QueueRule):
+        if rule.process == "supermarket":
+            return ["The average time a customer spends in the system (waiting plus service), and "
+                    "its variance.",
+                    "The share of servers with at least 1, 2, 3, ... customers, averaged over the "
+                    "run. With two or more choices these shares fall off far faster than with one.",
+                    "The longest queue seen during the run.",
+                    "Compare 1 and 2 choices at the same arrival rate: the second choice shortens "
+                    "the time in the system dramatically; a third adds much less.",
+                    "Averages from one run fluctuate: run an ensemble to see by how much. Close to "
+                    "λ = 1 the system needs a long warm-up."]
+        return ["The share of tasks executed one step after they were added.",
+                "The longest wait, and the age of the oldest task still on the list.",
+                "The average priority on the list: with p near 1 it sinks towards 0, because "
+                "low-priority tasks are left behind.",
+                "The full list of waiting times is stored with a single run (under 'events'), "
+                "for plotting their distribution."]
+    if isinstance(rule, SandpileRule):
+        return ["Size: how many different sites toppled. Zero means the added unit set nothing off, "
+                "which is the most common outcome.",
+                "Topplings (a site can topple more than once), duration (the number of rounds) and "
+                "how many units were lost over the edge.",
+                "Across many runs: most avalanches are small, a few cross the whole grid. There is "
+                "no typical size; the largest are limited by the grid."]
+    if isinstance(rule, StructuralRule):
+        if rule.process == "k-core":
+            return ["The size of the k-core as a fraction of all nodes.",
+                    "For k of 3 or more the core does not shrink smoothly as damage increases: "
+                    "it disappears suddenly."]
+        if rule.process == "mutual-percolation":
+            return ["The size of the largest cluster connected in both networks, as a fraction of all nodes.",
+                    "The number of stages the collapse took.",
+                    "Vary p: unlike a single network, the system breaks down abruptly at a threshold."]
+        return ["The size of the largest connected piece (giant component) as a fraction of all nodes.",
+                "Vary the probability: below a threshold only small pieces remain; above it one "
+                "piece spans a finite share of the network."]
+    if isinstance(rule, AssignmentRule):
+        return ["Total value of the final assignment, and the bound on how far it can be from the best.",
+                "Number of rounds and bids: they grow as the bid increment shrinks and as the "
+                "values grow, because prices rise in steps of at least the increment.",
+                "Prices: an object several persons want ends with a high price; an object nobody "
+                "competes for keeps a low one."]
+    if isinstance(rule, NetworkSolveRule):
+        if rule.problem == "dc-power-flow":
+            return ["The flow on every line, and the largest one.",
+                    "The node angles: power flows from larger to smaller angle.",
+                    "Balance error: how exactly the flows at each node add up to what the node feeds "
+                    "in. It should be zero up to rounding."]
+        return ["How many fuses burnt before the network was cut.",
+                "The voltage needed to burn the first fuse and the last one. In a nearly intact "
+                "network the first is the hardest and breaking then runs on by itself; close to "
+                "the point where the network barely connects, the two are about equal.",
+                "The conductance (current per unit of applied voltage) at the start and just "
+                "before the last fuse burnt."]
+    assert isinstance(rule, LinearRule)
+    if rule.mode == "walker":
+        return ["Nodes visited at least once.", "Where the walker ended.",
+                "How often each node was visited: in the long run proportional to its degree "
+                "(strength, on a weighted network) on an undirected connected network."]
+    return ["Smallest, largest and spread (standard deviation) of the node values over time.",
+            "The total over all nodes" + (", which should stay constant." if rule.conserves_sum
+                                           else ".")]
+
+
+@dataclass
+class Explanation:
+    """Everything the Explain panel shows, also printable as text."""
+
+    id: str
+    name: str
+    summary: str
+    family: str
+    engine: str
+    mechanism: str
+    steps: list[str]
+    parameters: list[dict[str, Any]]
+    watch: list[str]
+    source: dict[str, Any]
+    thresholds: list[str] = field(default_factory=list)
+    notes: str = ""
+    variant: str | None = None
+
+    def to_dict(self) -> dict[str, Any]:
+        return dict(self.__dict__)
+
+    def __str__(self) -> str:
+        lines = [f"{self.id}  {self.name}", self.summary, "", "How it works"]
+        lines += [f"  - {s}" for s in self.steps]
+        lines += ["", "Parameters"]
+        for p in self.parameters:
+            default = "no default, you must give a value" if p["default"] is None else (
+                f"default {p['default']} ({'from the source' if p['origin'] == 'source' else 'chosen here'}: "
+                f"{p['reason']})")
+            label = f"{p['symbol']} ({p['name']})" if p["symbol"] else p["name"]
+            lines.append(f"  - {label}: {p['meaning']}; {default}")
+        lines += ["", "What to look at"] + [f"  - {s}" for s in self.watch]
+        if self.thresholds:
+            lines += ["", "On this network"] + [f"  - {s}" for s in self.thresholds]
+        lines += ["", "Source", f"  {self.source['implemented_from']}",
+                  f"  read: {self.source['locations']}"]
+        if self.source.get("substitute"):
+            lines.append(f"  (substitute for the registry's source: {self.source['registry_source']})")
+        if self.notes:
+            lines += ["", "Notes", f"  {self.notes}"]
+        return "\n".join(lines)
+
+
+def explain(model: str | ModelSpec, graph: Any = None,
+            params: dict[str, Any] | None = None, variant: str | None = None,
+            **param_kwargs: Any) -> Explanation:
+    """Explain an implemented model.  With a graph, adds where the parameters
+    (given, or the defaults) sit relative to known thresholds on it."""
+    spec = model if isinstance(model, ModelSpec) else models.get(model)
+    row = load_registry().get(spec.id)
+    thresholds: list[str] = []
+    if graph is None and "none" in spec.substrates:
+        from .substrates import NoGraph
+
+        graph = NoGraph()
+    if graph is not None:
+        given = {**(params or {}), **param_kwargs}
+        try:
+            resolved = spec.resolve_params(given)
+        except ValueError:
+            resolved = None  # a parameter without a default was not given: no statement possible
+        if resolved is not None:
+            thresholds = [h["text"] for h in threshold_hints(spec, graph, resolved)]
+    return Explanation(
+        id=spec.id, name=spec.name, summary=spec.summary, family=row.family, engine=spec.engine,
+        mechanism=row.mechanism, steps=how_it_works(spec, variant),
+        parameters=[{"name": p.name, "symbol": p.symbol, "meaning": p.meaning, "default": p.default,
+                     "origin": p.default_origin, "reason": p.default_reason,
+                     "lower": p.lower, "upper": p.upper} for p in spec.params],
+        watch=what_to_watch(spec, variant), source=spec.source.model_dump(),
+        thresholds=thresholds, notes=spec.notes, variant=variant,
+    )

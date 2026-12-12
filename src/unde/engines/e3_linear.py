@@ -1,0 +1,358 @@
+"""Engine E3: linear operator.
+
+Executes :class:`~unde.spec.LinearRule` specs with sparse matrices:
+
+* ``iterate``  x(n+1) = gain * M x(n) + source_gain * x(0)
+* ``flow``     dx/dt = -rate * M x, advanced with the action of the matrix exponential
+* ``walker``   a sampled walker trajectory (a Numba kernel)
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from typing import Any
+
+import numpy as np
+import scipy.sparse as sp
+import scipy.sparse.linalg as spla
+from numba import njit, prange
+from numpy.typing import NDArray
+
+from ..run.config import InitSpec, StopSpec
+from ..spec import LinearRule, ModelSpec
+from ..substrates import metrics
+from ..substrates.static import StaticGraph
+from .base import STOP_REASONS, BatchOutput, Compiled, check_nodes
+from .rng import randint, seed_state, uniform
+
+_CHOICE = {"random-walk": "T-left", "row": "W-row", "symmetric": "W-sym"}
+#: iteration stops when the L1 change of one step falls below TOL * max(1, |x|_1)
+TOL = 1e-13
+
+
+def build_operator(graph: StaticGraph, name: str) -> sp.csr_array:
+    """The matrix M for a named operator (see :class:`~unde.spec.LinearRule`)."""
+    if name == "T-left":
+        return sp.csr_array(metrics.transition_matrix(graph).T)
+    if name == "W-row":
+        return metrics.transition_matrix(graph)
+    if name == "W-sym":
+        s = graph.out_strength
+        if graph.directed:
+            raise ValueError("the symmetric normalisation needs an undirected graph")
+        if np.any(s == 0):
+            raise ValueError("symmetric normalisation undefined: some nodes have no edges")
+        d = sp.diags_array(1.0 / np.sqrt(s))
+        return sp.csr_array(d @ graph.to_scipy() @ d)
+    if name == "L-left":
+        return sp.csr_array(metrics.laplacian(graph).T)
+    raise KeyError(f"unknown operator {name!r}")
+
+
+def _coefficient(expr: str, params: dict[str, Any]) -> float:
+    expr = expr.strip()
+    if expr.startswith("1-"):
+        return 1.0 - float(params[expr[2:]])
+    if expr in params:
+        return float(params[expr])
+    return float(expr)
+
+
+@njit(cache=True)
+def _walk(pos, start, step0, n_steps, restart, indptr, indices, weights, weighted, visits, first, path, rng):  # type: ignore[no-untyped-def]
+    """Take ``n_steps`` steps from ``pos`` (steps numbered from ``step0 + 1``).
+
+    With probability ``restart`` a step jumps to ``start``; otherwise the walker
+    moves to an out-neighbour chosen with probability proportional to edge
+    weight.  ``visits`` and ``first`` (first-visit step, -1 if never) are
+    updated; positions are written to ``path`` if it is long enough.
+    """
+    u = pos
+    for i in range(n_steps):
+        if restart > 0.0 and uniform(rng) < restart:
+            u = start
+        else:
+            lo = indptr[u]
+            hi = indptr[u + 1]
+            if weighted:
+                tot = 0.0
+                for j in range(lo, hi):
+                    tot += weights[j]
+                x = uniform(rng) * tot
+                acc = 0.0
+                nxt = indices[hi - 1]
+                for j in range(lo, hi):
+                    acc += weights[j]
+                    if x < acc:
+                        nxt = indices[j]
+                        break
+                u = nxt
+            else:
+                u = indices[lo + randint(rng, hi - lo)]
+        visits[u] += 1
+        if first[u] < 0:
+            first[u] = step0 + i + 1
+        if i < path.shape[0]:
+            path[i] = u
+    return u
+
+
+@njit(cache=True, parallel=True)
+def _walk_batch(seeds, n, start_fixed, n_steps, restart, indptr, indices, weights, weighted, keep_node):  # type: ignore[no-untyped-def]
+    n_real = seeds.shape[0]
+    total = np.zeros(n, np.int64)
+    final = np.zeros(n_real, np.int64)
+    start = np.zeros(n_real, np.int64)
+    distinct = np.zeros(n_real, np.int64)
+    node = np.full((n_real if keep_node else 1, n if keep_node else 1), np.nan, np.float32)
+    for r in prange(n_real):
+        rng = seed_state(seeds[r])
+        s0 = start_fixed if start_fixed >= 0 else randint(rng, n)
+        visits = np.zeros(n, np.int64)
+        first = np.full(n, -1, np.int64)
+        visits[s0] = 1
+        first[s0] = 0
+        final[r] = _walk(s0, s0, 0, n_steps, restart, indptr, indices, weights, weighted,
+                         visits, first, np.empty(0, np.int64), rng)
+        start[r] = s0
+        k = 0
+        for u in range(n):
+            if first[u] >= 0:
+                k += 1
+                if keep_node:
+                    node[r, u] = first[u]
+        distinct[r] = k
+        total += visits
+    return total, final, start, distinct, node
+
+
+@dataclass
+class E3State:
+    """Interactive state of one E3 realisation."""
+
+    compiled: Compiled
+    x: NDArray[np.float64]
+    x0: NDArray[np.float64]
+    step: int = 0
+    time: float = 0.0
+    residual: float = np.inf
+    stop_reason: str | None = None
+    walker: dict[str, Any] = field(default_factory=dict)
+
+
+class LinearOperatorEngine:
+    """E3.  Executes :class:`LinearRule` specs on static graphs."""
+
+    code = "E3"
+    default_max_steps = 10_000  # iterations or walker steps
+
+    def compile(
+        self, spec: ModelSpec, graph: StaticGraph, params: dict[str, Any], variant: str | None = None
+    ) -> Compiled:
+        rule = spec.rule_for(variant)
+        if not isinstance(rule, LinearRule):
+            raise TypeError(f"E3 cannot execute rule kind {rule.kind!r}")
+        data: dict[str, Any] = {"mode": rule.mode}
+        if rule.mode == "walker":
+            if np.any(graph.out_degree == 0):
+                raise ValueError("random walk undefined: some nodes have no out-edges")
+            data["restart"] = float(params[rule.restart]) if rule.restart else 0.0
+        else:
+            op = rule.operator
+            if op == "parameter":
+                assert rule.operator_param is not None
+                op = _CHOICE[str(params[rule.operator_param])]  # type: ignore[assignment]
+            data["M"] = build_operator(graph, op)
+            data["gain"] = _coefficient(rule.gain, params)
+            data["source_gain"] = _coefficient(rule.source_gain, params)
+            data["rate"] = float(params[rule.rate]) if rule.rate else 1.0
+        return Compiled(spec, graph, params, data, rule)
+
+    @staticmethod
+    def _vector(compiled: Compiled, init: InitSpec, seed: int) -> NDArray[np.float64]:
+        n = int(compiled.graph.n_nodes)
+        gen = np.random.default_rng(int(seed))
+        if init.mode == "values":
+            if init.values is None or len(init.values) != n:
+                raise ValueError("init mode 'values' needs one value per node")
+            return np.asarray(init.values, np.float64).copy()
+        if init.mode == "random-values":
+            return gen.random(n)
+        if init.mode == "nodes":
+            nodes = check_nodes(init.nodes, n)
+        else:
+            if init.count > n:
+                raise ValueError("more initial nodes than nodes")
+            nodes = gen.choice(n, size=init.count, replace=False)
+        x = np.zeros(n)
+        x[nodes] = 1.0 / nodes.size
+        return x
+
+    @staticmethod
+    def _start(compiled: Compiled, init: InitSpec) -> int:
+        if init.mode == "nodes":
+            nodes = check_nodes(init.nodes, compiled.graph.n_nodes)
+            if nodes.size != 1:
+                raise ValueError("a walker starts from exactly one node")
+            return int(nodes[0])
+        if init.mode == "random":
+            if init.count != 1:
+                raise ValueError("a walker starts from exactly one node")
+            return -1
+        raise ValueError(f"walker mode does not support init mode {init.mode!r}")
+
+    def initialise(self, compiled: Compiled, init: InitSpec, seed: int) -> E3State:
+        n = compiled.graph.n_nodes
+        if compiled.data["mode"] == "walker":
+            rng = seed_state(np.uint64(seed))
+            start = self._start(compiled, init)
+            if start < 0:
+                start = int(randint(rng, n))
+            visits = np.zeros(n, np.int64)
+            first = np.full(n, -1, np.int64)
+            visits[start] = 1
+            first[start] = 0
+            st = E3State(compiled, np.zeros(0), np.zeros(0))
+            st.walker = {"rng": rng, "start": start, "pos": start, "visits": visits, "first": first,
+                         "path": [start]}
+            return st
+        x0 = self._vector(compiled, init, seed)
+        return E3State(compiled, x0.copy(), x0)
+
+    def _limit(self, stop: StopSpec) -> int:
+        return self.default_max_steps if stop.max_steps is None else stop.max_steps
+
+    def advance(self, state: E3State, stop: StopSpec) -> str:
+        d = state.compiled.data
+        g = state.compiled.graph
+        mode = d["mode"]
+        limit = self._limit(stop)
+        if mode == "walker":
+            w = state.walker
+            empty = np.empty(0, np.float64)
+            target = limit if stop.max_time is None else min(limit, int(stop.max_time))
+            todo = target - state.step
+            if todo > 0:
+                path = np.empty(todo, np.int64)
+                w["pos"] = int(_walk(
+                    w["pos"], w["start"], state.step, todo, d["restart"], g.indptr, g.indices,
+                    g.weights if g.weights is not None else empty, g.weights is not None,
+                    w["visits"], w["first"], path, w["rng"],
+                ))
+                w["path"].extend(path.tolist())
+                state.step = target
+            state.time = float(state.step)
+            state.stop_reason = "time-limit" if stop.max_time is not None and target < limit else "step-limit"
+            return state.stop_reason
+        if mode == "flow":
+            if stop.max_time is None:
+                raise ValueError("continuous-time linear flow has no end state: give a max_time")
+            dt = float(stop.max_time) - state.time
+            if dt > 0:
+                state.x = spla.expm_multiply((-d["rate"] * dt) * d["M"], state.x)
+                state.time = float(stop.max_time)
+            state.stop_reason = "time-limit"
+            return state.stop_reason
+        why = 2
+        target = limit if stop.max_time is None else min(limit, int(stop.max_time))
+        if stop.max_time is not None and target < limit:
+            why = 1
+        while state.step < target:
+            new = d["gain"] * (d["M"] @ state.x) + d["source_gain"] * state.x0
+            state.residual = float(np.abs(new - state.x).sum())
+            state.x = new
+            state.step += 1
+            if state.residual <= TOL * max(1.0, float(np.abs(new).sum())):
+                why = 0
+                break
+        state.time = float(state.step)
+        state.stop_reason = STOP_REASONS[why]
+        return state.stop_reason
+
+    def finished(self, state: E3State) -> bool:
+        return state.stop_reason == "absorbed"
+
+    def observe(self, state: E3State) -> dict[str, Any]:
+        if state.compiled.data["mode"] == "walker":
+            w = state.walker
+            return {"time": state.time, "position": w["pos"], "visits": w["visits"].copy(),
+                    "first_visit": w["first"].copy(), "path": np.asarray(w["path"], np.int64)}
+        return {"time": state.time, "x": state.x.copy(), "residual": state.residual,
+                "n_steps": state.step}
+
+    def trajectory(
+        self, state: E3State, stop: StopSpec, n_grid: int
+    ) -> tuple[NDArray[np.float64], NDArray[np.float64], str]:
+        """Record the state vector on a grid: every iteration (``iterate``) or
+        ``n_grid`` evenly spaced times up to ``max_time`` (``flow``)."""
+        d = state.compiled.data
+        if d["mode"] == "flow":
+            if stop.max_time is None:
+                raise ValueError("continuous-time linear flow has no end state: give a max_time")
+            t = np.linspace(0.0, float(stop.max_time), n_grid)
+            xs = spla.expm_multiply(-d["rate"] * d["M"], state.x, start=0.0,
+                                    stop=float(stop.max_time), num=n_grid, endpoint=True)
+            state.x = np.asarray(xs[-1])
+            state.time = float(stop.max_time)
+            state.stop_reason = "time-limit"
+            return t, np.asarray(xs), state.stop_reason
+        rows = [state.x.copy()]
+        limit = self._limit(stop)
+        if stop.max_time is not None:
+            limit = min(limit, int(stop.max_time))
+        why = "step-limit"
+        while state.step < limit:
+            why = self.advance(state, StopSpec(max_steps=state.step + 1))
+            rows.append(state.x.copy())
+            if why == "absorbed":
+                break
+        if why != "absorbed" and stop.max_time is not None and limit == int(stop.max_time):
+            why = "time-limit"
+        state.stop_reason = why
+        return np.arange(len(rows), dtype=np.float64), np.asarray(rows), why
+
+    def run_batch(
+        self,
+        compiled: Compiled,
+        init: InitSpec,
+        seeds: NDArray[np.uint64],
+        stop: StopSpec,
+        *,
+        n_grid: int = 0,
+        keep_series: bool = False,
+        keep_node_times: bool = False,
+    ) -> BatchOutput:
+        d = compiled.data
+        g = compiled.graph
+        seeds = np.asarray(seeds, np.uint64)
+        if d["mode"] == "walker":
+            limit = self._limit(stop)
+            if stop.max_time is not None:
+                limit = min(limit, int(stop.max_time))
+            empty = np.empty(0, np.float64)
+            total, final, start, distinct, node = _walk_batch(
+                seeds, g.n_nodes, self._start(compiled, init), limit, d["restart"],
+                g.indptr, g.indices, g.weights if g.weights is not None else empty,
+                g.weights is not None, keep_node_times,
+            )
+            return BatchOutput(
+                scalars={"final_node": final, "start_node": start, "distinct_nodes": distinct},
+                stop_reason=np.full(seeds.size, 2, np.int64),
+                node={"first_visit_step": node} if keep_node_times else None,
+                aggregate={"visit_counts": total},
+            )
+        steps = np.zeros(seeds.size, np.int64)
+        resid = np.zeros(seeds.size)
+        total_mass = np.zeros(seeds.size)
+        reason = np.zeros(seeds.size, np.int64)
+        finals = np.zeros((seeds.size, g.n_nodes))
+        for r, s in enumerate(seeds):
+            st = self.initialise(compiled, init, int(s))
+            why = self.advance(st, stop)
+            steps[r], resid[r], total_mass[r] = st.step, st.residual, st.x.sum()
+            reason[r] = STOP_REASONS.index(why)
+            finals[r] = st.x
+        scalars: dict[str, NDArray[Any]] = {"sum": total_mass}
+        if d["mode"] == "iterate":
+            scalars.update(n_steps=steps, residual=resid)
+        return BatchOutput(scalars=scalars, stop_reason=reason, node={"final_value": finals})
