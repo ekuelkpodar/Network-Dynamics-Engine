@@ -2554,4 +2554,16 @@ BLOCKED: dict[str, str] = {
               "check; no text was obtained. Its abstract describes a model of one nerve membrane, "
               "so the network coupling the registry lists would in any case need another source. "
               "No substitute approved.",
+    "PM-097": "Nonlinear Hawkes: source (Bremaud & Massoulie 1996, Annals of Probability 24(3), "
+              "1563-1588) could not be read: Project Euclid, the only open copy OpenAlex lists, "
+              "answered the request for the PDF with an automated-access check and no article; "
+              "no other copy was found. Only the abstract was seen. No substitute approved.",
+    "PM-260": "Self-correcting point process: source (Isham & Westcott 1979, Stochastic Processes "
+              "and their Applications 8(3), 335-347) could not be read: the publisher's page "
+              "refused automated access (HTTP 403 at sciencedirect.com) and no other copy was "
+              "found. Not even the abstract was obtained from the publisher. No substitute approved.",
+    "PM-083": "Multitype branching: source (Kesten & Stigum 1966, Annals of Mathematical Statistics "
+              "37(5), 1211-1223) could not be read: Project Euclid, the only open copy OpenAlex "
+              "lists, answered the request for the PDF with an automated-access check and no "
+              "article; no other copy was found. No substitute approved.",
 }

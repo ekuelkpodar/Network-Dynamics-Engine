@@ -936,3 +936,75 @@ and partial recovery from defaulted debtors (Chart 7).
 
 A generator for directed random graphs (`directed_random`) was added for
 this model: the paper's networks are directed with independent links.
+
+## 10.B pointprocess package (PM-097, PM-260, PM-083)
+
+All three models of this package are blocked: none of the three source
+papers could be read, so nothing was implemented (no rule, no engine change,
+no parameters, no verification test). Access was tried on 2026-12-12.
+
+### Blocked
+
+10.B.1 **PM-097 Nonlinear Hawkes: source not read.** The registry cites
+Brémaud & Massoulié, "Stability of nonlinear Hawkes processes", Annals of
+Probability 24(3), 1563–1588 (1996), doi:10.1214/aop/1065725193. OpenAlex
+(and `source_access.json`) lists one open copy, the publisher's PDF at
+projecteuclid.org. A request for it returned HTTP 200 with a page of about
+1 kB holding only an automated-access check (Incapsula script) and no
+article; the page-reading tool saw an empty page at the same address. Web
+searches found no author copy, preprint or repository copy; one search result
+mentioned a ResearchGate entry, which was not tried. Only the abstract (from
+OpenAlex) was seen. It describes a paper on the existence of a stationary
+version and convergence to equilibrium for a general class of point
+processes containing "nonlinear mutually exciting point processes"; it gives
+no intensity formula, link function, kernel or parameter value, so the model
+cannot be built from it. Later papers that restate the model (found by the
+searches, e.g. arXiv:1304.7531) are different papers and are not approved
+substitutes; they were not used.
+
+10.B.2 **PM-260 Self-correcting point process: source not read.** The
+registry cites Isham & Westcott, "A self-correcting point process",
+Stochastic Processes and their Applications 8(3), 335–347 (1979),
+doi:10.1016/0304-4149(79)90008-5. OpenAlex lists the publisher's page as the
+only open copy (status "bronze"). sciencedirect.com answered HTTP 403 to both
+a direct request and the page-reading tool. Web searches (including CORE)
+found bibliographic records only (RePEc, Scilit) and no full text. OpenAlex
+holds no abstract for this work; the only description seen is a search
+engine's summary of the RePEc abstract, which is second-hand and was not
+used. Later papers that restate the usual exponential form of the model are
+not approved substitutes and were not used.
+
+10.B.3 **PM-083 Multitype branching: source not read.** The registry cites
+Kesten & Stigum, "A limit theorem for multidimensional Galton–Watson
+processes", Annals of Mathematical Statistics 37(5), 1211–1223 (1966),
+doi:10.1214/aoms/1177699266. OpenAlex lists one open copy, the publisher's
+PDF at projecteuclid.org (status "diamond"); as for 10.B.1 the request
+returned only an automated-access check, and the older download address of
+the same site gave an empty page. Web searches found no other copy; they
+found papers that cite and restate the theorem (e.g. Kurtz, Lyons, Pemantle
+& Peres), which are different papers and were not used. OpenAlex holds no
+abstract.
+
+### Notes for when the sources are supplied (not verified against the papers)
+
+10.B.4 **PM-097, PM-260: the rows claim a static graph.** Both rows list a
+static-graph substrate with confidence "Medium". Whether either paper defines
+a process on a network could not be checked. The brief for this batch says to
+implement what the source defines and not to invent a network version.
+
+10.B.5 **PM-097, PM-083: the sources are theorems, by title and abstract.**
+Both cited papers are, by title (and for PM-097 by abstract), papers proving
+a stability or limit theorem. They may fix no parameter values and publish no
+numerical result; in that case every default would have to be marked as
+chosen by the implementer, and verification would rest on exact small cases
+and on the papers' closed-form statements. This is an expectation from the
+titles, not a finding.
+
+10.B.6 **Engine fit, for planning only.** Engine E5 (`e5_point.py`) samples
+the next event exactly for intensities that are a constant plus one decaying
+exponential; a link function applied to the excitation (PM-097) or an
+intensity that grows between events (PM-260) does not have that form, so
+each would need a further sampling scheme in that engine. Engine E6
+(`e6_branching.py`) holds one population count; a multitype process
+(PM-083) needs a vector of counts and one offspring law per type. No such
+code was written.
