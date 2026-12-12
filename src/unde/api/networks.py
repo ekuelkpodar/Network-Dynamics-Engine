@@ -151,6 +151,16 @@ GENERATOR_INFO.append(
                 _f("reactions", "Reactions", "int", 200, "Number of reactions.", min=1, max=20000),
                 _f("reversible", "Share reversible", "float", 0.3,
                    "Probability that a reaction is reversible.", min=0, max=1)]})
+GENERATOR_INFO.append(
+    {"name": "bank_asset_random", "label": "Banks and assets (random holdings)", "seeded": True,
+     "summary": "For contagion through overlapping portfolios. The first nodes are banks, the rest "
+                "assets; an arrow from a bank to an asset means the bank holds it. Every possible "
+                "holding is present with the same probability, as in Caccioli et al. (2014).",
+     "fields": [_f("banks", "Banks", "int", 1000, "Number of bank nodes (numbered from 0).",
+                   min=1, max=1000000),
+                _f("assets", "Assets", "int", 1000, "Number of asset nodes.", min=1, max=1000000),
+                _f("mean_bank_degree", "Assets per bank", "float", 4.0,
+                   "Average number of assets a bank holds.", min=0)]})
 _INFO = {g["name"]: g for g in GENERATOR_INFO}
 assert set(_INFO) == set(GENERATORS)
 
@@ -181,6 +191,10 @@ def build(generator: str, args: dict[str, Any], seed: int | None) -> Any:
         n = (int(args["steps"]) + 1) * int(args["width"])
     elif generator == "reaction_network":
         n = int(args["metabolites"]) + 2 * int(args["reactions"])
+    elif generator == "bank_asset_random":
+        n = int(args["banks"]) + int(args["assets"])
+        if int(args["banks"]) * float(args["mean_bank_degree"]) > MAX_EDGES:
+            raise ValueError(f"too many edges (limit {MAX_EDGES:,})")
     if n is None or n < 1 or n > MAX_NODES:
         raise ValueError(f"number of nodes must be between 1 and {MAX_NODES:,}")
     if generator == "complete" and n > 5000:

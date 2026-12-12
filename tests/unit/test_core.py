@@ -83,7 +83,7 @@ def test_model_lookup_and_search() -> None:
     assert unde.models.get("sir").id == "PM-003"
     assert unde.models.get("PM-020").name == "Watts Cascade"
     hits = unde.models.search(engine="E2", implemented_only=True)
-    assert {h.id for h in hits} == {"PM-015", "PM-019", "PM-020", "PM-090"}
+    assert {h.id for h in hits} == {"PM-015", "PM-019", "PM-020", "PM-090", "PM-136", "PM-226"}
     assert len(unde.models.search()) == 323
 
 

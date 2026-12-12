@@ -10,6 +10,7 @@ from __future__ import annotations
 from . import e4_attention as _e4_attention  # noqa: F401  (registers its differential-equation system)
 from . import e4_biology as _e4_biology  # noqa: F401  (registers its differential-equation systems)
 from . import e4_growth as _e4_growth  # noqa: F401  (registers its differential-equation systems)
+from . import e4_markets as _e4_markets  # noqa: F401  (registers its differential-equation system)
 from . import e4_neural as _e4_neural  # noqa: F401  (registers its differential-equation systems)
 from . import e4_spiking as _e4_spiking  # noqa: F401  (registers its differential-equation systems)
 from . import e4_strains as _e4_strains  # noqa: F401  (registers its differential-equation system)
@@ -41,6 +42,7 @@ from .e1_step import StepContagionEngine
 from .e1_traffic import VehicleCellEngine
 from .e1_urn import UrnContagionEngine
 from .e2_monotone import MonotoneActivationEngine
+from .e2_portfolio import PortfolioContagionEngine
 from .e3_linear import LinearOperatorEngine
 from .e3_walkers import WalkerLoadEngine
 from .e4_ode import OdeEngine
@@ -123,6 +125,7 @@ RULE_ENGINES: dict[tuple[str, str], Engine] = {
     ("E1", "activity-rewiring"): ActivityRewiringEngine(),
     ("E9", "exploration-return"): ExplorationReturnEngine(),
     ("E9", "payment-queue"): PaymentQueueEngine(),
+    ("E2", "portfolio-contagion"): PortfolioContagionEngine(),
 }
 
 

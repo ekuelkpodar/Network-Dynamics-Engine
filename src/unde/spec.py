@@ -141,10 +141,17 @@ class ActivationRule(_Frozen):
     A node whose influence equals such a ratio exactly activates, unless the
     choice parameter ``threshold_tie_param`` is given and has a value other
     than ``threshold_tie_activates``.
+
+    ``edge-weight-cutoff``: a newly active node activates every inactive
+    out-neighbour it is linked to with a weight strictly greater than the
+    parameter ``cutoff``; nothing is random.  ``default_steps`` is the number
+    of rounds of a run that gives no limit of its own.
     """
 
     kind: Literal["activation"] = "activation"
-    mechanism: Literal["edge-probability", "threshold"]
+    mechanism: Literal["edge-probability", "threshold", "edge-weight-cutoff"]
+    cutoff: str | None = None
+    default_steps: int | None = None
     probability: str | None = None
     influence: Literal["inverse-in-degree", "edge-weight", "parameter"] | None = None
     influence_param: str | None = None
@@ -157,7 +164,10 @@ class ActivationRule(_Frozen):
 
     @model_validator(mode="after")
     def _check(self) -> ActivationRule:
-        if self.mechanism == "edge-probability":
+        if self.mechanism == "edge-weight-cutoff":
+            if self.cutoff is None:
+                raise ValueError("edge-weight-cutoff needs a cutoff parameter")
+        elif self.mechanism == "edge-probability":
             if self.probability is None:
                 raise ValueError("edge-probability needs a probability parameter")
         else:
@@ -316,6 +326,11 @@ class OdeRule(_Frozen):
       which calcium diffuses, each releasing a fixed amount once when the
       concentration at it reaches a threshold (Dawson, Keizer, Pearson 1999, Eq. 9).
       Advanced from firing to firing with the exact solution between firings.
+    * ``log-periodic``  no network; one quantity y (a price or its logarithm)
+      before a critical time t_c, dy/dt = -(t_c - t)^(m - 1) [B m + C (m cos u
+      - omega sin u)] with u = omega ln(t_c - t) + phi, whose solution is
+      y = A + B (t_c - t)^m + C (t_c - t)^m cos u (Johansen, Ledoit, Sornette
+      2000, Eqs. 3, 17 and 18).
     """
 
     kind: Literal["ode"] = "ode"
@@ -325,7 +340,8 @@ class OdeRule(_Frozen):
                     "ross-macdonald", "vaccination-sir", "kinase-cascade",
                     "multi-strain",
                     "attention-competition",
-                    "fire-diffuse-fire"]
+                    "fire-diffuse-fire",
+                    "log-periodic"]
     variables: tuple[str, ...]
 
 
@@ -1624,6 +1640,38 @@ class PaymentQueueRule(_Frozen):
     deposits_per_link: str
 
 
+# ------------------- E2 rule: failures through commonly held assets (banks)
+class PortfolioContagionRule(_Frozen):
+    """Banks fail when the assets they hold lose too much value, and a failed
+    bank sells everything it holds, which lowers those assets' prices (engine
+    E2; a directed two-sided network with an arrow from each bank to every
+    asset it holds).
+
+    The weight of an arrow is the amount the bank holds of the asset, valued
+    at the initial price 1; without weights every bank holds the same total,
+    split equally over its assets.  The price of an asset of which the share
+    x has been sold is ``(1 - s) exp(-impact * x)``, s being the initial
+    devaluation of a shocked asset (0 for the others) and x the holdings of
+    the failed banks over the holdings of all banks.  A bank is insolvent when
+    its loss, the sum over its assets of amount x (1 - price), exceeds its
+    equity, which is its total holdings divided by ``leverage``.  One step:
+    every bank that is insolvent at the current prices fails and sells, and
+    the prices are computed anew.  A failed bank stays failed.  A run starts
+    from nodes that are shocked: a bank fails, an asset is devalued by the
+    share ``shock``; nodes drawn at random come from the side named by the
+    choice parameter ``shock_side``.  The parameter ``banks`` says how many
+    of the first nodes are banks (0: those recorded by the generator of the
+    network, or else the nodes that hold something).
+    """
+
+    kind: Literal["portfolio-contagion"] = "portfolio-contagion"
+    leverage: str
+    impact: str
+    shock: str
+    shock_side: str
+    banks: str
+
+
 AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProcessRule
            | BranchingRule | LoadRule | StructuralRule
            | TemporalOdeRule | GroupUpdateRule | AgentRule | AssignmentRule | NetworkSolveRule
@@ -1643,7 +1691,8 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | PopularityMarketRule
            | RenewalContagionRule | TrafficEpidemicRule
            | FluxCascadeRule | ActivityEnergyRule
-           | ActivityRewiringRule | ExplorationReturnRule | PaymentQueueRule)
+           | ActivityRewiringRule | ExplorationReturnRule | PaymentQueueRule
+           | PortfolioContagionRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 

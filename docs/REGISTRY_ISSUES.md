@@ -4780,3 +4780,194 @@ The row's "link capacities" are the source's (1 + α) L_ij.
   per-site results (firing times, final concentrations), which a single run
   stores, so the concentration profile of the source's Fig. 2 can be drawn
   from Python only.
+
+## 14.E markets package
+
+Three models: PM-136 Overlapping-portfolio contagion, PM-226 Product-space
+diffusion and PM-192 Log-periodic power law. All three are implemented. Each
+source was fetched from arxiv.org as a PDF and read as text, with the figures
+that are used below read as page images.
+
+### 14.E.1 PM-136 Overlapping-portfolio contagion: copy read; three of the paper's figures match a market-impact constant of 1, not the stated 1.0536
+
+Source read: Caccioli, Shrestha, Moore, Farmer, "Stability analysis of
+financial contagion due to overlapping portfolios", arXiv:1210.5987v1 (the
+only arXiv version, 25 pages), the authors' preprint of the article the
+registry cites (doi 10.1016/j.jbankfin.2014.05.021). Read in full (text, appendices, captions; Figs. 2, 3 and 4 read
+as images). The journal version was not compared.
+
+What is implemented (Secs. 3.1 to 3.3 and 4.1): banks and assets as the two
+sides of a network; a bank fails when its loss at current prices exceeds its
+equity (holdings over leverage λ); a failed bank sells all it holds; an asset
+of which the share x has been sold is worth exp(-α x). Rounds are synchronous.
+The rule is monotone, so the final set of failed banks does not depend on the
+order. A bank whose loss equals its equity survives (Eq. 5 has a strict
+inequality); a relative tolerance of 1e-12 decides the tie.
+
+Defaults from the source: λ = 20 and α = 1.0536 (Sec. 3.3: "a 10% price drop
+when 10% of the asset is liquidated"), shock 35% of the price of one random
+asset (caption of Fig. 2). `banks` is bookkeeping (which nodes are banks).
+
+**The stated α does not give Figs. 2, 3 and 4 (left).** Trial runs of the
+literal rule (N = M = 10,000, 1,000 runs per point for the asset shock, 400
+or 500 otherwise; probability of a cascade above 5% of banks; figure values
+read off the plots, about ±0.02):
+
+| case | paper | α = 1.0536 | α = 1 |
+|---|---|---|---|
+| Fig. 2, asset shock, μ_b = 1.5 | 0.58 | 0.573 | 0.566 |
+| μ_b = 5 | 0.97 | 0.951 | 0.956 |
+| μ_b = 7 | 0.68 | 0.757 | 0.656 |
+| μ_b = 8 | 0.235 | 0.313 | 0.218 |
+| μ_b = 8.5 | 0.085 | 0.127 | 0.038 |
+| μ_b = 9 | 0.01 | 0.031 | 0.010 |
+| Fig. 3, one failed bank, μ_b = 5 | 0.87 | 0.9225 | 0.862 |
+| μ_b = 6 | 0.57 | 0.6275 | 0.528 |
+| μ_b = 7 | 0.26 | 0.305 | 0.234 |
+| μ_b = 8 | 0.03 | 0.06 | 0.034 |
+| Fig. 4 left, μ_b = 3, λ = 10 | 0.345 | 0.445 | 0.352 |
+| μ_b = 3, λ = 11 | 0.62 | 0.7175 | 0.61 |
+| μ_b = 5, λ = 13 | 0.10 | 0.1975 | 0.11 |
+| μ_b = 5, λ = 14 | 0.285 | 0.3775 | 0.252 |
+| μ_b = 5, λ = 18 | 0.745 | 0.8275 | 0.752 |
+
+Counting a tie as a failure moves the α = 1.0536 column further from the
+paper (0.789, 0.342, 0.137, 0.033 at μ_b = 7 to 9). With α = 1 all points
+agree with the figures within reading and sampling error except μ_b = 8.5 of
+Fig. 2 (0.038 against 0.085). Fig. 4 (right), where α is on the axis, agrees
+as stated: (μ_b, α) = (3, 0.5) 0.5725 against 0.57; (3, 0.6) 0.84 against
+0.845; (5, 0.6) 0.065 against 0.07; (5, 0.7) 0.4025 against 0.39; (5, 0.8)
+0.6075 against 0.64; (5, 1.0) 0.8575 against 0.865. Eq. 19 of the paper (the
+largest overlap l* for the general case) is also printed without α, which is
+right for α = 1 only; Eq. 18 carries it. So the figures were most likely
+made with α = 1. The default stays the stated 1.0536, the comparison with
+Figs. 2, 3 and 4 (left) is not asserted in a test, and Fig. 4 (right) is.
+The central result (no global cascades at low and at high diversification,
+nearly complete ones between; the size of a global cascade stays near 1 up
+to the edge of the window) reproduces with either value and is tested.
+
+Not reproduced, not attempted: Figs. 5 to 8 (heterogeneous degrees, the
+dependence on crowding in full, the policy experiments of Sec. 5). Fig. 2
+(right, crowding 2 and 0.5) was tried loosely and looked consistent; it is
+not asserted.
+
+The branching-number result (Eq. 18, for banks of equal degree) is checked
+through its first step: the number of banks that fail in round 1 after one
+bank's failure, on networks where every bank holds exactly k assets, against
+(k - 1) μ_a P(Poisson(μ_a) ≤ l* - 2): k = 4: 3.846 ± 0.034 against 3.810;
+k = 3: 7.349 ± 0.035 against 7.337 (N = M = 4,000). At k = 6 the measured
+0.1197 ± 0.005 exceeds the formula's 0.0892; the excess is of the size
+expected from pairs of banks sharing two assets, which the tree argument
+leaves out, and k = 6 is not in the test.
+
+Registry against source: the row lists a multilayer substrate. The source's
+network has one kind of link (bank holds asset) between two kinds of node; it
+is run here as a directed single-layer network with arrows from banks to
+assets, as PM-135 and PM-137 are. A generator of the source's random
+two-sided network (`bank_asset_random`) was added.
+
+### 14.E.2 PM-226 Product-space diffusion: copy read; the trade data are not available, so no result of the paper is checked
+
+Source read: Hidalgo, Klinger, Barabási, Hausmann, "The Product Space
+Conditions the Development of Nations", arXiv:0708.2090v1 (13 pages), read
+in full. The arXiv page says this version is "slightly different from the
+one published in Science" (317, 482 (2007)); the Science version and its
+supporting material were not read.
+
+The paper's results (Figs. 1 to 4) are all computed on a network of 775
+products built from world trade data, which is not in the paper and was not
+obtained. No data were invented. What the source defines without the data is
+implemented:
+
+- the diffusion: a country repeatedly moves "to all products with
+  proximities greater than a certain φ0" from those it has; 20 iterations
+  "in our exercise". Run on any weighted network whose link weights are the
+  proximities. "Greater than" is taken strictly. The run stops after 20
+  rounds unless a limit is given, or earlier when nothing new is reached.
+- as functions, the proximity φ_ij = min{P(x_i | x_j), P(x_j | x_i)} from a
+  table of which country exports what, and the density ω_j around a product.
+  The source does not say whether the sum in ω_j includes i = j; the function
+  uses the matrix it is given, so the caller decides by its diagonal.
+
+The default threshold 0.6 is chosen: the middle of the three values of
+Fig. 4 (0.55, 0.6, 0.65); the paper has no single value.
+
+Verification is therefore of the rule only (hand computation; the reached
+set against the connected components of the thresholded network; the round
+of arrival against the distance in it; proximity and density by hand). The
+paper's statements about countries (Fig. 4) are untested here and cannot be
+tested without the data. The revealed-comparative-advantage step that turns
+trade values into the export table is not implemented (it needs the data).
+
+Engine: one new mechanism of the existing activation rule
+(`edge-weight-cutoff`: a link carries when its weight exceeds a parameter)
+and an optional default number of rounds on that rule.
+
+### 14.E.3 PM-192 Log-periodic power law: copy read; no network; inconsistencies in the source
+
+Source read: Johansen, Ledoit, Sornette, "Crashes as Critical Points",
+arXiv:cond-mat/9810071v2 (19 October 1998), the preprint of Int. J. Theor.
+Applied Finance, Vol 3 No 1 (January 2000). Text, appendices and captions read in full;
+Tables 1 to 6 only glanced at; Fig. 3 read as an image. The journal version
+was not compared.
+
+The model has no network and nothing random, as the registry row says. What
+is run is the paper's growth law d(log p)/dt = κ h(t) with the hazard rate
+of Eq. 17, written in the constants of the fits (Sec. 4.2), integrated up to
+a time limit that must end before the critical time; the closed form is
+Eq. 18, y = A + B τ^m + C τ^m cos(ω ln τ + φ), τ = t_c − t. A run without a
+time limit, or with one that reaches t_c, is refused.
+
+Defaults are the caption of Fig. 3 (S&P 500 before October 1987): A = 412,
+B = −165, C = 12, t_c = 87.74, m = 0.33, ω = 7.4, φ = −2.0, start 85.5.
+
+Inconsistencies of the source:
+
+- The caption of Fig. 3 gives the exponent as "α ≈ 0.33" while the text
+  gives "β = 0.57" for the same fit. The curve of the figure is reproduced
+  with 0.33 as the exponent of τ (start value 186.1; figure about 187) and
+  not with 0.57 (148.5) or 0.67 (126.4).
+- The caption prints the phase as 2.0 in "cos(ω ln(t_c − t) + ...)"
+  form. With +2.0 the maxima fall at 86.10, 87.04 and 87.44; the figure has
+  them near 86.5, 87.2 and 87.5, where −2.0 puts them (86.534, 87.224,
+  87.519). The default is −2.0, marked as from the figure.
+- Figs. 3 and 4 fit the index itself, not its logarithm as the model
+  (Eq. 18) has it. The run does not care which; the labels say "level".
+- The fitted curve of Fig. 3 falls between its maxima and minima, which
+  means a negative hazard rate under the model's own Eq. 3. The run reports
+  the lowest growth rate; a helper returns the hazard constants of a fit and
+  says whether the hazard stays positive.
+- Eq. 18 is said to follow from Eq. 17 by integration with amplitude
+  κ B1 / β for the oscillating term. The exact integral has amplitude
+  κ B1 / √(β² + ω²) and a phase shifted by atan2(ω, β). The form is the
+  same, so the fitting formula is unaffected; only the relation between the
+  constants of Eq. 17 and those of Eq. 18 is not as printed.
+
+Verified: the integration against Eq. 18; the ratio of successive intervals
+between maxima against Eq. 19, λ = exp(2π/ω) = 2.3375; the positions and
+heights of the extremes of the curve of Fig. 3 (within reading error); the
+pure power law of Eq. 14. Not implemented: the fitting procedure itself, the
+second-order formula (Eq. 22) and the price data of the figures and tables,
+which are not in the paper.
+
+### 14.E.4 Engineering
+
+- New rule kind `portfolio-contagion` with its engine
+  (`engines/e2_portfolio.py`). The existing models on a bank-to-asset
+  network are a clearing computation (PM-135) and a linear operator
+  (PM-137); neither rule kind has a failure threshold with a non-linear
+  price response, round by round.
+- `ActivationRule` gained the mechanism `edge-weight-cutoff` and the field
+  `default_steps`; the round kernel of `e2_monotone.py` gained one branch.
+- One new system of the differential-equation engine, `log-periodic`
+  (`engines/e4_markets.py`). No change to the engine.
+- Generator `bank_asset_random`, also offered by the service.
+- The service's check (`api/checks.py`) gained one line that asks
+  `explain_markets.blocking` for what would stop a run of these models
+  (network of the wrong shape, missing link weights, a time limit beyond the
+  critical time), so that these are errors before a run and not only at its
+  start.
+- `web/` was not touched and not examined. The models run through the
+  service's existing routes (tested); the generator appears in the service's
+  generator list with its three fields. Whether the interface lays out a
+  two-sided network usefully was not looked at.

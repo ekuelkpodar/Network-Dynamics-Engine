@@ -280,3 +280,30 @@ def reaction_network(metabolites: int, reactions: int, reversible: float = 0.3,
     spec = GraphSpec("reaction_network", {"metabolites": metabolites, "reactions": reactions,
                                           "reversible": reversible}, seed)
     return StaticGraph.from_edges(node, src, dst, directed=True, spec=spec)
+
+
+@_register
+def bank_asset_random(banks: int, assets: int, mean_bank_degree: float,
+                      seed: int | None = None) -> StaticGraph:
+    """Random two-sided network of banks and the assets they hold (PM-136).
+
+    Nodes 0..banks-1 are banks, the rest are assets; an arrow bank -> asset
+    means that the bank holds the asset.  Each of the banks x assets possible
+    links is present independently with probability ``mean_bank_degree /
+    assets``, so a bank holds ``mean_bank_degree`` assets on average and an
+    asset is held by ``mean_bank_degree * banks / assets`` banks on average,
+    both close to Poisson (Caccioli, Shrestha, Moore, Farmer, Sec. 3.3).  The
+    links carry no weights.
+    """
+    if banks < 1 or assets < 1:
+        raise ValueError("needs at least one bank and one asset")
+    p = mean_bank_degree / assets
+    if not 0.0 <= p <= 1.0:
+        raise ValueError("mean_bank_degree must lie between 0 and the number of assets")
+    rng = np.random.default_rng(seed)
+    possible = banks * assets
+    code = rng.choice(possible, size=int(rng.binomial(possible, p)), replace=False)
+    spec = GraphSpec("bank_asset_random", {"banks": banks, "assets": assets,
+                                           "mean_bank_degree": mean_bank_degree}, seed)
+    return StaticGraph.from_edges(banks + assets, code // assets, banks + code % assets,
+                                  directed=True, spec=spec)
