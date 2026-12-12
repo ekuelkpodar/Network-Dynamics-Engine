@@ -31,6 +31,7 @@ from .spec import (
     OdeRule,
     PointProcessRule,
     QueueRule,
+    SandpileRule,
     StructuralRule,
     TemporalOdeRule,
 )
@@ -107,7 +108,7 @@ def how_it_works(spec: ModelSpec, variant: str | None = None) -> list[str]:
                    "The run ends in the first round in which nothing changes.")
     elif isinstance(rule, OdeRule | PointProcessRule | BranchingRule | LoadRule | StructuralRule
                     | TemporalOdeRule | GroupUpdateRule | AssignmentRule | NetworkSolveRule
-                    | ClearingRule | QueueRule):
+                    | ClearingRule | QueueRule | SandpileRule):
         out.extend(_how_phase4(spec, rule))
     elif isinstance(rule, AgentRule):
         out.extend(_how_agents(spec, rule))
@@ -310,6 +311,22 @@ def _how_phase4(spec: ModelSpec, rule: Any) -> list[str]:
         return _how_clearing(spec, rule)
     if isinstance(rule, QueueRule):
         return _how_queue(spec, rule)
+    if isinstance(rule, SandpileRule):
+        k, m = _sym(spec, rule.threshold), _sym(spec, rule.initial_excess)
+        return [
+            "Every site of a square grid holds a whole number. A site is stable while its number "
+            f"is at most the critical value {k}.",
+            f"A site above {k} topples: it loses 4 and each of its neighbours gains 1. At the edge "
+            "of the grid the units that have no neighbour to go to are lost.",
+            "All sites that are above the critical value topple together, once per round. The "
+            "gains can push neighbours over, so toppling can spread.",
+            f"Before the run, a grid is filled with random numbers from {k}+1 to {k}+{m} and left "
+            "to topple until every site is stable. This is done once for each of a fixed set of "
+            "grids, which depend only on the parameters.",
+            "The run takes a copy of one of these grids, adds 1 at a single site and lets the "
+            "grid topple until it is stable again. If that site was below the critical value "
+            "nothing happens.",
+        ]
     assert isinstance(rule, StructuralRule)
     q = _sym(spec, rule.occupation)
     if rule.process == "site-percolation":
@@ -570,6 +587,12 @@ def _phase4_hints(spec: ModelSpec, graph: Any, p: dict[str, Any]) -> list[str]:
                        "what they are owed)"
                        + (": nobody defaults." if short == 0 else "; they default in the first round "
                           "and may bring others down."))
+    if spec.id == "PM-086":
+        tau = analytic.btw_reported_exponents()["size"]
+        out.append("There is no threshold to tune: the prepared grid is already in the state where "
+                   "avalanches of all sizes occur, limited only by the size of the grid. Its authors "
+                   f"measured a size distribution falling roughly as size^-{tau} on a 50 by 50 grid "
+                   "(a slope read from a plot, not an exact law).")
     if spec.id == "PM-082":
         t = np.asarray(p["offspring"], float)
         mean = float(np.arange(t.size) @ t)
@@ -799,6 +822,13 @@ def what_to_watch(spec: ModelSpec, variant: str | None = None) -> list[str]:
                 "low-priority tasks are left behind.",
                 "The full list of waiting times is stored with a single run (under 'events'), "
                 "for plotting their distribution."]
+    if isinstance(rule, SandpileRule):
+        return ["Size: how many different sites toppled. Zero means the added unit set nothing off, "
+                "which is the most common outcome.",
+                "Topplings (a site can topple more than once), duration (the number of rounds) and "
+                "how many units were lost over the edge.",
+                "Across many runs: most avalanches are small, a few cross the whole grid. There is "
+                "no typical size; the largest are limited by the grid."]
     if isinstance(rule, StructuralRule):
         if rule.process == "k-core":
             return ["The size of the k-core as a fraction of all nodes.",

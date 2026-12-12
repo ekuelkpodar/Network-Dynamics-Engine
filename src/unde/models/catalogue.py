@@ -24,6 +24,7 @@ from ..spec import (
     ParamSpec,
     PointProcessRule,
     QueueRule,
+    SandpileRule,
     SourceRef,
     Spontaneous,
     StructuralRule,
@@ -714,6 +715,79 @@ MOTTER_LAI = ModelSpec(
         "tests/verification/test_e7.py::test_scale_free_network_statements",
     ),
     notes=_ML_SILENT,
+)
+
+_BTW_OPEN = (
+    "Points the paper leaves open, and what is done here. (1) The critical value K has no number: the paper "
+    "says a shift of K only shifts z. K is the parameter 'threshold'. (2) The paper topples a site whose z "
+    "'exceeds' K but also says the array stops when all z are 'less than' K; 'exceeds' is used, so z = K is "
+    "stable. (3) 'Random initial conditions z >> K' has no distribution: integers uniform on K+1 .. "
+    "K+initial_excess are used. (4) 'Fixed boundary conditions, z = 0 on boundaries' does not say whether "
+    "the boundary is the outer row of the array or lies just outside it: here every site of the array is "
+    "active and units sent over the edge are removed, so an array of side L here has L, not L-2, active rows. "
+    "(5) The 'small local perturbation' is not defined: one unit is added to z at one site, which topples "
+    "the site only if it was at K. (6) Whether the array is restored between perturbations is not said: "
+    "here every run starts from an unchanged copy of a prepared array. (7) 'Number of affected sites' is "
+    "taken as the number of distinct sites that toppled. (8) The rule is printed for two dimensions only; "
+    "the one- and three-dimensional arrays the paper mentions are not implemented, and nothing is assumed "
+    "about other graphs."
+)
+
+BTW_SANDPILE = ModelSpec(
+    id="PM-086", name="Bak–Tang–Wiesenfeld sandpile", engine="E7",
+    summary="A site above its critical value passes four units to its neighbours, which may topple in turn; "
+            "one added unit can set off an avalanche of any size.",
+    rule=SandpileRule(threshold="threshold", initial_excess="initial_excess", piles="piles",
+                      pile_seed="pile_seed"),
+    params=(
+        ParamSpec(name="threshold", symbol="K", meaning="critical value: a site topples when its value exceeds it",
+                  default=3.0, default_origin="chosen", source_symbol="K",
+                  default_reason="the paper gives no number and states that shifting K only shifts z (p. 382); "
+                                 "with 3 the stable values are 0 to 3 and can be read as a count of units"),
+        ParamSpec(name="initial_excess", symbol="m", lower=1.0,
+                  meaning="an array starts from whole numbers drawn uniformly from K+1 to K+m, then relaxes",
+                  default=8.0, default_origin="chosen",
+                  default_reason="the paper says only 'random initial conditions z >> K'; 8 starts every site "
+                                 "unstable by up to two topplings. Measured slope of the size distribution on "
+                                 "50 x 50 arrays: 0.99 to 1.02 for m = 4, 8, 16 and 32 (standard error about "
+                                 "0.008 each), but 0.96 for m = 2, which leaves a nearly regular array"),
+        ParamSpec(name="piles", symbol="", lower=1.0,
+                  meaning="number of independently prepared arrays; each run uses one of them, drawn at random",
+                  default=200.0, default_origin="source",
+                  default_reason="Fig. 2 caption: distributions averaged over 200 samples"),
+        ParamSpec(name="pile_seed", symbol="", lower=0.0,
+                  meaning="whole number that fixes the prepared arrays (array i is built from this number and i)",
+                  default=0.0, default_origin="chosen",
+                  default_reason="any value serves; a fixed one makes the prepared arrays, and so every run, "
+                                 "reproducible from the stored parameters"),
+    ),
+    source=SourceRef(
+        registry_source="https://doi.org/10.1103/physrevlett.59.381",
+        implemented_from="Bak, Tang, Wiesenfeld, 'Self-organized criticality: an explanation of 1/f noise', "
+                         "Phys. Rev. Lett. 59, 381 (1987), the journal pages 381-384",
+        url="https://doi.org/10.1103/physrevlett.59.381", read="full",
+        locations="p. 382: the two-dimensional update (z - 4 at the site, + 1 at the four neighbours, when z "
+                  "exceeds K), 'no parameters', fixed boundary with z = 0, preparation from random z >> K, "
+                  "probing by local perturbations; p. 383: cluster size = number of affected sites from a seed "
+                  "at one site, D(s) ~ s^-tau with tau = 0.98 (Fig. 2a, 50 x 50, 200 samples), lifetimes "
+                  "weighted by s/t with alpha = 0.42 (Eq. 2, Fig. 3a)",
+        notes="Read from a scan of the journal pages. " + _BTW_OPEN + " Not reproduced: the lifetime exponent "
+              "alpha = 0.42; this implementation gives 0.49 to 0.52 depending on the fitted range, so it is "
+              "not asserted. Differences from the later 'Abelian sandpile' convention: the pile is prepared by "
+              "relaxing from far above the critical value, not built up grain by grain; the prepared array is "
+              "probed and not driven continuously; size means distinct sites, not topplings (both are reported); "
+              "the paper's z is a local slope or force, not a height.",
+    ),
+    analytic=("btw_reported_exponents",),
+    verification=(
+        "tests/verification/test_e7_sandpile.py::test_small_piles_worked_by_hand",
+        "tests/verification/test_e7_sandpile.py::test_final_configuration_does_not_depend_on_toppling_order",
+        "tests/verification/test_e7_sandpile.py::test_units_are_conserved_except_at_the_edge",
+        "tests/verification/test_e7_sandpile.py::test_prepared_arrays_and_runs_are_reproducible",
+        "tests/verification/test_e7_sandpile.py::test_size_distribution_slope_matches_paper",
+        "tests/verification/test_e7_sandpile.py::test_unbounded_power_law_is_rejected_by_tail_fit",
+    ),
+    notes=_BTW_OPEN,
 )
 
 _CALLAWAY = ("Callaway, Newman, Strogatz, Watts, 'Network robustness and fragility: percolation on random "
@@ -1409,7 +1483,7 @@ SPECS: tuple[ModelSpec, ...] = (
     SI, SIS, SIR, SIRS, SEIR, SEIRS,
     INDEPENDENT_CASCADE, LINEAR_THRESHOLD, WATTS,
     RANDOM_WALK, RANDOM_WALK_RESTART, LAPLACIAN_DIFFUSION, FRIEDKIN_JOHNSEN,
-    BASS, KURAMOTO, HAWKESN, HAWKES, GALTON_WATSON, MOTTER_LAI,
+    BASS, KURAMOTO, HAWKESN, HAWKES, GALTON_WATSON, MOTTER_LAI, BTW_SANDPILE,
     SITE_PERCOLATION, BOND_PERCOLATION, K_CORE, INTERDEPENDENT,
     ECHO_CHAMBERS,
     MAJORITY_RULE,

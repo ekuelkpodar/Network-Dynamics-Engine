@@ -394,3 +394,19 @@ def test_splitting_reports_where_it_stalled() -> None:
 def test_splitting_rejects_other_engines() -> None:
     with pytest.raises(ValueError, match="engine E1"):
         ex.model_rare_event("PM-020", unde.graphs.complete(20), target=10)
+
+
+def test_discrete_sampler_terminates_for_very_heavy_tails() -> None:
+    """With an exponent close to 1 a large sample contains draws above 2**53,
+    where neighbouring floating-point numbers are 2 or more apart.  The
+    bisection used to loop for ever there (found while fitting sandpile
+    avalanche sizes, exponent 1.27).  The sample must come back, with the
+    survival function of the law: P(X >= 10) = zeta(a, 10) / zeta(a, 1)."""
+    from scipy import special
+
+    rng = np.random.default_rng(0)
+    x = ex.sample_power_law(1.27, 1.0, 40_000, rng, discrete=True)
+    assert x.size == 40_000 and x.min() == 1.0 and x.max() > 2.0**53
+    p10 = float(special.zeta(1.27, 10) / special.zeta(1.27, 1))
+    se = np.sqrt(p10 * (1 - p10) / x.size)
+    assert abs(np.mean(x >= 10) - p10) < 4 * se

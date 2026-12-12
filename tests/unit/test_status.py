@@ -51,3 +51,17 @@ def test_source_access_classes() -> None:
     assert triage.source_access("https://doi.org/10.0000/not-a-real-doi")[0] == "unknown"
     text = triage.reason("PM-188", "E13", None, engine_has_models=False)
     assert "second engine" in text and "E13" in text
+
+
+def test_catalogue_has_no_duplicates_and_every_engine_is_registered() -> None:
+    from unde import models
+    from unde.engines import ENGINES, engine_for
+    from unde.models.catalogue import BLOCKED
+
+    ids = [s.id for s in models.SPECS]
+    assert len(ids) == len(set(ids))
+    assert not set(ids) & set(BLOCKED)
+    for spec in models.SPECS:
+        assert spec.engine in ENGINES
+        assert engine_for(spec.engine, spec.rule_for(None)) is not None
+        assert spec.verification, f"{spec.id} lists no verification test"

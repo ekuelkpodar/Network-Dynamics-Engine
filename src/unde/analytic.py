@@ -732,3 +732,16 @@ def priority_list_at_once(list_length: int, step: Any) -> NDArray[np.float64]:
     among the L - 1 lowest of the L + step priorities drawn so far."""
     step = np.asarray(step, dtype=float)
     return np.asarray((step + 1.0) / (list_length + step), np.float64)
+# ------------------------------------------------------------- sandpile
+def btw_reported_exponents() -> dict[str, float]:
+    """Exponents printed by Bak, Tang and Wiesenfeld (1987, p. 383) for their
+    two-dimensional array (50 x 50, 200 samples).  These are slopes read from
+    log-log plots of simulation results, not derived values:
+
+    * ``size``: D(s) ~ s^-0.98 for the number s of sites an avalanche reaches;
+    * ``lifetime``: D(t) ~ t^-0.42 for the lifetime t, each avalanche weighted by s/t.
+
+    The size slope is reproduced in ``tests/verification/test_e7_sandpile.py``;
+    the lifetime slope is not (this implementation gives about 0.5).
+    """
+    return {"size": 0.98, "lifetime": 0.42}
