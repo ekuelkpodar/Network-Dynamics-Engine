@@ -3680,3 +3680,209 @@ the separation along its walk).
 - The web interface needs no change to run the three models. It shows the
   self-avoiding walk through node states (unvisited, visited, walker) and the
   walker loads as two node states; it has no display of the load itself.
+
+## 13.C activity package
+
+Three rows filed under engine E5: PM-195, PM-228 and PM-242. All three were
+implemented from the authors' arXiv versions of the papers the registry cites;
+none is blocked. None of the three is listed in `source_access.json`; the
+arXiv copies were found by title search on arXiv. The publisher's texts of the
+two PNAS papers could not be fetched (PubMed Central gave no full text for
+PMC2077036; Europe PMC answered HTTP 403 to the request for the PDF of
+PMC2077036 and of PMC2587567 and HTTP 500 to the request for the XML of the
+former; the publisher's site was not tried), so the preprints were not
+compared with the journal versions.
+
+### 13.C.1 PM-195 Novelty-decay attention model: Eq. 3 of the source does not follow from its model; kept, for the owner to decide
+
+Source read: Wu and Huberman, Proc. Natl. Acad. Sci. USA 104, 17599 (2007),
+as arXiv:0704.1158v1 (the only arXiv version; nine pages, all read).
+
+Registry row against source: consistent in substance. The row lists 'novelty
+decay function, growth noise', which are the source's r_t and X_t. The row
+files the model under engine E5 (point processes) with a count state in
+discrete time; the source's model is a multiplicative recursion for one real
+number with no events and no network (section 4.3 already questions the
+engine). It runs on a stepped engine registered under E5 for a new rule kind
+(`discounted-growth`), without a network, as the source defines it.
+
+Implemented: N_t = (1 + r_t X_t) N_(t-1), X_t independent and positive with
+mean μ and variance σ², r_t = exp(−a (t^b − 1)) with the source's fitted
+a = b = 0.4 (the source prints r_t ∼ exp(−0.4 t^0.4) 'up to a constant scale'
+with r_1 normalised to 1).
+
+Error in the source (preprint): Eq. 3 gives the variance of
+log N_t − log N_0 = Σ r_s X_s as σ² Σ r_s. For independent X_s it is
+σ² Σ r_s². Consequences:
+
+- The source's test of the model, 'a straight line passing through the origin
+  with slope μ/σ²' when the mean of the log growth is plotted against its
+  variance (Fig. 2, slope 6.947), does not follow from the model as stated.
+  The exact ratio mean / variance is (μ/σ²) Σ r_s / Σ r_s²: it equals μ/σ² at
+  t = 1 and, with the fitted decay, is 1.35 times that at t = 10, 2.17 times
+  at t = 60, 2.66 times at t = 120 and 3.93 times at t = 1440. The plot is a
+  curve that steepens, for any distribution of X.
+- Simulated with the defaults (4000 runs of 1440 steps): mean log growth 2.80,
+  variance 0.090, ratio 31.1, against the 6.947 the source's Eq. 3 would give.
+  No test asserts the source's line.
+- The default `mean_to_variance = 6.947` is the source's statement that the
+  slope of Fig. 2 is μ/σ². Given the above, whether the data's slope is μ/σ²
+  is uncertain; the value is kept as the source's and the spec says so.
+- A different model would make Eq. 3 exact: one in which the discount scales
+  the mean and the variance of each step's term by r_t (for instance a
+  process with independent increments run on the clock Σ r_s). That is not
+  what the source writes (it writes r_t X_t with i.i.d. X_t), and it was not
+  implemented.
+
+Why the model was kept: the recursion is stated in full, the failure is an
+algebra slip that no reading of the open points changes, and the model's
+other statement (log growth approximately normal, so N_t approximately
+log-normal) holds. This is the case of PM-104 in D-050 (rule stated in full,
+a published result does not follow from it), not that of PM-239 or PM-238
+(open rules, reading chosen by fit). If the owner reads D-050 more strictly,
+because the distribution of X is open and Fig. 2 is not reproduced, the model
+should be blocked; the decision is the owner's.
+
+Left open by the source, and what is done:
+
+- The distribution of X ('positive i.i.d. random variables with mean μ and
+  variance σ²'). A choice parameter: `gamma` (default, marked as chosen) or
+  `lognormal`.
+- μ itself: only μ/σ² is given. Default 0.06, marked as chosen: with the
+  fitted decay it gives a mean log growth of about 2.9 over 1440 steps, the
+  range of the vertical axis of Fig. 2. An estimate from a figure axis.
+- N_0: not given; default 1, marked as chosen.
+
+Reproduced: the half-life of Eq. 5, 69.0 minutes for a = b = 0.4 (the source:
+'τ = 69 minutes').
+
+Measured, not asserted: with the defaults the log growth after 1440 steps is
+only roughly normal: skewness 0.31 and excess kurtosis 0.24 with gamma noise
+(Kolmogorov–Smirnov p = 0.03 for 4000 runs), skewness 0.71 and excess kurtosis
+1.66 with log-normal noise (p < 10⁻⁷). The sum is dominated by the first few
+dozen terms, in which the novelty is still large. The source reports p-values
+of 0.09 and 0.56 for its data.
+
+Not implemented: nothing of the source's data analysis (the digg.com data are
+not available); the estimate of r_t from data (Eq. 4) is a property of data,
+not of the model.
+
+### 13.C.2 PM-228 Cascading Poisson activity model: the profiles are data-fitted and shown only as figures
+
+Source read: Malmgren, Stouffer, Motter, Amaral, Proc. Natl. Acad. Sci. USA
+105, 18153 (2008), as arXiv:0901.0585v1 (the only arXiv version; main text,
+methods and figure captions, all read). The Supporting Information, to which
+the text refers for preprocessing, the null model, the hypothesis test and
+the fitting heuristics, is not part of the arXiv file and was not read.
+
+Registry row against source: consistent. 'A slow periodic Poisson process
+starts sessions of rapid activity' is the source's model; the row's
+parameters (session rate profile, in-session rate, session length) are
+p_w(t), p_d(t) and N_w; ρ_a; p(N_a). The row has no network and neither has
+the source.
+
+Implemented: the cascading non-homogeneous Poisson process of the section
+'Model': primary rate ρ(t) = N_w p_d(t) p_w(t) with a period of one week
+(Eq. 1); each primary event starts an active interval of N_a further events
+at rate ρ_a, N_a drawn from p(N_a); the primary process is off during an
+active interval (the source: 'the active intervals are non-overlapping' and
+'once the N_a events have occurred ... the activity of the individual is
+again governed by the primary process').
+
+Parameters:
+
+- N_w = 15.0 per week and ρ_a = 3.8 per hour are the source's values for
+  User 2650 (Fig. 3).
+- p_w(t), p_d(t) and p(N_a) are fitted by the source to each user without a
+  functional form and shown only as histograms (Fig. 3 A–C); no numbers are
+  printed. The defaults are marked as chosen: equal weekdays and an empty
+  weekend; a flat day from 9:00 to 17:00 (the source expects 'the same 8-hour
+  periods of the day'); and p(N_a) = (0.4, 0.4, 0.2), the make-up of the five
+  active intervals drawn in the schematic Fig. 1E. They are not the source's
+  fitted values.
+- The rate is constant within each division of the day, as in the source's
+  binned p_d(t); the number of divisions is the length of the list given.
+
+Not reproduced, because it needs the e-mail records (394 users, not
+available) and the Supporting Information: the agreement between model and
+data (Fig. 4), the p-values (Fig. 5: rejected for 1 user of 394, the
+power-law null model for 344), and the fitting by simulated annealing, which
+is a procedure for data and not part of the model. No test asserts any of
+these.
+
+Measured, not asserted: with the default profiles the distribution of gaps
+between events of a run of 3000 weeks spans 10⁻³ to 10² hours; between 0.25
+and 100 hours the log-binned density falls with a fitted slope of −1.36 (the
+source reports an approximate τ⁻¹ decay for the data). The box-shaped default
+profile gives separate humps for gaps within a day, overnight and over the
+weekend.
+
+Note on N_w: the source's footnote says that calling N_w the number of active
+intervals per week assumes that little time is spent in them. With the
+defaults an active interval lasts 0.8 / 3.8 = 0.21 hours on average against a
+mean wait of 2.7 working hours, and a run has 13.97 active intervals per week,
+not 15 (three runs of 1000 weeks: 13.995, 13.949, 14.024).
+
+### 13.C.3 PM-242 Galves–Löcherbach neuron network: the source defines a class; one member is implemented
+
+Source read: Galves and Löcherbach, J. Stat. Phys. 151, 896–921 (2013), as
+arXiv:1212.5505v3 (the third arXiv version, 19 February 2013; 29 pages).
+Sections 1 to 3 (the model, the conditions, the three theorems, the remarks
+and the example) were read in full; the proofs (Sections 4 to 6) in part.
+
+Registry row against source: consistent. 'Each neuron spikes at a rate set by
+the inputs received since its own last spike', binary state, discrete time,
+synaptic weights and a spiking function are the source's Eqs. 2.1–2.4. The
+row files the model under E5; it is a discrete-time chain with all neurons
+updated at once, and runs on a stepped engine registered under E5 for a new
+rule kind (`spike-chain`).
+
+The source is a mathematical paper. It fixes the form
+P(X_t(i) = 1 | past) = φ_i(Σ_j W_(j→i) Σ_(s = L..t−1) g_j(t − s) X_s(j), t − L)
+and leaves the functions φ_i and g_j free, subject to conditions
+(Lipschitz φ, a lower bound δ, summability). It gives no numerical example and
+no simulation. Implemented, and marked as the implementers' choice in the
+spec:
+
+- φ the same for all neurons and a function of the accumulated input only (as
+  in the source's Section 3 and Theorem 2): φ(u) = min(1, max(δ, δ + γ u)).
+  It is Lipschitz with constant γ (condition 2.5) and bounded below by δ
+  (condition 2.6).
+- g the same for all neurons: g(s) = leak^(s−1). leak = 1 is the source's
+  g ≡ 1 (Remark 1, Example 1) and is the default; values below 1 give the
+  summable kernels of Theorem 2.
+- Defaults δ = 0.1 and γ = 0.2: arbitrary, there being no numbers in the
+  source.
+- Start of a run: the source's chain is stationary on all of ℤ. A run starts
+  at step 0 with every neuron's memory empty, as if all had just spiked.
+
+Not implemented: φ depending on the time since the last spike (the second
+argument in Eq. 2.4), neuron-specific φ_i and g_j, a countably infinite set of
+neurons, the perfect simulation of Remark 2.
+
+Checked against the source: Theorem 3 (covariance of successive inter-spike
+intervals at most (3/δ²) N (1 − δ)^√N on a critical directed random graph).
+For N = 100, ϑ = 1, δ = 0.6, γ = 0.4 the bound is 0.087; the largest measured
+covariance of any neuron over 60 000 steps is 0.017 and the mean over neurons
+0.0006, which is the size of the measurement error. The check is weak: on such a graph most neurons get
+their input from neurons whose spike trains are independent of the neuron's
+own past, so their successive intervals are independent and the true
+covariance is 0; and the bound is informative only for large δ (for the
+default δ = 0.1 and N = 100 it is 10⁴). Whether the graph used is in the
+theorem's 'good' set cannot be checked; the theorem bounds the probability of
+the complement by e^(2ϑ)/√N, which is 0.74 here. The model's main checks are
+the recomputation of Eq. 2.4 from the recorded spike trains and an exact
+Markov-chain calculation for a driven neuron.
+
+### 13.C.4 Engineering
+
+- Three new rule kinds, all stepped engines in `engines/e5_activity.py` found
+  through `RULE_ENGINES`: `discounted-growth`, `cascading-poisson` and
+  `spike-chain`. The existing point-process engine is unchanged. The first
+  two run without a network; the third on a static graph, directed or not,
+  with or without weights.
+- The web interface needs no change to run the three models. It shows PM-195
+  and PM-228 as time series only (the event list of PM-228 is in the stored
+  result, not drawn), and PM-242 through two node states. The weekly and
+  daily profiles and the burst sizes of PM-228 are list parameters, for which
+  the interface has an input field; it was not tried in a browser here.

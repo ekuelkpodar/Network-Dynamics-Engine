@@ -1352,6 +1352,77 @@ class OpinionUpdateRule(_Frozen):
         return self
 
 
+# ------------------------------------- E5 rules: activity and attention models
+class DiscountedGrowthRule(_Frozen):
+    """Multiplicative random growth of one count with a decaying discount
+    (engine E5; no network; discrete time).
+
+    At step t = 1, 2, ... the count becomes N_t = (1 + r_t X_t) N_(t-1).  The
+    X_t are independent, positive, with the mean named by ``mean`` and variance
+    mean / ``mean_to_variance``; ``noise`` names a choice parameter for their
+    distribution (``gamma`` or ``lognormal``).  The discount is the stretched
+    exponential r_t = exp(-a (t^b - 1)), which has r_1 = 1, with a and b the
+    parameters named by ``decay_rate`` and ``decay_exponent`` (b = 1 is an
+    exponential decay, a = 0 no decay).  ``initial`` names N_0.
+    """
+
+    kind: Literal["discounted-growth"] = "discounted-growth"
+    initial: str
+    mean: str
+    mean_to_variance: str
+    noise: str
+    decay_rate: str
+    decay_exponent: str
+
+
+class CascadingPoissonRule(_Frozen):
+    """A periodic Poisson process whose events each start a burst of further
+    events (engine E5; no network; continuous time, one event per step).
+
+    Primary events come from a Poisson process whose rate repeats every week:
+    rho(t) = n_w p_w(t) p_d(t), where ``weekly`` names seven weights (one per
+    day, starting with Sunday; time 0 is the start of a Sunday) and ``daily``
+    names the weights of equal divisions of the day; both are normalised to sum
+    to 1, so that rho integrates to ``per_week`` over a week.  The unit of time
+    is the hour.  Each primary event starts an active interval in which k more
+    events follow at the constant rate named by ``burst_rate``; k is drawn from
+    the probabilities named by ``burst_sizes`` (for k = 0, 1, 2, ...).  The
+    primary process is switched off during an active interval and resumes at
+    the interval's last event.
+    """
+
+    kind: Literal["cascading-poisson"] = "cascading-poisson"
+    per_week: str
+    weekly: str
+    daily: str
+    burst_rate: str
+    burst_sizes: str
+
+
+class SpikeChainRule(_Frozen):
+    """Interacting chains with memory back to the unit's own last spike
+    (engine E5; static graph, directed or not; discrete time, all units at once).
+
+    Unit i spikes at step t with probability phi(U_i), independently of the
+    other units given the past, where
+
+        U_i = sum over units j of W_(j->i) sum over s = L_i .. t-1 of g(t - s) X_s(j),
+
+    L_i is the step of i's last spike before t, X_s(j) is 1 if j spiked at
+    step s, and W_(j->i) is the weight of the link from j to i (1 without
+    weights; negative weights inhibit).  The memory kernel is g(s) = leak^(s-1)
+    and the spiking function is phi(u) = min(1, max(floor, floor + gain u)),
+    with ``leak``, ``floor`` and ``gain`` naming parameters.  ``states`` names
+    a unit that does not spike and one that does at the current step.
+    """
+
+    kind: Literal["spike-chain"] = "spike-chain"
+    states: tuple[str, str]
+    floor: str
+    gain: str
+    leak: str
+
+
 AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProcessRule
            | BranchingRule | LoadRule | StructuralRule
            | TemporalOdeRule | GroupUpdateRule | AgentRule | AssignmentRule | NetworkSolveRule
@@ -1366,7 +1437,8 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | TippingCascadeRule
            | EdgeChoiceRule | GrowthOverloadRule | PacketRoutingRule
            | OpinionUpdateRule
-           | WalkerLoadRule | SelfAvoidingWalkRule)
+           | WalkerLoadRule | SelfAvoidingWalkRule
+           | DiscountedGrowthRule | CascadingPoissonRule | SpikeChainRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 
