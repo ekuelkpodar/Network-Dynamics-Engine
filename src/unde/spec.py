@@ -227,6 +227,19 @@ class LinearRule(_Frozen):
 
     ``default_steps`` is the number of iterations of an ``iterate`` run that
     gives no step limit (without it the engine's general limit applies).
+
+    ``no_return`` makes the walk non-backtracking: a walker that came from u to
+    v moves on to a neighbour of v other than u, all equally likely (any
+    neighbour at its first step).  The ``walker`` mode samples it; the
+    ``iterate`` mode follows the probability of every directed link (the state
+    of the chain is the link last used) and reports the probability of every
+    node.  Needs an undirected, unweighted graph in which every node has at
+    least two neighbours; ``operator`` must be ``T-left``.
+
+    ``coherent`` turns a ``flow`` into the evolution of complex amplitudes,
+    d psi/dt = -i * rate * M psi, started with amplitude 1 on one node; the
+    values reported are the probabilities |psi|^2.  Needs a symmetric M (an
+    undirected graph).
     """
 
     kind: Literal["linear"] = "linear"
@@ -247,6 +260,8 @@ class LinearRule(_Frozen):
     leverage: str | None = None
     impact: str | None = None
     default_steps: int | None = None
+    no_return: bool = False
+    coherent: bool = False
 
 
 # ---------------------------------------------------------------- E4 rules
@@ -1151,6 +1166,37 @@ class SelfAvoidingWalkRule(_Frozen):
     growth: Literal["kinetic", "non-reversal"]
 
 
+# ---------------------------------------------- E1 rule: rotor (Eulerian) walk
+class RotorWalkRule(_Frozen):
+    """A walker steered by an arrow kept at every node, which it turns as it
+    passes (engine E1; unweighted graph).  One step of the engine is one move.
+
+    The links leaving node j are numbered 1 to tau_j, in the order of the
+    numbers of the nodes they lead to.  The arrow of j points along one of
+    them.  A walker on j turns the arrow to the next link (after the last comes
+    the first) and then leaves j along it.  Nothing is random except the start.
+
+    ``arrows`` names a choice parameter for the arrows at the start: ``random``
+    (every arrow along one of its node's links with equal probability) or
+    ``first`` (every arrow along its node's first link).
+
+    Without ``sink`` the graph is closed and the walker goes on for ever; the
+    run ends once it has used every link in every direction exactly once in a
+    row, an Euler circuit, which it then repeats.  ``sink`` names a list
+    parameter of node numbers at which a walker leaves the system; a new
+    walker is then put on a node drawn with equal probability from the others.
+
+    ``states`` names a node not yet visited, a visited node and the walker's
+    node; ``sink_state`` names a sink node.
+    """
+
+    kind: Literal["rotor-walk"] = "rotor-walk"
+    states: tuple[str, str, str]
+    arrows: str
+    sink: str | None = None
+    sink_state: str = "sink"
+
+
 # ------------------------------- E1 rules: two layers, failure and recovery
 class AwarenessEpidemicRule(_Frozen):
     """Two contagions on the two layers of a multiplex network that act on
@@ -1643,7 +1689,8 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | PopularityMarketRule
            | RenewalContagionRule | TrafficEpidemicRule
            | FluxCascadeRule | ActivityEnergyRule
-           | ActivityRewiringRule | ExplorationReturnRule | PaymentQueueRule)
+           | ActivityRewiringRule | ExplorationReturnRule | PaymentQueueRule
+           | RotorWalkRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 

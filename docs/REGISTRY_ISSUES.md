@@ -4780,3 +4780,190 @@ The row's "link capacities" are the source's (1 + α) L_ij.
   per-site results (firing times, final concentrations), which a single run
   stores, so the concentration profile of the source's Fig. 2 can be drawn
   from Python only.
+
+## 14.A walks3 package
+
+Three rows about walks: PM-148 and PM-167 (engine E3) and PM-321 (engine E1).
+All three were implemented from the authors' arXiv versions of the papers the
+registry cites (the copies listed in `source_access.json`; each is the only
+arXiv version and carries the registry's DOI); none is blocked.
+
+### 14.A.1 PM-148 Continuous-time quantum walk: start on one node only; misprints in the source's examples
+
+Source read: Mülken, Blumen, Physics Reports 502, 37–87 (2011), as
+arXiv:1101.2572v1 (12 January 2011; TeX source, 39 pages in print). Read in
+full: Secs. 1–3 (introduction, definitions, efficiency), the star and
+complete-graph parts of Sec. 4.1 and the opening of Sec. 6 (absorption). The
+rest of this review (other networks, long-range couplings, disorder, traps,
+phase space, master equations) applies or extends the same definition and
+was looked at by its headings only; the spec says `read="sections"`.
+
+Registry row against source: consistent ("Hamiltonian from the Laplacian" is
+the source's H = γA, with A the connectivity matrix). The row files the model
+under engine E3 with a note in `triage.py` that it needs complex amplitudes
+on the linear engine; that is how it is done (see 14.A.4).
+
+Implemented: the walk of Sec. 2.3, α_kj(t) = <k|exp(−iγAt)|j>,
+π_kj(t) = |α_kj(t)|², started on one node; and, as the variant `classical`,
+the random walk of Sec. 2.2, p_kj(t) = <k|exp(−γAt)|j>, which the source
+compares it with throughout. γ defaults to 1, the value all the source's
+closed forms are written with.
+
+Left open by the source, and what is done:
+
+- The source says "the initial state can be any distribution involving all
+  the nodes" but defines only the start on one node; a quantum state spread
+  over several nodes also needs relative phases, which the source does not
+  give. The main rule refuses any start but a single node.
+
+Not implemented: long-range couplings (Sec. 5.1), disorder (Sec. 5.2),
+absorption at trap nodes (Sec. 6, H − iΓ), coupling to an environment
+(Sec. 7.2).
+
+Misprints and slips in the source (arXiv v1), each checked numerically:
+
+1. **Star, average return probabilities (Sec. 3.1).** Printed:
+   p̄(t) = [1 + (N−2) e^(−t) + e^(−(N−2)t)] / N and
+   |ᾱ(t)|² = |1 + (N−2) e^(−it) + e^(−i(N−2)t)|² / N². The source gives the
+   eigenvalues 0, 1 (N−2 times) and N one sentence earlier, so the last
+   exponents are Nt. For N = 7, t = 0.7: exact 0.49862 and 0.61467; printed
+   formulas 0.50187 and 0.47660. The test asserts the corrected forms.
+2. **Ring, long-time averages (end of Sec. 2.4).** Printed: χ_kj = 1/N² for
+   k ≠ j and 1/N for k = j (odd N); 1/N² for k ≠ j and 1/2N for k = j and
+   k = j + N/2 (even N). These do not sum to 1 over k. The exact values, from
+   the source's own definition of χ and confirmed by the time average of the
+   engine's run, are (2N−1)/N² at k = j and (N−1)/N² elsewhere (odd N), and
+   (2N−2)/N² at k = j and k = j + N/2 and (N−2)/N² elsewhere (even N). For
+   N = 5: 0.36 and 0.16 against the printed 0.20 and 0.04. **The printed
+   values do not reproduce and are not asserted**; the exact ones are.
+3. **Star, start on the core (Sec. 4.1.2).** "for t = (2r+1)π/N all the
+   probability is distributed over all but the core node": the source's own
+   π_11(t) gives (N−2)²/N² on the core at that time, zero only for N = 2. The
+   formula is right (the engine reproduces it to 1e-10); the sentence is not.
+4. The uniform eigenstate is printed as (1/N) Σ|l> instead of (1/√N) Σ|l>
+   (Sec. 2.2), and the long-time average χ̄ of the average return probability
+   is printed without the sum over nodes j (Sec. 3). Neither affects a number.
+
+Reproduced from the source: the star's π_11(t) and π_22(t) and its four
+long-time averages χ_11, χ_21, χ_22, χ_32; the complete graph's π_kj(t); the
+ring's amplitudes and energies E = 2 − 2 cos θ; π̄(t) ≥ |ᾱ(t)|² with equality
+on the ring; the classical limit 1/N.
+
+### 14.A.2 PM-167 Non-backtracking random walk: runs on non-regular networks too; nodes with one neighbour refused
+
+Source read: Alon, Benjamini, Lubetzky, Sodin, Commun. Contemp. Math. 9,
+585–603 (2007), as arXiv:math/0610550v1 (18 October 2006; TeX source, 18
+pages, all read). Equation and theorem numbers below are the preprint's.
+
+Registry row against source: consistent ("walk that never returns along the
+edge it just used", no parameters). `triage.py` notes "a state space of
+directed edges on the linear engine"; the exact-distribution variant does
+exactly that (14.A.4).
+
+Implemented: the Markov chain of Sec. 1.2: first step to any neighbour of the
+start with probability 1/deg(w_0), then from (u, v) to (v, w), w ≠ u, with
+probability 1/(deg(v) − 1). The main rule samples a walker; the variant
+`distribution` iterates the exact probabilities.
+
+Left open by the source, and what is done:
+
+- The definition is stated for "an undirected graph G"; all results are for
+  d-regular graphs, d ≥ 3, connected and not bipartite. The walk is run on
+  any undirected, unweighted network without self-loops whose nodes all have
+  at least two neighbours. At a node with one neighbour 1/(deg(v) − 1) is
+  undefined and the source does not say what happens; such networks are
+  refused.
+
+Not asserted: Theorem 1.3 (largest number of visits over n steps is
+(1 + o(1)) log n / log log n on regular expanders of girth at least
+10 log_(d−1) log n) is an asymptotic statement. Measured on one random
+3-regular graph with n = 4000 over n steps: mean largest number of visits
+6.0 for the non-backtracking walk (200 walks) against 14.8 for the simple
+walk (40 walks); log n / log log n = 3.9, log n = 8.3. The test asserts only
+the order (non-backtracking below log n below simple, gap above ten standard
+errors).
+
+Reproduced from the source: Eq. (10) (number of non-backtracking walks)
+against direct counting; Eqs. (11)–(12) (Chebyshev form); Eq. (13); Claim 2.2
+at every step up to the precision of double numbers; Theorem 1.1 on the
+Petersen graph, a prism, a random 4-regular graph and K_6 (Remark 2.6:
+1/√(n−2) against 1/(n−1)); Corollary 1.2. No misprint found.
+
+### 14.A.3 PM-321 Rotor-router walk: link order and where walkers are added are settings; Fig. 3's count not reproduced
+
+Source read: Priezzhev, Dhar, Dhar, Krishnamurthy, Phys. Rev. Lett. 77, 5079
+(1996), as arXiv:cond-mat/9611019v1 (4 November 1996; TeX source, 8 pages,
+all read; the figures' captions read, the figures themselves not decoded).
+
+Registry row against source: the row's name is the later common one; the
+source calls the model "Eulerian walkers". Mechanism and parameters (rotor
+order, initial rotor states) agree with the source's bond labels and arrows.
+
+Implemented: rules (i) n_j → n_j + 1 (mod τ_j) and (ii) move along the new
+arrow; the closed graph (main rule) and the graph with sink nodes (variant
+`open`), where a walker that reaches a sink leaves and a new one is added.
+
+Left open by the source, and what is done:
+
+- **Labels of the bonds.** Any fixed numbering 1…τ_j. Here: by the numbers
+  of the neighbouring nodes. A network carries no geometry, so the clockwise
+  order of the source's square-lattice simulation (Fig. 3) is not available;
+  on the generated lattice the order is up, left, right, down. The exact
+  results (Euler circuit, group of the addition operators, Det(Δ), G = Δ⁻¹)
+  hold for any order and are verified.
+- **Where a walker is added.** "with probability p_i (Σp_i = 1)", left
+  general. Here: every node that is not a sink with equal probability.
+- **Which nodes are sinks.** The source's sink is the boundary of a lattice.
+  Here a parameter; node 0 unless set (our choice).
+- **End of a run on a closed graph.** The source's walker goes on for ever.
+  The run is ended when the last Σ τ_j moves used pairwise different link
+  directions, i.e. after one full Euler circuit (our choice; the dynamics is
+  not changed).
+
+Not reproduced (rule stated in full, so the model stays; nothing asserted):
+
+- **Fig. 3 caption**: after 10⁵ steps on a square lattice with random arrows
+  and clockwise turns, "the cluster of approximately 12500 sites visited
+  exactly four times in the last 50,000 steps". 12500 = 50000 / 4 is the
+  largest number possible and would leave no step for the "grey sites at the
+  boundary ... visited less than four times" of the same caption. Measured
+  with a separate script, clockwise order, four random starts: 5537, 6044,
+  6058, 7901 such sites out of 10 300 to 11 500 visited. With the engine's
+  order: 9347 to 10 326 out of 15 300 to 17 000. The script is kept outside
+  the repository (scratch directory `batch11/walks3_scripts/fig3_clockwise.py`).
+- **R ~ t^(1/3) on the square lattice** (so the number of visited sites
+  S ~ t^(2/3)): measured exponents of S between 10⁵ and 10⁶ steps and
+  between 10⁶ and 10⁷ steps, means over six starts: 0.73 and 0.69
+  (clockwise), 0.74 and 0.70 (engine's order). Approaching 2/3 from above;
+  consistent with the source, not asserted. On a line the source's
+  S ~ t^(1/2) is asserted (measured: 199, 400, 801 sites after 10⁴, 4·10⁴,
+  16·10⁴ steps).
+
+Not implemented: the generalisation with r walkers waiting at a node
+(r = τ_j is the sandpile model; Fig. 4); the arrow correlation function
+(Eq. 5); the durations of cyclic intervals (exponent 1.75, a private
+communication cited by the source). Diffusive motion in three dimensions is
+stated by the source without numbers and was not checked. No misprint found.
+
+### 14.A.4 Engineering
+
+- `LinearRule` gained two fields. `coherent` turns a flow into the evolution
+  of complex amplitudes (the engine keeps the amplitudes and reports
+  |ψ|²); `no_return` makes the walker non-backtracking and, in `iterate`
+  mode, moves exact probabilities on the directed links (a lift, a step and
+  a projection matrix, `engines/e3_arcs.py`). Both are handled inside the
+  existing E3 engine by a few branches; no new engine for E3.
+- One new rule kind and stepped engine for E1: `rotor-walk`
+  (`engines/e1_rotor.py`), registered in `RULE_ENGINES`. A run makes at most
+  2,000,000 moves and then ends with "size-limit": a single run keeps one
+  row of its series per move.
+- The quantum walk is computed with the action of the matrix exponential,
+  as all flows of the engine are; the work grows with γ × time × the largest
+  degree, and nothing caps it (the same holds for the existing flows).
+- `api/app.py`: a coherent flow is offered a single start node.
+  `api/checks.py`: one more message (a non-backtracking walk needs two
+  neighbours everywhere).
+- The web interface needs no change to run the three models. It has no view
+  of the rotor walk's arrows (stored per node in a single run), and for the
+  quantum walk it shows the node probabilities like any other node value;
+  the return probability is not a series of its own.
