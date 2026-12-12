@@ -1624,6 +1624,74 @@ class PaymentQueueRule(_Frozen):
     deposits_per_link: str
 
 
+# ------------------ E1 rule: one system hopping between traps (no network)
+class TrapHoppingRule(_Frozen):
+    """One system that hops between traps whose lifetimes have a power-law
+    distribution (engine E1, no network; all traps equally accessible).
+
+    The system has ``states`` traps.  Each has a fixed lifetime drawn from the
+    density x τ0^x τ^-(1 + x) for τ >= τ0, x being ``exponent`` and τ0
+    ``shortest``.  The system leaves a trap of lifetime τ at the rate 1 / τ
+    and lands in one of the other traps, each equally likely.  It starts in a
+    random trap.  ``waiting_time`` does not change the hopping: it is the
+    moment at which the run notes the trap occupied, to report how long
+    afterwards that trap is left.
+    """
+
+    kind: Literal["trap-hopping"] = "trap-hopping"
+    states: str
+    exponent: str
+    shortest: str
+    waiting_time: str
+
+
+# ------------- E12 rules: populations that build their own structure (no network)
+class CatalyticNetworkRule(_Frozen):
+    """A directed graph of catalytic links between species that evolves by
+    replacing the least fit species (engine E12, no input network).
+
+    ``species`` species start with a random graph in which each species
+    catalyses each other one with probability ``links_per_node`` /
+    (``species`` - 1).  With the graph held fixed the populations follow
+    dy_i/dt = sum of y_j over the catalysts j of i (minus a common dilution),
+    and the relative populations settle to an attractor.  At every step one
+    of the species with the smallest relative population there (``selection``
+    ``least-fit``), or any species (``random``), loses all its links and gets
+    new ones with the same probability.
+    """
+
+    kind: Literal["catalytic-network"] = "catalytic-network"
+    species: str
+    links_per_node: str
+    selection: str
+
+
+class TangledNatureRule(_Frozen):
+    """Individuals with a genome of two-valued genes whose chance to reproduce
+    depends on which other genomes are present (engine E12, no network;
+    asexual reproduction).
+
+    Every pair of genomes is coupled with probability ``coupled_share``, with
+    strengths uniform on [-``coupling_range``, ``coupling_range``] for each of
+    the ``genes`` genes and each direction.  One time step removes a random
+    individual with probability ``kill`` and then replaces a random
+    individual by two copies with probability 1 / (1 + exp(-H)), H being the
+    mean coupling it receives from the population minus ``crowding`` times
+    the population size; every gene of a copy flips with probability
+    ``mutation``.  The run starts with ``initial_population`` identical
+    individuals.
+    """
+
+    kind: Literal["tangled-nature"] = "tangled-nature"
+    genes: str
+    crowding: str
+    kill: str
+    mutation: str
+    coupling_range: str
+    coupled_share: str
+    initial_population: str
+
+
 AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProcessRule
            | BranchingRule | LoadRule | StructuralRule
            | TemporalOdeRule | GroupUpdateRule | AgentRule | AssignmentRule | NetworkSolveRule
@@ -1643,7 +1711,8 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | PopularityMarketRule
            | RenewalContagionRule | TrafficEpidemicRule
            | FluxCascadeRule | ActivityEnergyRule
-           | ActivityRewiringRule | ExplorationReturnRule | PaymentQueueRule)
+           | ActivityRewiringRule | ExplorationReturnRule | PaymentQueueRule
+           | TrapHoppingRule | CatalyticNetworkRule | TangledNatureRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 

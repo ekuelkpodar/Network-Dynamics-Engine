@@ -39,6 +39,7 @@ from .e1_renewal import RenewalContagionEngine
 from .e1_rewire import ActivityRewiringEngine
 from .e1_step import StepContagionEngine
 from .e1_traffic import VehicleCellEngine
+from .e1_traps import TrapHoppingEngine
 from .e1_urn import UrnContagionEngine
 from .e2_monotone import MonotoneActivationEngine
 from .e3_linear import LinearOperatorEngine
@@ -67,6 +68,7 @@ from .e10_growth import DirectedPercolationEngine, InvasionEngine
 from .e10_structural import StructuralEngine
 from .e11_clearing import ClearingEngine
 from .e12_agent import AgentEngine
+from .e12_evolution import CatalyticNetworkEngine, TangledNatureEngine
 from .e13_network_solver import NetworkSolverEngine
 
 ENGINES: dict[str, Engine] = {
@@ -123,6 +125,9 @@ RULE_ENGINES: dict[tuple[str, str], Engine] = {
     ("E1", "activity-rewiring"): ActivityRewiringEngine(),
     ("E9", "exploration-return"): ExplorationReturnEngine(),
     ("E9", "payment-queue"): PaymentQueueEngine(),
+    ("E1", "trap-hopping"): TrapHoppingEngine(),
+    ("E12", "catalytic-network"): CatalyticNetworkEngine(),
+    ("E12", "tangled-nature"): TangledNatureEngine(),
 }
 
 

@@ -4780,3 +4780,185 @@ The row's "link capacities" are the source's (1 + α) L_ij.
   per-site results (firing times, final concentrations), which a single run
   stores, so the concentration profile of the source's Fig. 2 can be drawn
   from Python only.
+
+## 14.D evolution package
+
+Models: PM-286 Bouchaud trap model (engine E1), PM-210 Jain–Krishna
+autocatalytic network (engine E12), PM-209 Tangled Nature (engine E12). All
+three are implemented; PM-286 without the magnetisation of the source's
+Eqs. (9)–(12), see 14.D.1. Each entry is also in the notes of the model's
+spec. Trial scripts and their outputs are kept outside the repository.
+
+### 14.D.1 PM-286 Bouchaud trap model: magnetisation formulas not reproduced by the literal reading; misprint; no network
+
+Source read: J. P. Bouchaud, "Weak ergodicity breaking and aging in
+disordered systems", J. Phys. I France 2, 1705 (1992), as the scan of the
+journal pages on HAL (jpa-00246652; all 9 pages read as page images, the
+scan has no usable text layer).
+
+- **What the source is.** A phenomenological argument, not a simulation. It
+  states the ingredients (S traps, lifetimes with the density
+  ψ(τ) ∝ τ0^x τ^-(1+x) of its Eq. 2, "simple exponential decay from single
+  states") and derives scaling forms. It reports no simulation and no
+  parameter values other than the fit of its Fig. 2 (x = 0.76, γ = 0.062).
+  Implemented: the hopping process those ingredients define, with every
+  other trap equally likely as the next one.
+- **Not reproduced, and so left out: the magnetisation, Eqs. (9)–(12).** The
+  source lets the magnetisation relax with probability p "when leaving a
+  τ-trap, rather than continue aging among magnetized states" and derives
+  m(t) = m0 exp[-γ/(1-x) (t/t_w)^(1-x)] for t << t_w and m ∝ (t/t_w)^-γ for
+  t >> t_w, γ = p Γ(x)/A. The most literal rule at the level of single hops
+  (each hop out of a trap relaxes the magnetisation with probability p) was
+  simulated. Measured with x = 0.76, p = 1/3, t_w = 10^4 τ0, 4000 systems:
+  m/m0 = 0.7897, 0.5447, 0.2397, 0.0548 at t/t_w = 0.01, 0.1, 1, 10. The
+  source's formula with its step form of r gives 0.8748, 0.7933, 0.6773,
+  0.5505 (γ = 0.0970); with the exact prefactor of this process
+  (γ = 0.0726) 0.9047, 0.8408, 0.7469, 0.6395. The share of systems still
+  in the trap held at t_w was 0.7658, 0.5380, 0.2390, 0.0548 in the same
+  runs: once a system leaves that trap it passes through many short-lived
+  traps and the magnetisation is lost almost at once, so the measured m(t)
+  decays as (t/t_w)^-x at long times, not as (t/t_w)^-γ. The derivation
+  counts only departures from the trap held when the field is cut; which
+  hops count as "leaving a τ-trap" is not said at the level of single hops,
+  and a rule chosen to give Eq. (12) would be chosen by fit. The model
+  therefore has no magnetisation and no parameter p. The hopping process
+  itself is stated in full and its aging results (Eqs. 7, 8, the scaling
+  with t/t_w and the short-time stretched form) do reproduce, which is why
+  the model was kept and not blocked under D-050. **For the owner:** if the
+  magnetisation law is taken to be the model's central result, the other
+  consistent decision is to block PM-286; the trial numbers above are the
+  record either way.
+- **Misprint.** Eq. (8) is printed with A = ∫ r(u) u^-x du as a factor;
+  normalising P(τ, t_w) needs 1/A, and γ = p Γ(x)/A below Eq. (11) uses it
+  that way. With the step form of r the source assumes, 1/A = 1 - x. The
+  exact value for the process, for τ0 << t_w << τ0 S^(1/x), is
+  sin(πx)/(π Γ(x)) (renewal theory for waiting times of infinite mean; not
+  in the source); the simulation agrees with the exact value.
+- **Finite waiting times.** Corrections to the scaling forms fall as
+  (τ0/t_w)^(1-x), slowly at x = 0.76: at t_w = 10^4 τ0 the share still in
+  the trap is 0.7658, 0.5380, 0.2390, 0.0548 against the limit law's
+  0.6999, 0.4871, 0.2091, 0.0478. The tests compare against the limit law
+  at smaller x, where the corrections are small, and test the t/t_w
+  scaling itself at two waiting times.
+- **Registry against source.** The row claims a static network; the source
+  defines none (it says only that the "geometry" of phase space would
+  change a slowly varying function). Implemented without an input network.
+  The row's key parameters (trap-depth distribution, temperature) enter
+  through x = T/T_g alone, as in the source.
+- **Left open by the source, and what is done.** The starting state (a
+  trap picked uniformly at random); whether a hop may return to the trap
+  it leaves (it goes to one of the other S - 1); the normalisation of
+  Eq. (2) (ψ = x τ0^x τ^-(1+x) for τ >= τ0, zero below). Defaults: x = 0.76
+  is the source's fit; S = 10^6, τ0 = 1 and t_w = 1000 τ0 are chosen and
+  marked so.
+
+### 14.D.2 PM-210 Jain–Krishna autocatalytic network: one open point; measured time scales; a figure axis
+
+Source read: Jain and Krishna, "Autocatalytic sets and the growth of
+complexity in an evolutionary model", Phys. Rev. Lett. 81, 5684 (1998), as
+the authors' arXiv version adap-org/9809003 (text read in full, with the
+TeX source; the four figures viewed).
+
+- **Open point: the starting populations of Eq. (2).** The source says
+  that for the cases met in its simulations the set of least fit species
+  depends only on the graph. That holds whenever some species has X = 0.
+  When every species has a positive share and λ1 is degenerate (no links
+  at all; several separate cycles that together reach every species) the
+  smallest X depends on the start. Here Eq. (2) is always started from
+  equal populations; the attractor is computed exactly from the strongly
+  connected parts of the graph, not by integration (a test compares it
+  with direct integration).
+- **Measured against the source's numbers** (s = 100, m = 0.25, 30 runs of
+  7000 updates). First cycle after 1026 ± 239 updates on average (the
+  source's order of magnitude s/m² = 1600; its own run 1643). From there
+  to a set that spans the graph: 1620 updates on average in the 29 runs
+  that got there, one run did not within 7000 (the source's run: 946; its
+  growth rate summed over set sizes gives 1654). Mean links late in the
+  runs 88, against m s = 25 without selection. These are recorded, not
+  asserted: the source gives single-run values and orders of magnitude.
+- **After the set spans the graph.** In 3 of 6 runs looked at closely the
+  set was later destroyed completely and λ1 returned to 0 for 319, 1529
+  and 1173 updates. The letter describes the growth up to spanning; the
+  tests assert the monotone λ1 only between the first cycle and spanning.
+- **Fig. 4 not reproduced, and an inconsistency in it.** The text says m
+  was varied "from 0.05 to 2.0"; the axis of Fig. 4, labelled ln(m), runs
+  from about -6.2 to -1.4, that is m from 0.002 to 0.25. The scaling of
+  the two time scales with m was not run (hours at small m).
+- **Registry against source.** The row lists static and adaptive
+  networks; the model builds and changes its own directed graph and takes
+  no input network. The row's "catalytic-link density" is m/s per pair;
+  "node replacement" is the replacement of a least fit species.
+  The `selection` choice "random" is the source's own "random run", its
+  comparison case without selection.
+
+### 14.D.3 PM-209 Tangled Nature: rules left open and the reading made; trials; extinction; scope
+
+Source read: Christensen, di Collobiano, Hall, Jensen, "Tangled Nature: a
+model of evolutionary ecology", J. Theor. Biol. 216, 73 (2002), as the
+authors' arXiv version cond-mat/0104116 (the TeX source read in full, the
+PDF's figures viewed).
+
+- **Scope.** Implemented: asexual reproduction only. The source treats
+  sexual reproduction and a mixed population briefly and defers their
+  details to a later paper; they are not implemented.
+- **Left open, and the reading made** (the most literal one). (1)
+  J(S^a, S^b) has one component per gene; each component is taken as an
+  independent uniform number on [-c, c]. A second reading, one number used
+  for all genes of a pair, was tried outside the repository: the
+  population then stays near 4000, twice that of the source's Fig. 3
+  (quantiles 3947 to 4092 between 5 % and 95 % over 30,000 generations,
+  one brief collapse), with no alternation of quiet and hectic periods.
+  (2) "This coupling is non-zero with probability Θ" is one draw per pair
+  of positions; the two directions of a coupled pair are drawn
+  separately. (3) Reproduction "with a probability per time unit
+  proportional to" p_off is probability p_off in the reproduction attempt
+  of a time step. (4) Each gene of each of the two copies mutates with
+  probability p_mut. (5) The individual of the annihilation attempt and
+  the one of the reproduction attempt are picked independently and
+  uniformly from the population at that moment. (6) The full table of
+  couplings (2^L × 2^L × L numbers) cannot be stored; each coupling is a
+  fixed pseudo-random function of the run's seed and the two genomes,
+  computed when needed. A test checks its law.
+- **Central result reproduces.** Trial with the defaults (L = 20,
+  μ = 0.1375, p_kill = 0.2, p_mut = 0.01, c = 100, θ = 0.25, N(0) = 500),
+  one run of 500,000 generations (4.35 × 10^9 time steps, 1295 s): hectic
+  to generation 70,000, quiet near N = 1550 to 135,000, hectic to 210,000,
+  quiet near N = 2100 from 213,000 to the end, as in the source's Fig. 3.
+  Two runs of 30,000 generations: N quantiles (min, 5 %, 25 %, median,
+  75 %, 95 %, max) 199, 442, 593, 1025, 1422, 1535, 1862 and 228, 481,
+  706, 1294, 1873, 1992, 2109.
+- **Not checked.** The exponents of the lifetime distributions of the
+  source's Fig. 5 (-2.3 and -1.8): the source does not say how a quiet
+  period is delimited, and they need many runs of the full length. The tests check the kernel against exact Markov chains for one and
+  two positions, the coupling law, the balance of births and deaths and
+  the presence of both regimes in a run of moderate length.
+- **Extinction.** With the defaults, 5 of 400 runs died out between
+  generations 6.4 and 7.6 (the starting population of 500 first falls
+  to about 10 before mutants with helpful couplings appear). The source
+  does not mention extinction. A run
+  that dies out ends there and reports it.
+- **Registry against source.** The row's substrate claims do not apply as
+  an input: the interaction network is the model's own coupling matrix
+  over genome space, so the model takes no input network.
+
+### 14.D.4 Engineering
+
+- Three new rule kinds, each with an engine built on the stepped-engine
+  base: `trap-hopping` (`engines/e1_traps.py`), `catalytic-network` and
+  `tangled-nature` (`engines/e12_evolution.py`). No existing rule kind
+  describes a process on a model-built state space without an input
+  network; no change to an existing engine.
+- These are the first rules under E12 that are not agent rules, so the
+  check in `tests/unit/test_e12_unit.py` that every E12 spec has an agent
+  rule now skips the two new kinds (one condition added; what it checks
+  for agent rules is unchanged).
+- Limits: PM-286 needs a time limit (said in its explain text) and stops
+  at the step limit; PM-209 caps individuals (2,000,000), occupied
+  positions (8192) and time steps per generation (50,000,000) and ends
+  with "size-limit" beyond them; PM-210 is limited to 2000 species.
+- Closed forms in `analytic_evolution.py`, explain text in
+  `explain_evolution.py`, specs in `models/catalogue_evolution.py`, each
+  hooked in by one or two lines.
+- The web interface needs no change to run the models. It has no view of
+  per-run event tables (the traps visited, the final graph, the occupied
+  genome positions), which a single run stores.
