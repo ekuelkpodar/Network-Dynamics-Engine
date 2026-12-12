@@ -3,7 +3,8 @@
 Executes :class:`~unde.spec.LinearRule` specs with sparse matrices:
 
 * ``iterate``  x(n+1) = gain * M x(n) + source_gain * x(0)
-* ``flow``     dx/dt = -rate * M x, advanced with the action of the matrix exponential
+* ``flow``     dx/dt = -rate * M x (or +rate * M x), advanced with the action of the
+  matrix exponential
 * ``walker``   a sampled walker trajectory (a Numba kernel)
 """
 
@@ -24,10 +25,13 @@ from ..substrates import metrics
 from ..substrates.static import StaticGraph
 from .base import STOP_REASONS, BatchOutput, Compiled, check_nodes
 from .rng import randint, seed_state, uniform
+from .walk_weights import require_simple, reweighted
 
 _CHOICE = {"random-walk": "T-left", "row": "W-row", "symmetric": "W-sym"}
 #: iteration stops when the L1 change of one step falls below TOL * max(1, |x|_1)
 TOL = 1e-13
+#: a growing flow is refused when exp(rate * time * |M|) could exceed exp(this)
+_MAX_EXPONENT = 700.0
 
 
 def build_operator(graph: StaticGraph, name: str) -> sp.csr_array:
@@ -46,6 +50,8 @@ def build_operator(graph: StaticGraph, name: str) -> sp.csr_array:
         return sp.csr_array(d @ graph.to_scipy() @ d)
     if name == "L-left":
         return sp.csr_array(metrics.laplacian(graph).T)
+    if name == "A-left":
+        return sp.csr_array(graph.to_scipy().T)
     raise KeyError(f"unknown operator {name!r}")
 
 
@@ -153,8 +159,17 @@ class LinearOperatorEngine:
         if not isinstance(rule, LinearRule):
             raise TypeError(f"E3 cannot execute rule kind {rule.kind!r}")
         data: dict[str, Any] = {"mode": rule.mode}
+        if rule.simple_graph:
+            require_simple(graph, spec.name)
+        if rule.reweight != "none":
+            # the walk and the operator are those of a derived weighted graph
+            value = float(params[rule.reweight_param]) if rule.reweight_param else None
+            graph_used = reweighted(graph, rule.reweight, value)
+            data["graph"] = graph_used
+        else:
+            graph_used = graph
         if rule.mode == "walker":
-            if np.any(graph.out_degree == 0):
+            if np.any(graph_used.out_degree == 0):
                 raise ValueError("random walk undefined: some nodes have no out-edges")
             data["restart"] = float(params[rule.restart]) if rule.restart else 0.0
         else:
@@ -162,10 +177,24 @@ class LinearOperatorEngine:
             if op == "parameter":
                 assert rule.operator_param is not None
                 op = _CHOICE[str(params[rule.operator_param])]  # type: ignore[assignment]
-            data["M"] = build_operator(graph, op)
+            data["M"] = build_operator(graph_used, op)
             data["gain"] = _coefficient(rule.gain, params)
             data["source_gain"] = _coefficient(rule.source_gain, params)
-            data["rate"] = float(params[rule.rate]) if rule.rate else 1.0
+            # a flow is dx/dt = -rate * M x; growth reverses the sign
+            data["rate"] = (float(params[rule.rate]) if rule.rate else 1.0) * (-1.0 if rule.growth else 1.0)
+            data["horizon"] = rule.horizon
+            if rule.mode == "flow" and rule.growth and rule.horizon is not None:
+                # the largest factor by which the flow can grow up to its horizon:
+                # exp(rate * horizon * |M|), with the spectral radius for a
+                # symmetric adjacency matrix and the 1-norm otherwise
+                size = (metrics.spectral_radius(graph_used)
+                        if op == "A-left" and not graph_used.directed
+                        else float(abs(data["M"]).sum(axis=0).max()))
+                bound = abs(data["rate"]) * rule.horizon * size
+                if bound > _MAX_EXPONENT:
+                    raise ValueError(
+                        f"{spec.name}: values would grow by up to exp({bound:.0f}) and overflow; "
+                        "lower the rate")
         return Compiled(spec, graph, params, data, rule)
 
     @staticmethod
@@ -219,12 +248,21 @@ class LinearOperatorEngine:
         x0 = self._vector(compiled, init, seed)
         return E3State(compiled, x0.copy(), x0)
 
+    @staticmethod
+    def _flow_end(data: dict[str, Any], stop: StopSpec) -> float:
+        """End time of a flow: the run's ``max_time``, else the rule's horizon."""
+        if stop.max_time is not None:
+            return float(stop.max_time)
+        if data.get("horizon") is None:
+            raise ValueError("continuous-time linear flow has no end state: give a max_time")
+        return float(data["horizon"])
+
     def _limit(self, stop: StopSpec) -> int:
         return self.default_max_steps if stop.max_steps is None else stop.max_steps
 
     def advance(self, state: E3State, stop: StopSpec) -> str:
         d = state.compiled.data
-        g = state.compiled.graph
+        g = d.get("graph", state.compiled.graph)
         mode = d["mode"]
         limit = self._limit(stop)
         if mode == "walker":
@@ -245,12 +283,11 @@ class LinearOperatorEngine:
             state.stop_reason = "time-limit" if stop.max_time is not None and target < limit else "step-limit"
             return state.stop_reason
         if mode == "flow":
-            if stop.max_time is None:
-                raise ValueError("continuous-time linear flow has no end state: give a max_time")
-            dt = float(stop.max_time) - state.time
+            end = self._flow_end(d, stop)
+            dt = end - state.time
             if dt > 0:
                 state.x = spla.expm_multiply((-d["rate"] * dt) * d["M"], state.x)
-                state.time = float(stop.max_time)
+                state.time = end
             state.stop_reason = "time-limit"
             return state.stop_reason
         why = 2
@@ -287,13 +324,12 @@ class LinearOperatorEngine:
         ``n_grid`` evenly spaced times up to ``max_time`` (``flow``)."""
         d = state.compiled.data
         if d["mode"] == "flow":
-            if stop.max_time is None:
-                raise ValueError("continuous-time linear flow has no end state: give a max_time")
-            t = np.linspace(0.0, float(stop.max_time), n_grid)
+            end = self._flow_end(d, stop)
+            t = np.linspace(0.0, end, n_grid)
             xs = spla.expm_multiply(-d["rate"] * d["M"], state.x, start=0.0,
-                                    stop=float(stop.max_time), num=n_grid, endpoint=True)
+                                    stop=end, num=n_grid, endpoint=True)
             state.x = np.asarray(xs[-1])
-            state.time = float(stop.max_time)
+            state.time = end
             state.stop_reason = "time-limit"
             return t, np.asarray(xs), state.stop_reason
         rows = [state.x.copy()]
@@ -323,7 +359,7 @@ class LinearOperatorEngine:
         keep_node_times: bool = False,
     ) -> BatchOutput:
         d = compiled.data
-        g = compiled.graph
+        g = d.get("graph", compiled.graph)
         seeds = np.asarray(seeds, np.uint64)
         if d["mode"] == "walker":
             limit = self._limit(stop)

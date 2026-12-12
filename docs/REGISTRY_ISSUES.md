@@ -936,3 +936,121 @@ and partial recovery from defaulted debtors (Chart 7).
 
 A generator for directed random graphs (`directed_random`) was added for
 this model: the paper's networks are directed with independent links.
+
+## 10.D Walks package (PM-169, PM-166, PM-030)
+
+All three sources were read in full, each as the authors' arXiv preprint of
+the paper the registry cites. All three models are implemented on engine E3.
+
+### 10.D.1 PM-169 Communicability: a matrix, not a process; one published figure not reproduced
+
+Source read: Estrada & Hatano, arXiv:0707.0756v1 (the only arXiv version, the
+copy listed as open for the DOI). The journal text (Phys. Rev. E 77, 036111)
+was not accessible, so differences between the preprint and the journal
+version, if any, are not known.
+
+The registry row agrees with the source (state: continuous; time: static;
+parameter: inverse temperature β). The source defines a matrix,
+G(β) = exp(βA), not a process in time. It is computed as the linear flow
+dx/ds = βAx from s = 0 to s = 1 started from one unit on a node p; the end
+state is the row G_pq(β). The intermediate states are G_pq(sβ). The engine's
+time axis therefore has no counterpart in the source other than its reading
+of G_pq as "how many particles end up at the qth node if we put particles at
+the pth node".
+
+The source's Eq. [10] carries a spring constant K in the exponent (βKλ_j)
+that its Eq. [2] and all later text set to 1. K is not a parameter here.
+
+The source restricts itself to simple graphs; directed and weighted networks
+are refused rather than given a meaning the source does not state.
+
+Published values, Zachary karate club, β = 1 (paragraph after the source's
+Fig. 3): the average over pairs ⟨G⟩ = 17.52, the average ⟨ΔG⟩ = −0.15 and the
+minimum ΔG = −20.69 (between nodes 1 and 34) are reproduced to the printed
+digits (17.5202, −0.1466, −20.6856) and asserted. The statement in the same
+sentence that "most of the pairs (87%) have −2 ≤ ΔG ≤ 2" is **not
+reproduced**: 39.8% of the 561 pairs lie in that interval (38.8% of all
+matrix entries, diagonal included); 87% of the pairs is only reached at
+about ±6. No test asserts it. The cause was not established; since the
+other three numbers agree, a misprinted interval or percentage in the
+preprint is possible, but that is a guess.
+
+Not implemented: the community-detection procedure built on the sign of ΔG
+(cliques of the signed complete graph) and the degree-communicability
+classification of networks. ΔG itself is available as an analytic function.
+
+### 10.D.2 PM-166 Maximal entropy random walk: source read as preprint; a misprint; numerical point
+
+Source read: Burda, Duda, Luck, Waclaw, arXiv:0810.4113v2. The open copy
+listed in `source_access.json` (a university repository, published version)
+answered HTTP 403 to an automated request.
+
+The registry row agrees with the source. Its "key parameter", the leading
+eigenvector of the adjacency matrix, is computed from the network and is not
+a parameter of the model; the model has none.
+
+Misprint in the preprint: after Eq. (6), "k_min ≤ λ ≤ k_max, where k_min and
+k_max are the maximal and minimal node degrees of the graph, respectively"
+has the two names in the wrong order.
+
+The source defines the walk for a connected graph with a symmetric 0/1
+adjacency matrix. Directed, weighted and disconnected networks are refused.
+
+Numerical point (ours): the source's own examples have stationary
+probabilities down to e^-140 of the largest. A standard eigensolver bounds
+the absolute error of the eigenvector and returns such entries without a
+correct digit or sign, which would give wrong, even negative, transition
+weights. The eigenvector is therefore refined by positive iteration until
+two-sided bounds on the eigenvalue agree to 10^-10, and the model refuses to
+run if they do not within 200,000 iterations (two wells of nearly equal
+length). On ladders of 500 sites with 1%, 10% and 20% of the rungs removed
+(the setting of the source's Fig. 2, other random draws) this took under a
+second and gave ln(π_min/π_max) of −17, −98 and −157, the same orders as the
+figure's −25, −80 and −140.
+
+Not reproduced quantitatively, and not asserted: Fig. 3 (ground-state energy
+against ln L, averaged over disorder; the source fits an offset) and the
+two-dimensional estimates. The one-dimensional prediction for a single well
+(ψ ~ sin(iπ/(w+1)), E0 = 2(1 − cos(π/(w+1)))) is tested as the approximation
+the source says it is: the exact E0 lies between the predicted values for
+wells of w and w + 2 sites.
+
+The "distribution" variant (the master equation, Eq. 1) does not converge on
+a bipartite network, where the walk is periodic; this is a property of the
+walk, the same as for the ordinary random walk.
+
+### 10.D.3 PM-030 Lévy random walk: no default exponent; size limit
+
+Source read: Riascos & Mateos, arXiv:1206.2898v2 (the copy listed as open;
+its header carries the journal reference Phys. Rev. E 86, 056110).
+
+The registry row agrees with the source ("Consistent" in the row's own
+description check).
+
+The source names no preferred value of α; its figures use 0, 1, 2, 3, 5 and
+10. The parameter has no default and must be given.
+
+The source's end-of-Sec.-II value τ = (N − 1)²/N at α = 0 is reproduced
+exactly and by sampled walkers. Figs. 1-3 (N = 5000, read off logarithmic
+axes) are not asserted in any test.
+
+Implementation limit (ours): the walk is run as an ordinary random walk on
+the complete graph with weight d_ij^-α per pair, which stores N(N − 1)
+weights; networks above 5000 nodes (the size used in the source) are
+refused. At 5000 nodes the process used about 0.85 GB.
+
+Analytic bug found and fixed while testing (ours): a first version of the
+long-range degree gave the diagonal weight 1 at α = 0; the test of
+τ = (N − 1)²/N caught it.
+
+### 10.D.4 Engine: additions to the linear rule
+
+`LinearRule` gained, additively: the operator `A-left` (the adjacency matrix
+itself), `growth` (a flow with the opposite sign), `horizon` (a natural end
+time for a flow, so that no time limit has to be given), `reweight` (run the
+walk or the operator on weights derived from the graph: `leading-eigenvector`
+or `distance-power`) and `simple_graph` (refuse directed or weighted
+networks). No new engine and no new rule kind: PM-166 and PM-030 are the
+existing walker and master-equation modes on derived weights, PM-169 is the
+existing flow mode. The web front end was not changed; the service reports
+`needs_max_time: false` for PM-169.

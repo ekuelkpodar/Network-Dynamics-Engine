@@ -115,7 +115,9 @@ class LiveRun:
                 self.kind = "values"
                 self.states = ()
                 if self.rule.mode == "flow" and self._stop.max_time is None:
-                    raise ValueError("continuous-time linear flow has no end state: give a max_time")
+                    if self.rule.horizon is None:
+                        raise ValueError("continuous-time linear flow has no end state: give a max_time")
+                    self._stop = self._stop.model_copy(update={"max_time": self.rule.horizon})
         if not self._stepped:
             self.series_labels = self.states or self.SERIES_OF_VALUES
             if isinstance(self.rule, ActivationRule):

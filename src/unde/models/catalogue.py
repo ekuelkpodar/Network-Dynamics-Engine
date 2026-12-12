@@ -2521,6 +2521,130 @@ CRUCITTI_LATORA_MARCHIORI = ModelSpec(
     notes=_CLM_OPEN,
 )
 
+COMMUNICABILITY = ModelSpec(
+    id="PM-169", name="Communicability", engine="E3",
+    summary="How strongly each node is reached from a start node through walks of all lengths, "
+            "longer walks counting less: the matrix exponential of the adjacency matrix.",
+    rule=LinearRule(operator="A-left", mode="flow", rate="beta", growth=True, horizon=1.0,
+                    simple_graph=True),
+    params=(
+        ParamSpec(name="beta", symbol="β", meaning="inverse temperature: a walk of k links counts "
+                                                   "with weight β^k / k!",
+                  lower=0.0, default=1.0, default_origin="source",
+                  default_reason="Estrada & Hatano 2008, end of the section 'Communicability as the "
+                                 "Green's function of networks': 'We also restrict ourselves to the "
+                                 "case β = 1 in what follows'",
+                  source_symbol="β"),
+    ),
+    source=SourceRef(
+        registry_source="https://doi.org/10.1103/physreve.77.036111",
+        implemented_from="Estrada & Hatano, 'Communicability in complex networks', Phys. Rev. E 77, "
+                         "036111 (2008); read as the authors' preprint arXiv:0707.0756v1",
+        url="https://arxiv.org/abs/0707.0756", read="full",
+        locations="Eqs. [1]-[3]: G_pq = sum_k (A^k)_pq / k! = (e^A)_pq and its spectral form; "
+                  "Eq. [10]: G_pq(β) = sum_j φ_j(p) φ_j(q) e^(β λ_j) = sum_k β^k W_pq(k) / k!; "
+                  "Eq. [12] and the karate-club paragraph for the published values",
+        notes="The journal version was not accessible; the arXiv preprint (v1, the only version "
+              "there) has the same title and authors, and it is the copy listed as open for this "
+              "DOI. The source defines a matrix, not a process in time. It is "
+              "computed here as the flow dx/ds = β A x from s = 0 to s = 1, started from one unit "
+              "on node p, whose end state is the row G_pq(β) of all q (the source itself reads "
+              "G_pq as 'how many particles end up at the qth node if we put particles at the pth "
+              "node'); the state at an intermediate s is G_pq(s β). With several start nodes the "
+              "result is the average of their rows. The source's Eq. [10] also carries a spring "
+              "constant K, which its Eq. [2] sets to 1; it is not a separate parameter here. "
+              "The source considers simple graphs, so directed or weighted networks are refused.",
+    ),
+    analytic=("communicability", "communicability_without_leading_mode"),
+    verification=(
+        "tests/verification/test_e3_walks.py::test_communicability_is_the_weighted_walk_count",
+        "tests/verification/test_e3_walks.py::test_communicability_closed_forms",
+        "tests/verification/test_e3_walks.py::test_communicability_karate_club_published_values",
+    ),
+)
+
+MAXIMAL_ENTROPY_WALK = ModelSpec(
+    id="PM-166", name="Maximal entropy random walk", engine="E3",
+    summary="A walker whose steps are biased by the leading eigenvector of the adjacency matrix so "
+            "that all walks of equal length between two nodes are equally likely; it settles on "
+            "the best-connected region.",
+    rule=LinearRule(operator="T-left", mode="walker", reweight="leading-eigenvector",
+                    simple_graph=True),
+    variants={"distribution": LinearRule(operator="T-left", mode="iterate", conserves_sum=True,
+                                         reweight="leading-eigenvector", simple_graph=True)},
+    params=(),
+    source=SourceRef(
+        registry_source="https://doi.org/10.1103/physrevlett.102.160602",
+        implemented_from="Burda, Duda, Luck, Waclaw, 'Localization of the maximal entropy random "
+                         "walk', Phys. Rev. Lett. 102, 160602 (2009); read as the authors' preprint "
+                         "arXiv:0810.4113v2",
+        url="https://arxiv.org/abs/0810.4113", read="full",
+        locations="Eq. (6): A ψ = λ ψ for the largest eigenvalue; Eq. (7): P_ij = (A_ij / λ) ψ_j / ψ_i; "
+                  "Eq. (8): equal probability of walks with the same length and end points; "
+                  "Eq. (9): stationary density ψ_i^2; Eqs. (11)-(14): entropy rates",
+        notes="The open copy listed for this DOI (a university repository) refused automated "
+              "access; the arXiv preprint v2 of the same paper was read instead. The transition "
+              "probabilities of Eq. (7) are those of an ordinary random walk on the same links "
+              "with weight ψ_i ψ_j on link i-j, which is how they are built. The source defines "
+              "the walk for a connected graph with a symmetric 0/1 adjacency matrix, so directed, "
+              "weighted or disconnected networks are refused. The 'distribution' variant iterates "
+              "the master equation, Eq. (1), instead of sampling a walker; on a bipartite network "
+              "it oscillates and does not converge. The preprint's sentence after Eq. (6) lists "
+              "k_min and k_max in the wrong order ('the maximal and minimal node degrees').",
+    ),
+    analytic=("maximal_entropy_walk_stationary", "maximal_entropy_walk_entropy_rate",
+              "generic_walk_entropy_rate"),
+    verification=(
+        "tests/verification/test_e3_walks.py::test_maximal_entropy_walk_transition_matrix",
+        "tests/verification/test_e3_walks.py::test_maximal_entropy_walk_entropy_rate",
+        "tests/verification/test_e3_walks.py::test_maximal_entropy_walk_localises_in_the_longest_well",
+        "tests/verification/test_e3_walks.py::test_maximal_entropy_walk_sampled_walker",
+    ),
+)
+
+LEVY_WALK = ModelSpec(
+    id="PM-030", name="Lévy random walk", engine="E3",
+    summary="A walker that can hop to any node, with probability falling off as a power of the "
+            "shortest-path distance.",
+    rule=LinearRule(operator="T-left", mode="walker", reweight="distance-power",
+                    reweight_param="alpha", simple_graph=True),
+    variants={"distribution": LinearRule(operator="T-left", mode="iterate", conserves_sum=True,
+                                         reweight="distance-power", reweight_param="alpha",
+                                         simple_graph=True)},
+    params=(
+        ParamSpec(name="alpha", symbol="α", meaning="exponent of the power law: a hop to a node at "
+                                                    "distance d has weight d^-α (0: all nodes "
+                                                    "equally likely; large: neighbours only)",
+                  lower=0.0, source_symbol="α"),
+    ),
+    source=SourceRef(
+        registry_source="https://doi.org/10.1103/physreve.86.056110",
+        implemented_from="Riascos & Mateos, 'Long-range navigation on complex networks using Lévy "
+                         "random walks', Phys. Rev. E 86, 056110 (2012); read as the authors' "
+                         "preprint arXiv:1206.2898v2",
+        url="https://arxiv.org/abs/1206.2898", read="full",
+        locations="Eq. (1): master equation; Eq. (2): w_(i->j) = d_ij^-α / sum_(l != i) d_il^-α; "
+                  "Eqs. (5)-(6): stationary density proportional to the long-range degree; "
+                  "Eqs. (10), (16), (18) and the end of Sec. II: first-passage times and "
+                  "τ = (N - 1)^2 / N at α = 0",
+        notes="The source gives no preferred value of α (its figures use 0, 1, 2, 3, 5 and 10), "
+              "so α has no default. The walk is built as an ordinary random walk on the complete "
+              "graph with weight d_ij^-α on the pair i, j; this stores N(N - 1) weights and is "
+              "limited to 5000 nodes, the size of the source's own networks. The source defines "
+              "the walk for a connected undirected network with a 0/1 adjacency matrix, so "
+              "directed, weighted or disconnected networks are refused. The 'distribution' "
+              "variant iterates the master equation, Eq. (1), instead of sampling a walker.",
+    ),
+    analytic=("long_range_degree", "levy_walk_stationary", "levy_walk_reach_times",
+              "levy_walk_uniform_global_time"),
+    verification=(
+        "tests/verification/test_e3_walks.py::test_levy_walk_transition_matrix_and_limits",
+        "tests/verification/test_e3_walks.py::test_levy_walk_stationary_is_long_range_degree",
+        "tests/verification/test_e3_walks.py::test_levy_walk_reach_times",
+        "tests/verification/test_e3_walks.py::test_levy_walk_uniform_hops_global_time",
+    ),
+)
+
 SPECS: tuple[ModelSpec, ...] = (
     SI, SIS, SIR, SIRS, SEIR, SEIRS,
     INDEPENDENT_CASCADE, LINEAR_THRESHOLD, WATTS,
@@ -2539,6 +2663,7 @@ SPECS: tuple[ModelSpec, ...] = (
     NOISY_VOTER, ZEALOT_VOTER, Q_VOTER,
     COMPETITIVE_SIR, COOPERATIVE_EPIDEMIC, KINOUCHI_COPELLI,
     GAI_KAPADIA, FIBER_BUNDLE, CRUCITTI_LATORA_MARCHIORI,
+    COMMUNICABILITY, MAXIMAL_ENTROPY_WALK, LEVY_WALK,
 )
 
 #: Registry rows that were attempted and could not be implemented, with the reason.
