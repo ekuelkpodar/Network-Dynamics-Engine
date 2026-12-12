@@ -9,6 +9,8 @@ from __future__ import annotations
 
 from typing import Any
 
+import numpy as np
+
 from . import analytic_bistable as closed
 from .spec import ActivityEnergyRule, FluxCascadeRule, ModelSpec, OdeRule
 
@@ -178,6 +180,12 @@ def hints(spec: ModelSpec, graph: Any, p: dict[str, Any]) -> list[str]:
     if isinstance(rule, FluxCascadeRule) and getattr(graph, "kind", "none") == "static" and graph.directed:
         m = float(p[rule.metabolites])
         if m == int(m) and 1 <= m < graph.n_nodes:
+            src = np.repeat(np.arange(graph.n_nodes), np.diff(graph.indptr))
+            if np.any((src < m) == (graph.indices < m)):
+                out.append(f"With {int(m)} metabolites this network has arrows between two metabolites or "
+                           "two reactions, so a run will be refused. Metabolites must be the first "
+                           "nodes, and every arrow must join a metabolite and a reaction.")
+                return out
             classes = closed.flux_metabolite_classes(graph, int(m))
             out.append(
                 f"Of the {int(m)} metabolites, {classes['reservoir']} have no producer or no consumer "

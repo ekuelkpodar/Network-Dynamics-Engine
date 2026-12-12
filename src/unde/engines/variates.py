@@ -76,7 +76,7 @@ def poisson(s: NDArray[np.uint64], mean: float) -> int:
         us = 0.5 - abs(u)
         if us <= 0.0:
             continue
-        k = int(math.floor((2.0 * a / us + b) * u + mean + 0.43))
+        k = int(math.floor((2.0 * a / us + b) * u + mean + 0.43))  # noqa: RUF046  (keeps k an integer in the compiled kernel)
         if us >= 0.07 and v <= vr:
             return k
         if k < 0 or (us < 0.013 and v > us):

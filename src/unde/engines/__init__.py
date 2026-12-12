@@ -21,8 +21,8 @@ from . import e12_swarm as _e12_swarm  # noqa: F401  (registers its agent model)
 from .base import STOP_REASONS, BatchOutput, Compiled, Engine
 from .dispatch import RuleDispatch
 from .e1_avoid import SelfAvoidingWalkEngine
-from .e1_bistable import ActivityEnergyEngine
 from .e1_awareness import AwarenessEpidemicEngine
+from .e1_bistable import ActivityEnergyEngine
 from .e1_discrete import DiscreteStateEngine
 from .e1_exchange import PairExchangeEngine
 from .e1_field import FieldSweepEngine, ThresholdUnitEngine
