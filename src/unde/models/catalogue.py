@@ -4211,6 +4211,9 @@ SPECS = (*SPECS, ROSS_MACDONALD, VACCINATION_GAME, KINASE_CASCADE)
 from .catalogue_walks2 import WALKS2_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *WALKS2_SPECS)
+from .catalogue_activity import ACTIVITY_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *ACTIVITY_SPECS)
 
 #: Registry rows that were attempted and could not be implemented, with the reason.
 BLOCKED: dict[str, str] = {

@@ -38,6 +38,7 @@ from .e3_walkers import WalkerLoadEngine
 from .e4_ode import OdeEngine
 from .e4_temporal import TemporalOdeEngine
 from .e4_tipping import TippingCascadeEngine
+from .e5_activity import CascadingPoissonEngine, DiscountedGrowthEngine, SpikeChainEngine
 from .e5_point import PointProcessEngine
 from .e6_branching import BranchingEngine
 from .e7_efficiency import EfficiencyCascadeEngine
@@ -100,6 +101,9 @@ RULE_ENGINES: dict[tuple[str, str], Engine] = {
     ("E1", "opinion-update"): OpinionUpdateEngine(),
     ("E3", "walker-load"): WalkerLoadEngine(),
     ("E1", "self-avoiding-walk"): SelfAvoidingWalkEngine(),
+    ("E5", "discounted-growth"): DiscountedGrowthEngine(),
+    ("E5", "cascading-poisson"): CascadingPoissonEngine(),
+    ("E5", "spike-chain"): SpikeChainEngine(),
 }
 
 
