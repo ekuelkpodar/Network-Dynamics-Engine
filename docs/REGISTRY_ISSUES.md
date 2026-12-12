@@ -220,3 +220,148 @@ its own work, done in Phase 5.
 no registry model was verified on it in this phase, so nothing in STATUS.md
 depends on it.
 
+
+## 8. Found while implementing Phase 5
+
+Entries 7.1 (Hawkes) and 7.2 (Kuramoto) are resolved: the owner approved the
+candidate substitutes and both are implemented from them (DECISIONS D-043).
+Each entry below is also recorded in the notes of the model's spec.
+
+### Blocked or not attempted
+
+8.1 **PM-038 Jackson network: blocked.** The DOI returns HTTP 403 at
+pubsonline.informs.org and OpenAlex lists no open copy. Nothing implemented.
+
+8.2 **PM-045 Voter, PM-046 DeGroot: still blocked.** Sources not retrievable;
+no substitute has been proposed or approved.
+
+8.3 **PM-211 Bornholdt–Rohlf: read, not implemented.** The source leaves
+open the value of sgn(0), the initial network, and whether self-links and
+duplicate links may be created. Too much to choose without the owner.
+
+8.4 **PM-036 Dynamic network flow: not read.** The same-title RAND
+memorandum (Ford and Fulkerson 1957) was retrieved but is 37 scanned pages
+without a text layer. **PM-150 AC power flow:** the source read for PM-149
+gives the equations but no complete solution procedure. **PM-091
+Elliott–Golub–Jackson, PM-048 Deffuant–Weisbuch, PM-115 public goods game:**
+not attempted. These stay "not started".
+
+### Registry row disagrees with its source (the source was implemented)
+
+8.5 **PM-107 Majority rule.** The row's DOI is Galam, "Minority opinion
+spreading in random geometry" (2002), not Krapivsky and Redner. The row
+claims a static network; the paper has groups and no network, so the model
+runs on the higher-order substrate only. The row's "group size distribution"
+is the network's group sizes, not a parameter.
+
+8.6 **PM-049 Hegselmann–Krause.** The row claims network substrates and
+"neighbours"; in the paper every agent hears every other. Runs without a
+network.
+
+8.7 **PM-283 Supermarket model.** The row claims a static network; the paper
+has none (a customer may sample any server).
+
+8.8 **PM-188 Random fuse network.** The row lists a "threshold distribution"
+and an "applied voltage". The paper has neither as a free parameter: all
+fuses are identical, the disorder is which links are fuses, and the voltage
+is re-adjusted after every burning so that the hottest fuse just burns.
+
+8.9 **PM-086 BTW sandpile.** The row's key parameter is the toppling
+threshold; the paper says there are no parameters (shifting the threshold
+shifts all values; a test confirms it). The row claims a multilayer
+substrate; the paper has a square (and cubic) array. The paper's pile is
+prepared by relaxing from far above threshold and then probed, not driven
+grain by grain as in later conventions. Only the open two-dimensional square
+array is implemented.
+
+8.10 **PM-058 Kuramoto.** The row's phase lag is not defined by the approved
+substitute for first-order oscillators and is not implemented. **PM-094
+Hawkes.** The row's free influence matrix is implemented only as "own jump
+plus a jump per neighbour"; the temporal substrate is not implemented.
+
+8.11 **PM-089 DebtRank.** The row says distress passes "in proportion to
+equity loss"; the paper's impact is min(1, exposure / equity) and each node
+propagates once. The row is already marked "Partial". **PM-088:** the row
+also claims the multilayer substrate; only static is implemented.
+
+8.12 **Problems.** The source-detection row lists "rumor centrality; dynamic
+message passing"; the second is a different paper and is not implemented.
+
+### Errors and inconsistencies inside sources (not followed)
+
+8.13 **Galam 2002 (PM-107).** Eq. 5 as printed counts minority outcomes for
+odd groups, so Eqs. 4 and 5 do not sum to 1 (P− = 1 − P+ is used). "P+ = 0"
+on p. 5 should read 1. Three printed series values (0.41, 0.41, 0.30) differ
+from exact iteration of Eq. 4 by about 0.005, just beyond rounding; the
+printed tipping point 0.74 is 0.7451.
+
+8.14 **Mitzenmacher 2001 (PM-283).** Table 1 prints the prediction for two
+choices at arrival rate 0.80 as 1.9475; Corollary 2 gives 1.94736, and the
+table's own relative error for that row matches 1.9473.
+
+8.15 **Rogers–Veraart working paper (PM-134).** Eq. (14) prints bank 2's
+payment as a + αγ(1+ε); Definition 2.6 and the paper's own proof of Lemma
+5.2 give βa + αγ(1+ε). The definition is implemented; the two agree only for
+β = 1. Not checked against the published version.
+
+8.16 **Baumann et al. 2020 (PM-112).** The contact probability in the
+Supplemental Material, Eq. (5), uses N where the m targets are drawn among
+the N − 1 other agents. Eq. (3) for the critical controversialness replaces
+all activities by their mean: the simulation agrees with it for equal
+activities, but for the paper's power-law activities the consensus loses
+stability near 1.05, not at the formula's 1.60 (our own calculation from the
+time-averaged network, confirmed by simulation).
+
+8.17 **de Arcangelis et al. 1985 (PM-188).** P. L-588 says the final
+breakdown voltage equals unity at p = 1 and, two sentences later, that it is
+considerably smaller than the initial one. The initial voltage is 1.
+
+8.18 **Vicsek et al. 1995 (PM-064).** The text gives a critical noise "for
+density 0.4" while every system in Fig. 2a has density 4.
+
+### Statements of sources that were not reproduced (not asserted in any test)
+
+8.19 **Vicsek, Fig. 2a.** The order parameter read from the figure is lower
+than the implementation of Eq. 2 gives (for 40 particles at noise 2.7: figure
+0.597, implementation 0.713). The figure is matched if the noise is 1.2
+times wider than Eq. 2 states. Five variants of the rule do not explain it.
+Cause unknown.
+
+8.20 **Random fuse, Fig. 3.** The initial breakdown voltage is about 10 %
+above the figure's symbols (0.421 ± 0.010 against 0.38 at p = 0.7), inside
+the figure's error bars but beyond ours. The six voltages in the Fig. 2
+caption (about 0.1) are not reproduced with the normalisation the text
+defines (0.3 to 0.6). The critical exponents were not attempted.
+
+8.21 **BTW sandpile.** The size exponent agrees (1.000 ± 0.006 against the
+paper's 0.98) only for the fit window the paper names; it drifts to 1.025 on
+a wider window. The lifetime exponent 0.42 is not reproduced (0.49 to 0.52).
+The library's unbounded power-law fit gives 1.27 and rejects the fit, as it
+should for a distribution cut off by the lattice size.
+
+8.22 **Galam.** "The stable fixed points are always 0 and 1" does not hold
+when single seats and pairs dominate (slope a₁ + 2a₂ > 1 at full support);
+none of the paper's own examples is affected.
+
+8.23 **Cohen et al. 2003 (immunization).** The thresholds in footnote 23
+(0.81, 0.52, 0.28) are not reproduced from Eq. 7 with a pure power law; the
+paper does not state the distribution or cutoff used. Eq. 7 as implemented
+agrees with simulation on every network tested. **Kempe et al. 2003, Fig.
+3:** the margins of greedy over high degree need the paper's co-authorship
+network. **Mitzenmacher, Table 3** prediction column and Theorem 6, and
+**Bertsekas** Sec. 5 computing times: not checked. **Barabási 2005:** the
+exponent is 1.013 ± 0.005, within four standard errors of 1, with a small
+excess of the same sign for every seed.
+
+### Engineering findings
+
+8.24 The discrete power-law sampler in `unde.extremes` looped forever when a
+draw exceeded 2^53 (exponents near 1). Fixed, with a regression test.
+
+8.25 `power_law_configuration` (rejection to a simple graph) did not finish
+in about two minutes for exponent ≤ 3 at 10^5 nodes; the immunization tests
+build their networks by stub pairing instead. Not fixed.
+
+8.26 The pre-run check does not see the graph for the sandpile, so a
+wrap-around lattice (the builder's default) is refused only when the run
+starts.

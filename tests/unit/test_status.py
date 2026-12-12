@@ -65,3 +65,15 @@ def test_catalogue_has_no_duplicates_and_every_engine_is_registered() -> None:
         assert spec.engine in ENGINES
         assert engine_for(spec.engine, spec.rule_for(None)) is not None
         assert spec.verification, f"{spec.id} lists no verification test"
+
+
+def test_model_pages_list_every_implemented_model() -> None:
+    """docs/models.md is generated (scripts/build_model_pages.py); this fails when it is stale."""
+    from pathlib import Path
+
+    from unde import models
+
+    text = (Path(__file__).resolve().parents[2] / "docs" / "models.md").read_text()
+    missing = [s.id for s in models.SPECS if f"{s.id}" not in text]
+    assert not missing, f"run scripts/build_model_pages.py: missing {missing}"
+    assert f"{len(models.SPECS)} of the registry" in text

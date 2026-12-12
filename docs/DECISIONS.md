@@ -417,15 +417,86 @@ nothing would ever happen.
 - **Interface**: quantities with different units are never drawn on one
   axis; a model without a network gets one small chart per quantity.
 
+## D-043 Substitutes for Hawkes and Kuramoto (owner's approval, Phase 5)
+
+The owner approved the two candidates named in O-4. PM-094 Hawkes process is
+implemented from Laub, Taimre, Pollett, "Hawkes Processes", arXiv:1507.02822v1
+(read in full); PM-058 Kuramoto from Rodrigues, Peron, Ji, Kurths, "The
+Kuramoto model in complex networks", arXiv:1511.07139v1 (sections read are
+listed in the spec). Both specs are marked `substitute=True`. What the
+substitutes do not define is not implemented: the phase lag of the registry
+row for Kuramoto, and pair-specific decay rates or a power-law kernel for
+Hawkes. No substitute was ever proposed for PM-045 Voter and PM-046 DeGroot;
+they stay blocked.
+
+## D-044 Phase 5 was built as parallel work packages
+
+Nine packages (one per engine or substrate, plus Problems) were developed
+separately, each bound by the same rules: implement from the source paper,
+record what the source leaves open, no invented defaults, a verification
+test per model, no weakening of tests. Each was then merged, and its tests
+were rerun on the merged code before the merge was committed. Consequences
+recorded here so they are not mistaken for design: two dispatch mechanisms
+for "one engine code, several implementations" (ARCHITECTURE section 17);
+`explain.py` and `analytic.py` grew by one block per package.
+
+## D-045 Sources in Phase 5: copies that are not the publisher's page
+
+Reported for the owner to accept or reject (O-6). In every case the paper is
+the one the registry cites unless stated.
+- PM-088 Eisenberg–Noe: the published article as a scan hosted on a
+  university faculty page; its text layer is OCR, and formulas were
+  reconstructed from the definitions and cross-checked against the
+  restatement in Rogers–Veraart.
+- PM-134 Rogers–Veraart: the authors' working paper of 23 Sep 2011 (the open
+  "submitted version" of the article), fetched from a mirror because SSRN
+  refused automated access. It is not the published text.
+- PM-188 Random fuse and PM-296 Auction: journal pages hosted by an author.
+- PM-149 DC power flow: accepted author manuscript from the university
+  repository.
+- PM-283 Supermarket: the author's copy of the published article.
+- PM-086 BTW sandpile: scans of the four journal pages, read as images.
+- PM-107 Majority rule, PM-064 Vicsek, PM-214 Priority queue, PM-112 Echo
+  chambers, Problems sources: arXiv versions of the same papers (as D-038).
+- PM-049 Hegselmann–Krause, PM-089 DebtRank: the journals' own open pages.
+
+## D-046 Documentation site
+
+Material for MkDocs 9.8 with mkdocstrings, in a `docs` dependency group. Its
+successor Zensical was at version 0.1.6 and not chosen; `mkdocs.yml` avoids
+features that would block a later move. The model pages are generated, not
+written by hand.
+
+## D-047 Choices made in Phase 5 that are not from a source
+
+Each is also recorded in the model's spec.
+- Hawkes `alpha_cross` defaults to 0 (the source's only printed value, 2 for
+  two streams, makes the process explode on any network of degree 3 or more).
+- Kuramoto: the coupling normalisation is a choice parameter with the
+  source's Eq. 12 as default; Gaussian frequencies as default distribution.
+- Sandpile: threshold 3, initial excess 8, pile seed 0 (the paper says the
+  threshold is immaterial and gives only "z ≫ K"); 200 prepared arrays is the
+  paper's number. One run is one avalanche on an unchanged prepared array.
+- Supermarket: `warmup` 0. DebtRank: edges are stored debtor → creditor, the
+  reverse of the paper's exposure matrix, so one network of obligations
+  serves all three clearing models.
+- Vicsek: 1000 steps as the engine's step limit (the model has no end state).
+- Majority rule: a fixed set of group sizes with uniform random re-seating
+  each cycle is our reading of the paper's finite population.
+- The `assignment_problem` generator and keeping whole-number node names on
+  upload are conveniences of this library.
+
 ## Open, needs the owner's decision
 
 - **O-1** Resolved, see D-020.
 - **O-2** Licence for the code. Still open; no licence file has been added.
 - **O-3** Resolved for three models, see D-019. Still open for PM-045 and
   PM-046.
-- **O-4** Hawkes (PM-094) and Kuramoto (PM-058): approve the candidate
-  substitute sources named in REGISTRY_ISSUES section 7, supply the originals,
-  or leave blocked.
+- **O-4** Resolved, see D-043.
 - **O-5** Whether arXiv versions of the registry's own papers should be
   marked as substitutes (D-038).
-
+- **O-6** Whether the copies listed in D-045 are acceptable sources, in
+  particular the Rogers–Veraart working paper from a mirror and the OCR scan
+  of Eisenberg–Noe.
+- **O-7** PM-038 Jackson network is blocked (paywalled, no open copy listed):
+  supply the paper, approve a substitute, or leave blocked.

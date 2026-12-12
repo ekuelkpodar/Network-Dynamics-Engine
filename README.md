@@ -8,15 +8,21 @@ run on a **substrate** (a network), by one of 13 generic **engines**. The
 catalogue of 323 models comes from the registry workbook bundled with the
 package.
 
-**State: Phase 4 of 5.** 21 models are implemented and verified against known
-results, with eight of the 13 engines: E1 (discrete-state update), E2
-(monotone activation), E3 (linear operator), E4 (ODE), E5 (point processes),
-E6 (branching), E7 (load redistribution) and E10 (percolation and other
-structural processes). Substrates: static networks, two-layer interdependent
-networks, and no network at all for whole-population models. A web interface
-lets you browse all 323 models, build a network, set up an experiment, watch
-it run, study the rare outcomes of an ensemble and compare saved results. See
-`docs/STATUS.md` for every model.
+**State: Phase 5 of 5.** 36 models are implemented from their source papers
+and verified against known results, with at least one model on each of the 13
+engines: epidemics, cascades, random walks and opinion averaging (E1-E3);
+ODEs, including oscillators on a network and opinions on a changing network
+(E4); point processes (E5); branching (E6); load cascades and the sandpile
+(E7); the auction algorithm (E8); queues (E9); percolation (E10); payment
+clearing and DebtRank (E11); flocking and bounded-confidence agents (E12);
+power flow and fuse networks (E13). Substrates: static networks, two-layer
+interdependent networks, networks of groups, activity-driven networks, and no
+network at all. Three network problems are solved in `unde.problems`. A web
+interface lets you browse all 323 models, build a network, set up an
+experiment, watch it run, study the rare outcomes of an ensemble and compare
+saved results, with guided walkthroughs for a first visit. Three models are
+blocked on their sources and 284 are not started; `docs/STATUS.md` gives the
+state of every model and the reason.
 
 ## Install and try
 
@@ -71,6 +77,38 @@ unde.simulate("HawkesN (SIR-Hawkes)", kappa=5, theta=0.2, population=100, seed=1
 On the command line a model without a network needs no `-g`:
 `uv run unde run PM-024 --max-time 20`.
 
+## Groups, oscillators, debts, flocks, queues and sandpiles
+
+```python
+import unde
+
+# opinions in groups: 70 % support collapses to none in 14 cycles, because ties go against (Galam 2002)
+groups = unde.graphs.gatherings(12_000, [0.2, 0.2, 0.2, 0.2, 0.1, 0.1], seed=1)
+unde.simulate("Majority rule", groups, initial=8_400, seed=1).scalars["support"]          # 0.0
+
+# oscillators falling into step on a random network
+g = unde.graphs.erdos_renyi(1000, mean_degree=10, seed=1)
+unde.simulate("Kuramoto", g, coupling=0.5, max_time=50, seed=1).scalars["late_mean_r"]    # 0.95
+
+# who cannot pay? debts as a directed, weighted network (u owes v the weight)
+debts = unde.graphs.StaticGraph.from_edges(3, [0, 1, 2], [1, 2, 0], [4.0, 3.0, 2.0], directed=True)
+unde.simulate("Eisenberg–Noe", debts, external_assets=0.5).scalars["n_default"]           # 1
+
+# flocking without a network: 300 particles
+unde.simulate("Vicsek", eta=1.0, L=5.0, initial=300, max_steps=500, seed=1).scalars["late_mean_order_parameter"]  # 0.96
+
+# two choices instead of one cut the time in a queue from 9.4 to 2.6 (Mitzenmacher 2001)
+unde.simulate("PM-283", servers=100, arrival_rate=0.9, choices=2, max_time=2000, seed=1).scalars["mean_time"]
+
+# avalanches of every size: 2,000 probes of prepared 50 x 50 sandpiles
+ens = unde.ensemble("PM-086", unde.graphs.lattice([50, 50], periodic=False), n=2000, seed=1)
+ens.scalars["size"].max()        # 1923 sites; 58 % of probes set nothing off
+```
+
+Network problems (`docs/problems.md`): `unde.problems.influence_maximization`,
+`acquaintance_immunization`, `rumor_centrality`; on the command line
+`unde influence` and `unde immunize`.
+
 ## Rare and extreme outcomes
 
 ```python
@@ -107,7 +145,8 @@ uv run unde serve            # then open http://127.0.0.1:8000
 ```
 
 Six steps across the top: pick a model, build a network, set up the
-experiment, watch it run, study the result, compare results. Finished runs
+experiment, watch it run, study the result, compare results. The Guides
+button offers four step-by-step tours that set everything up for you. Finished runs
 are kept in `~/.unde` (change with `--data-dir`). The Explain button describes
 the current model in plain language and holds a glossary. Everything works from the keyboard, in a light or a
 dark theme. For front-end development run `npm run dev` in `web/` next to
@@ -122,7 +161,8 @@ uv run mypy src
 uv run unde status --write docs/STATUS.md
 uv run unde bench
 cd web && npm run build      # type-checks and builds the front end
-node web/e2e/flow-mouse.cjs  # browser tests (four scripts in web/e2e); need Playwright and a running service
+node web/e2e/flow-mouse.cjs  # browser tests (six scripts in web/e2e); need Playwright and a running service
+uv run --group docs mkdocs serve   # the documentation site
 ```
 
 ## Documents
@@ -132,5 +172,7 @@ node web/e2e/flow-mouse.cjs  # browser tests (four scripts in web/e2e); need Pla
 - `docs/STATUS.md` state of each of the 323 registry models (generated)
 - `docs/REGISTRY_ISSUES.md` unreadable sources, registry/source disagreements
 - `docs/BENCHMARKS.md` measured performance
+- `docs/models.md` every implemented model: rule, parameters, source, tests (generated)
+- `docs/problems.md` influence maximization, immunization, source detection
 
 No licence has been chosen yet.

@@ -487,3 +487,97 @@ whose source is readable and whose engine is E7 (an earlier version of this line
 which was wrong); degree-targeted percolation
 (Callaway Eq. 13); a flow solve.
 
+
+## 17. As built in Phase 5
+
+All thirteen engine codes now have at least one implementation. Fifteen
+models were added (36 implemented in total), plus two approved substitutes
+that left the blocked list. The models were built as nine separate work
+packages, each from its source paper with its own verification tests, and
+then merged and re-tested together (D-044).
+
+| Engine | Module | Models added | Rule payload |
+|---|---|---|---|
+| E1 Discrete state (group updates) | `engines/e1_group.py` | Majority rule (PM-107) | `GroupUpdateRule(update, states, tie)` |
+| E4 ODE on a network | `engines/e4_ode.py` | Kuramoto (PM-058) | `OdeRule(system="kuramoto")` |
+| E4 ODE on a changing network | `engines/e4_temporal.py` | Echo-chamber radicalization (PM-112) | `TemporalOdeRule(system)` |
+| E5 Point processes | `engines/e5_point.py` | Hawkes process (PM-094) | `PointProcessRule(process="hawkes")` |
+| E7 Load and flow | `engines/e7_sandpile.py`, `engines/sandpile.py` | BTW sandpile (PM-086) | `SandpileRule(threshold, initial_excess)` |
+| E8 Flow optimization | `engines/e8_flow.py` | Auction algorithm (PM-296) | `AssignmentRule(method, increment)` |
+| E9 Queueing and particle | `engines/e9_queueing.py` | Supermarket model (PM-283), Priority-queue burst model (PM-214) | `QueueRule(process)` |
+| E11 Fixed-point clearing | `engines/e11_clearing.py` | Eisenberg–Noe (PM-088), Rogers–Veraart (PM-134), DebtRank (PM-089) | `ClearingRule(process, ...)` |
+| E12 Agent-based | `engines/e12_agent.py`, `engines/neighbours.py` | Vicsek (PM-064), Hegselmann–Krause (PM-049) | `AgentRule(model)` |
+| E13 Network solve | `engines/e13_network_solver.py` | DC power flow (PM-149), Random fuse network (PM-188) | `NetworkSolveRule(problem, occupation)` |
+
+All are `SteppedEngine` subclasses (section 16), so the runner, the service
+and the result store needed no change of design.
+
+**One engine code, several implementations.** The registry files rules under
+one code that need different machinery. Two mechanisms exist, both small:
+`engines.engine_for(code, rule)` looks up `RULE_ENGINES[(code, rule.kind)]`
+and falls back to `ENGINES[code]` (used for E1, whose main engine is not a
+stepped engine); and `RuleDispatch` (`engines/dispatch.py`) is a stepped
+engine that stands in `ENGINES` and forwards every call to the member for the
+rule's kind (used for E4). Within one engine class a rule field can also
+select the kernel (E5 `process`, E7 sandpile, E9 `process`, E11 `process`,
+E12 `model`, E13 `problem`). Every caller goes through `engine_for`. Having
+two mechanisms is a result of parallel development; folding `RuleDispatch`
+into `RULE_ENGINES` is a possible clean-up and changes no behaviour.
+
+**Composition.** The random fuse network is the first composed model: its
+cascade loop (find the hottest fuse, remove it, repeat) calls the same sparse
+network solve as DC power flow after every removal. The solve factorises
+small systems and uses a conjugate-gradient kernel with a residual check for
+large ones.
+
+**Per-rule hooks on the stepped base.** `requires_max_time(rule)` and
+`init_modes_for(rule)` let models of one engine differ (Hawkes needs an end
+time, HawkesN does not; DebtRank has starting nodes, the payment models do
+not). `allow_directed` lets an engine accept directed graphs (E11, where an
+edge u → v of weight w means u owes v the amount w).
+
+**New substrates.**
+- `Hypergraph` (`substrates/higher_order.py`, kind "higher-order"): groups of
+  nodes in two CSR layouts, with generators `gatherings`, `equal_groups` and
+  `random_groups`, a fingerprint and a recorded specification. For drawing
+  and for network measures the service uses its projection (links between
+  nodes that share a group).
+- `ActivityDrivenGraph` (`substrates/adaptive.py`, kind "adaptive"): no stored
+  links; each node has an activity and the model draws that step's contacts.
+  The service draws the nodes only.
+- `assignment_problem` generator: a dense persons-by-objects value table as a
+  weighted graph, for the auction algorithm. A convenience of this library.
+
+**Problems** (`unde.problems`, docs/problems.md): influence maximization
+(greedy on one fixed sample of live-edge graphs, with the spread reported on
+an independent sample), acquaintance immunization with its analytic
+threshold, and rumor centrality. Python and command line (`unde influence`,
+`unde immunize`); not in the web interface.
+
+**Triage** (`unde/triage.py`). Every registry row that is not implemented and
+not blocked carries a stated reason in docs/STATUS.md: whether an open copy
+of its source is listed (from OpenAlex metadata for 306 DOIs, stored in
+`registry/data/source_access.json`), and any engine-fit finding from
+REGISTRY_ISSUES section 4. "An open copy is listed" is metadata, not a
+download: Phase 5 found listed copies that refused automated access.
+
+**Interface.** Guided walkthroughs (`web/src/guides.ts`): four step-by-step
+tours that build the network, set the parameters and start the runs. The live
+and results pages put node counts on one chart and every other recorded
+quantity on its own, because their units differ. A model that runs with or
+without a network (Hawkes) offers the choice. The experiment form names the
+kind of network a model needs. Uploaded edge lists whose node names are
+exactly 0 to N−1 keep those numbers, so node lists and per-node values refer
+to the file's own numbering.
+
+**Documentation site.** `mkdocs.yml` with Material for MkDocs and
+mkdocstrings: `uv run --group docs mkdocs serve`. `docs/models.md` is
+generated from the catalogue by `scripts/build_model_pages.py`; a unit test
+fails if it is out of date.
+
+**Not built in Phase 5.** Models on the multilayer substrate beyond PM-080;
+any model on the stored temporal substrate; dynamic network flow (PM-036,
+source is a scan that was not read); AC power flow; Jackson networks
+(blocked); Elliott–Golub–Jackson; Deffuant–Weisbuch; the 3-D sandpile;
+collective-influence dismantling; Problems in the web interface. 284 registry
+rows remain not started, each with a reason in STATUS.md.
