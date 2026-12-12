@@ -4787,6 +4787,10 @@ The row's "link capacities" are the source's (1 + α) L_ij.
   stores, so the concentration profile of the source's Fig. 2 can be drawn
   from Python only.
 
+## 14. Found while extending the catalogue (batch 11)
+
+Entries are numbered by package: 14.A walks, 14.B crowd, 14.C popularity, 14.D evolution, 14.E markets, 14.F spatial, 14.G edit conflicts (PM-315, built after the owner's answer to O-33). The sections appear in the order the packages were merged.
+
 ## 14.G editwar package
 
 Model PM-315 (engine E12). Implemented, with a start chosen by the
