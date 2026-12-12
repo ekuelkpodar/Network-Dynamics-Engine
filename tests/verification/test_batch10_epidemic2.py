@@ -1,22 +1,27 @@
-"""Verification of two models:
+"""Verification of three models:
 
 * PM-010 non-Markovian contagion, against Van Mieghem and van de Bovenkamp (2013);
+* PM-101 traffic-driven epidemic, against Meloni, Arenas, Moreno (2009);
 * PM-266 multi-strain cross-immunity, against Gog and Grenfell (2002).
 """
 
 from __future__ import annotations
 
+import itertools
 import math
 
+import networkx as nx
 import numpy as np
 import pytest
 from scipy.integrate import quad, solve_ivp
+from scipy.stats import binom
 
 from unde import analytic, ensemble, simulate
 from unde.engines import e4_strains
 from unde.engines.e1_renewal import weibull
 from unde.engines.rng import seed_state
-from unde.substrates import complete, lattice, ring
+from unde.substrates import complete, from_networkx, lattice, path, ring
+from unde.substrates.static import StaticGraph
 
 
 # ---------------------------------------------------------------- PM-010
@@ -127,6 +132,167 @@ def test_grid_prevalence_read_from_figure_3() -> None:
         shares = _grid_share(alpha, tau)
         assert abs(shares[0] - shares[1]) < 0.02
         assert np.mean(shares) == pytest.approx(read, abs=0.04), (alpha, tau, shares)
+
+
+# ---------------------------------------------------------------- PM-101
+def _two_node_chain(packets: int, beta: float, mu: float) -> np.ndarray:
+    """Transition matrix of the two-node network over the states (x0, x1) in
+    the order 00, 01, 10, 11.  Each of the ``packets`` packets of a step goes
+    from node 0 to node 1 or back with probability 1/2; a packet sent by an
+    infected node infects the receiver with probability beta; an infected node
+    that is not infected anew stays infected with probability 1 - mu."""
+    states = list(itertools.product((0, 1), repeat=2))
+    matrix = np.zeros((4, 4))
+    for a, (x0, x1) in enumerate(states):
+        for k in range(packets + 1):  # k packets go from node 0 to node 1
+            weight = binom.pmf(k, packets, 0.5)
+            hit1 = x0 * (1.0 - (1.0 - beta) ** k)
+            hit0 = x1 * (1.0 - (1.0 - beta) ** (packets - k))
+            on0 = hit0 + (1.0 - hit0) * x0 * (1.0 - mu)
+            on1 = hit1 + (1.0 - hit1) * x1 * (1.0 - mu)
+            for b, (y0, y1) in enumerate(states):
+                matrix[a, b] += weight * (on0 if y0 else 1.0 - on0) * (on1 if y1 else 1.0 - on1)
+    return matrix
+
+
+@pytest.mark.parametrize("mu", [1.0, 0.6])
+def test_traffic_epidemic_on_two_nodes_is_an_exact_chain(mu: float) -> None:
+    """Two linked nodes, three packets per step: the pair of node states is a
+    Markov chain with four states, of which 'nobody infected' is absorbing.
+    The mean number of steps until the infection is gone, and the share of
+    runs in which it is still there after five steps, follow from its
+    transition matrix."""
+    beta, packets, runs = 0.5, 3, 4000
+    matrix = _two_node_chain(packets, beta, mu)
+    assert matrix.sum(axis=1) == pytest.approx(1.0)
+    transient = matrix[1:, 1:]
+    fundamental = np.linalg.inv(np.eye(3) - transient)
+    mean_steps = fundamental.sum(axis=1)[2]  # start: both infected
+    # variance of the time to absorption: (2 N - I) t - t^2 with t = N 1
+    variance = ((2.0 * fundamental - np.eye(3)) @ fundamental.sum(axis=1))[2] - mean_steps**2
+    alive_after_5 = np.linalg.matrix_power(transient, 5).sum(axis=1)[2]
+
+    e = ensemble("PM-101", path(2), flow=packets / 2, beta=beta, mu=mu, max_time=10_000.0,
+                 initial=[0, 1], seed=6, n=runs)
+    steps = e.scalars["steps"]
+    assert e.scalars["extinct"].all()
+    assert steps.var(ddof=1) == pytest.approx(variance, rel=0.15)
+    assert abs(steps.mean() - mean_steps) < 4.0 * math.sqrt(variance / runs)
+    share = float(np.mean(steps > 5))
+    assert abs(share - alive_after_5) < 4.0 * math.sqrt(alive_after_5 * (1 - alive_after_5) / runs)
+
+
+def test_traffic_epidemic_single_step_infection_probability() -> None:
+    """One infected node of two, p packets in the step: each packet leaves the
+    infected node with probability 1/2 and then infects with probability β, so
+    the other node is infected after one step with probability 1 - (1 - β/2)^p
+    (and the first node, with µ = 1, has recovered)."""
+    beta, packets, runs = 0.3, 4, 6000
+    e = ensemble("PM-101", path(2), flow=packets / 2, beta=beta, mu=1.0, max_time=1.0, initial=[0],
+                 seed=8, n=runs)
+    exact = 1.0 - (1.0 - beta / 2.0) ** packets
+    got = float(np.mean(e.scalars["final_infected_fraction"] == 0.5))
+    assert set(np.unique(e.scalars["final_infected_fraction"])) <= {0.0, 0.5}
+    assert abs(got - exact) < 4.0 * math.sqrt(exact * (1 - exact) / runs)
+
+
+def _arrival_probabilities(graph: nx.Graph) -> np.ndarray:
+    """For every node, the probability that a packet with uniformly random
+    origin and different destination arrives at it, when each hop goes to one
+    of the neighbours closer to the destination with equal probability.
+    Computed by following the probability of the packet's position hop by hop."""
+    n = graph.number_of_nodes()
+    dist = dict(nx.all_pairs_shortest_path_length(graph))
+    arrive = np.zeros(n)
+    for origin in range(n):
+        for goal in range(n):
+            if origin == goal:
+                continue
+            at = {origin: 1.0}
+            while at:
+                following: dict[int, float] = {}
+                for node, prob in at.items():
+                    closer = [v for v in graph[node] if dist[v][goal] == dist[node][goal] - 1]
+                    for v in closer:
+                        arrive[v] += prob / len(closer)
+                        if v != goal:
+                            following[v] = following.get(v, 0.0) + prob / len(closer)
+                at = following
+    return arrive / (n * (n - 1))
+
+
+def test_packets_received_match_the_expected_flow() -> None:
+    """Traffic alone (β = 0, µ = 0: the states never change).  On a 3 x 4 grid,
+    where most pairs of nodes have several shortest paths, the number of
+    packets each node receives per step is compared with λN times the
+    probability that a packet arrives there, computed here by enumeration.
+    A packet visits a node at most once, so the count at a node over T steps
+    has variance at most T λN b (1 - b); packets still on their way at the end
+    (at most 5 steps' worth) are allowed for."""
+    gx = nx.convert_node_labels_to_integers(nx.grid_2d_graph(3, 4))
+    grid = from_networkx(gx)
+    b = _arrival_probabilities(gx)
+    assert analytic.traffic_epidemic_betweenness(grid) == pytest.approx(b, rel=1e-9)
+    steps, flow = 20_000, 2.0
+    run = simulate("PM-101", grid, flow=flow, beta=0.0, mu=0.0, max_time=float(steps), initial=1, seed=9)
+    assert run.scalars["steps"] == steps and run.scalars["packets_per_step"] == 24
+    got = run.node["packets_received_per_step"]
+    mean = flow * 12 * b
+    assert np.all(np.abs(got - mean) < 5.0 * np.sqrt(mean * (1 - b) / steps) + mean * 5 / steps)
+    assert run.scalars["packet_moves_per_step"] == pytest.approx(got.sum())
+    # Eq. (8) of the source from these numbers
+    assert analytic.traffic_epidemic_threshold(grid, flow) == pytest.approx(
+        b.mean() / ((b**2).mean() * flow * 12), rel=1e-9)
+
+
+def _random_scale_free(n: int, gamma: float, seed: int) -> StaticGraph:
+    """Largest connected part of a random network whose degrees are drawn from
+    P(k) ~ k^-gamma for k from 2 to sqrt(n) (the source's 'random SF networks'
+    built with the configuration model; multiple links and self-links dropped)."""
+    rng = np.random.default_rng(seed)
+    ks = np.arange(2, int(math.sqrt(n)) + 1)
+    weights = ks.astype(float) ** (-gamma)
+    while True:
+        degrees = rng.choice(ks, size=n, p=weights / weights.sum())
+        if degrees.sum() % 2 == 0:
+            break
+    g = nx.Graph(nx.configuration_model(degrees.tolist(), seed=seed))
+    g.remove_edges_from(nx.selfloop_edges(g))
+    largest = max(nx.connected_components(g), key=len)
+    return from_networkx(nx.convert_node_labels_to_integers(g.subgraph(largest).copy()))
+
+
+def test_threshold_follows_eq_8_and_falls_with_the_flow() -> None:
+    """The source's central result, its Eq. (8): on scale-free networks with
+    shortest-path routing the infection persists above
+    β_c = <b>/(<b²> λN), so the threshold falls as 1/λ.
+
+    On a random scale-free network like those of the source's Figs. 3-6
+    (degree exponent 2.7, about 1000 nodes) the infection dies out in every
+    run at 0.6 of that value and persists in most runs at twice that value,
+    for λ = 1 and for λ = 4; and at the same multiple of the threshold the
+    infected share is the same for both flows.  (Eq. (8) is a mean-field
+    estimate; the runs put the threshold about 20% above it.)"""
+    graph = _random_scale_free(1000, 2.7, 3)
+    n = graph.n_nodes
+    assert n > 900
+    levels = []
+    for packets_per_node in (1, 4):
+        flow = float(packets_per_node)
+        critical = analytic.traffic_epidemic_threshold(graph, flow)
+        below = ensemble("PM-101", graph, flow=flow, beta=0.6 * critical, max_time=600.0, initial=n,
+                         seed=4, n=6)
+        assert below.scalars["extinct"].all()
+        above = ensemble("PM-101", graph, flow=flow, beta=2.0 * critical, max_time=600.0, initial=n,
+                         seed=4, n=6)
+        alive = above.scalars["extinct"] == 0
+        assert alive.sum() >= 4
+        levels.append(float(above.scalars["late_mean_infected_fraction"][alive].mean()))
+        assert levels[-1] > 0.05
+    # thresholds in the ratio 1 : 4, as the two flows
+    assert analytic.traffic_epidemic_threshold(graph, 1.0) == pytest.approx(
+        4.0 * analytic.traffic_epidemic_threshold(graph, 4.0))
+    assert levels[0] == pytest.approx(levels[1], rel=0.1)
 
 
 # ---------------------------------------------------------------- PM-266
@@ -249,7 +415,7 @@ def test_short_infection_gives_one_cluster_at_a_time_as_in_figure_2b() -> None:
     strains = run.series["dominant_strain"][later]
     assert np.diff(strains).mean() == pytest.approx(18.0, abs=2.5)
     # between two clusters hardly anybody is infectious
-    assert all(total[a:b].min() < 1e-3 * total[a] for a, b in zip(later[:-1], later[1:], strict=True))
+    assert all(total[a:b].min() < 1e-3 * total[a] for a, b in itertools.pairwise(later))
     # at the height of a cluster the infections sit in one narrow group of strains
     for when in t[later[:3]]:
         shares = simulate("PM-266", max_time=float(when)).events["infectious"]

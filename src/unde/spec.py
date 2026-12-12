@@ -1377,6 +1377,27 @@ class RenewalContagionRule(_Frozen):
     waiting_time: Literal["weibull"] = "weibull"
 
 
+# ------------------------------ E1 rules: infection carried by routed packets
+class TrafficEpidemicRule(_Frozen):
+    """Susceptible-infected-susceptible contagion that travels only with
+    routed packets (engine E1, undirected connected network, discrete time;
+    Meloni, Arenas, Moreno 2009, unbounded delivery).
+
+    At every time step ``flow`` x N packets are created with random origins and
+    destinations; every packet in the network moves one hop along a shortest
+    path to its destination and is removed on arrival.  A packet sent by an
+    infected node infects the receiving node with probability ``infection``;
+    an infected node recovers with probability ``recovery`` per step.
+    """
+
+    kind: Literal["traffic-epidemic"] = "traffic-epidemic"
+    states: tuple[str, str] = ("S", "I")
+    flow: str
+    infection: str
+    recovery: str
+    routing: Literal["shortest-path"] = "shortest-path"
+
+
 AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProcessRule
            | BranchingRule | LoadRule | StructuralRule
            | TemporalOdeRule | GroupUpdateRule | AgentRule | AssignmentRule | NetworkSolveRule
@@ -1392,7 +1413,7 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | EdgeChoiceRule | GrowthOverloadRule | PacketRoutingRule
            | OpinionUpdateRule
            | WalkerLoadRule | SelfAvoidingWalkRule
-           | RenewalContagionRule)
+           | RenewalContagionRule | TrafficEpidemicRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 

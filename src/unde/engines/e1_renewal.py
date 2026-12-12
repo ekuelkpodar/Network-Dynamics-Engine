@@ -37,8 +37,8 @@ import numpy as np
 from numba import njit
 from numpy.typing import NDArray
 
-from ..run.config import InitSpec, StopSpec
 from ..analytic_epidemic2 import weibull_scale
+from ..run.config import InitSpec, StopSpec
 from ..spec import ModelSpec, RenewalContagionRule
 from .base import Compiled
 from .rng import seed_state, uniform

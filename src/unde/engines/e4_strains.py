@@ -178,15 +178,28 @@ def _series(y: Vec, c: dict[str, Any]) -> list[float]:
 
 
 def cluster_times(times: Arr, total: Arr) -> Arr:
-    """Times of the maxima of the total infectious share that reach
-    ``PEAK_FRACTION`` of the largest of them (the start and the end of the run
-    are not maxima)."""
+    """Times at which the total infectious share has a maximum that counts as
+    a cluster: it reaches ``PEAK_FRACTION`` of the largest maximum of the run
+    and is separated from the next counted maximum, or from the start or the
+    end of the run, by a fall to less than half its height.  Of several maxima
+    not separated in this way the highest is taken."""
     if total.size < 3:
         return np.empty(0)
     inner = np.flatnonzero((total[1:-1] > total[:-2]) & (total[1:-1] >= total[2:])) + 1
     if not inner.size:
         return np.empty(0)
-    return np.asarray(times[inner[total[inner] >= PEAK_FRACTION * total[inner].max()]])
+    kept: list[int] = []
+    for k in inner[total[inner] >= PEAK_FRACTION * total[inner].max()]:
+        if kept and total[kept[-1]:k + 1].min() > 0.5 * min(total[kept[-1]], total[k]):
+            if total[k] > total[kept[-1]]:
+                kept[-1] = int(k)
+            continue
+        kept.append(int(k))
+    if len(kept) == 1:
+        k = kept[0]
+        if min(total[:k + 1].min(), total[k:].min()) > 0.5 * total[k]:
+            kept = []
+    return np.asarray(times[kept], np.float64)
 
 
 def drift_speed(times: Arr, mean_strain: Arr, n: int) -> float:

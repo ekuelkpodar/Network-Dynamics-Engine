@@ -1,12 +1,18 @@
-"""Specifications of non-Markovian contagion (PM-010, engine E1) and
-multi-strain cross-immunity (PM-266, engine E4), and the reason why the
-traffic-driven epidemic (PM-101) is not implemented.  They are listed in
-:data:`unde.models.catalogue.SPECS` and :data:`unde.models.catalogue.BLOCKED`.
+"""Specifications of non-Markovian contagion (PM-010, engine E1), the
+traffic-driven epidemic (PM-101, engine E1) and multi-strain cross-immunity
+(PM-266, engine E4).  They are listed in :data:`unde.models.catalogue.SPECS`.
 """
 
 from __future__ import annotations
 
-from ..spec import ModelSpec, OdeRule, ParamSpec, RenewalContagionRule, SourceRef
+from ..spec import (
+    ModelSpec,
+    OdeRule,
+    ParamSpec,
+    RenewalContagionRule,
+    SourceRef,
+    TrafficEpidemicRule,
+)
 
 _T = "tests/verification/test_batch10_epidemic2.py::"
 
@@ -88,6 +94,85 @@ NON_MARKOVIAN_SIS = ModelSpec(
           "scalar late_mean_infected_fraction (time average over the second half of the run).",
 )
 
+TRAFFIC_EPIDEMIC = ModelSpec(
+    id="PM-101", name="Traffic-driven epidemic", engine="E1",
+    summary="Packets travel through the network along shortest paths, and an infection can pass "
+            "from node to node only where a packet passes. The more traffic, the lower the "
+            "infection probability at which the infection persists.",
+    rule=TrafficEpidemicRule(flow="flow", infection="beta", recovery="mu"),
+    params=(
+        ParamSpec(name="flow", symbol="λ", meaning="packets created per node and time step: λN "
+                  "packets with random origins and destinations appear in every step (λN must be a "
+                  "whole number)", unit="packets per node per step", lower=0.0, default=1.0,
+                  default_origin="source",
+                  default_reason="Figs. 2 and 6 show λ from 0.1 to 10 and Figs. 1 and 3 from 0 to 4; "
+                                 "1 lies in the middle of these ranges (the choice is ours)"),
+        ParamSpec(name="beta", symbol="β", meaning="probability that a packet sent by an infected "
+                  "node infects the node that receives it", lower=0.0, upper=1.0, default=0.15,
+                  default_origin="source",
+                  default_reason="Fig. 5: 'at fixed β = 0.15'"),
+        ParamSpec(name="mu", symbol="μ", meaning="probability per time step that an infected node "
+                  "recovers", lower=0.0, upper=1.0, default=1.0, default_origin="source",
+                  default_reason="'the recovery rate of infected individuals (we set henceforth "
+                                 "µ = 1)'; Methods: 'which we fix to 1 for most of the simulations'"),
+    ),
+    source=SourceRef(
+        registry_source="https://doi.org/10.1073/pnas.0907121106",
+        implemented_from="Meloni, Arenas, Moreno, 'Traffic-driven epidemic spreading in finite-size "
+                         "scale-free networks', Proc. Natl. Acad. Sci. USA 106, 16897 (2009); read as "
+                         "the authors' arXiv version 0909.4279v1 (23 September 2009, same paper)",
+        url="https://arxiv.org/abs/0909.4279", read="full",
+        locations="Sec. II: creation of p = λN packets per step, shortest-path or greedy routing, "
+                  "infection with probability β when a packet travels from an infected node; "
+                  "Sec. II.A: Eqs. (1)-(8), the mean-field threshold β_c = <b>/(<b²> λN); Sec. II.B: "
+                  "bounded delivery (not implemented); Methods B (routing: 'packets are considered "
+                  "non-interacting so that no queues are used') and C (epidemic dynamics); Figs. 1-6 "
+                  "with captions",
+        notes="Read as the arXiv v1 preprint (the only arXiv version), not the journal text; all nine "
+              "pages. Implemented: the case of unbounded delivery with shortest-path routing. The "
+              "source states its simulation in a few sentences and leaves these points open; what is "
+              "done here: (1) origin and destination of a packet are two different nodes, each "
+              "uniform; (2) a packet moves one hop per time step, starting in the step in which it "
+              "is created, and leaves when it arrives; (3) among several neighbours that are one hop "
+              "closer to the destination one is drawn at random; (4) every packet sent by an "
+              "infected node, the last hop to the destination included, infects the receiving node "
+              "with probability β, each packet independently; (5) the order of recovery and "
+              "infection within a step. The source says 'if at time t node i is infected and a "
+              "packet is traveling from node i to one of its neighbors node j, then at the next "
+              "time step, node j will be infected with probability β', and that infected nodes "
+              "recover at rate µ = 1. With µ = 1 every infected node recovers in every step; here a "
+              "node that receives an infecting packet is infected at the next step whatever its "
+              "state was. The other order (only a node that was susceptible at the start of the "
+              "step can be infected) cannot give more than half of the nodes infected when µ = 1, "
+              "while the source's Figs. 1 and 3 show up to 0.9. (6) λN must be a whole number. With "
+              "these readings a random scale-free network built for the purpose (1000 nodes, "
+              "degree exponent 2.7, mean degree 3.4) gave a threshold between 0.050 and 0.055 at "
+              "λ = 1 and between 0.0125 and 0.01375 at λ = 4, against 0.045 and 0.011 from Eq. (8) "
+              "with the betweenness computed here, and about 0.045 and 0.011 read from the source's "
+              "Fig. 6 for its networks of that kind: the threshold falls as 1/λ and lies 10 to 20% "
+              "above the mean-field formula (REGISTRY_ISSUES 13.A). The source does not give a "
+              "formula for its betweenness b; here it is the expected number of arrivals of a "
+              "packet at a node. Not implemented: greedy routing in a hidden metric space (Figs. 1 "
+              "and 2; the networks of that model are not available here), and bounded delivery "
+              "(Sec. II.B, Figs. 4-6), whose queue rule the source does not state. The registry "
+              "lists 'routing rule' as a key parameter; only shortest-path routing is offered. "
+              "Possible slip in the source: its Eq. (8) is said to allow the study of congestion "
+              "'substituting (9) in (6)', and the caption of Fig. 6 says congestion marks 'the "
+              "value of β above which congestion starts', where λ is meant.",
+    ),
+    analytic=("traffic_epidemic_betweenness", "traffic_epidemic_threshold"),
+    verification=(
+        _T + "test_traffic_epidemic_on_two_nodes_is_an_exact_chain[1.0]",
+        _T + "test_traffic_epidemic_on_two_nodes_is_an_exact_chain[0.6]",
+        _T + "test_packets_received_match_the_expected_flow",
+        _T + "test_traffic_epidemic_single_step_infection_probability",
+        _T + "test_threshold_follows_eq_8_and_falls_with_the_flow",
+    ),
+    notes="The network must be connected and undirected. A run needs a time limit; it ends earlier "
+          "if no node is infected any more. Time is counted in steps. The steady infected share is "
+          "the scalar late_mean_infected_fraction (mean over the second half of the steps run).",
+)
+
 MULTI_STRAIN = ModelSpec(
     id="PM-266", name="Multi-strain cross-immunity", engine="E4",
     summary="Many strains of one pathogen circulate in a well-mixed population. Strains stand in a "
@@ -161,8 +246,9 @@ MULTI_STRAIN = ModelSpec(
               "strains further on. Not reproduced: panel a of Fig. 2. Its caption gives μ = 1, "
               "ν = 0.5 and β = 3ν = 1.5, for which β = ν + μ and no strain can grow from a "
               "susceptible population, while the panel shows infectious shares up to 0.6. With "
-              "β = 3(ν + μ) = 4.5 (a guess; it changes panel b by 0.03%) clusters do appear one "
-              "after another and persist side by side, as the panel shows; see REGISTRY_ISSUES "
+              "β = 3(ν + μ) = 4.5 (a guess; it changes panel b by 0.03%) infection does spread "
+              "along the line, but the run tried showed the first strain persisting and a broad "
+              "low level over the others, not the panel's separate clusters; see REGISTRY_ISSUES "
               "13.A. Not implemented: the two-dimensional strain space of Fig. 4 (its distance "
               "between strains and its details were not read in the original wording), strains "
               "with different β_i and ν_i, and other cross-immunity matrices. The registry lists "
@@ -187,6 +273,6 @@ MULTI_STRAIN = ModelSpec(
           "infectious shares. There is no randomness.",
 )
 
-EPIDEMIC2_SPECS: tuple[ModelSpec, ...] = (NON_MARKOVIAN_SIS, MULTI_STRAIN)
+EPIDEMIC2_SPECS: tuple[ModelSpec, ...] = (NON_MARKOVIAN_SIS, TRAFFIC_EPIDEMIC, MULTI_STRAIN)
 
 BLOCKED_EPIDEMIC2: dict[str, str] = {}
