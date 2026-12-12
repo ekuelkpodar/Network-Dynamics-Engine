@@ -2223,3 +2223,185 @@ Syst. 5, 1998 (2018), as arXiv:1705.02239v3.
   reported per node.
 - Time 0 in the engine is before the first draw; nodes are then shown as
   healthy, which is a display convention and not a statement of the source.
+## 11.B traffic package
+
+Three rows of family S, vehicular traffic: PM-154 and PM-246 (engine E1) and
+PM-199 (engine E4). All three were implemented from the paper the registry
+cites (PM-246 and PM-199 from the authors' arXiv versions of it); none is
+blocked.
+
+### 11.B.1 PM-154 Nagel–Schreckenberg: no network in the source; the slowdown probability is not stated in the text
+
+Source read: Nagel and Schreckenberg, J. Phys. I France 2, 2221-2229 (1992),
+the published article as deposited on HAL (jpa-00246697). The text layer of
+that scan is unusable; the nine pages were read as images, in full.
+
+Registry row against source:
+
+- The row lists a static network as substrate (confidence Medium). The
+  source defines the model on a one-dimensional array of sites, closed into a
+  ring or open. It runs without a network; no network version was invented.
+- The row's parameters are the maximum speed and the slowdown probability.
+  The source gives v_max = 5 (Sec. 2). It never states the value of p in its
+  text. The label printed inside Fig. 6 reads 'V5/p.5/Xe4/T8e5.d', read here
+  as v_max = 5, p = 0.5, 10^4 sites, 8·10^5 time steps; Sec. 5 gives the
+  average speed of free traffic as 4.5 sites per time step, which is
+  v_max − p for p = 0.5. The default p = 0.5 is marked as chosen, with this
+  reasoning; with it the flows of Fig. 6 are reproduced to 0.001 (seven
+  densities tried, three in the test).
+
+Left out:
+
+- The open road of Sec. 4 (a car put on the first site whenever it is empty,
+  cars deleted on the last six sites). The source does not say at which point
+  of the update cars are put in and taken out, and the engine keeps the
+  number of vehicles fixed. Its results (density 0.069 ± 0.002, flow
+  0.304 ± 0.001) are therefore not checked.
+- The random-sequential update behind Eqs. 5-7 (q = ρ(1 − ρ)).
+
+Notes:
+
+- Steps 1 and 2 of the source are worded differently from the usual
+  statement of the model (accelerate only 'if the distance to the next car
+  ahead is larger than v + 1'). They give the same speed as
+  min(v + 1, v_max, empty sites ahead); the test applies the source's wording
+  literally and compares.
+- The flow without randomization, min(ρ v_max, 1 − ρ), is not in the source
+  for v_max above 1. It is used as an exact check (reproduced to rounding)
+  and in the hint shown before a run, and is labelled as not from the source.
+- The source's Eq. 4 measures the flow at one boundary between sites; the
+  engine averages over all boundaries of the ring, which has the same
+  long-time mean.
+
+### 11.B.2 PM-246 Biham–Middleton–Levine: no network in the source; Model I and Model II implemented
+
+Source read: Biham, Middleton and Levine, Phys. Rev. A 46, R6124 (1992), the
+authors' arXiv version cond-mat/9206001v1, in full (text, notes, four
+figures). OpenAlex lists this copy; `source_access.json` has it.
+
+Registry row against source:
+
+- The row lists a static network (confidence Low). The source defines the
+  model on an N × N square lattice with periodic boundaries. It runs without
+  a network.
+- The row gives the randomness as deterministic. That is the rule of the
+  source's Model I (the main rule here); the start is random. Model II, the
+  variant `model-II`, breaks ties at random.
+- The row's only parameter is the car density. The source also has the split
+  between the two kinds of arrow (it studies the equal split, the default
+  here) and the system size.
+
+Left out: Model III (a right and an up arrow may share a site), which the
+source calls preliminary.
+
+Chosen, because the source does not say:
+
+- For how long the velocity is averaged. Here: over the second half of a
+  run, and 0 for a run that has jammed.
+- The numbers of arrows for a density that does not divide evenly: each kind
+  gets density × share × N² rounded (Fig. 2's p = 418/1024 is 209 of each).
+
+Observed, not in the source: on 16 × 16 lattices most runs that do not jam end
+with a mean velocity strictly between 0 and 1 and keep it to the end of the
+run (2·10^5 or 4·10^5 time steps); on 32 × 32 at p = 0.45 one run in six did
+the same (velocity 0.292, unchanged between 10^5 and 3·10^5 steps). The
+source speaks of two asymptotic states, v = 1 and v = 0 'with very high
+probability', and of a range of densities in small systems where both occur.
+Its Fig. 3 nevertheless shows averages below 1 for 16 × 16 at low density
+(0.955 at p = 0.30), and the averages computed here agree with the figure at
+every point tried (0.958, 0.902, 0.777, 0.456, 0.209 against 0.955, 0.92,
+0.82, 0.42, 0.21 read for 16 × 16; 0.986, 0.071, 0.020 against 0.99, 0.05,
+0.015 for 32 × 32). The equilibration times of Fig. 4 were not checked: the
+engine does not detect that a moving state has become periodic.
+
+### 11.B.3 PM-199 Intelligent driver model: no network in the source; the closed road and the single-vehicle cases implemented
+
+Source read: Treiber, Hennecke and Helbing, Phys. Rev. E 62, 1805 (2000), the
+authors' arXiv version cond-mat/0002177v2. Secs. I-III and V, Table I and the
+captions of Figs. 1-8 were read in full; Sec. IV (empirical data and their
+simulation with measured boundary conditions) was skimmed.
+
+Registry row against source:
+
+- The row lists a static network (confidence Medium). The source defines the
+  model for vehicles in a single lane. It runs without a network.
+- The row's parameters are four of the source's seven (desired speed, time
+  headway, maximum acceleration, comfortable braking). The others are the
+  acceleration exponent δ, the jam distances s0 and s1 and the vehicle
+  length; all have defaults from Table I.
+
+Implemented: identical vehicles obeying Eqs. 6-7 on a circular road (Sec.
+II D) and behind an obstacle moving at constant speed (the situations of
+Figs. 2 and 3). Left out: the open road with a bottleneck of Sec. III (Eq. 16,
+with inflow and outflow boundaries that the source does not specify fully)
+and the simulations of Sec. IV.
+
+Chosen, because the source does not say:
+
+- The number of vehicles and the length of the circular road (100 on 2500 m).
+- The form of the perturbation on the circular road ('a very small and a
+  large localized perturbation'): one vehicle starts slower by a given
+  amount, 1 m/s by default.
+- What happens at negative speeds. Eq. 6 as written produces them: in the
+  setting of the source's Fig. 2 the vehicle overshoots the jam distance by
+  0.11 m and backs up at up to 0.043 m/s before settling at s0; inside a jam
+  on the circular road speeds down to −0.5 m/s were seen. Nothing is clipped;
+  a run reports its lowest speed. For a negative speed the power in Eq. 6 is
+  taken of the absolute value (identical to Eq. 6 for the source's δ = 4) and
+  the square root of the s1 term of 0.
+
+Statements of the source against what its equations give here:
+
+- Sec. III: a = 0.73 m/s² 'corresponds to a free-road acceleration from v = 0
+  to v = 100 km/h within 45 s'. Integrating the source's equation in closed
+  form gives 43.2 s, and so does the run.
+- Fig. 3 caption: 40.5 km/h 'corresponding to an equilibrium distance
+  s_e = 20 m'. Eq. 8 gives 20.13 m.
+- Sec. II C: when braking for a standing obstacle 'the maximum deceleration
+  is somewhat lower than b' (1.67 m/s²). Computed: 1.71 m/s², slightly above
+  b; the curve of Fig. 2(b) is consistent with either.
+- Sec. II D: density inside jams 140 vehicles/km; computed 145 to 148 (the
+  jam distance of 2 m and the vehicle length of 5 m give 143; gaps below s0
+  occur). Outflow from jams 1689 vehicles/h (Fig. 5 caption); computed as the
+  equilibrium flow at the lowest density between jams: 1683 on a 5 km ring
+  with 200 vehicles (asserted to 2 %), 1709 and 1721 on a 2.5 km ring with
+  100 vehicles after 3000 s and 6000 s. The states were still changing
+  slowly when read.
+- Sec. II D: jams travel at 'about −15 km/h'. From the source's own formula
+  with the computed outflow and densities: −13.5 km/h. Not asserted in a test.
+- The critical densities ρc1, ρc2 of Fig. 4 are given only as tick marks and
+  were not checked; the test asserts only that a perturbation dies out at 8
+  vehicles/km and grows into stop-and-go traffic at 40.
+
+Reproduced from figures: Fig. 1 (maximum of the equilibrium flow, about 1750
+vehicles/h near 25 vehicles/km; computed 1743 at 26), Fig. 2 (hardest braking
+1.71, 2.06 and 3.54 m/s² at 108, 89 and 105 s for the three parameter sets;
+top speed 113 km/h), Fig. 3 (non-oscillatory approach with standard
+parameters; overshoot to 22.7 m at 11.8 s and to 41.8 km/h at 16.8 s with
+b = 10 m/s²).
+
+### 11.B.4 Engine: what was added
+
+- E1 gained an eighth implementation, `engines/e1_traffic.py`, for a new
+  rule kind `VehicleCellRule` ("vehicle-cells"): vehicles on the cells of a
+  periodic grid (a ring or a square), one or two streams with fixed
+  directions, a maximum speed, a random slowdown, and the streams moving
+  together or in turn. PM-154 is one stream on a ring with a maximum speed
+  and a slowdown; PM-246 is two streams on a square at maximum speed 1,
+  moving in turn (Model I) or together (Model II). None of the seven existing
+  E1 rule kinds has moving particles: they update node states in place.
+  E9's transport rule moves particles, but in continuous time and one at a
+  time; these two models are synchronous cellular automata, and the registry
+  files them under E1.
+- E4: one more system of the ODE rule, `car-following`
+  (`engines/e4_traffic.py`). The ODE engine gained two small general hooks:
+  a system may list results per unit under `events` (here: position, speed
+  and gap of every vehicle at the end), and the parameters of a system
+  without a network are now checked before the run by the same function that
+  prepares it, so the service reports a bad value while the user types. The
+  second applies to the existing systems without a network too
+  (PM-024, PM-053, PM-072, PM-187, PM-069); their tests pass unchanged.
+- No front-end change is needed to run the models: they have no network and
+  show time series only. The cells and vehicles are not drawn; a space-time
+  picture of the road (the source's Figs. 1 and 2 of PM-154) would need a
+  new view.

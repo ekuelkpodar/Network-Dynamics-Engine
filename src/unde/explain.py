@@ -26,6 +26,9 @@ from . import (
 from . import explain_exchange as explain_exchange
 from . import explain_finance as explain_finance
 from . import explain_growth as explain_growth
+from .explain_traffic import hints as _traffic_hints
+from .explain_traffic import how as _traffic_how
+from .explain_traffic import watch as _traffic_watch
 from .registry import load_registry
 from .spec import (
     ActivationRule,
@@ -111,6 +114,9 @@ def how_it_works(spec: ModelSpec, variant: str | None = None) -> list[str]:
     exchange = explain_exchange.how(spec, rule)
     if exchange is not None:
         return exchange
+    traffic = _traffic_how(spec, rule)
+    if traffic is not None:
+        return traffic
     out: list[str] = []
     if isinstance(rule, CompartmentalRule):
         names = ", ".join(f"{_state(s)} ({s})" for s in rule.states)
@@ -1270,6 +1276,8 @@ def threshold_hints(spec: ModelSpec, graph: Any, p: dict[str, Any]) -> list[dict
         hint(text)
     for text in explain_exchange.hints(spec, graph, p):
         hint(text)
+    for text in _traffic_hints(spec, graph, p):
+        hint(text)
     if getattr(graph, "kind", "none") != "static":
         return hints
     k1, k2 = metrics.degree_moments(graph)
@@ -1339,6 +1347,9 @@ def what_to_watch(spec: ModelSpec, variant: str | None = None) -> list[str]:
     exchange = explain_exchange.watch(spec, rule)
     if exchange is not None:
         return exchange
+    traffic = _traffic_watch(spec, rule)
+    if traffic is not None:
+        return traffic
     if isinstance(rule, CompartmentalRule):
         act = _state(rule.activation_state)
         return [

@@ -283,11 +283,16 @@ class OdeRule(_Frozen):
       Gaussian white noise of mean m and variance 2 sigma^2, in the Stratonovich
       sense (Bouchaud and Mezard 2000, Eq. 2).  A stochastic equation: integrated
       with a fixed step by the scheme of ``unde.engines.sde``.
+    * ``car-following``  no network; vehicles in a single lane, each with a
+      position x and a speed v, dv/dt = a [1 - (v/v0)^delta - (s*/s)^2], where s
+      is the gap to the vehicle in front and s* = s0 + s1 sqrt(v/v0) + T v
+      + v dv / (2 sqrt(a b)) the gap the driver wants, dv being the rate of
+      approach (Treiber, Hennecke, Helbing 2000, Eqs. 6-7).
     """
 
     kind: Literal["ode"] = "ode"
     system: Literal["bass", "kuramoto", "swing", "replicator", "wilson-cowan", "morris-lecar",
-                    "hodgkin-huxley", "gompertz", "bouchaud-mezard"]
+                    "hodgkin-huxley", "gompertz", "bouchaud-mezard", "car-following"]
     variables: tuple[str, ...]
 
 
@@ -991,6 +996,66 @@ class PairExchangeRule(_Frozen):
     agents: str
     mean: str
     saving: str
+# ------------------------------------------- E1 rules: vehicles on cells
+class VehicleCellRule(_Frozen):
+    """Vehicles on the cells of a periodic grid, at most one per cell, all
+    updated at the same moment (engine E1; no network).
+
+    Every vehicle belongs to a stream and moves in that stream's direction:
+    ``right`` along its row, ``up`` along its column.  The grid is a single row
+    of ``length`` cells closed into a ring, or with ``square`` a block of
+    ``length`` x ``length`` cells with opposite edges joined.  Vehicles keep an
+    integer speed between 0 and the maximum speed.  In one time step every
+    vehicle whose stream has its turn
+
+    1. raises its speed by one, up to the maximum speed (the parameter named by
+       ``max_speed``; 1 when that is ``None``);
+    2. lowers it to the number of empty cells in front of it, counted at the
+       start of the step, if that is smaller;
+    3. lowers it by one more, if it is above 0, with the probability named by
+       ``slowdown`` (never when that is ``None``);
+    4. moves forward by its speed.
+
+    With ``schedule`` ``together`` every stream has its turn in every time
+    step; with ``alternate`` the streams take turns, the first stream in time
+    steps 0, 2, 4, ...  When two streams move together a vehicle of each can
+    aim at the same empty cell; one of the two, chosen with equal
+    probabilities, moves and the other stays (two streams moving together need
+    a maximum speed of 1).
+
+    ``density`` names the number of vehicles per cell.  With two streams
+    ``stream_share`` names the share of the vehicles that belong to the first.
+    A run starts with the vehicles on cells chosen uniformly at random, at
+    speed 0.  ``record_every`` names the number of time steps between two
+    recorded rows.  Averages over time leave out the first (``warmup``
+    parameter) x ``length`` time steps, or, when ``warmup`` is ``None``, the
+    first half of the run.  A run ends early when no vehicle has an empty cell
+    in front of it.
+    """
+
+    kind: Literal["vehicle-cells"] = "vehicle-cells"
+    streams: tuple[Literal["right", "up"], ...]
+    schedule: Literal["together", "alternate"] = "together"
+    square: bool = False
+    length: str
+    density: str
+    stream_share: str | None = None
+    max_speed: str | None = None
+    slowdown: str | None = None
+    warmup: str | None = None
+    record_every: str
+
+    @model_validator(mode="after")
+    def _check(self) -> VehicleCellRule:
+        if self.streams not in (("right",), ("right", "up")):
+            raise ValueError("streams must be ('right',) or ('right', 'up')")
+        if len(self.streams) == 2 and not self.square:
+            raise ValueError("two streams need a square grid")
+        if len(self.streams) == 2 and self.schedule == "together" and self.max_speed is not None:
+            raise ValueError("two streams moving together need a maximum speed of 1")
+        if (self.stream_share is not None) != (len(self.streams) == 2):
+            raise ValueError("stream_share goes with two streams")
+        return self
 
 
 AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProcessRule
@@ -1001,7 +1066,8 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | PairInfluenceRule | ImitationRule | StepContagionRule
            | FiberBundleRule | EfficiencyRule
            | FieldSweepRule | ThresholdUnitRule | TransportRule
-           | UrnContagionRule | PairExchangeRule)
+           | UrnContagionRule | PairExchangeRule
+           | VehicleCellRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 
