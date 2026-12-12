@@ -263,3 +263,30 @@ PM-250 records at move numbers that grow by 5% per step, so the step limit
 is not the number of moves; a run ends at 10⁷ moves whatever the step limit
 (an engineering limit added after a timing call with a step limit of 10⁶ ran
 out of memory).
+
+## Models added in batch 11
+
+Measured 2026-12-12, same 4-core container with nothing else running, after
+a warm-up call (so JIT compilation is excluded); minimum of three repeats
+(two for PM-320, PM-209, PM-210, PM-159 and PM-311). Single runs. Run
+lengths are the settings given, not a statement about where each run ended.
+PM-226 was not timed here (it needs a weighted network; its package measured
+0.02 s on a complete weighted network of 775 nodes).
+
+| What | Time |
+|---|---|
+| PM-148 continuous-time quantum walk, scale-free network of 1,000 nodes, to time 10 | 0.16 s |
+| PM-167 non-backtracking walk, 30 × 30 torus, 10,000 steps | 0.005 s |
+| PM-321 rotor-router walk, 30 × 30 torus, to the Euler circuit | 0.030 s |
+| PM-320 q-model, defaults (128 × 128 sites, depth 1,024) | 0.75 s |
+| PM-164 renewal-equation epidemic, defaults, to 100,000 infections | 0.34 s |
+| PM-144 SEISMIC, defaults, one cascade | 0.005 s |
+| PM-196 citation impact, defaults, one paper | 0.005 s |
+| PM-209 Tangled Nature, defaults, 2,000 generations | 1.2 s |
+| PM-210 Jain–Krishna, defaults, 3,000 updates | 1.6 s |
+| PM-286 trap model, defaults, to time 10,000 | 0.007 s |
+| PM-136 overlapping portfolios, 10,000 banks and 10,000 assets, mean 5 holdings | 0.018 s |
+| PM-192 log-periodic power law, defaults, 2.2 years | 0.037 s |
+| PM-159 metapopulation, scale-free network of 10,000 nodes, defaults, 1,000 steps | 1.0 s |
+| PM-311 lateral inhibition, ring of 2,500 cells, to time 60 | 0.33 s |
+| PM-315 edit conflicts, 3,000 agents, defaults, 1,000 steps | 0.11 s |

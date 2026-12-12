@@ -35,6 +35,15 @@ const NO_NETWORK = [
   ['Bornholdt', '50', null, []],
   ['Collective-attention', '520', null, []],
   ['Self-organized bistability', '50', null, []],
+  ['Renewal-equation', '30', null, []],
+  ['SEISMIC', null, null, []],
+  ['Long-term citation', null, null, []],
+  ['Collaborative edit-conflict', null, '300', []],
+  ['q-model', null, null, []],
+  ['Log-periodic', '2', null, []],
+  ['Bouchaud trap', '1000', null, []],
+  ['Jain', null, '300', []],
+  ['Tangled Nature', null, '300', []],
   ['Kinase signalling', '1000', null, []],
   ['Swarmalators', null, '100', [[/Number of agents/, '100']]],
   ['Explosive percolation', null, null, [[/nodes/i, '20000']]],
@@ -55,6 +64,10 @@ const ON_NETWORK = [
   ['Non-Markovian contagion', '20', null, [], '0.6'],
   ['Traffic-driven', '200', null, []],
   ['Payment-system', '50', null, []],
+  ['Metapopulation', null, '200', []],
+  ['Lateral inhibition', '20', null, []],
+  ['Continuous-time quantum', '5', null, []],
+  ['Rotor-router', null, null, []],
 ];
 
 (async () => {
