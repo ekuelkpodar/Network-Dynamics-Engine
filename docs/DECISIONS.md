@@ -608,6 +608,19 @@ Each is also recorded in the model's spec.
   PM-154 slowdown 0.5 (read from a label inside Fig. 6), PM-199 ring size,
   vehicle count and perturbation.
 
+## D-051 Owner's answers after batch 8 (2026-12-12)
+
+- **O-20 closed.** The owner confirmed the PM-091 default failure cost (share
+  of the asset, Sec. III.A).
+- **O-21 closed.** The owner confirmed building PM-257's saving rule from
+  Sec. VII of the cited paper.
+- **O-18 closed.** No journal texts were supplied and the owner confirmed the
+  item, read as accepting the working-paper copies (PM-135, PM-137) and the
+  course-page copy (PM-162).
+- **O-17 and O-19 stay open.** The owner's message confirmed both items
+  without choosing among their options. Nothing was changed: PM-239, PM-238
+  and PM-217 remain blocked; PM-104 and PM-277 remain verified.
+
 ## Open, needs the owner's decision
 
 - **O-1** Resolved, see D-020.
@@ -651,15 +664,8 @@ Each is also recorded in the model's spec.
   reproduce the central result (D-050). Supply the papers or the authors'
   code conventions, accept the literal readings with the non-reproduction
   recorded, or leave blocked.
-- **O-18** PM-135 and PM-137 were built from working-paper versions of the
-  cited articles, PM-162 from a course-page copy. Accept, supply the journal
-  texts, or mark them as substitutes.
+
 - **O-19** PM-104: Table 1 of the source does not follow from the rule its
   text states; PM-277: exponents for a > 1 are not reproduced. Keep both as
   verified against exact calculations, or block them under the line taken
   for PM-239 and PM-238.
-- **O-20** PM-091: confirm the default failure cost (share of the asset,
-  Sec. III.A), which reproduces Fig. 2 where the rule printed in Sec. III.B
-  does not.
-- **O-21** PM-257: confirm building the saving rule from Sec. VII of the
-  cited paper, or change the row's source to Chakraborti and Chakrabarti.
