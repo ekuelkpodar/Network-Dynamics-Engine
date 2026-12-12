@@ -667,6 +667,63 @@ def _how_agents(spec: ModelSpec, rule: AgentRule) -> list[str]:
             "One step of the run is as many games as there are agents; the time shown is the number of games.",
             "The run ends at the game after which every agent holds the same single word.",
         ]
+    if rule.model == "minority-game":
+        mem, bag = _sym(spec, "M"), _sym(spec, "S")
+        return [
+            "There is no network. An odd number of players (as many as you ask for) each choose side A or "
+            "side B, every round, all at the same moment. The side chosen by fewer players wins the round.",
+            f"The only thing players know is which side won each of the last {mem} rounds. A strategy is a "
+            f"fixed table that names a side for every possible record of the last {mem} rounds. Each player "
+            f"is dealt {bag} strategies at random at the start and keeps them for the whole run.",
+            "After every round each strategy that named the winning side gets a point, whether it was used "
+            "or not. A player plays the strategy with the most points; it keeps the one in use until another "
+            "has strictly more points (among several best ones it picks at random).",
+            "A player on the winning side wins the round. Since the winners are the minority, at most just "
+            "under half of the players can win a round.",
+            "The run starts with a random strategy for each player and a random record of past rounds. The "
+            "game has no end state, so the run stops at the step limit; one step is one round.",
+        ]
+    if rule.model == "coda":
+        alpha = _sym(spec, "alpha")
+        steps = [
+            "Each agent privately holds a degree of belief that option A is better than option B, kept as "
+            "log-odds: 0 means undecided, large positive values near-certainty for A, large negative ones "
+            "for B. Others see only its choice: A if the log-odds are 0 or more, B otherwise.",
+            f"An agent that sees a choice treats it as evidence: with probability {alpha} a person picks "
+            f"the better option. By Bayes' rule each observation shifts the log-odds by the fixed amount "
+            f"ν = ln({alpha}/(1 − {alpha})), up after seeing A and down after seeing B.",
+        ]
+        steps += [
+            "With voter interactions one random agent observes one random neighbour and shifts its own "
+            "log-odds. With Sznajd interactions a random agent and one of its neighbours are compared; if "
+            "they make the same choice, all their other neighbours shift towards that choice, and if "
+            "they differ nothing happens.",
+            "An agent changes its visible choice only when its log-odds cross 0. An agent surrounded by "
+            "others who agree with it keeps moving away from 0 and becomes ever harder to turn.",
+            "The run starts with beliefs just either side of undecided (probabilities between 0.4 and 0.49 "
+            "or between 0.51 and 0.6, as in the source). One step of the run is as many draws as there are "
+            "agents; the time shown is the number of draws. There is no end state: the run stops at the "
+            "step limit.",
+        ]
+        return steps
+    if rule.model == "kinetic-exchange":
+        neg, absent = _sym(spec, "p"), _sym(spec, "q")
+        return [
+            "There is no network: any two agents can meet. Each agent holds an opinion between −1 and 1 "
+            "(−1 fully against, 0 indifferent, 1 fully in favour).",
+            f"One meeting: two agents are picked at random and a factor μ is drawn for the meeting. With "
+            f"probability {neg} it is negative, otherwise positive (with discrete factors it is −1 or +1, "
+            f"or 0 with probability {absent}; with continuous factors its size is a random number between "
+            "0 and 1).",
+            "Each of the two adds μ times the other's opinion to its own, both using the opinions from "
+            "before the meeting. An opinion that would leave the range is set to −1 or 1.",
+            "A positive factor pulls the two towards the same side and a negative one pushes them to "
+            "opposite sides. An indifferent agent (opinion 0) does not move anyone.",
+            "One step of the run is as many meetings as there are agents; the time shown is the number of "
+            "meetings. The run reports the order parameter, the size of the average opinion: near 0 when "
+            "the two sides balance, near 1 when almost everyone is at the same extreme. It ends at the "
+            "step limit (earlier only if nothing can change any more).",
+        ]
     eps = _sym(spec, "epsilon")
     return [
         "There is no network: every agent can hear every other. Each agent holds an opinion, a number. "
@@ -802,6 +859,44 @@ def _phase4_hints(spec: ModelSpec, graph: Any, p: dict[str, Any]) -> list[str]:
         out.append("The number of words in use first grows, peaks and then collapses to a single word. In "
                    "the source the time of the peak and its height both grow as N^1.5 with the number of "
                    "agents N; on average N/2 different words are invented.")
+    if spec.id == "PM-116":
+        out.append("If every player tossed a coin, the number on side A would vary around half the players "
+                   "with variance N/4. In the source's runs with 1001 players the swings are much wider than "
+                   "that with a memory of 6 rounds and shrink as the memory grows to 8 and 10; with more "
+                   "strategies per player the average success rate falls (from about 0.46 with 2 strategies "
+                   "to about 0.39 with 9, memory 5).")
+    if spec.id == "PM-173":
+        try:
+            nu = analytic.coda_log_odds_step(float(p["alpha"]))
+        except (ValueError, ZeroDivisionError):
+            nu = None  # refused by the parameter check; nothing to say
+        if nu is not None and nu != 0.0:
+            out.append(f"Each observation moves the log-odds by ν = {nu:.4g}. The source's starting beliefs lie "
+                       f"within ±0.405 of undecided, so {'one observation' if abs(nu) > 0.405 else 'a few observations'} "
+                       "can turn any agent at the start. On the source's 50 × 50 lattice domains of agreeing "
+                       "agents form quickly; inside a domain every observation adds a step, and after 800 "
+                       "updates per agent most agents are hundreds of steps from changing their choice.")
+    if spec.id == "PM-176":
+        neg, absent = float(p["p"]), float(p["q"])
+        if p["interaction"] == "discrete" and neg + absent <= 1.0:
+            pc = analytic.kinetic_exchange_critical_p(absent)
+            if neg < pc:
+                text = (f"p = {neg:.3g} is below the critical value p_c = (1 − q)/4 = {pc:.3g}: with very many "
+                        f"agents a majority opinion forms and the share of indifferent agents settles at "
+                        f"p/(1 − p − q) = {analytic.kinetic_exchange_neutral_share(neg, absent):.3g}.")
+                if absent == 0.0:
+                    text += (" The order parameter settles at √(1 − 4p)/(1 − p) = "
+                             f"{analytic.kinetic_exchange_order_parameter(neg):.3g}.")
+            else:
+                text = (f"p = {neg:.3g} is at or above the critical value p_c = (1 − q)/4 = {pc:.3g}: with very "
+                        "many agents no majority opinion survives; a third of the agents end at each of "
+                        "−1, 0 and 1 and the order parameter falls towards 0 (in a finite population it "
+                        "stays of the order 1/√N).")
+            out.append(text + " Exact results of the source for discrete factors and infinitely many agents.")
+        elif p["interaction"] == "continuous":
+            out.append("For continuous factors the source finds the transition by simulation at "
+                       "p_c = 0.3404 ± 0.0002: below it a majority opinion forms, above it none does. "
+                       f"Here p = {neg:.3g}.")
     if spec.id == "PM-106" and getattr(graph, "kind", "none") == "static":
         out.append("With the main rule and each opinion on half of the nodes at random, the source reports "
                    "everyone A in a quarter of the runs, everyone B in a quarter and a stalemate (neighbours "
@@ -1355,6 +1450,33 @@ def what_to_watch(spec: ModelSpec, variant: str | None = None) -> list[str]:
                     "stays low for a long time and then rises quickly to 1.",
                     "The number of games until everyone agrees, the height of the peak and when it occurred. "
                     "Across runs these vary; repeat with more agents to see how they grow."]
+        if rule.model == "minority-game":
+            return ["The number of players on side A each round: it swings around half the players. Wide "
+                    "swings mean waste, since more players could have won.",
+                    "The variance of that number over the second half of the run, divided by the number of "
+                    "players: 0.25 is what coin tossing would give; lower means the players coordinate, "
+                    "higher that they herd.",
+                    "The average success rate (rounds won per round played): it cannot exceed (N − 1)/(2N), "
+                    "just under one half. Also the best and the worst player.",
+                    "Vary the memory M at a fixed number of players: the swings are widest for short "
+                    "memories. Vary the number of strategies S: more strategies make players switch more "
+                    "often and win less."]
+        if rule.model == "coda":
+            return ["The share of links whose two ends make different choices: it falls quickly as domains "
+                    "of agreement form, then changes very slowly.",
+                    "The mean distance from the middle, in steps: how many observations against it an "
+                    "average agent would need before changing its choice. It keeps growing.",
+                    "Each agent's log-odds at the end: agents inside a domain are the most extreme, agents on "
+                    "a boundary less so. The two choices coexist for a very long time.",
+                    "The share choosing A: it stays near its starting value once domains have formed."]
+        if rule.model == "kinetic-exchange":
+            return ["The order parameter over time and its average over the second half of the run: close "
+                    "to 0 means no majority view, close to 1 near-unanimity.",
+                    "The share of agents at the extremes ±1 and the share at exactly 0.",
+                    "Vary p across the critical value (1/4 for discrete factors, about 0.34 for continuous "
+                    "ones): the order parameter falls to 0 there, more sharply the more agents there are.",
+                    "Across many runs: with the uniform start the majority is positive in half of the runs "
+                    "and negative in the other half; the order parameter does not depend on the start."]
         return ["How many different opinions are left at the end: one means consensus, two is polarisation, "
                 "many is fragmentation.",
                 "The number of opinion groups over time (groups are separated by gaps wider than ε): "

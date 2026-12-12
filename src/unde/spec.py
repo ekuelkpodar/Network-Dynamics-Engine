@@ -521,10 +521,20 @@ class AgentRule(_Frozen):
     * ``naming-game``  a random speaker says one of its words for an object to
       a random hearer; if the hearer knows the word both keep only that word,
       otherwise the hearer adds it.
+    * ``minority-game``  an odd number of players pick one of two sides each
+      round, each by the best so far of its fixed strategy tables over the last
+      M outcomes; the side picked by fewer wins.
+    * ``coda``  agents on a network hold log-odds for one of two alternatives
+      and show only their choice; an agent that sees a neighbour's choice
+      moves its log-odds one fixed step towards it.
+    * ``kinetic-exchange``  two random agents each add the other's opinion
+      times a random factor that is negative with probability p; opinions are
+      kept within [-1, 1].
     """
 
     kind: Literal["agent"] = "agent"
-    model: Literal["vicsek", "hegselmann-krause", "deffuant-weisbuch", "naming-game"]
+    model: Literal["vicsek", "hegselmann-krause", "deffuant-weisbuch", "naming-game",
+                   "minority-game", "coda", "kinetic-exchange"]
 
 
 # ---------------------------------------------------------------- E8 rules

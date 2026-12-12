@@ -1905,3 +1905,74 @@ def erlang_fixed_point(capacity: Any, routes: list[list[int]], arrival_rates: An
             break
     loss = np.array([1.0 - math.prod(1.0 - e[j] for j in links) for links in routes])
     return e, loss
+# ------------------------------------------------------- minority game (PM-116)
+def minority_game_random_variance(n: int) -> float:
+    """Variance of the attendance at one side when each of ``n`` players picks
+    a side by a fair coin: n/4 (binomial; own remark, exact).  It is the exact
+    variance of the first round over independent runs, in which every player
+    uses a random strategy on a random signal, and the yardstick against which
+    later fluctuations are large or small."""
+    return n / 4.0
+
+
+def minority_game_success_bound(n: int) -> float:
+    """Largest possible average success rate of ``n`` (odd) players:
+    (n - 1)/(2n), reached when the minority has (n - 1)/2 members every round
+    (Challet, Zhang 1997: 'the whole population gets (N-1)/2 points'; 'the
+    average gain is always below 1/2')."""
+    return (n - 1) / (2.0 * n)
+
+
+# ---------------------------------------------------------------- CODA (PM-173)
+def coda_log_odds_step(alpha: float) -> float:
+    """ν = ln(α/(1 - α)): the change of an agent's log-odds per observed choice
+    (Martins 2008, Eq. 3 and the line before it)."""
+    return math.log(alpha / (1.0 - alpha))
+
+
+def coda_probability_at(steps: float, alpha: float) -> float:
+    """Probability an agent gives to the option it rejects when its log-odds
+    are ``steps`` observations away from the middle: 1/(1 + exp(steps ν))
+    (Martins 2008, Sec. 3: 800 steps at α = 0.7 give 4.2e-295)."""
+    return float(1.0 / (1.0 + math.exp(steps * coda_log_odds_step(alpha))))
+
+
+def coda_wall_drift(alpha: float, agreeing: int = 3, degree: int = 4) -> tuple[float, float]:
+    """Mean and standard deviation of the change of an agent's log-odds, in the
+    direction of its own choice, per update under voter interactions when
+    ``agreeing`` of its ``degree`` neighbours make its choice.  With a = 2
+    agreeing/degree - 1 they are a ν and ν sqrt(1 - a²); on a straight wall of
+    the square lattice (3 of 4) ν/2 and (√3/2) ν (Martins 2008, Sec. 3)."""
+    nu = coda_log_odds_step(alpha)
+    a = 2.0 * agreeing / degree - 1.0
+    return a * nu, abs(nu) * math.sqrt(1.0 - a * a)
+
+
+# ---------------------------------------------------- kinetic exchange (PM-176)
+def kinetic_exchange_critical_p(q: float = 0.0) -> float:
+    """Fraction of negative interactions above which no majority opinion is
+    left, for factors -1, 0, +1 with probabilities p, q, 1 - p - q and
+    infinitely many agents: p_c = (1 - q)/4 (Biswas, Chatterjee, Sen 2012,
+    Eq. 13; 1/4 without absent interactions, Sec. 3)."""
+    return (1.0 - q) / 4.0
+
+
+def kinetic_exchange_order_parameter(p: float) -> float:
+    """Steady-state order parameter |f_1 - f_-1| for factors ±1 and infinitely
+    many agents: sqrt(1 - 4p)/(1 - p) below p_c = 1/4 and 0 above.  This is
+    Eq. (7) of Biswas, Chatterjee, Sen 2012 with its terms combined (the
+    reduction is ours and is checked against Eq. 7 as printed in the tests)."""
+    return math.sqrt(1.0 - 4.0 * p) / (1.0 - p) if p < 0.25 else 0.0
+
+
+def kinetic_exchange_neutral_share(p: float, q: float = 0.0) -> float:
+    """Steady-state share of agents with opinion 0 for factors -1, 0, +1 and
+    infinitely many agents: p/(1 - p - q) in the ordered phase (Biswas,
+    Chatterjee, Sen 2012, Eqs. 4 and 11) and 1/3 in the disordered phase
+    (after Eqs. 5 and 12).  The share at ±1 is one minus this."""
+    return p / (1.0 - p - q) if p < kinetic_exchange_critical_p(q) else 1.0 / 3.0
+
+
+def kinetic_exchange_binder_cumulant(second_moment: float, fourth_moment: float) -> float:
+    """U = 1 - <O⁴>/(3 <O²>²) (Biswas, Chatterjee, Sen 2012, Sec. 3, item ii)."""
+    return 1.0 - fourth_moment / (3.0 * second_moment * second_moment)

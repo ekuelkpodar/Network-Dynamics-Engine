@@ -3025,6 +3025,212 @@ LOSS_NETWORK = ModelSpec(
           "A route uses one circuit on each of its links.",
 )
 
+_V7A = "tests/verification/test_batch7_agents.py::"
+
+MINORITY_GAME = ModelSpec(
+    id="PM-116", name="Minority game", engine="E12",
+    summary="An odd number of players each pick one of two sides, round after round; whoever is on "
+            "the side picked by fewer players wins. Each player decides with the best of a few fixed rules "
+            "of thumb that look at who won the last few rounds.",
+    rule=AgentRule(model="minority-game"),
+    params=(
+        ParamSpec(name="M", symbol="M", meaning="memory: the number of past outcomes a player looks at "
+                  "(a whole number from 1 to 16); a strategy is a table with 2^M entries",
+                  lower=1.0, upper=16.0),
+        ParamSpec(name="S", symbol="S", meaning="number of strategies each player holds (a whole number)",
+                  lower=1.0, default=5.0, default_origin="source",
+                  default_reason="S = 5 in every figure of the source that fixes S (captions of Figs. 2, 3, 4, 7 "
+                                 "and 11); Fig. 5 varies it from 2 to 9"),
+    ),
+    substrates=("none",),
+    source=SourceRef(
+        registry_source="https://doi.org/10.1016/s0378-4371(97)00419-6",
+        implemented_from="Challet, Zhang, 'Emergence of cooperation and organization in an evolutionary game', "
+                         "Physica A 246, 407-418 (1997); read as the authors' arXiv version "
+                         "adap-org/9708006v2 (3 September 1997, same title and authors)",
+        url="https://arxiv.org/abs/adap-org/9708006", read="full",
+        locations="The paper has no section or equation numbers. Paragraphs 3-4 of the text and Table 1: N (odd) "
+                  "players, sides A and B, the minority side wins and its members collect a point, the signal "
+                  "is 1 when A wins, a strategy maps the last M bits to a side, S strategies per player drawn "
+                  "at random; paragraph before Fig. 1: the start (a random strategy each, an artificial "
+                  "signal of M bits), virtual points of all strategies, the strategy with the most points is "
+                  "used; Figs. 1, 3 and 5 and their captions; the paragraph on Fig. 5: 'a player switches "
+                  "immediately if another strategy has one virtual point more than that in use'",
+        notes="Implemented: the basic game, in which every winner collects one point. Not implemented: (1) "
+              "the payoff N/x − 2 of Fig. 4. As stated ('nearest integer values', x the number of winners) "
+              "it pays nothing while the minority has more than 400 of 1001 players, which is where the game "
+              "starts, so no strategy ever scores and nothing evolves; the two peaks of Fig. 4 were not "
+              "obtained with this or three other readings of the rounding (rounding up, rounding down, no "
+              "rounding), and the source does not say what else was done. (2) The mixed population of "
+              "Fig. 2 (players with different memories in one game). (3) The evolutionary versions (the "
+              "worst player replaced by a copy of the best, with or without mutation of a strategy or of "
+              "the memory, Figs. 9-11): the source gives neither the interval between replacements nor the "
+              "mutation probabilities. Read from the source: a player keeps the strategy in use until "
+              "another has strictly more points. Chosen here, the source being silent: when several other "
+              "strategies share the highest score the player takes one of them at random; strategies and "
+              "the artificial first signal are drawn uniformly, a player's strategies independently (so two "
+              "can coincide, as the source allows). The source does not say over how many rounds its success "
+              "rates were taken; the scalars named 'late' use the second half of the run, success and "
+              "switching rates all rounds. The memory is limited to 16 here (a table has 2^M entries; the "
+              "source goes up to 10). The series have no value before the first round. Fig. 1 does not state "
+              "S; the test uses 5. Reproduced: the widths of Fig. 1, the histogram of Fig. 3 (standard "
+              "deviation and shape) and the average success rates of Fig. 5; the best and worst players of "
+              "Fig. 5 and Figs. 6-8 are not checked.",
+    ),
+    analytic=("minority_game_random_variance", "minority_game_success_bound"),
+    verification=(
+        _V7A + "test_minority_game_three_players_by_hand",
+        _V7A + "test_minority_game_matches_independent_implementation",
+        _V7A + "test_minority_game_first_round_is_binomial",
+        _V7A + "test_minority_game_points_add_up",
+        _V7A + "test_minority_game_fluctuations_of_fig_1",
+        _V7A + "test_minority_game_histogram_of_fig_3",
+        _V7A + "test_minority_game_success_rate_of_fig_5",
+    ),
+    notes="There is no network: every player reacts to the same public record of which side won. The "
+          "number of players is the run's count and must be odd. One step is one round; the game has no "
+          "end state, so a run stops at the step limit.",
+)
+
+CODA = ModelSpec(
+    id="PM-173", name="Continuous opinions and discrete actions (CODA)", engine="E12",
+    summary="Everyone holds a private degree of belief in one of two options but shows only which option "
+            "they pick. Seeing a neighbour's pick shifts the observer's belief one step towards it, so "
+            "agreement breeds certainty.",
+    rule=AgentRule(model="coda"),
+    params=(
+        ParamSpec(name="alpha", symbol="α", meaning="how reliable an agent takes a neighbour's choice to be: "
+                  "the probability that a neighbour picks the better option. Each observation moves the "
+                  "log-odds by ν = ln(α/(1 − α)); below 0.5 the agent moves away from what it sees",
+                  lower=0.0, upper=1.0, default=0.7, default_origin="source",
+                  default_reason="'the update step was chosen as α = 0.7, meaning a change in the log-odds of "
+                                 "ν = 0.8473' (Sec. 3, the run of Figs. 1 and 2)"),
+        ParamSpec(name="interaction", symbol="", kind="choice", choices=("voter", "sznajd"),
+                  meaning="who is influenced: one random agent by one random neighbour (voter), or all "
+                          "other neighbours of a random pair of neighbours that agree (Sznajd)",
+                  default="voter", default_origin="chosen",
+                  default_reason="the source treats both and names neither as the standard; voter "
+                                 "interactions come first (Sec. 3) and carry its analysis"),
+    ),
+    substrates=("static",),
+    source=SourceRef(
+        registry_source="https://doi.org/10.1142/s0129183108012339",
+        implemented_from="Martins, 'Continuous opinions and discrete actions in opinion dynamics problems', "
+                         "Int. J. Mod. Phys. C 19, 617-624 (2008); read as the author's arXiv version "
+                         "0711.1199v2 (11 August 2008, same title and author)",
+        url="https://arxiv.org/abs/0711.1199", read="full",
+        locations="Sec. 2: Eqs. (1)-(3), the log-odds l = ln(p/(1 − p)) change by ν = ln(α/(1 − α)) towards the "
+                  "observed choice, with α = β; the choice is the sign of l. Sec. 3: an agent and one of its "
+                  "neighbours are drawn at random and the agent is influenced; initial p uniform on "
+                  "[0.4, 0.49] or [0.51, 0.6]; α = 0.7; 50 × 50 square lattice with periodic boundaries; the "
+                  "straight-wall argument (mean change ν/2, standard deviation (√3/2)ν per update); Figs. 1 "
+                  "and 2. Sec. 4: a random pair of neighbours that agree influences all their other "
+                  "neighbours (six agents on the square lattice); Figs. 3 and 4",
+        notes="Chosen here, the source being silent: an agent with log-odds exactly 0 counts as choosing A "
+              "('one action must be chosen'); the initial probability comes from the lower or the upper "
+              "interval with probability 1/2 each; a pair for the Sznajd interaction is drawn like the "
+              "voter pair (a random agent, then one of its neighbours), and a neighbour of both members is "
+              "moved once. On networks where degrees differ this choice of pair matters; the source uses "
+              "only the square lattice, where it does not. One step of the engine is N draws; the time "
+              "axis counts draws (voter: agent updates, as in the source's Fig. 1; Sznajd: pairs drawn, "
+              "whether they agree or not). Fig. 2 (voter interactions) is reproduced. For Sznajd "
+              "interactions the shape of Fig. 4 is reproduced but not its scale: the figure shows opinions "
+              "up to about 1000 steps after 300,000 updates, while six agents moved per agreeing pair give "
+              "720 steps in 300,000 pairs for an agent inside a domain; the captions of Figs. 3 and 4 do "
+              "not say what is counted. The model has no end state: log-odds grow without bound inside a "
+              "domain, so a run stops at the step limit. α = β is assumed throughout, as in the source "
+              "after Eq. (2). The registry's parameter 'likelihood ratio of observing agreement' is "
+              "α/(1 − α) = exp(ν).",
+    ),
+    analytic=("coda_log_odds_step", "coda_probability_at", "coda_wall_drift"),
+    verification=(
+        _V7A + "test_coda_two_agents_by_hand",
+        _V7A + "test_coda_matches_independent_implementation",
+        _V7A + "test_coda_numbers_printed_in_the_source",
+        _V7A + "test_coda_straight_wall_drift_of_sec_3",
+        _V7A + "test_coda_extremists_of_fig_2",
+        _V7A + "test_coda_sznajd_six_agents_and_faster_domains",
+    ),
+    notes="Runs on an undirected network; the agents are the nodes (the count is not used). 'Steps from "
+          "the middle' is the log-odds divided by ν: how many observations against it an agent needs "
+          "before it changes its choice.",
+)
+
+KINETIC_EXCHANGE = ModelSpec(
+    id="PM-176", name="Kinetic exchange opinion model", engine="E12",
+    summary="Two people meet at random and each shifts their opinion by the other's opinion times a random "
+            "factor, which is negative in a fraction p of meetings. Few negative meetings leave a majority "
+            "view; many leave none.",
+    rule=AgentRule(model="kinetic-exchange"),
+    params=(
+        ParamSpec(name="p", symbol="p", meaning="fraction of meetings in which the influence is negative",
+                  lower=0.0, upper=1.0),
+        ParamSpec(name="interaction", symbol="μ", kind="choice", choices=("discrete", "continuous"),
+                  meaning="the factor μ of a meeting: −1 or +1 (discrete), or a number drawn evenly "
+                          "between 0 and 1 with a negative sign in a fraction p of meetings (continuous)",
+                  default="discrete", default_origin="chosen",
+                  default_reason="the source treats both; the discrete factors are the case it solves "
+                                 "exactly (Eqs. 2-8, p_c = 1/4)"),
+        ParamSpec(name="q", symbol="q", meaning="fraction of meetings without any influence (μ = 0), "
+                  "discrete factors only; p + q is at most 1",
+                  lower=0.0, upper=1.0, default=0.0, default_origin="source",
+                  default_reason="Sec. 4: 'q = 0 limit is the unrestricted case studied in the previous "
+                                 "section', the model of Secs. 2-3"),
+        ParamSpec(name="start", symbol="", kind="choice", choices=("uniform", "all +1"),
+                  meaning="opinions at the start: drawn evenly between −1 and 1, or all equal to +1",
+                  default="uniform", default_origin="chosen",
+                  default_reason="the source uses both starts (Fig. 1) and reports the same order parameter; "
+                                 "the uniform start favours neither sign"),
+    ),
+    substrates=("none",),
+    source=SourceRef(
+        registry_source="https://doi.org/10.1016/j.physa.2012.01.046",
+        implemented_from="Biswas, Chatterjee, Sen, 'Disorder induced phase transition in kinetic models of "
+                         "opinion dynamics', Physica A 391, 3257-3265 (2012); read as the authors' arXiv "
+                         "version 1102.0902v4 (1 March 2012, 'Preprint submitted to Physica A')",
+        url="https://arxiv.org/abs/1102.0902", read="full",
+        locations="Sec. 2: Eq. (1), o_i(t+1) = o_i(t) + μ_ij o_j(t) and 'a similar equation' for o_j, any pair "
+                  "can meet, opinions kept within [−1, 1], order parameter O = |Σ o_i|/N; Sec. 3: μ annealed "
+                  "(drawn anew at each meeting), negative with probability p, discrete (±1) or continuous "
+                  "in [−1, 1]; condensate fraction f_c; Eqs. (2)-(8): f_0 = p/(1 − p), p_c = 1/4 and the "
+                  "order parameter for discrete μ; f_c = 2/3 above p_c; p_c = 0.3404 ± 0.0002 and "
+                  "U* = 0.284 ± 0.004 for continuous μ; Fig. 1 (N = 4096, both starts); Sec. 4: μ = 0 with "
+                  "probability q, Eqs. (10)-(13), p_c = (1 − q_c)/4",
+        notes="The registry row claims a static network. The source defines the model for unrestricted "
+              "pairs only ('our model is defined on a fully connected graph') and leaves lattices and "
+              "networks to future work, so the model runs without a network. Read from the source: one "
+              "factor μ is drawn per meeting and both agents are updated with it from the opinions of "
+              "before the meeting ('one considers a similar equation for o_j'); the source's exact "
+              "calculation notes that updating one or both 'does not matter'. The continuous distribution "
+              "is not written out; it is read as a magnitude uniform on [0, 1] with a negative sign with "
+              "probability p; with it the Binder cumulant at the source's p_c = 0.3404 equals the source's "
+              "U* = 0.284 for two sizes and the share at ±1 above p_c is 0.227 (source: about 0.22). Not "
+              "implemented: "
+              "quenched factors (one fixed μ per pair), for which the source reports the same critical "
+              "behaviour, and the distributions mentioned in passing (μ = 1 or −1/2; μ = ±μ_0 with "
+              "μ_0 ≥ 2). One step of the engine is N meetings (our choice; it only sets how often the "
+              "series is recorded) and the time axis counts meetings; the source's Monte Carlo step, N "
+              "updates of an opinion, is N/2 meetings. A run ends early only when nothing can change any "
+              "more (everyone at 0, or p = 0 and everyone at the same extreme). The 'late' scalars "
+              "average over the second half of the recorded steps (our choice; the source says only that "
+              "'sufficient relaxation time was given'). Eq. (8) of the source is misprinted: its square "
+              "root should hold 9x/4 + 6x² + 4x³, which is Eq. (7) rewritten; Eqs. (6)-(7) reduce to "
+              "O = √(1 − 4p)/(1 − p).",
+    ),
+    analytic=("kinetic_exchange_critical_p", "kinetic_exchange_order_parameter",
+              "kinetic_exchange_neutral_share", "kinetic_exchange_binder_cumulant"),
+    verification=(
+        _V7A + "test_kinetic_exchange_two_agents_by_hand",
+        _V7A + "test_kinetic_exchange_matches_independent_implementation",
+        _V7A + "test_kinetic_exchange_matches_exact_markov_chain",
+        _V7A + "test_kinetic_exchange_formulas_of_the_source",
+        _V7A + "test_kinetic_exchange_steady_state_of_eqs_4_and_7",
+        _V7A + "test_kinetic_exchange_dilution_of_eq_11",
+        _V7A + "test_kinetic_exchange_continuous_transition",
+    ),
+    notes="There is no network: any two agents can meet, and the number of agents is the run's count.",
+)
+
 SPECS: tuple[ModelSpec, ...] = (
     SI, SIS, SIR, SIRS, SEIR, SEIRS,
     INDEPENDENT_CASCADE, LINEAR_THRESHOLD, WATTS,
@@ -3046,6 +3252,7 @@ SPECS: tuple[ModelSpec, ...] = (
     COMMUNICABILITY, MAXIMAL_ENTROPY_WALK, LEVY_WALK,
     RFIM_AVALANCHES, HOPFIELD,
     TASEP, ZERO_RANGE, LOSS_NETWORK,
+    MINORITY_GAME, CODA, KINETIC_EXCHANGE,
 )
 
 #: Registry rows that were attempted and could not be implemented, with the reason.
