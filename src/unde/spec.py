@@ -85,13 +85,21 @@ class Contact(_Frozen):
 
 
 class CompartmentalRule(_Frozen):
-    """Continuous-time Markov compartmental dynamics on node states (engine E1)."""
+    """Continuous-time Markov compartmental dynamics on node states (engine E1).
+
+    A transition's ``rate`` names a parameter, or a product of parameters
+    written ``"a*b"``.  The initial nodes are put in ``seed_state``; when
+    ``seed_states`` is given (it must start with ``seed_state``) they take
+    those states in turn instead: the first initial node the first state, the
+    second the second, and so on round the list.
+    """
 
     kind: Literal["compartmental"] = "compartmental"
     states: tuple[str, ...]
     transitions: tuple[Spontaneous | Contact, ...]
     seed_state: str
     activation_state: str
+    seed_states: tuple[str, ...] = ()
 
     @model_validator(mode="after")
     def _check(self) -> CompartmentalRule:
@@ -104,6 +112,11 @@ class CompartmentalRule(_Frozen):
                 raise ValueError("a transition must change the state")
         if {self.seed_state, self.activation_state} - known:
             raise ValueError("seed_state and activation_state must be states")
+        if self.seed_states:
+            if self.seed_states[0] != self.seed_state or set(self.seed_states) - known:
+                raise ValueError("seed_states must be states and start with seed_state")
+            if self.states[0] in self.seed_states:
+                raise ValueError("the first state is the state of the nodes that are not seeded")
         return self
 
 
@@ -566,11 +579,88 @@ class QueueRule(_Frozen):
     process: Literal["supermarket", "priority-list"]
 
 
+# ------------------------------------------- E1 rules: one-step contagion
+class StepContagion(_Frozen):
+    """One contagion of a :class:`StepContagionRule`.
+
+    ``name`` is the state of a node that carries it and ``after`` the state of
+    a node that has carried it.  ``strength`` names the parameter that sets
+    the transmission probability, and ``period`` the parameter that gives the
+    length of this contagion's time step (1 when not named).
+    """
+
+    name: str
+    after: str
+    strength: str
+    period: str | None = None
+
+
+class StepContagionRule(_Frozen):
+    """Contagion in discrete time in which a node passes on what it carries
+    for exactly one time step (engine E1; Reed-Frost dynamics and excitable
+    cellular automata).
+
+    Contagion k has ticks at the multiples of its time step.  At a tick, every
+    node that acquired k at k's previous tick (or holds it at time 0) tries
+    each neighbour that is in the ``susceptible`` state just before the tick,
+    succeeding independently with the probability of that link, and then
+    moves to k's ``after`` state.  The nodes reached carry k until k's next
+    tick.
+
+    * ``strength_is``  ``link-probability``: the strength parameter is the
+      probability of every link.  ``branching-ratio``: the strength is the
+      mean number of neighbours a carrier would reach if all were
+      susceptible, so the mean link probability is the strength divided by
+      the mean degree of the graph.
+    * ``links``  names a choice parameter: ``equal`` gives every link the mean
+      probability; ``uniform-random`` draws, once per run, one probability per
+      link (the same in both directions) uniformly between 0 and twice the
+      mean.  Not named: ``equal``.
+    * ``cycle``  names an integer parameter n >= 2, the number of states a
+      node cycles through: susceptible, carrying, then n - 2 time steps in the
+      ``after`` state, then susceptible again.  Not named: a node stays in the
+      ``after`` state for good.
+    * ``drive``  names a rate r: at every tick each susceptible node that no
+      neighbour reached acquires the contagion with probability
+      1 - exp(-r * time step).
+    * ``tie``  names a choice parameter that decides which contagion a node
+      takes when several reach it at the same instant: ``random`` (each of
+      them with equal probability) or the name of the contagion that wins.
+
+    ``cycle`` and ``drive`` are defined for a single contagion only.  The
+    initial nodes carry the contagions in turn (the first the first contagion,
+    the second the second, and so on round the list).
+    """
+
+    kind: Literal["step-contagion"] = "step-contagion"
+    susceptible: str
+    contagions: tuple[StepContagion, ...]
+    strength_is: Literal["link-probability", "branching-ratio"] = "link-probability"
+    links: str | None = None
+    cycle: str | None = None
+    drive: str | None = None
+    tie: str | None = None
+
+    @model_validator(mode="after")
+    def _check(self) -> StepContagionRule:
+        if not self.contagions:
+            raise ValueError("needs at least one contagion")
+        names = [self.susceptible] + [s for c in self.contagions for s in (c.name, c.after)]
+        if len(set(names)) != len(names):
+            raise ValueError("state names must differ")
+        if len(self.contagions) > 1:
+            if self.cycle is not None or self.drive is not None:
+                raise ValueError("cycle and drive are defined for a single contagion only")
+            if self.tie is None:
+                raise ValueError("several contagions need a tie parameter")
+        return self
+
+
 AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProcessRule
            | BranchingRule | LoadRule | StructuralRule
            | TemporalOdeRule | GroupUpdateRule | AgentRule | AssignmentRule | NetworkSolveRule
            | ClearingRule | QueueRule | SandpileRule | DirectedPercolationRule | InvasionRule
-           | PairInfluenceRule | ImitationRule)
+           | PairInfluenceRule | ImitationRule | StepContagionRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 

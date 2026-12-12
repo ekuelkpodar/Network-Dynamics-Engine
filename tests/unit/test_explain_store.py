@@ -25,7 +25,8 @@ def test_every_model_explains_itself_from_its_rule(spec: unde.models.ModelSpec) 
         # every parameter that the rule uses is named in the steps by its symbol
         used = {getattr(t, "rate", None) for t in getattr(rule, "transitions", ())}
         used |= {getattr(rule, k, None) for k in ("probability", "threshold_param", "rate", "restart")}
-        for name in used - {None}:
+        # a rate written as a product names each of its factors
+        for name in {part for full in used - {None} for part in str(full).split("*")}:
             assert spec.param(name).symbol in " ".join(e.steps), (spec.id, name)
         for t in getattr(rule, "transitions", ()):
             if isinstance(t, Contact):

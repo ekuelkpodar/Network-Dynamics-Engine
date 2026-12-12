@@ -1246,3 +1246,161 @@ def zealot_stationary_magnetization_3d_continuum(distance: float, beta: float, g
     """The continuum form of :func:`zealot_stationary_magnetization_3d`:
     S(r) = gamma / [2 pi (2 beta + gamma g0) r] (Mobilia 2003, Eq. 19)."""
     return gamma / (2.0 * math.pi * (2.0 * beta + gamma * cubic_lattice_green((0, 0, 0))) * distance)
+# ------------------------------------------- competing epidemics (PM-012)
+def competing_growth_ratio(t_red: float, t_blue: float, alpha: float, threshold: float) -> float:
+    """Ratio of the early exponential growth rates of the red and the blue
+    disease, beta = ln(T_r / phi_c) / (alpha ln(T_b / phi_c)), where phi_c is
+    the epidemic threshold of the network (Karrer and Newman 2011, Eq. 9).
+
+    Red grows faster when the ratio is above 1.  Holds for both diseases above
+    the threshold on a large configuration-model network."""
+    if min(t_red, t_blue) <= threshold:
+        raise ValueError("both transmissibilities must be above the epidemic threshold")
+    return math.log(t_red / threshold) / (alpha * math.log(t_blue / threshold))
+
+
+def competing_coexistence_threshold_poisson(t_blue: float, c: float) -> float:
+    """Largest transmissibility of a faster red disease that still lets blue
+    spread afterwards, on a random graph with Poisson degrees of mean c:
+    phi_x = T_b ln(c T_b) / (c T_b - 1) (Karrer and Newman 2011, Eq. 24)."""
+    if c * t_blue <= 1:
+        raise ValueError("blue must be above its epidemic threshold 1/c")
+    return t_blue * math.log(c * t_blue) / (c * t_blue - 1.0)
+
+
+def competing_alpha_max_poisson(t_blue: float, c: float) -> float:
+    """Largest time step of the red disease for which both diseases can reach
+    a finite share of a Poisson random graph of mean degree c:
+    1 - [ln(c T_b - 1) - ln ln(c T_b)] / ln(c T_b) (Karrer and Newman 2011,
+    Eq. 26).  It tends to 1/2 as T_b falls to 1/c."""
+    x = c * t_blue
+    if x <= 1:
+        raise ValueError("blue must be above its epidemic threshold 1/c")
+    return 1.0 - (math.log(x - 1.0) - math.log(math.log(x))) / math.log(x)
+
+
+def competing_sizes_poisson(t_red: float, t_blue: float, alpha: float, c: float) -> tuple[float, float]:
+    """Fractions of a very large Poisson random graph of mean degree c reached
+    by the red and the blue disease, given that both take off (Karrer and
+    Newman 2011, Eqs. 11-16 with F0(z) = F1(z) = exp(c (z - 1))).
+
+    The disease with the larger growth rate (:func:`competing_growth_ratio`)
+    spreads as if alone: u = 1 - T + T F1(u), size S = 1 - F0(u).  The other
+    spreads on what is left: v = 1 - T' + T' G1(v), size (1 - S)(1 - G0(v)),
+    with G(z) = F(u + (z - 1) F1(u)) / F(u).  The limit is approached slowly
+    near equal growth rates; there the outcome of a finite run is undetermined."""
+    red_first = competing_growth_ratio(t_red, t_blue, alpha, 1.0 / c) > 1.0
+    first, second = (t_red, t_blue) if red_first else (t_blue, t_red)
+
+    def f(z: float) -> float:
+        return math.exp(c * (z - 1.0))
+
+    u = _smallest_fixed_point(lambda x: 1.0 - first + first * f(x))
+    size_first = 1.0 - f(u)
+
+    def g(z: float) -> float:
+        return f(u + (z - 1.0) * f(u)) / f(u)
+
+    v = _smallest_fixed_point(lambda x: 1.0 - second + second * g(x))
+    size_second = (1.0 - size_first) * (1.0 - g(v))
+    return (size_first, size_second) if red_first else (size_second, size_first)
+
+
+def competing_size_relation_poisson(p_red: Any, p_blue: Any, t_red: float, t_blue: float,
+                                    c: float) -> NDArray[np.float64]:
+    """Left side minus right side of F1(1 - T_r p_r - T_b p_b) = 1 - p_r - p_b
+    for a Poisson random graph of mean degree c (Karrer and Newman 2011,
+    Eq. 29): zero for the final fractions of every large run, whichever
+    disease wins."""
+    pr, pb = np.asarray(p_red, float), np.asarray(p_blue, float)
+    return np.asarray(np.exp(-c * (t_red * pr + t_blue * pb)) - (1.0 - pr - pb), np.float64)
+
+
+# ----------------------------------------- cooperative coinfection (PM-013)
+def coinfection_final_size(alpha: float, cooperativity: float, epsilon: float,
+                           recovery: float = 1.0) -> float:
+    """R = 1 - S(infinity): the share of a well-mixed population that has had
+    at least one of two cooperating diseases (Chen, Ghanbarnejad, Cai and
+    Grassberger 2013, Eq. 4).
+
+    Integrates dS/dt = -2 a S X, dP/dt = (a S - b P) X,
+    dX/dt = (a S + b P) X - g X with b = cooperativity * a, from S = 1 - eps,
+    P = X = eps / 2, until X has died out.  ``alpha`` is the infection rate
+    of someone who has had neither disease, in units in which a carrier meets
+    the whole population once per unit time; the source sets g = 1."""
+    from scipy.integrate import solve_ivp
+
+    a, b, g = float(alpha), float(alpha) * float(cooperativity), float(recovery)
+
+    def rhs(_t: float, y: NDArray[np.float64]) -> list[float]:
+        s, p, x = y
+        return [-2.0 * a * s * x, (a * s - b * p) * x, (a * s + b * p) * x - g * x]
+
+    def died(_t: float, y: NDArray[np.float64]) -> float:
+        return float(y[2]) - 1e-13
+
+    died.terminal = True  # type: ignore[attr-defined]
+    died.direction = -1.0  # type: ignore[attr-defined]
+    y = np.array([1.0 - epsilon, epsilon / 2.0, epsilon / 2.0])
+    for _ in range(200):
+        sol = solve_ivp(rhs, (0.0, 1e4), y, method="LSODA", rtol=1e-10, atol=1e-14, events=died)
+        y = sol.y[:, -1]
+        if sol.status == 1:
+            break
+    return float(1.0 - y[0])
+
+
+# ------------------------------------------- excitable network (PM-122)
+def excitable_response(sigma: float, r: float, mean_degree: float, n_states: int) -> float:
+    """Stationary mean activity F of the Kinouchi-Copelli network in the
+    paper's mean-field approximation: the largest solution of
+    F = (1 - (n - 1) F) [1 - (1 - sigma F / K)^K (1 - lambda)], with
+    lambda = 1 - exp(-r) (Kinouchi and Copelli 2006, Eq. 3).
+
+    The approximation gives every element K neighbours and every link the
+    probability sigma / K.  It is exact for sigma = 0."""
+    n, k = int(n_states), float(mean_degree)
+    lam = -math.expm1(-float(r))
+
+    def gap(f: float) -> float:
+        return float((1.0 - (n - 1) * f) * (1.0 - (1.0 - sigma * f / k) ** k * (1.0 - lam)) - f)
+
+    from scipy.optimize import brentq
+
+    top = 1.0 / n
+    if gap(top) >= 0.0:
+        return top
+    low = 0.0 if lam > 0 else 1e-12
+    if gap(low) <= 0.0:
+        return 0.0
+    return float(brentq(gap, low, top, xtol=1e-15, rtol=1e-14))
+
+
+def excitable_stimulus(sigma: float, activity: float, mean_degree: float, n_states: int) -> float:
+    """The stimulus rate r at which the mean-field response equals
+    ``activity`` (Eq. 3 of Kinouchi and Copelli 2006 solved for r)."""
+    n, k, f = int(n_states), float(mean_degree), float(activity)
+    survive = (1.0 - f / (1.0 - (n - 1) * f)) / (1.0 - sigma * f / k) ** k  # = 1 - lambda
+    if survive >= 1.0:
+        return 0.0
+    return math.inf if survive <= 0.0 else -math.log(survive)
+
+
+def excitable_dynamic_range(sigma: float, mean_degree: float, n_states: int) -> float:
+    """Dynamic range 10 log10(r_0.9 / r_0.1) in decibels, where r_x is the
+    stimulus rate at which the response is F0 + x (Fmax - F0), F0 the
+    response without stimulus and Fmax = 1/n the saturated one (Kinouchi and
+    Copelli 2006, definition before Fig. 2), in the mean-field approximation
+    of :func:`excitable_response`."""
+    f0 = excitable_response(sigma, 0.0, mean_degree, n_states)
+    fmax = 1.0 / int(n_states)
+    r10 = excitable_stimulus(sigma, f0 + 0.1 * (fmax - f0), mean_degree, n_states)
+    r90 = excitable_stimulus(sigma, f0 + 0.9 * (fmax - f0), mean_degree, n_states)
+    return 10.0 * math.log10(r90 / r10)
+
+
+def excitable_critical_constant(mean_degree: float, n_states: int) -> float:
+    """C = (n - 1) + (K - 1) / (2K): near the critical point sigma = 1 the
+    mean-field activity is (sigma - 1) / C without stimulus and sqrt(r / C)
+    at sigma = 1 for a weak stimulus r (Kinouchi and Copelli 2006, p. 5)."""
+    return (int(n_states) - 1) + (mean_degree - 1.0) / (2.0 * mean_degree)
