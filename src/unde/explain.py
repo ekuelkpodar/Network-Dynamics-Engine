@@ -33,6 +33,7 @@ from . import explain_opinion2 as explain_opinion2
 from . import explain_oscillators as explain_oscillators
 from . import explain_overload as explain_overload
 from . import explain_social as explain_social
+from . import explain_social2 as explain_social2
 from . import explain_walks2 as explain_walks2
 from .explain_traffic import hints as _traffic_hints
 from .explain_traffic import how as _traffic_how
@@ -147,6 +148,8 @@ def how_it_works(spec: ModelSpec, variant: str | None = None) -> list[str]:
     opinion2 = explain_opinion2.how(spec, rule)
     if opinion2 is not None:
         return opinion2
+    if (social2 := explain_social2.how(spec, rule)) is not None:
+        return social2
     out: list[str] = []
     if isinstance(rule, CompartmentalRule):
         names = ", ".join(f"{_state(s)} ({s})" for s in rule.states)
@@ -1320,6 +1323,8 @@ def threshold_hints(spec: ModelSpec, graph: Any, p: dict[str, Any]) -> list[dict
         hint(text)
     for text in explain_opinion2.hints(spec, graph, p):
         hint(text)
+    for text in explain_social2.hints(spec, graph, p):
+        hint(text)
     for text in explain_walks2.hints(spec, graph, p):
         hint(text)
     for text in explain_activity.hints(spec, graph, p):
@@ -1418,6 +1423,8 @@ def what_to_watch(spec: ModelSpec, variant: str | None = None) -> list[str]:
     opinion2 = explain_opinion2.watch(spec, rule)
     if opinion2 is not None:
         return opinion2
+    if (social2 := explain_social2.watch(spec, rule)) is not None:
+        return social2
     if isinstance(rule, CompartmentalRule):
         act = _state(rule.activation_state)
         return [

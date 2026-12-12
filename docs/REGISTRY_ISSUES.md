@@ -3890,3 +3890,169 @@ Markov-chain calculation for a driven neuron.
   result, not drawn), and PM-242 through two node states. The weekly and
   daily profiles and the burst sizes of PM-228 are list parameters, for which
   the interface has an input field; it was not tried in a browser here.
+## 13.D social2 package
+
+Models PM-315 (engine E12 in the registry), PM-270 (E1), PM-269 (E2). One was
+implemented (PM-270) and two are blocked.
+
+### 13.D.1 PM-270 Cultural market model: implemented; the paper's numbers could not be attempted
+
+Source read in full: Krumme, Cebrian, Pickard, Pentland, PLoS ONE 7(5), e33785
+(2012), the published open-access article (six pages). Its supporting figures
+S1 to S4 were not obtained; their captions are in the article.
+
+- The rule is stated in full in "Model Description: Pólya Urn": a listen
+  picks song i with probability V_i (D_i + α A_i) / Σ_j V_j (D_j + α A_j) and
+  downloads it with probability q_i; in the independent condition the
+  probability is V_i A_i / Σ_j V_j A_j. That is what is implemented, with the
+  two measures of "Inequality and Unpredictability".
+- **The paper's numbers were not attempted.** Table 1 (inequality 0.52 and
+  unpredictability 0.012 at α = 200; 0.22 and 0.005 without social signal),
+  Figs. 4 and 5 and the long-run values (51 downloads per 100 listens after
+  100 000 listens) were computed with the appeals A_i, qualities q_i and
+  availabilities V of the 48 songs of the MusicLab experiment. The paper does
+  not print them: they appear as points in Fig. 1 and bars in Fig. 2. The data
+  archive the paper names (opr.princeton.edu/archive/cm) answered plain
+  requests with an automated-access check (HTTP 403). No test asserts any of
+  these numbers. For the record, with the defaults below (all songs equal) one
+  run of 8 worlds gave inequality 0.28 and unpredictability 0.012 with social
+  signal, and 0.12 and 0.005 without; these are not the paper's inputs, so
+  the agreement of the two unpredictability values means little, and the
+  inequality values differ from the paper's.
+- Defaults from the source: α = 200, 48 songs, 8 worlds, 2500 listens (all
+  Experiment 2), the social condition. Defaults chosen here, because the
+  source does not print the values: appeal equal for all songs; quality 0.4
+  for all songs (the source's overall ratio, about 1000 downloads in 2500
+  listens); availability equal for all places. Each is marked as chosen in
+  the spec. With these defaults the model shows the reinforcement of early
+  leaders but not the paper's interplay of appeal, quality and position; a
+  user has to supply the three lists for that.
+- Left open by the source and decided here: (1) how songs with equal download
+  counts are ordered: they keep their order, a song moves up only past songs
+  with fewer downloads; (2) the order before the first download: random, per
+  world; (3) in the independent condition "songs were shown in random order":
+  the order is drawn anew for every listen, since the model has listens and
+  no listeners. None of the three has any effect while every place is equally
+  available, which is the default.
+- Not implemented: Experiment 1 (songs in a 16 × 3 grid, α = 900). The source
+  does not say how songs are placed in the grid in the model.
+- Registry against source: the row lists a static network; the source has
+  none, and the model runs without a network. The row's parameters (item
+  appeal, item quality, strength of the popularity signal) are the source's
+  A_i, q_i and α; the source also has the availability of screen positions,
+  which the row does not mention.
+- Verification (`tests/verification/test_batch10_social2.py`): the exact
+  distribution of the download counts of a three-song market with unequal
+  appeal, quality and availability, enumerated with fractions, against 60 000
+  simulated worlds, for the social condition (five listens, ranking included)
+  and the independent one (six listens); the Dirichlet-multinomial law of a
+  Pólya urn when every listen downloads (mean, variance, and the probability
+  that one song takes everything); the binomial law without social signal;
+  the two measures against hand calculations; and the direction of Table 1
+  (both measures higher with social signal) at the defaults.
+- Engineering: new rule kind `PopularityMarketRule` ("popularity-market") on
+  E1 with the engine `engines/e1_market.py`, found through `RULE_ENGINES`.
+  The spec is in `models/catalogue_social2.py`, explain text in
+  `explain_social2.py`, exact results in `analytic_social2.py`. One run at
+  the defaults (8 worlds of 2500 listens) takes about 0.02 s. The web
+  interface needs no change to run the model with its defaults; whether its
+  parameter form accepts a list of 48 numbers conveniently was not checked.
+
+### 13.D.2 PM-315 Collaborative edit-conflict model: blocked, the stated start does not give the stated groups
+
+Source read in full: Török, Iñiguez, Yasseri, San Miguel, Kaski, Kertész,
+Phys. Rev. Lett. 110, 088701 (2013), as arXiv:1207.4914v2 (22 Nov 2012), four
+pages and the Supplementary Material appended to it.
+
+The interaction rules are stated: two agents with |x_i − x_j| < ε_T move the
+fraction μ_T of their difference towards each other (Eq. 1); an agent with
+|x_i − A| > ε_A moves the medium, A → A + μ_A (x_i − A), and an agent within
+ε_A of the medium moves itself, x_i → x_i + μ_A (A − x_i). "All opinions are
+first initialized uniformly at random and the original BC algorithm is run
+until opinion groups are formed. Then N pairs of agent-agent and agent-medium
+interactions are performed in each time step." ε_T = 0.2 and μ_T = 0.5 are
+fixed, "leading in general to one large mainstream and two small extremist
+groups". The whole analysis (regimes I to III of Figs. 2 and 3, Eqs. 3 and 4)
+assumes a mainstream at 1/2 and extremists at a distance 1/2 from it.
+
+What was measured (trial code outside the repository; N = 300, 1000, 3000; 10
+seeds each; the medium starts uniformly at random as in the supplement; one
+time step is N times one random pair followed by one random agent meeting the
+medium; the start is 2000 × N pair interactions):
+
+1. The start. Bounded confidence with ε_T = 0.2 and μ_T = 0.5 from uniformly
+   random opinions does not give one mainstream and two small extremist
+   groups. It gives two large groups of nearly equal size at about 0.27 and
+   0.73 (in one draw with N = 3000: 1491 and 1501 agents) and a handful of
+   agents near 0, 0.5 and 1. (The paper's own estimate of the number of
+   groups, 1/(2 ε_T), is 2.5.)
+2. The central result from that start. At (ε_A, μ_A) = (0.075, 0.2), the
+   paper's regime I with a relaxation time "astronomical" and growing
+   exponentially with N, 28 of 30 runs reached consensus within 5000 steps,
+   with median times 247, 227 and 260 steps for N = 300, 1000, 3000. At
+   (0.075, 0.45), regime II, all 30 did, with medians 61, 60 and 69 steps;
+   at (0.15, 0.7), regime III, medians 22, 26 and 36. The three cases differ
+   in speed only; the qualitative difference between regimes I and II, which
+   is the paper's symmetry-breaking transition, does not appear.
+3. With ε_T = 0.3 the start is one group with at most about fifteen agents
+   elsewhere, and consensus comes after 4 to 60 steps (medians) in all three
+   cases; 2 of the 90 runs did not finish within 5000 steps.
+4. A hand-built start (a fraction f of the agents at 0, f at 1, the rest at
+   0.5; f = 0.05 and 0.15; 6 seeds for each N) with the same interaction
+   rules does give the paper's picture: at (0.075, 0.2) none of 36 runs
+   reached consensus within 20 000 steps and the mainstream stayed at 0.5; at
+   (0.075, 0.45) all 36 did (between 431 and 3813 steps, not growing with N)
+   and the mainstream ended near 0.2 or 0.8; at (0.15, 0.7) all did within
+   800 steps. So the interaction rules as read here appear to be the paper's;
+   the start is what cannot be reproduced.
+
+The sizes and positions of the three groups are not in the paper (only the
+distance 1/2 and, for Fig. 3a, a 25% difference between the two extremist
+groups), so a start that works would be our construction, chosen by fit.
+Also open in the text: whether the two kinds of interaction alternate within
+a time step or come in two blocks, and when the groups count as formed.
+Under the line of D-050 nothing is implemented and PM-315 is in `BLOCKED`.
+
+If the owner accepts a three-group start given as parameters (group sizes
+and positions marked as chosen), the model could be built on the existing
+agent engine (E12), reusing the pair meeting of the Deffuant–Weisbuch rule
+set; the closed forms available as checks are the limit of oscillation
+ε_A* = 1/(2 − μ_A) and the regime III boundary μ_A = 1 − ε_A/(1/2 − ε_A).
+The agent-replacement part (Fig. 4, Eq. 5 with one fitted constant) was not
+tried.
+
+Registry against source: the row lists a static network; the source has none
+(any two agents can meet) and names networks as future work. The row's
+parameters (tolerance, convergence rate, editor turnover) are the source's
+ε_T and ε_A, μ_T and μ_A, and p_new.
+
+### 13.D.3 PM-269 Structural-diversity contagion: blocked, the source could not be read in full
+
+Source: Ugander, Backstrom, Marlow, Kleinberg, PNAS 109(16), 5962–5966
+(2012), doi:10.1073/pnas.1116502109.
+
+- Access. pnas.org answered the request for the PDF and for the article page
+  with HTTP 403. PubMed Central (PMC3341012), the open copy listed in
+  `source_access.json`, answered a plain request with an automated-access
+  check; its text interfaces return the abstract only ("The publisher of
+  this article does not allow downloading of the full text in XML form").
+  Europe PMC answered 403 and 500. No arXiv version was found (title search
+  and author search). Guessed addresses on two authors' university pages
+  gave 404 and 403; the link on one author's publication list points to
+  pnas.org. The paper's text was therefore not read.
+- What was seen: the abstract, and the answers of a page reader that fetched
+  the PubMed Central page and summarised it. That is not a reading of the
+  paper and nothing is built on it. According to both, the paper is an
+  analysis of Facebook data (about 54 million invitation e-mails; about 10
+  million new users) and defines no simulation rule: it measures how often
+  an invited person joins as a function of the number of connected
+  components among the contacts who are already members, and the rates are
+  shown in figures, relative to the one-contact rate, without numbers in the
+  text; its discussion only suggests that such diversity "could be naturally
+  incorporated" into models.
+- Consequence if confirmed by a reading of the paper: the registry row's
+  mechanism (adoption probability by number of adopter components, run as a
+  dynamic on a network) has no rule and no parameter values in this source.
+  A model would need a rule from elsewhere, which would be a substitute.
+
+Nothing is implemented and PM-269 is in `BLOCKED`.
