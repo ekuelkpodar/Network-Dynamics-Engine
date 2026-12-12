@@ -1,0 +1,103 @@
+// Browser smoke test of models added after Phase 5: each is chosen in the Experiment page,
+// given a stopping limit where the page asks for one, run once, and must show a result with
+// at least one reported quantity and no console error. Models without a network first, then
+// models on a random graph. Needs Playwright with Chromium and a running service with a built
+// front end:
+//   uv run unde serve --port 8011 --data-dir /some/empty/dir
+//   node web/e2e/flow-catalogue.cjs
+// UNDE_URL overrides the address.
+const { chromium } = require('playwright');
+const BASE = process.env.UNDE_URL || 'http://localhost:8011';
+const check = (ok, what) => { if (!ok) throw new Error('check failed: ' + what); console.log('ok:', what); };
+
+// [name as listed, time limit, step limit, extra fields, value for parameters without a default]
+const NO_NETWORK = [
+  ['Gompertz', '45', null, []],
+  ['Replicator', '50', null, []],
+  ['Wilson–Cowan', '100', null, []],
+  ['Cont–Bouchaud', '50', null, []],
+  ['Kinetic wealth exchange', null, '100', []],
+  ['Nagel–Schreckenberg', null, '200', []],
+  ['Biham', null, '500', []],
+  ['Intelligent driver', '100', null, []],
+  ['Bayesian information cascade', null, null, [[/Number of agents/, '200']]],
+  ['Minority game', null, '200', [[/Number of agents/, '101']], '6'],
+];
+const ON_NETWORK = [
+  ['Polya urn', null, '100', []],
+  ['Limited path', null, null, []],
+  ['Elliott–Golub', null, null, []],
+  ['Bouchaud', '20', null, []],
+  ['Limited-attention', '10', null, []],
+  ['Core percolation', null, null, []],
+];
+
+(async () => {
+  const browser = await chromium.launch();
+  const page = await browser.newPage({ viewport: { width: 1366, height: 768 } });
+  const errors = [];
+  page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
+  page.on('pageerror', e => errors.push('PAGEERROR at ' + page.url() + ': ' + e.message));
+  const panel = '#main [role=tabpanel]:visible ';
+  const pick = async (name) => {
+    await page.locator(panel + '.select-btn').first().click();
+    await page.getByRole('option', { name: new RegExp('^' + name, 'i') }).first().click();
+    await page.waitForSelector('h3:has-text("Parameters"), h3:has-text("This model needs a network")');
+    await page.waitForTimeout(300);
+  };
+  const setField = async (name, value) => { const f = page.getByRole('textbox', { name }).first(); await f.fill(value); await f.blur(); };
+  const limit = async (label, value) => {
+    const field = page.getByRole('textbox', { name: label });
+    const toggle = page.getByText('Stopping and seed');
+    if (!(await field.first().isVisible()) && await toggle.count()) await toggle.first().click();
+    if (await field.count()) await setField(label, value);
+    else console.log('note: no field', String(label), 'for this model');
+  };
+  const problems = async () => (await page.locator(panel + '.note.bad').allInnerTexts()).join(' | ');
+  const one = async ([name, time, steps, fields, empty]) => {
+    await pick(name);
+    if (empty) {
+      const ins = page.locator(panel + '.card:has(h3:has-text("Parameters")) input');
+      for (let i = 0; i < await ins.count(); i++) if (!(await ins.nth(i).inputValue())) { await ins.nth(i).fill(empty); await ins.nth(i).blur(); }
+    }
+    for (const [label, value] of fields) await setField(label, value);
+    if (time) await limit(/Time limit/, time);
+    if (steps) await limit(/Step limit/, steps);
+    await page.waitForTimeout(900);
+    const bad = await problems();
+    check(bad === '', name + ': no problems before running' + (bad ? ': ' + bad : ''));
+    const runBtn = page.getByRole('button', { name: /^Run/ });
+    if (!(await runBtn.isEnabled())) {
+      const notes = (await page.locator(panel + '.note').allInnerTexts()).join(' | ');
+      check(false, name + ': the Run button is enabled; notes on the page: ' + notes);
+    }
+    await runBtn.click();
+    await page.waitForSelector('h3:has-text("Result")', { timeout: 120000 });
+    await page.waitForTimeout(400);
+    const stats = await page.locator(panel + '.stat').allInnerTexts();
+    check(stats.length > 0, name + ': ran and reports ' + stats.length + ' quantities');
+    await page.getByRole('button', { name: 'Change settings' }).click();
+  };
+
+  await page.goto(BASE + '/');
+  await page.getByPlaceholder('Search by name or mechanism').fill('Gompertz');
+  await page.locator('.model-list [role=option]').first().click();
+  await page.getByRole('button', { name: /Use this model/ }).click();
+  await page.waitForSelector('text=needs no network');
+  for (const m of NO_NETWORK) await one(m);
+
+  await pick('Polya urn');
+  await page.getByRole('tab', { name: /Network/ }).click();
+  await page.locator(panel + '.select-btn').first().click();
+  await page.getByRole('option', { name: /^Random graph/i }).click();
+  await setField(/^Nodes/, '300');
+  await page.getByRole('button', { name: /^Build (network|again)$/ }).click();
+  await page.waitForSelector('text=Positions are for display only', { timeout: 60000 });
+  await page.getByRole('button', { name: /Continue to experiment/ }).click();
+  await page.waitForTimeout(1000);
+  for (const m of ON_NETWORK) await one(m);
+
+  check(errors.length === 0, 'no console errors' + (errors.length ? ': ' + errors.slice(0, 3).join(' ; ') : ''));
+  await browser.close();
+  console.log('PASS');
+})().catch(e => { console.error('FAILED', e.message.slice(0, 800)); process.exit(1); });

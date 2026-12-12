@@ -161,7 +161,7 @@ uv run mypy src
 uv run unde status --write docs/STATUS.md
 uv run unde bench
 cd web && npm run build      # type-checks and builds the front end
-node web/e2e/flow-mouse.cjs  # browser tests (six scripts in web/e2e); need Playwright and a running service
+node web/e2e/flow-mouse.cjs  # browser tests (seven scripts in web/e2e); need Playwright and a running service
 uv run --group docs mkdocs serve   # the documentation site
 ```
 
