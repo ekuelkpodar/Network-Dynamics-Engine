@@ -28,6 +28,7 @@ from .dispatch import RuleDispatch
 from .e1_avoid import SelfAvoidingWalkEngine
 from .e1_awareness import AwarenessEpidemicEngine
 from .e1_bistable import ActivityEnergyEngine
+from .e1_cooperation import BestResponseEngine, TagDonationEngine
 from .e1_discrete import DiscreteStateEngine
 from .e1_exchange import PairExchangeEngine
 from .e1_field import FieldSweepEngine, ThresholdUnitEngine
@@ -48,6 +49,7 @@ from .e1_traps import TrapHoppingEngine
 from .e1_urn import UrnContagionEngine
 from .e2_monotone import MonotoneActivationEngine
 from .e2_portfolio import PortfolioContagionEngine
+from .e2_signed import SignedCascadeEngine
 from .e3_linear import LinearOperatorEngine
 from .e3_walkers import WalkerLoadEngine
 from .e4_metapop import ReactionDiffusionEngine
@@ -142,6 +144,9 @@ RULE_ENGINES: dict[tuple[str, str], Engine] = {
     ("E1", "trap-hopping"): TrapHoppingEngine(),
     ("E12", "catalytic-network"): CatalyticNetworkEngine(),
     ("E12", "tangled-nature"): TangledNatureEngine(),
+    ("E2", "signed-cascade"): SignedCascadeEngine(),
+    ("E1", "best-response"): BestResponseEngine(),
+    ("E1", "tag-donation"): TagDonationEngine(),
 }
 
 

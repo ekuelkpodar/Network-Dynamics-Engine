@@ -1942,6 +1942,82 @@ class TangledNatureRule(_Frozen):
     initial_population: str
 
 
+# ------------- rules of the cooperation package (E2 signed cascade, E1 best reply, E1 tags)
+class SignedCascadeRule(_Frozen):
+    """An independent cascade in which an activated node is positive or
+    negative (engine E2; directed or undirected graphs).
+
+    Every node is neutral, positive or negative, and an activated node never
+    changes again.  The starting nodes are activated at round 0: each is
+    positive with probability ``quality`` and negative otherwise.  In each
+    round every node activated in the round before tries once to activate
+    each neutral out-neighbour; an attempt along an edge succeeds with that
+    edge's probability, independently.  The attempts on one target are made
+    in a uniformly random order and the first that succeeds activates it.  A
+    node activated by a negative node is negative; a node activated by a
+    positive node is positive with probability ``quality`` and negative
+    otherwise.  The choice parameter ``probability_source`` says where the
+    edge probabilities come from: ``inverse-in-degree`` (1 / in-degree of the
+    target), ``uniform`` (the parameter ``probability`` on every edge) or
+    ``edge-weights``.
+    """
+
+    kind: Literal["signed-cascade"] = "signed-cascade"
+    probability: str
+    probability_source: str
+    quality: str
+
+
+class BestResponseRule(_Frozen):
+    """Every node sets a non-negative level to its best reply to its
+    neighbours' levels, all nodes at once (engine E1; undirected graphs).
+
+    The best reply of node i is ``max(0, target - substitutability * sum of
+    the neighbours' levels)``: a node supplies only what its neighbours leave
+    short of the target.  One step replaces every level by the best reply to
+    the levels of the step before.  The starting nodes begin at ``target``
+    and the others at 0; then an independent number drawn uniformly between
+    -``perturbation`` and +``perturbation`` is added to every level, and a
+    negative result is set to 0.  The run ends when a step changes nothing
+    (an equilibrium) or returns exactly to the levels of two steps before (a
+    cycle of two profiles, which would repeat for ever).
+    """
+
+    kind: Literal["best-response"] = "best-response"
+    target: str
+    substitutability: str
+    perturbation: str
+
+
+class TagDonationRule(_Frozen):
+    """A population whose agents donate to others with a similar tag and
+    copy better-scoring agents (engine E1, no network; pairs are drawn from
+    the whole population).
+
+    Each of ``agents`` agents has a tag in [0, 1] and a tolerance >= 0, both
+    uniform on [0, 1] at the start.  One step is one generation.  Every agent
+    is paired ``pairings`` times with another agent drawn at random (with
+    replacement over the pairings) and donates if the two tags differ by at
+    most its own tolerance; a donation costs the donor ``cost`` and gives the
+    other ``benefit``.  Then every agent is compared with another agent drawn
+    at random, and its place in the next generation is taken by a copy of the
+    one with the higher score (its own copy when the scores are equal).  Each
+    copy gets a new tag, uniform on [0, 1], with probability ``tag_mutation``
+    and, independently with probability ``tolerance_mutation``, has Gaussian
+    noise of standard deviation ``tolerance_noise`` added to its tolerance (a
+    negative result is set to 0).
+    """
+
+    kind: Literal["tag-donation"] = "tag-donation"
+    agents: str
+    pairings: str
+    cost: str
+    benefit: str
+    tag_mutation: str
+    tolerance_mutation: str
+    tolerance_noise: str
+
+
 AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProcessRule
            | BranchingRule | LoadRule | StructuralRule
            | TemporalOdeRule | GroupUpdateRule | AgentRule | AssignmentRule | NetworkSolveRule
@@ -1967,7 +2043,8 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | RotorWalkRule
            | LoadPropagationRule
            | PortfolioContagionRule
-           | TrapHoppingRule | CatalyticNetworkRule | TangledNatureRule)
+           | TrapHoppingRule | CatalyticNetworkRule | TangledNatureRule
+           | SignedCascadeRule | BestResponseRule | TagDonationRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 

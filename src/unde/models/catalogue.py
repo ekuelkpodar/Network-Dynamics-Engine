@@ -4327,3 +4327,6 @@ SPECS = (*SPECS, *MARKETS_SPECS)
 from .catalogue_evolution import EVOLUTION_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *EVOLUTION_SPECS)
+from .catalogue_cooperation import COOPERATION_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *COOPERATION_SPECS)

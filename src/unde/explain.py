@@ -27,6 +27,7 @@ from . import explain_activity as explain_activity
 from . import explain_biology as explain_biology
 from . import explain_bistable as explain_bistable
 from . import explain_contagion as explain_contagion
+from . import explain_cooperation as explain_cooperation
 from . import explain_crowd as explain_crowd
 from . import explain_editwar as explain_editwar
 from . import explain_epidemic2 as explain_epidemic2
@@ -118,6 +119,8 @@ def how_it_works(spec: ModelSpec, variant: str | None = None) -> list[str]:
         return markets
     if (evolution := explain_evolution.how(spec, rule)) is not None:
         return evolution
+    if (cooperation := explain_cooperation.how(spec, rule)) is not None:
+        return cooperation
     if (activity := explain_activity.how(spec, rule)) is not None:
         return activity
     if (bistable := explain_bistable.how(spec, rule)) is not None:
@@ -1355,6 +1358,8 @@ def threshold_hints(spec: ModelSpec, graph: Any, p: dict[str, Any]) -> list[dict
         hint(text)
     for text in explain_evolution.hints(spec, graph, p):
         hint(text)
+    for text in explain_cooperation.hints(spec, graph, p):
+        hint(text)
     for text in explain_biology.hints(spec, graph, p):
         hint(text)
     for text in explain_transients.hints(spec, graph, p):
@@ -1438,6 +1443,8 @@ def what_to_watch(spec: ModelSpec, variant: str | None = None) -> list[str]:
         return markets
     if (evolution := explain_evolution.watch(spec, rule)) is not None:
         return evolution
+    if (cooperation := explain_cooperation.watch(spec, rule)) is not None:
+        return cooperation
     if (activity := explain_activity.watch(spec, rule)) is not None:
         return activity
     if (bistable := explain_bistable.watch(spec, rule)) is not None:

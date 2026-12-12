@@ -6134,3 +6134,206 @@ PDF's figures viewed).
 - The web interface needs no change to run the models. It has no view of
   per-run event tables (the traps visited, the final graph, the occupied
   genome positions), which a single run stores.
+
+## 15.B cooperation package
+
+Models: PM-102 Independent Cascade with negative opinions (engine E2),
+PM-305 Local public goods game (engine E1), PM-273 Tag-based cooperation
+(engine E1). All three are implemented. Each entry is also in the notes of
+the model's spec. Downloaded sources, trial scripts and their outputs are
+kept outside the repository.
+
+### 15.B.1 PM-102 Independent Cascade with negative opinions: propagation model only; figures on data sets not checked
+
+Source read: W. Chen et al., "Influence maximization in social networks when
+negative opinions may emerge and propagate", Microsoft Research Technical
+Report MSR-TR-2010-137 (October 2010, 17 pages), the authors' full version
+of the SDM 2011 paper (its title page: "This version is a revision following
+the SDM camera-ready version"), from the repository copy listed for the
+registry (hdl.handle.net/2117/11184). Read in full: Secs. 1, 2, 2.1, 2.2, 6
+and 7. Read in less detail: Sec. 3 (quality sensitivity ratio), Secs. 4 and
+5 (the tree algorithm and the MIA-N heuristic) and the appendix proofs.
+
+- **What is implemented.** The IC-N propagation model of Sec. 2 and
+  Algorithm 1, which is stated in full. What the paper is about beyond the
+  model, choosing the seed set that maximises the expected number of
+  positive nodes (greedy algorithm, MIA-N, quality sensitivity ratio), is
+  not implemented: a run takes its starting nodes as given.
+- **Order of the attempts on one target.** Algorithm 1 (line 9) orders the
+  nodes that try to activate a target uniformly at random, separately for
+  every target, and stops at the first success. The engine draws every
+  attempt of a round and then picks, per target, one successful attempt
+  uniformly at random. This is the same process, because the attempts
+  succeed independently of the order. A test distinguishes it from one
+  order shared by all targets (which would give the same expected number of
+  positive nodes but a different joint distribution).
+- **Defaults.** q = 0.9 (Figs. 4 and 5); edge probabilities 1 / in-degree
+  (Sec. 6.1, "weighted cascade"); the uniform probability, used only on
+  request, 1 (the setting of Lemma 2.1 and Table 2). The source uses no
+  other uniform probability.
+- **Not checked.** The figures of Sec. 6 (positive spread against the number
+  of seeds on NetHEPT, WikiVote and Epinions with seeds from the greedy
+  algorithm; "when q doubles from 0.5 to 1, the influence spread increases
+  about 7.2 times" on NetHEPT; Table 2). They need the three data sets and
+  the seed selection. The data sets were not fetched. The paper's networks
+  have multiple edges between some pairs (NetHEPT: "we allow multiple edges
+  between a pair of nodes"); graphs here are simple.
+- **Checked instead.** Lemma 2.1 node by node on a grid with many shortest
+  paths; exact enumeration over the carrying edges with Lemma 2.2 on a
+  directed graph of 9 edges, for given probabilities and for 1 / in-degree;
+  the per-target order; the reduction to PM-015 at q = 1.
+- **Registry against source.** Consistent. The registry lists "edge
+  probabilities p, quality factor q"; both are parameters.
+- **Engineering.** New rule kind `signed-cascade` with a stepped engine
+  (`engines/e2_signed.py`). The main E2 kernel was not extended: it has one
+  active state and its frontier acts in a fixed order, which is harmless
+  for PM-015 but not here, and changing it would change the random numbers
+  of the existing E2 models.
+
+### 15.B.2 PM-305 Local public goods game: the source is a static game; its only dynamic alternates from most starting profiles
+
+Source read: Y. Bramoullé and R. Kranton, "Public goods in networks",
+Journal of Economic Theory 135, 478–494 (2007), the published article, all
+17 pages including the appendix. The repository copy listed for the
+registry (hdl.handle.net/10161/1943) answers with an automated-access check
+and was not fetched; the same published article was read from a copy on a
+university course page (immorlica.com/socNet/bramoulleKranton.pdf; the PDF
+carries the journal's own title page and DOI).
+
+- **What the source is.** A static game and its Nash equilibria. The only
+  dynamic it defines is the one used to say which equilibria are stable
+  (Sec. 3.3, "Nash tâtonnement"): e(n+1) = f(e(n)), f_i(e) = max(e* − sum of
+  the neighbours' efforts, 0), all agents at once. That sequence is what is
+  implemented, with the substitutability δ of Sec. 6 (footnote 17). The
+  registry describes the model as discrete-time and deterministic with a
+  continuous state, which fits this sequence.
+- **Behaviour away from equilibria (measured, not in the source).** The
+  source applies the sequence only next to an equilibrium. Started from
+  other profiles it did not settle in any trial: of 200 runs each on four
+  networks of 900 to 1000 nodes (Barabási–Albert m = 3, random graph of mean
+  degree 6, ring, 30 x 30 grid), from a random number of random full
+  contributors, with ε = 0 and with ε = 0.3, all 1600 ended alternating
+  between two profiles (after 3 steps with ε = 0, a median of 14 to 17 and at
+  most 49 steps with ε = 0.3). None reached an equilibrium. This is what
+  simultaneous best replies do when efforts are substitutes, and it is why
+  the engine detects a cycle of two profiles and ends the run there
+  (reported as period 2). A sequential version (one agent at a time) is not
+  defined in the source and is not implemented.
+- **Theorems checked.** Theorem 1 and Proposition 2 by enumeration: for
+  seven small graphs and every non-empty set of nodes, the specialised
+  profile is left unchanged by a step exactly when the set is a maximal
+  independent set of the required order (δ = 1, 0.5, 0.4). Theorem 2: every
+  specialised equilibrium of order 2 or more returns exactly, within 2
+  steps, from disturbances below e*/n², as in the proof; for every
+  equilibrium of order 1 at least one of 20 random disturbances does not
+  return (in the trial: between 18 and 20 of 20). Examples 1, 3 and 5 and
+  Lemma A1.
+- **A wording point in the theorem.** Instability in Theorem 2 means that
+  some small disturbance does not return, not that none does: a disturbance
+  that only raises the specialists' efforts is undone in one step. The
+  first version of the test assumed that no random disturbance returns and
+  was wrong; it now asserts what the theorem says.
+- **Defaults.** e* = 1 (Sec. 3.1: "in many figures we set e* = 1");
+  δ = 1 (the main model); ε = 0, chosen (no disturbance). The source's
+  stability definition allows any disturbance with entries of size at most
+  ε; drawing them uniformly is a choice made here.
+- **Registry against source.** The registry's key parameters are "target
+  level of the good, contribution cost". The cost c enters the best reply
+  only through e* (b'(e*) = c), and the benefit function b is left general
+  by the source, so there is no separate cost parameter, and payoffs and
+  welfare are not computed. Reported instead: the sum of k_i e_i, which by
+  Proposition 1 orders the welfare of equilibria when the benefit function
+  is steep above e*. The registry files the model under evolutionary games;
+  the source has no evolution or imitation.
+- **Not implemented.** Convex costs and heterogeneous agents (Sec. 6);
+  efficient profiles and welfare (Secs. 4 and 5), which need b.
+- **Engineering.** New rule kind `best-response` with a stepped engine
+  (`engines/e1_cooperation.py`). Link weights are ignored (the source's
+  links are present or absent). The run ends at an unchanged profile or at
+  an exact return to the profile of two steps before; otherwise at the step
+  limit (100,000 by default; each step is one sparse matrix product).
+
+### 15.B.3 PM-273 Tag-based cooperation: no network; two points read from the text; both tables reproduced
+
+Source read: R. L. Riolo, M. D. Cohen and R. Axelrod, "Evolution of
+cooperation without reciprocity", Nature 414, 441–443 (2001), the published
+letter, all three pages, from the third author's university page
+(public.websites.umich.edu/~axe/research/EC_wo_reciprocity.pdf). The
+repository copy listed for the registry (hdl.handle.net/2027.42/62686)
+answers with an automated-access check and was not fetched.
+
+- **No network.** The source pairs agents at random from the whole
+  population. The registry claims a static network; the source defines
+  none. The model is implemented without a network, as the source has it.
+- **Two points the text does not spell out.** (1) Equal scores when an agent
+  is compared with another: the reproduction sentence gives the offspring
+  "to the one with the higher score"; the learning interpretation in the
+  next sentence says the agent adopts the other's traits "if the other's
+  score is higher than its own". Read together: with equal scores the agent
+  keeps its own traits. (2) Whether the "other" agent of a pairing or a
+  comparison can be the agent itself: here it cannot.
+- **Reproduction of the tables.** With this reading, 4 runs of 30,000
+  generations per condition (the source: 30 runs), donation rate in % and
+  average tolerance, measured against published:
+
+  | pairings P (c = 0.1) | measured | published |
+  |---|---|---|
+  | 1 | 2.1, 0.0090 | 2.1, 0.009 |
+  | 2 | 4.9, 0.0070 | 4.3, 0.007 |
+  | 3 | 73.6, 0.0184 | 73.6, 0.019 |
+  | 4 | 76.8, 0.0209 | 76.8, 0.021 |
+  | 6 | 78.6, 0.0235 | 78.7, 0.024 |
+  | 8 | 79.2, 0.0240 | 79.2, 0.025 |
+  | 10 | 79.4, 0.0259 | 79.2, 0.024 |
+
+  | cost c (P = 3) | measured | published |
+  |---|---|---|
+  | 0.05 | 73.6, 0.0184 | 73.7, 0.019 |
+  | 0.1 | 73.6, 0.0184 | 73.6, 0.019 |
+  | 0.2 | 73.6, 0.0184 | 73.6, 0.018 |
+  | 0.3 | 73.6, 0.0184 | 73.5, 0.018 |
+  | 0.4 | 60.4, 0.0106 | 60.1, 0.011 |
+  | 0.5 | 21.1, 0.0064 | 24.7, 0.007 |
+  | 0.6 | 2.3, 0.0054 | 2.2, 0.005 |
+
+  Run-to-run standard deviation of the rate over the 4 runs: 0.02 to 0.5
+  points, except 3.6 points at P = 2 and 5.2 points at c = 0.5, the two
+  conditions on the edge of the collapse; the differences from the paper
+  there (0.6 and 3.6 points) are within that scatter. At P = 10 the
+  measured 79.4 is 0.2 points above the published 79.2 with a scatter of
+  0.04 points over 4 runs: a small difference that is not explained. The
+  four costs from 0.05 to 0.3 gave identical runs: with these values no
+  comparison of two scores changes its outcome. The tests assert the rows
+  P = 3 and P = 1 of Table 1 and c = 0.3 and c = 0.6 of Table 2.
+- **Also checked.** The starting donation rate, 2/3 exactly (the source:
+  "about 67%"), and the exact outcome probabilities of one generation of
+  two agents.
+- **Not implemented.** The variant in which an agent adopts "with
+  probability proportional to how much better the other agent is" (the
+  constant of proportionality is not given; the source reports 49% at
+  P = 1 for it); the other starting tolerances the source mentions (all
+  0.5, all 0.005). Not measured: the statistics of dominant clusters
+  (relatedness 79% and 97%, tolerance 0.010 at the start and 0.027 at the
+  end of a cluster's dominance), for which the source does not define when
+  a cluster "first becomes dominant".
+- **Registry against source.** The registry lists "tolerance" as a key
+  parameter; in the source tolerance is an evolving trait of each agent, not
+  a parameter. Cost, benefit and mutation rate are parameters, as listed.
+- **Engineering.** New rule kind `tag-donation` with a stepped engine
+  (`engines/e1_cooperation.py`), substrate "none". A run has no end of its
+  own and lasts for the step limit, 30,000 generations by default (said in
+  the explain text). At most 1,000,000 agents and 20,000,000 pairings per
+  generation.
+
+### 15.B.4 Engineering
+
+- Three rule kinds added to `spec.py` (`signed-cascade`, `best-response`,
+  `tag-donation`), registered in `RULE_ENGINES`; specs in
+  `models/catalogue_cooperation.py`, explain text in
+  `explain_cooperation.py`, closed forms in `analytic_cooperation.py`, each
+  hooked in by one to three lines. No existing engine or test was changed.
+- The web interface needs no change to run the models. For PM-305 a way to
+  pick the starting nodes by hand (for example a maximal independent set)
+  is what makes the model instructive; the service accepts a list of nodes.
+  The per-agent tags and tolerances that a single run of PM-273 stores have
+  no view.
