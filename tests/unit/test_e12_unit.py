@@ -21,7 +21,7 @@ def test_every_agent_rule_has_rule_functions() -> None:
     assert names == set(MODELS)
     for spec in unde.models.implemented():
         if spec.engine == "E12":
-            assert isinstance(spec.rule, AgentRule) and spec.substrates == ("none",)
+            assert isinstance(spec.rule, AgentRule) and "none" in spec.substrates
             assert ENGINES["E12"].state_names(spec.rule) == ()
 
 

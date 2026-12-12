@@ -23,6 +23,7 @@ from ..spec import (
     ModelSpec,
     NetworkSolveRule,
     OdeRule,
+    PairInfluenceRule,
     ParamSpec,
     PointProcessRule,
     QueueRule,
@@ -1752,6 +1753,163 @@ INVASION_PERCOLATION = ModelSpec(
     ),
 )
 
+DEFFUANT_WEISBUCH = ModelSpec(
+    id="PM-048", name="Deffuant–Weisbuch", engine="E12",
+    summary="Two people meet at random; if their opinions are close enough, each moves part of the "
+            "way towards the other.",
+    rule=AgentRule(model="deffuant-weisbuch"),
+    params=(
+        ParamSpec(name="epsilon", symbol="ε", source_symbol="d",
+                  meaning="confidence bound (the source's threshold d): two agents who meet adjust "
+                          "their opinions only if these differ by less than ε", lower=0.0),
+        ParamSpec(name="mu", symbol="μ", meaning="convergence parameter: the fraction of the difference "
+                  "by which each of the two moves towards the other (0.5: both take the midpoint)",
+                  lower=0.0, upper=0.5, default=0.5, default_origin="source",
+                  default_reason="every complete-mixing result shown uses μ = 0.5 (captions of Figs. 1-4); "
+                                 "the source takes μ 'between 0 and 0.5' (Sec. 2.1) and uses 0.3 on the "
+                                 "lattice (Figs. 5-6)"),
+    ),
+    substrates=("none", "static"),
+    source=SourceRef(
+        registry_source="https://doi.org/10.1142/s0219525900000078",
+        implemented_from="Deffuant, Neau, Amblard, Weisbuch, 'Mixing beliefs among interacting agents', "
+                         "Advances in Complex Systems 3, 87-98 (2000); read as the authors' manuscript "
+                         "deposited at HAL (hal-02580278v1, same title, authors and DOI)",
+        url="https://hal.inrae.fr/hal-02580278v1/file/Deffuant2001.pdf", read="full",
+        locations="Sec. 2.1: a random pair meets and, if |x - x'| < d, x becomes x + μ(x' - x) and x' becomes "
+                  "x' + μ(x - x') (the two unnumbered equations, called equations 1 and 2 in Sec. 2.2), μ "
+                  "between 0 and 0.5; Sec. 2.2: N = 1000, opinions start uniform on [0, 1], one random pair "
+                  "per time step, Figs. 1-4 and the estimate of at most 1/(2d) peaks; Sec. 3: on a network a "
+                  "pair is drawn at random among connected agents, square lattice, Figs. 5-7",
+        notes="The mathematics of the deposited PDF is typeset in fonts that carry no text layer; the "
+              "equations and all symbols were read from the rendered pages. Implemented: Secs. 2 and 3. Not "
+              "implemented: the binary opinion vectors of Sec. 4 (a different state space and rule). The "
+              "source states no stopping rule; its runs last a fixed number of meetings. Chosen here: a run "
+              "ends ('absorbed') when no pair that can meet has opinions more than 1e-9 and less than ε "
+              "apart; small groups left behind converge slowly (their members seldom meet), so many runs "
+              "end at the step limit instead. One step of the engine is N meetings (our choice; it only "
+              "sets how often the series is recorded) and the time axis counts meetings. 'Opinion groups' "
+              "are sets of opinions separated by gaps of at least ε; the source counts 'peaks' and leaves "
+              "out 'wings' of a few percent without defining either by formula. A pair 'randomly selected "
+              "among connected agents' is read as a uniformly random link. The source gives no value of d "
+              "that could serve as a default (it is what Figs. 1-6 vary). The captions of Figs. 1 and 2 say "
+              "that one time unit is 1000 sampled pairs, with an axis running to 50,000; the convergence "
+              "shown (near 20,000 for N = 2000, d = 0.5) is what this implementation gives if the axis "
+              "counts single pairs. Fig. 1's caption has N = 2000 where the text says N = 1000. The "
+              "registry row names higher-order and adaptive substrates; the source has neither and they "
+              "are not implemented.",
+    ),
+    analytic=("deffuant_variance_factor", "deffuant_peak_estimate"),
+    verification=(
+        "tests/verification/test_batch6_opinion.py::test_deffuant_two_agents_by_hand",
+        "tests/verification/test_batch6_opinion.py::test_deffuant_matches_independent_implementation",
+        "tests/verification/test_batch6_opinion.py::test_deffuant_mean_is_kept_and_variance_decays_as_derived",
+        "tests/verification/test_batch6_opinion.py::test_deffuant_number_of_peaks_of_fig_4",
+        "tests/verification/test_batch6_opinion.py::test_deffuant_on_a_network_only_linked_agents_meet",
+        "tests/verification/test_batch6_opinion.py::test_deffuant_lattice_of_figs_5_and_6",
+    ),
+    notes="Without a network any two agents can meet and the number of agents is the run's count. On a "
+          "network the agents are the nodes (the count is not used) and only linked agents meet.",
+)
+
+NAMING_GAME = ModelSpec(
+    id="PM-111", name="Naming game", engine="E12",
+    summary="Agents invent words for an object and, by talking in pairs, end up all using the same word.",
+    rule=AgentRule(model="naming-game"),
+    params=(),
+    substrates=("none",),
+    source=SourceRef(
+        registry_source="https://doi.org/10.1088/1742-5468/2006/06/p06014",
+        implemented_from="Baronchelli, Felici, Loreto, Caglioti, Steels, 'Sharp transition towards shared "
+                         "vocabularies in multi-agent systems', J. Stat. Mech. (2006) P06014; read as the "
+                         "authors' arXiv version physics/0509075v2 (26 June 2006, same paper)",
+        url="https://arxiv.org/abs/physics/0509075", read="full",
+        locations="Sec. 2: the rules of a game (speaker and hearer picked at random, invention when the "
+                  "inventory is empty, success and failure) and the reduction to one object, M = 1; "
+                  "Sec. 3: observables N_w, N_d, S, Fig. 2 and its caption (N = 1000, 3000 runs), the "
+                  "absorbing state, the early behaviour N_w = 2t, N_d = t, S ≈ 3t/N²; Fig. 3 and Eq. (1) "
+                  "(exponents 3/2; a specific word is played with probability one over the inventory size)",
+        notes="The model has no parameters; the number of agents is the run's count. The rule list says the "
+              "speaker 'retrieves a word from its inventory' without saying how; the text after Eq. (1) "
+              "gives the probability of playing a specific word as one over the inventory size, 'following "
+              "the model rules', so the word is drawn uniformly. 'Two players are picked at random and one "
+              "of them plays as speaker' is read as a uniformly random ordered pair of different agents. "
+              "One step of the engine is N games (our choice; it only sets how often the series is "
+              "recorded); the time axis counts games, as in the source, and the run ends at the game in "
+              "which every agent is left with the same single word. The 'success rate' series is the share "
+              "of successful games within each step of one run; the source's S(t) is the same quantity "
+              "averaged over runs. The registry row claims a static network and 'no parameters beyond "
+              "topology'; in the source every agent can play with every other ('no specific underlying "
+              "topology'), so the model runs without a network. S(t) ≈ 3t/N² is stated without derivation "
+              "('details will be reported elsewhere'); here it holds within 8 % up to "
+              "t = 10 N and the measured rate is 11 to 18 % below it at t = 15 N to 20 N (N = 1000), where "
+              "the inset of Fig. 2c shows the curves still together. Not checked: the Weibull form of "
+              "the time distributions, Eqs. (2)-(4) (β ≈ 7/6, word ranking), the collapse of Fig. 3d.",
+    ),
+    analytic=("naming_game_words_invented", "naming_game_early_success_rate"),
+    verification=(
+        "tests/verification/test_batch6_opinion.py::test_naming_game_two_agents_by_hand",
+        "tests/verification/test_batch6_opinion.py::test_naming_game_matches_exact_enumeration",
+        "tests/verification/test_batch6_opinion.py::test_naming_game_matches_independent_implementation",
+        "tests/verification/test_batch6_opinion.py::test_naming_game_half_the_agents_invent_a_word",
+        "tests/verification/test_batch6_opinion.py::test_naming_game_curves_of_fig_2",
+        "tests/verification/test_batch6_opinion.py::test_naming_game_scaling_of_fig_3",
+    ),
+)
+
+SZNAJD = ModelSpec(
+    id="PM-106", name="Sznajd", engine="E1",
+    summary="On a chain of people with two possible opinions, a pair of neighbours who agree "
+            "convinces the people next to them; a pair who disagree makes them disagree too.",
+    rule=PairInfluenceRule(states=("A", "B"), disagreement="oppose"),
+    variants={"agreement-only": PairInfluenceRule(states=("A", "B"), disagreement="nothing")},
+    params=(),
+    substrates=("static",),
+    source=SourceRef(
+        registry_source="https://doi.org/10.1142/s0129183100000936",
+        implemented_from="Sznajd-Weron, Sznajd, 'Opinion evolution in closed community', Int. J. Mod. Phys. C "
+                         "11, 1157-1165 (2000); read as the authors' arXiv version cond-mat/0101130v2 "
+                         "(17 January 2001, same paper)",
+        url="https://arxiv.org/abs/cond-mat/0101130", read="full",
+        locations="Sec. 2: rules (r1) and (r2) on a chain of Ising spins and the three steady states; Sec. 3: "
+                  "'standard Monte Carlo simulation with random updating', free boundary conditions, "
+                  "N = 1000, random start, final states with probability 0.25, 0.25 and 0.5, relaxation in "
+                  "about 10^4 MCS, Eq. (1), the random and cluster starts with concentration c_B, Fig. 5; "
+                  "Sec. 5: the variant that keeps (r1) and skips (r2)",
+        notes="Implemented: the isolated system of Secs. 2-3 and, as the variant 'agreement-only', the rule "
+              "of Sec. 5 that keeps (r1) and drops (r2). Not implemented: the information noise p of "
+              "Sec. 4; the source says an individual 'instead of following the dynamic rules, will make a "
+              "random decision' with probability p, but not when that is decided or what a random "
+              "decision is. Left open by the source and chosen here: (1) 'random updating' is "
+              "read as drawing one of the N - 1 neighbouring pairs uniformly at random for every update; "
+              "(2) at a free end the neighbour that does not exist is skipped; (3) one Monte Carlo step "
+              "(MCS) is N updates. The source defines the rules on a chain only, so the network must be a "
+              "chain with free ends; the registry row claims static networks in general, which the "
+              "source does not define (on a network with triangles a node next to both members of a "
+              "disagreeing pair would get two contradictory instructions). The registry files the model "
+              "under 'group' interactions; in the source a pair acts on its two outer neighbours. The "
+              "'mean opinion' series is the m of the source's Eq. (1) with A counted as +1 and B as -1 "
+              "(the source does not say which opinion is which spin). Rules "
+              "(r1) and (r2) together say that the left outer neighbour copies the right member of the "
+              "pair and the right outer neighbour copies the left member whether the pair agrees or "
+              "not: every other site of the chain forms a voter model of its own (our observation, used "
+              "in the tests; not stated in the source). The statistics of single opinion changes "
+              "(decision time τ, exponent 3/2, Fig. 4) and the autocorrelation of Fig. 3 were not checked.",
+    ),
+    analytic=("sznajd_half_chain_consensus", "sznajd_final_state_estimate"),
+    verification=(
+        "tests/verification/test_batch6_opinion.py::test_sznajd_updates_by_hand",
+        "tests/verification/test_batch6_opinion.py::test_sznajd_matches_exact_markov_chain[oppose]",
+        "tests/verification/test_batch6_opinion.py::test_sznajd_matches_exact_markov_chain[nothing]",
+        "tests/verification/test_batch6_opinion.py::test_sznajd_half_chains_are_voter_models",
+        "tests/verification/test_batch6_opinion.py::test_sznajd_random_start_ends_as_the_source_reports",
+        "tests/verification/test_batch6_opinion.py::test_sznajd_final_states_of_fig_5",
+    ),
+    notes="Runs on a chain: a path graph, or a one-dimensional lattice that is not periodic. The initially "
+          "chosen nodes hold opinion B. The run ends when nothing can change: everyone agrees, or, in the "
+          "main rule, neighbours disagree all along the chain.",
+)
+
 SPECS: tuple[ModelSpec, ...] = (
     SI, SIS, SIR, SIRS, SEIR, SEIRS,
     INDEPENDENT_CASCADE, LINEAR_THRESHOLD, WATTS,
@@ -1766,6 +1924,7 @@ SPECS: tuple[ModelSpec, ...] = (
     SUPERMARKET, PRIORITY_LIST,
     SWING, REPLICATOR,
     CORE_PERCOLATION, DIRECTED_PERCOLATION, INVASION_PERCOLATION,
+    DEFFUANT_WEISBUCH, NAMING_GAME, SZNAJD,
 )
 
 #: Registry rows that were attempted and could not be implemented, with the reason.

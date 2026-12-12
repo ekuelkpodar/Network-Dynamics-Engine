@@ -7,10 +7,12 @@ the right one from :func:`engine_for`.
 
 from __future__ import annotations
 
+from . import e12_pairwise as _e12_pairwise  # noqa: F401  (registers its agent models)
 from .base import STOP_REASONS, BatchOutput, Compiled, Engine
 from .dispatch import RuleDispatch
 from .e1_discrete import DiscreteStateEngine
 from .e1_group import GroupUpdateEngine
+from .e1_pair import PairInfluenceEngine
 from .e2_monotone import MonotoneActivationEngine
 from .e3_linear import LinearOperatorEngine
 from .e4_ode import OdeEngine
@@ -47,6 +49,7 @@ RULE_ENGINES: dict[tuple[str, str], Engine] = {
     ("E1", "group-update"): GroupUpdateEngine(),
     ("E10", "directed-percolation"): DirectedPercolationEngine(),
     ("E10", "invasion"): InvasionEngine(),
+    ("E1", "pair-influence"): PairInfluenceEngine(),
 }
 
 
