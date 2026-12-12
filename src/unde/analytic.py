@@ -2947,3 +2947,50 @@ def kinase_cascade_hill(Km: Any = 300.0, kcat: Any = 1.0, **totals: float) -> li
     from .engines.e4_biology import kinase_hill
 
     return kinase_hill({**_KINASE_TOTALS, **totals}, Km, kcat)
+# ------------------------------------------- attraction-repulsion (PM-313)
+def attraction_repulsion_interaction_probability(distance: float, exposure: float) -> float:
+    """Probability (1/2)^(distance/exposure) that two agents whose positions
+    are ``distance`` apart interact when one picks the other (Axelrod, Daymude,
+    Forrest 2021, Interaction Rule): 1/2 at distance E, 1/4 at 2E."""
+    return float(0.5 ** (distance / exposure))
+
+
+def attraction_repulsion_polarization_of_split(share_at_one: float) -> float:
+    """Variance of positions when a share s of the agents sits at 1 and the
+    rest at 0: s(1 - s), at most 1/4 for two equal camps (the source's
+    measure of polarization; 0.21 for its 30%/70% example)."""
+    return float(share_at_one * (1.0 - share_at_one))
+
+
+# ------------------------------------------------ weighted median (PM-314)
+def weighted_median_dissonance(z: float, opinions: Any, weights: Any) -> float:
+    """Sum of w_j |z - x_j|: the dissonance an agent feels at opinion ``z``
+    (Mei et al. 2022, Eq. 2 with α = 1).  A weighted median of the opinions
+    minimises it (Supplement, Proposition 1)."""
+    x, w = np.asarray(opinions, np.float64), np.asarray(weights, np.float64)
+    return float(np.sum(w * np.abs(z - x)))
+
+
+def weighted_median_is_equilibrium(graph: StaticGraph, opinions: Any, self_weight: float = 1.0) -> bool:
+    """Whether every node already holds the weighted median of the opinions it
+    listens to, so that no update changes anything (exact)."""
+    from .engines.e1_opinion import median_updates
+
+    x = np.asarray(opinions, np.float64)
+    weights = np.ones(graph.indices.size) if graph.weights is None else graph.weights.astype(np.float64)
+    new = median_updates(x, graph, weights, np.full(x.size, float(self_weight)))
+    return bool(np.array_equal(new, x))
+
+
+# ---------------------------------------------- argument exchange (PM-236)
+def argument_exchange_similarity(opinion_a: float, opinion_b: float) -> float:
+    """Similarity (2 - |o_a - o_b|)/2 of two opinions in [-1, 1] (Mäs, Flache 2013, Eq. 2)."""
+    return 0.5 * (2.0 - abs(opinion_a - opinion_b))
+
+
+def argument_exchange_partner_probabilities(opinions: Any, agent: int, h: float) -> NDArray[np.float64]:
+    """Probability that ``agent`` picks each agent as its partner: similarity^h
+    divided by its sum over the other agents (Mäs, Flache 2013, Eq. 3)."""
+    from .engines.e12_argument import partner_probabilities
+
+    return partner_probabilities(np.asarray(opinions, np.float64), int(agent), float(h))

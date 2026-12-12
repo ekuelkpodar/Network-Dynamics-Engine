@@ -12,6 +12,7 @@ from . import e4_growth as _e4_growth  # noqa: F401  (registers its differential
 from . import e4_neural as _e4_neural  # noqa: F401  (registers its differential-equation systems)
 from . import e4_spiking as _e4_spiking  # noqa: F401  (registers its differential-equation systems)
 from . import e4_traffic as _e4_traffic  # noqa: F401  (registers its differential-equation system)
+from . import e12_argument as _e12_argument  # noqa: F401  (registers its agent model)
 from . import e12_collective as _e12_collective  # noqa: F401  (registers its agent models)
 from . import e12_pairwise as _e12_pairwise  # noqa: F401  (registers its agent models)
 from . import e12_social as _e12_social  # noqa: F401  (registers its agent models)
@@ -24,6 +25,7 @@ from .e1_exchange import PairExchangeEngine
 from .e1_field import FieldSweepEngine, ThresholdUnitEngine
 from .e1_group import GroupUpdateEngine
 from .e1_imitation import ImitationEngine
+from .e1_opinion import OpinionUpdateEngine
 from .e1_pair import PairInfluenceEngine
 from .e1_recovery import FailureRecoveryEngine
 from .e1_step import StepContagionEngine
@@ -93,6 +95,7 @@ RULE_ENGINES: dict[tuple[str, str], Engine] = {
     ("E10", "edge-choice"): EdgeChoiceEngine(),
     ("E7", "growth-overload"): GrowthOverloadEngine(),
     ("E9", "packet-routing"): PacketRoutingEngine(),
+    ("E1", "opinion-update"): OpinionUpdateEngine(),
 }
 
 

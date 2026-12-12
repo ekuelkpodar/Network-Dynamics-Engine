@@ -4198,6 +4198,9 @@ KINETIC_WEALTH = ModelSpec(
 )
 
 SPECS = (*SPECS, POLYA_CONTAGION, KINETIC_WEALTH)
+from .catalogue_opinion2 import OPINION2_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *OPINION2_SPECS)
 
 from .catalogue_oscillators import QIF_NETWORK, SWARMALATORS, TIPPING_NETWORK  # noqa: E402
 
