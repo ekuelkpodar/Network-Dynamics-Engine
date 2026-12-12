@@ -32,9 +32,9 @@ const NO_NETWORK = [
   ['Cascading Poisson', '500', null, []],
   ['Cultural market', null, null, []],
   ['Exploration and preferential return', null, null, []],
-  ['Bornholdt', null, '50', []],
+  ['Bornholdt', '50', null, []],
   ['Collective-attention', '520', null, []],
-  ['Self-organized bistability', null, '200', []],
+  ['Self-organized bistability', '50', null, []],
   ['Kinase signalling', '1000', null, []],
   ['Swarmalators', null, '100', [[/Number of agents/, '100']]],
   ['Explosive percolation', null, null, [[/nodes/i, '20000']]],
@@ -53,7 +53,7 @@ const ON_NETWORK = [
   ['Weighted-median', null, null, []],
   ['Galves', null, '300', []],
   ['Non-Markovian contagion', '20', null, [], '0.6'],
-  ['Traffic-driven', null, '200', []],
+  ['Traffic-driven', '200', null, []],
   ['Payment-system', '50', null, []],
 ];
 
