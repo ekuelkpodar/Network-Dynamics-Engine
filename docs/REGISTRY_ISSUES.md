@@ -4561,3 +4561,222 @@ read).
   display for the locations of PM-250 (they are in the events of a single
   run) or for the evolving network of PM-211 (only the incoming links per
   node at the end are reported).
+## 13.B transients package
+
+Models PM-241, PM-205 and PM-190 (all engine E4 in the registry). PM-241 is
+implemented; PM-205 and PM-190 were tried and are blocked under the line of
+D-050. The trial code for the two is kept outside the repository.
+
+### 13.B.1 PM-241 Fire-diffuse-fire: implemented; no network in the source; two statements of the source that do not agree with its equation
+
+Source read in full (four pages): Ponce Dawson, Keizer, Pearson, Proc. Natl.
+Acad. Sci. USA 96, 6060-6063 (1999), the published article. The copies the
+registry's metadata lists (PubMed Central, Europe PMC) and the publisher's
+page answered with an automated-access check; the article was fetched plainly
+from the digital library of the Faculty of Exact and Natural Sciences of the
+University of Buenos Aires, the first author's institution
+(bibliotecadigital.exactas.uba.ar, paper_00278424_v96_n11_p6060_Dawson). It
+is a scan with a text layer; the equations were read from the page images'
+text and checked against each other (Eqs. 1, 2, 9 and the captions).
+
+The model is stated in full in Eq. 9 and the paragraph after it: point
+sources at x_i = i d on a line, diffusion with coefficient D, a site releases
+σ at a constant rate during τ from the first time the concentration at it
+takes the threshold value. The engine uses the exact solution between
+firings (a sum of integrated heat kernels), so there is no grid.
+
+- **Registry against source.** The row lists a static network. The source
+  has a regular array of sites in a continuous medium; the model runs without
+  a network and the number of sites is a parameter. The row's "site spacing,
+  threshold, diffusion constant" are the source's d, [Ca]T and D.
+- **Left open by the source, and what was done.** How a wave is started and
+  how long the array is. The engine has a finite array on an unbounded line
+  and starts the wave at its first sites, either all at time 0 or at the pace
+  of the steady wave (parameters `sites`, `initial_sites`, `start`, marked as
+  ours). A block of sites firing together cannot start a wave for Γ ≤ 2 (it
+  raises the next site to less than Γ/2 of the rise it needs).
+- **Fig. 2a: caption and text differ in the second digit.** The caption's
+  values (d = 3.9 µm, τ = 0.05 s, D = 25 µm²/s, [Ca]T = 0.25, [Ca]b = 0.05 µM,
+  σ = 3.5e-14 µmol) give Γ = 2.950 and β = 0.0822, a concentration behind the
+  front of 0.640 µM and a wave of 19.31 µm/s. The text says Γ = 3.05,
+  β = 0.08, 0.66 µM and 20 µm/s. With Γ = 3.05 and β = 0.08 the engine gives
+  0.660 µM and 20.10 µm/s. One of the caption's values is rounded (d = 3.857
+  would give 3.05). The defaults are the caption's values; the test of the
+  printed speed uses the text's two ratios.
+- **Reproduced and asserted.** 20 µm/s (Fig. 2a, from the text's ratios);
+  5.2 µm/s for the caption of Fig. 2b (engine: 5.206); 0.66 µM behind the
+  front; Luther's formula within "a few percent" for Fig. 2b (1.2%) and far
+  off for Fig. 2a (39 against 20 µm/s); one site open at a time in Fig. 2a
+  and 16 or 17 in Fig. 2b (1 + vτ/d = 16.6); no wave for Γ < 1.
+- **Not confirmed, not asserted.** "Decreasing τ by a factor of 50 in Fig. 2a
+  results in a change in v of only a few percent": the engine and the
+  steady-wave condition both give 20.10 → 21.70 µm/s, 8%. The values quoted
+  next to it (√(D/τ) = 22 and 160 µm/s) are reproduced by arithmetic.
+- **Approximate statements, not asserted.** Myocytes in overload: "Γ ≈ 5 ...
+  velocity of about 65 µm/s ... β ≈ 0.1". With D = 30 µm²/s, d = 2 µm,
+  τ = 15 ms (β = 0.1125) and Γ = 5 the steady wave is 66.8 µm/s; with β = 0.1
+  it is 68.4.
+- **The steady-wave condition is ours.** The source gives Γ = F(η, ζ)
+  (Eq. 3) only as a contour plot and refers to its ref. 25 for the form of F;
+  that is a different paper and was not consulted. `fdf_wave_condition` is
+  derived from Eq. 9: in a steady wave the level at a site equals the
+  threshold when it fires, a time k/η after the k-th site behind it. The
+  engine's waves settle on it to 1e-9. Two things follow that the source
+  states only in words ("bifurcations and crises ... as propagation failure
+  is approached"): for instantaneous release the solution of the condition is
+  not a wave below a Γ between 1.75 and 1.8 (the next site would reach the
+  threshold earlier than assumed), and from there to a Γ between 1.9 and 2.0
+  the steady wave is unstable: started on it at Γ = 1.9, the run alternates between intervals of
+  0.430 and 0.970 d²/D (steady value 0.681); at Γ = 2.0 it stays steady.
+  These are measurements of the model, not statements of the source, and are
+  not asserted in tests.
+- **Typography.** "v ≈ 4D/d log Γ" is read as (4D/d) ln Γ: the leading term
+  of the condition for large Γ. For Γ = 100 the condition gives 19.3 D/d
+  against 18.4.
+- **Not implemented.** Sites in two or three dimensions, irregular spacing,
+  reuptake by pumps (left out by the source too), sites that can fire again.
+
+### 13.B.2 PM-205 Dragon-king coupled chaos: blocked, a parameter value of the source cannot be right and no reading gives the paper's numbers
+
+Source read in full: Cavalcante, Oriá, Sornette, Ott, Gauthier, Phys. Rev.
+Lett. 111, 198701 (2013), as arXiv:1301.0244 (the TeX source of the Letter
+and of its Supplementary Material, dated September 2013).
+
+The model is two chaotic circuits, a master and a slave driven by it (Eqs.
+3-6 of the Letter): dV1/dt = V1/R1 − g(V1 − V2), dV2/dt = g(V1 − V2) − I
++ c (V2M − V2S) for the slave, dI/dt = V2 − R4 I, with
+g(V) = V/R2 + I_r (exp(αf V) − exp(−αr V)). The supplement gives R1 = 1.30,
+R2 = 3.44, R4 = 0.193, αf = αr = 11.6 and "I_r = 22.5 µA", currents being
+"normalized to I_d = V_d/R = 0.25 mA", and a second set with 1% differences
+for the slave (Fig. S3 caption, I_r = 22.4 µA), with c = 4.6.
+
+1. **The printed I_r is impossible.** 22.5 µA / I_d = 0.091. Then g'(0) = 2.40
+   and the origin has the exponents 0.042 ± 0.542i and −4.31. The supplement
+   prints 0.517 and −0.261 ± 0.970i for the master and 0.491, −0.422, −4.47
+   for the slave. With 0.091 the solution of a single circuit spirals outward
+   without bound (|x| = 5e7 at time 240, where the stiff solver stops). The
+   printed exponents need g'(0) ≈ 1/R2, that is a scaled I_r of 1e-4 or less:
+
+   | scaled I_r | master exponents | slave exponents (c = 4.4) |
+   |---|---|---|
+   | printed in the supplement | 0.517, −0.261 ± 0.970i | 0.491, −0.422, −4.47 |
+   | 0.091 (22.5 µA / I_d) | 0.042 ± 0.542i, −4.31 | −0.499 ± 0.316i, −7.63 |
+   | 22.5e-6 | 0.516, −0.261 ± 0.970i | 0.491, −0.422, −4.47 |
+   | 9.1e-5 (22.5 nA / I_d) | 0.515, −0.262 ± 0.970i | 0.489, −0.422, −4.48 |
+   | 9.1e-8 (22.5 pA / I_d) | 0.517, −0.261 ± 0.970i | 0.491, −0.422, −4.47 |
+
+   (R1 = 1.30; the slave exponents are those of the master's parameters with
+   c = 4.4, the experiment's coupling.) The exponents exclude the printed
+   value but do not tell the others apart.
+2. **No reading gives the paper's sizes.** The three small values were
+   simulated with the two parameter sets of Fig. S3, c = 4.6, for 20000 time
+   units (DOP853, relative tolerance 1e-9), |x⊥| = |x_M − x_S|/2 sampled every
+   0.05, local maxima taken as events:
+
+   | scaled I_r | max \|x_M\| | largest event | events above 1 | exponent on 0.04-1.8 (max. likelihood) | share of time with \|x_M\| < 0.5 |
+   |---|---|---|---|---|---|
+   | paper | "∼ 4" | dragon-kings above 2.4, peak near 2.7 (Figs. 2, S3, S4) | about 10 in 7000 time units (Fig. S3B) | −2.0 ± 0.1 | feedback on 1.5% of the time |
+   | 22.5e-6 | 2.52 | 1.02 | 10 | −1.85 (341 events) | 11% |
+   | 9.1e-5 | 2.09 | 0.86 | 0 | −1.92 (349 events) | 20% |
+   | 9.1e-8 | 4.18 | 1.64 | 18 | −1.96 (499 events) | 1.9% |
+
+   Every reading shows the phenomenon: long stretches of synchrony, bursts
+   with a power-law range of exponent near −2 and a pile-up of events at the
+   largest size. In each the pile-up sits at about 0.4 of max |x_M|; the paper
+   has it at about 0.67. No value of I_r gives both "∼ 4" and 2.7.
+3. **Other inconsistencies in the source.** The circuit figure's caption gives
+   a negative resistance of 2,814 Ω, which is 1.20 in units of R = 2,345 Ω,
+   while the text and Fig. S3 give R1 = 1.30 and 1.298 (the other resistances
+   of the caption do match the text). The caption of Fig. S3 refers to "Eqs.
+   (1-3)" for what are Eqs. 3-5.
+
+The Letter says "the values of the parameters and other details are given in"
+the supplement and in Gauthier and Bienfang (1996). That is a different
+paper and was not consulted. A value of I_r chosen by fit to the figures, or
+a different definition of |x⊥| chosen the same way, would be a guess, and the
+paper's central numbers would still not be reproduced. Under the line of
+D-050 nothing was implemented and PM-205 is in `BLOCKED`.
+
+Registry against source: the row's "coupling strength" is the source's c;
+"unit equations" are fixed by the source (one circuit). The row lists a
+static network; the source has two units, one driving the other.
+
+### 13.B.3 PM-190 Flow-transient cascade: blocked, the source leaves open what its results depend on
+
+Source read in full: Simonsen, Buzna, Peters, Bornholdt, Helbing, Phys. Rev.
+Lett. 100, 218701 (2008), as arXiv:0704.1952 (the TeX source, a version dated
+April 2008, and the PDF for the figures). There is no supplement.
+
+What the Letter states: weights W_ij on the links, T_ij = W_ij / w_i with w
+the total weight at a node, the map c(t+1) = T c(t) + j±, currents
+C_ij = W_ij c_j, loads L_ij = C_ij + C_ji, capacities (1 + α) times the
+stationary loads of the intact network, a link fails when its load has
+exceeded its capacity for a time τ (τ = 0: at once; the static model: only
+the stationary loads of the damaged network are compared).
+
+What it leaves open:
+
+1. **The source strength.** The equation has j±; the captions give
+   "|n_i±/N| = 2.5e-4" and "1e-8" and n is never defined. If j_i = n_i at the
+   chosen nodes, the weighted sum Σ w_i j_i is not zero (random nodes have
+   different weights) and the map has no stationary state. If n_i is the
+   inflow and j_i = n_i / w_i, it has one.
+2. **The uniform part of c.** "c_i^(0)(∞) ∼ 1/√N": a proportionality. Loads
+   are sums W_ij (c_i + c_j), so the uniform part is in every load and every
+   capacity, and its size against the source strength decides how large any
+   overload can be. The results depend on it directly.
+3. **What a failure does to the flow.** Whether c is kept when a link is
+   removed (the flow then held at the two ends is not conserved, since the
+   node weights change), and what happens in a part of the network that is
+   cut off with unbalanced sources, where no stationary state exists. On the
+   power grid 86 of 300 sampled links are such bridges.
+4. **When a cascade is over** in the dynamic model, and whether overloaded
+   links fail together or one at a time in the static one.
+5. A misprint: "T_ij = W_ij / w_i ... where w_j = Σ_i W_ij"; read as
+   T_ij = W_ij / w_i, the only reading for which "the stationary solution ...
+   is a constant vector" holds. The UK grid of Fig. 2 is not available (the
+   Letter says it was digitized from a purchased map).
+
+The literal reading was tried on the network of Fig. 3, the Western US power
+grid of Watts and Strogatz (4941 nodes, 6594 links, from M. Newman's network
+data page), with the caption's settings: weights uniform on [1, 10], 100
+source and 100 sink nodes of strength 1e-8 N, uniform level 1/√N.
+
+- j_i = ±1e-8 N: Σ w_i j_i = 0.0117, c grows by 1.6e-7 per step, 1.1e-5 of
+  the uniform level, for ever. Every load passes every capacity in the end.
+- j_i = n_i / w_i: a stationary state exists (residual 5e-18). c ranges from
+  0.01406 to 0.01444 around the uniform 0.01423, so the sources change the
+  loads by 1.5% at most. After the removal of one link (214 sampled removals that
+  leave the network connected), with no further failures allowed, the largest
+  relative overload of any link was: static model (new stationary state)
+  median 5.9e-5, maximum 0.0069; dynamic model (largest value during 3000
+  steps) median 6.3e-5, maximum 0.0068.
+
+So with a tolerance α of 1% or more no second link can fail, in either model,
+and G(α) = 1. Fig. 3 of the Letter has G ≈ 0.75 at α = 0.03 and 0.92 at
+α = 0.1 for the static model, and G ≈ 0.13 at α = 0.1, 0.35 at α = 0.2 and
+0.82 at α = 0.4 for the dynamic one (read from the figure). The difference
+between the two models, which is the paper's result, does not appear: it
+would need load changes of tens of percent, that is a much smaller uniform
+level or much stronger sources than the literal reading gives, and either
+would be chosen by fit. Under the line of D-050 nothing was implemented and
+PM-190 is in `BLOCKED`.
+
+Registry against source: the row says continuous time and "relaxation rate";
+the source's model is a map in discrete time steps with no rate parameter
+(its two time scales are the exposure time τ and the transient time τ0 of T).
+The row's "link capacities" are the source's (1 + α) L_ij.
+
+### 13.B.4 Engineering
+
+- One new system of the differential-equation engine, `fire-diffuse-fire`
+  (`engines/e4_transients.py`), using the engine's existing `advance` hook (a
+  system that steps itself) and `events` output. No change to the engine.
+  `OdeRule.system` gained the name.
+- Closed forms in `analytic_transients.py`, explain text in
+  `explain_transients.py`, the spec and the two blocked entries in
+  `models/catalogue_transients.py`, each hooked in by one or two lines.
+- The web interface needs no change to run the model. It has no view of the
+  per-site results (firing times, final concentrations), which a single run
+  stores, so the concentration profile of the source's Fig. 2 can be drawn
+  from Python only.

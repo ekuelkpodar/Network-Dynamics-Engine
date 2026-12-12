@@ -312,6 +312,10 @@ class OdeRule(_Frozen):
     * ``attention-competition``  no network; N topics with content volume L_i and
       memory Y_i, dL_i/dt = r_p L_i (1 - (r_c/K) Y_i - c sum_{j != i} L_j),
       dY_i/dt = L_i - alpha Y_i (Lorenz-Spreen et al. 2019, Eqs. 1-3).
+    * ``fire-diffuse-fire``  no network; release sites on a line in a medium in
+      which calcium diffuses, each releasing a fixed amount once when the
+      concentration at it reaches a threshold (Dawson, Keizer, Pearson 1999, Eq. 9).
+      Advanced from firing to firing with the exact solution between firings.
     """
 
     kind: Literal["ode"] = "ode"
@@ -320,7 +324,8 @@ class OdeRule(_Frozen):
                     "qif-network", "qif-rate",
                     "ross-macdonald", "vaccination-sir", "kinase-cascade",
                     "multi-strain",
-                    "attention-competition"]
+                    "attention-competition",
+                    "fire-diffuse-fire"]
     variables: tuple[str, ...]
 
 

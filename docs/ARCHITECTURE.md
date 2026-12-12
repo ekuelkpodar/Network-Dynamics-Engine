@@ -711,3 +711,29 @@ specs in `models/catalogue_<package>.py` and its explain text in
 - **E10**: `e10_choice.py` (PM-124: links chosen among candidates by cluster
   sizes, on a union-find structure).
 - **E12**: `e12_swarm.py` (PM-184) and `e12_argument.py` (PM-236).
+
+## 23. Batch 10 additions
+
+Fourteen models were added in six packages (D-053), laid out as in batch 9.
+
+- **E1**: `e1_renewal.py` (PM-010: exact event-driven simulation on a heap,
+  with Weibull waiting times per link), `e1_packets.py` (PM-101: packets
+  routed with the E9 shortest-path kernels carry the infection),
+  `e1_market.py` (PM-270: several separate worlds in one run, no network),
+  `e1_rewire.py` (PM-211: a threshold network that finds its attractor and
+  rewires one node per step) and `e1_bistable.py` (PM-291: a split-step
+  Langevin scheme on a lattice; `variates.py` holds normal, gamma and
+  Poisson variates on the explicit generator state).
+- **E4**: three systems for the existing ODE engine: `e4_strains.py`
+  (PM-266, integrates itself through `advance` with a very small absolute
+  tolerance), `e4_transients.py` (PM-241, exact heat-kernel sums with the
+  next firing located by root finding) and `e4_attention.py` (PM-316, state
+  in logarithms).
+- **E5**: `e5_activity.py` (PM-195, PM-228 and PM-242, each its own rule
+  kind and engine).
+- **E8**: `e8_cascade.py` (PM-278: deletion of reactions and metabolites to
+  a fixed point, with reversible reactions as mirror pairs) and a
+  `reaction_network` generator.
+- **E9**: `e9_mobility.py` (PM-250: one walker that builds its own set of
+  locations) and `e9_payments.py` (PM-255: exact event-driven payments, with
+  a binary indexed tree to pick a bank in proportion to its deposits).

@@ -667,6 +667,72 @@ Each is also recorded in the model's spec.
   by the permission system and not repeated; the article was read from
   PubMed Central page images instead.
 
+## D-053 Batch 10: eighteen more models attempted
+
+- Fourteen models were implemented and verified and four were blocked.
+  Implemented: PM-010, PM-101, PM-266; PM-241; PM-195, PM-228, PM-242;
+  PM-270; PM-250, PM-255, PM-211; PM-316, PM-278, PM-291. Blocked: PM-205,
+  PM-190, PM-315, PM-269.
+- Blocked under the line of D-050 after trials (trial code is outside the
+  repository): PM-205 (the supplement's diode current cannot be right, and
+  no reading of it gives both of the paper's sizes; 13.B.2), PM-190 (the
+  size of the uniform level, the source strength and what a removal does to
+  the flow are open, and the literal reading gives no cascades at all;
+  13.B.3), PM-315 (simulated as stated, the start is two large groups, not
+  the paper's mainstream and two extremist groups, and the central result
+  does not appear; 13.D).
+- PM-269 is blocked because the source could not be read: every plain
+  request was refused, and a summarising reader's answers are not a reading.
+- PM-266 is kept although its running text was read only through a
+  summarising fetch tool; the equations and the four figures were read
+  directly as images, and the computed wave speeds and cluster spacing match
+  Figs. 2b and 3a. The spec says `read="sections"`. This is weaker than the
+  rule for PM-269, where nothing but the abstract was seen directly (O-26).
+- Models kept although some published numbers do not reproduce or could not
+  be tried, because their rule is stated in full (none of these numbers is
+  asserted): PM-195 (the printed variance of Eq. 3 is an algebra slip:
+  mean-to-variance ratio 31.1 simulated against 6.947 printed; O-27),
+  PM-228 (the fits need the data), PM-270 (Table 1 and Figs. 4, 5 need the
+  unpublished per-song inputs; appeal, quality and availability defaults
+  are chosen; O-28), PM-266 (Fig. 2a: the caption's values allow no growth,
+  probably a misprint), PM-241 (the caption and the text of Fig. 2a differ;
+  "a few percent" is 8%), PM-278 (Fig. 1 does not follow the written rule;
+  the text was followed; largest cascades on current reconstructions exceed
+  the paper's; O-30), PM-291 (exponents), PM-250 (the rank exponent is
+  approached slowly; see below), PM-255 (levels on a different network),
+  PM-211 (N = 32 just below the range of Eq. 4), PM-316 (Fig. 3e-h).
+- Readings chosen where the source's words leave a point open and the
+  central result then reproduces: PM-010 (one renewal process per link),
+  PM-101 (the order of recovery and infection in a step was settled from
+  the figures; O-29), PM-211 (sgn(0) = +1; "leave unchanged" does not
+  reproduce the paper), PM-291 (time step 0.01, avalanche size), PM-250
+  (pure power laws above 1), PM-242 (one chosen member of the source's
+  class of models).
+- PM-250: one test case was changed after it failed (gamma = 0: rho = 0.6
+  and ranks 10 to 300 gave 0.418 +- 0.006 against 0.4; the case now uses
+  rho = 0.3 and ranks 30 to 1000). The value moved towards 0.4 with more
+  moves, so the change is to a range where the asymptotic law holds, but it
+  is a change after a failure and is recorded as such (13.E.1, O-31).
+- Parts not implemented: PM-101 greedy routing and bounded delivery; PM-255
+  the liquidity market and the source's network generator; PM-270
+  Experiment 1; PM-266 the two-dimensional strain space; PM-278 the null
+  model and the supernode decomposition; PM-291 the sandpile and the
+  mean-field equation as models.
+- Sources: authors' arXiv versions of the registry's own papers (PM-101,
+  PM-250, PM-211, PM-291, PM-205, PM-190, PM-315); published open-access
+  articles (PM-270, PM-316, PM-278 at PubMed Central); a university
+  repository copy of the typeset article (PM-010, PM-241); the authors'
+  working-paper version (PM-255, Federal Reserve Bank of New York Staff
+  Report 259; the journal text was not compared; O-32); PM-266 as above.
+  No request was disguised to pass a publisher's access check.
+- Models that run without an input network because their sources define
+  none: PM-266, PM-241, PM-195, PM-228, PM-270, PM-250, PM-211,
+  PM-316, PM-291. PM-278 needs a directed reaction network.
+- New rule kinds: renewal-contagion, traffic-epidemic, popularity-market,
+  activity-rewiring and activity-energy (E1), discounted-growth,
+  cascading-poisson and spike-chain (E5), flux-cascade (E8), exploration-return and payment-queue (E9).
+  New ODE systems: multi-strain, fire-diffuse-fire, attention-competition.
+
 ## Open, needs the owner's decision
 
 - **O-1** Resolved, see D-020.
@@ -716,3 +782,21 @@ Each is also recorded in the model's spec.
   paper's numbers.
 - **O-25** PM-191 and PM-124 were read from copies on an author's own pages.
   Accept these copies or supply the articles.
+- **O-26** PM-266: accept a source whose equations and figures were read
+  directly but whose running text was read only through a summarising
+  fetch, or block it until a plain copy is supplied.
+- **O-27** PM-195: the paper's printed variance (Eq. 3) does not follow from
+  its own rule. Keep the model with the rule as stated, or block it.
+- **O-28** PM-270: keep the model with chosen appeal, quality and
+  availability defaults and no paper number checked, or block it until the
+  per-song inputs are available.
+- **O-29** PM-101: accept the within-step order of recovery and infection
+  that was settled from the figures, or block the model.
+- **O-30** PM-278: the written rule was followed where Fig. 1 differs from
+  it. Confirm, or say the figure is the rule.
+- **O-31** PM-250: accept the changed test case for gamma = 0 (D-053).
+- **O-32** PM-255 was read as the authors' staff report, not the journal
+  text. Accept, or supply the article.
+- **O-33** PM-315: allow a three-group start given as parameters marked
+  "chosen" (the interaction rules then give the paper's picture), or leave
+  it blocked.
