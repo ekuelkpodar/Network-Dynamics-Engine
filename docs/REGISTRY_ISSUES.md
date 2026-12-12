@@ -936,3 +936,123 @@ and partial recovery from defaulted debtors (Chart 7).
 
 A generator for directed random graphs (`directed_random`) was added for
 this model: the paper's networks are directed with independent links.
+
+## 10.E Agents package (PM-116, PM-173, PM-176)
+
+All three were implemented from the authors' arXiv versions of the registry's
+own papers, read in full. Each entry is also recorded in the notes of the
+model's spec.
+
+### Registry row disagrees with its source (the source was implemented)
+
+10.E.1 **PM-176 Kinetic exchange opinion model.** The row claims a static
+network. The source (Biswas, Chatterjee, Sen 2012, arXiv:1102.0902v4) defines
+the model for unrestricted pairs only ("our model is defined on a fully
+connected graph") and leaves "various lattices and networks" to future work.
+The model runs without a network; no network version was invented. The row's
+"randomly positive or negative influence" and "fraction of negative
+interactions p" agree with the source.
+
+10.E.2 **PM-173 CODA.** The row's parameter, "likelihood ratio of observing
+agreement", is exp(ν) = α/(1 − α) in the source's symbols; the implemented
+parameter is the source's α (default 0.7, Sec. 3). The row says agents
+"update a continuous belief by Bayes' rule"; the source does so under the
+assumption α = β (after Eq. 2), which is kept. The row's static network
+agrees with the source, which uses a square lattice.
+
+10.E.3 **PM-116 Minority game.** The row agrees with the source (no network;
+M, S, N). Its domains ("Finance, AI agents") and causal measure are not
+statements of this paper.
+
+### Left open by a source (chosen, and said so in the spec)
+
+10.E.4 **PM-116.** Which strategy a player takes when several others share
+the highest score (here: one of them at random; the source says only that a
+player switches when another strategy has more points than the one in use).
+How strategies and the first artificial signal are drawn (uniformly). Over
+how many rounds success rates were measured. S for Fig. 1 (5 used).
+
+10.E.5 **PM-173.** The choice of an agent whose log-odds are exactly 0 (here
+A). How the two starting intervals are mixed (half each). How a pair is
+drawn for the Sznajd interaction and what happens to a neighbour of both
+members (a random agent and one of its neighbours; moved once): on the
+source's square lattice neither matters. What the "updates" of Figs. 3 and 4
+count.
+
+10.E.6 **PM-176.** The continuous distribution of μ is not written out
+("continuous (within the bound −1 ≤ μ ≤ +1)", negative with probability p);
+read as a size uniform on [0, 1] with a negative sign with probability p.
+Whether the two agents of a meeting share one μ (read: yes, "a similar
+equation for o_j"). The length of the relaxation and of the averages. A
+Monte Carlo step is "the simultaneous update of N agent's opinion values",
+read as N/2 meetings; the engine's step is N meetings.
+
+### Errors and inconsistencies inside sources (not followed)
+
+10.E.7 **Biswas, Chatterjee, Sen 2012 (PM-176), Eq. (8).** The square root
+is printed as √(9x/4 − 3x²) with x = p_c − p. Rewriting Eq. (7) gives
+√(9x/4 + 6x² + 4x³). Eqs. (6) and (7) are consistent with the flux balance
+stated before them and reduce to O = √(1 − 4p)/(1 − p); Eq. (8) as printed
+is not equal to Eq. (7) (it has the same leading behaviour, O ∼ √x). Checked
+in `test_kinetic_exchange_formulas_of_the_source`.
+
+10.E.8 **Martins 2008 (PM-173), Sec. 4 and Fig. 4.** The text says that with
+Sznajd interactions "six agents have their opinions updated at once". Fig. 4
+shows opinions up to about 1000 steps from the middle "after 300,000 of
+updates". With six agents moved per agreeing pair an agent inside a domain
+moves 6/2500 steps per pair on the 50 × 50 lattice, 720 steps in 300,000
+pairs (largest value found: about 800). The figure's scale would fit eight
+agents moved per pair (the pair as well), or a different count of updates;
+neither is stated. The rule of the text is implemented.
+
+### Statements of sources that were not reproduced (not asserted in any test)
+
+10.E.9 **Challet and Zhang 1997 (PM-116), Fig. 4: not reproduced, and the
+payoff N/x − 2 is not implemented.** The text awards "N/x − 2, i.e. these
+many (nearest integer values) points" to each of x winners. For N = 1001 that
+is 0 whenever the minority has more than 400 members. The game starts with
+attendances near 500 ± 16, so no player and no strategy ever scores, nobody
+switches, and the attendance stays near 500; Fig. 4 shows two peaks near 350
+and 650 with almost nothing between. Tried in a separate script (not in the
+package): rounding to nearest, rounding down (both frozen at 500), rounding
+up (peaks near 330 and 670 but about a quarter of the rounds between 450 and
+550), and no rounding (most rounds near 500, some near 0 and 1000); with and
+without keeping the strategy in use on ties. None gives the figure. The
+variant was left out rather than guessed.
+
+10.E.10 **Martins 2008 (PM-173), Fig. 4.** See 10.E.8: the shape of the
+histogram is reproduced (the two outer bars of ten hold 53 to 64 % in four
+runs here, 57 % in the figure) on an axis scaled to the largest opinion; its absolute scale
+is not.
+
+10.E.11 **Not checked.** PM-116: Fig. 2 (players with different memories in
+one game; not implemented), the best and worst players of Fig. 5, Figs. 6-8,
+and the evolutionary versions of Figs. 9-11 (not implemented: the interval
+between replacements and the mutation probabilities are not given). PM-173:
+the pictures of Figs. 1 and 3 are checked only through the share of
+disagreeing links. PM-176: the exponents β, γ, ν of Fig. 3, the quenched
+model of Fig. 4 (not implemented) and the distributions mentioned in passing
+(μ = 1 or −1/2; μ = ±μ_0 with μ_0 ≥ 2).
+
+### Reproduced
+
+10.E.12 PM-116: widths of the three traces of Fig. 1; Fig. 3 (27 bars read
+from the figure: standard deviation 44.6 against 45.0 to 47.7 in three runs
+here, central six bars 51 % against 51 %); the average success rates of
+Fig. 5 for S = 2 to 9 within 0.01. PM-173: the numbers printed in Secs. 2-3;
+the straight-wall drift of Sec. 3; Fig. 2 (outer bars 52 % in the figure,
+51 to 57 % in four runs here; side peaks from boundary agents). PM-176:
+Eqs. (4), (7), (11) and f_c = 2/3 at N = 4096 within 0.004 away from the
+transition; for continuous μ the Binder cumulant at p = 0.3404 is
+0.283 ± 0.007 (N = 128) and 0.284 ± 0.010 (N = 512) against the source's
+U* = 0.284 ± 0.004, and the share at ±1 above the transition is 0.227
+against "≃ 0.22".
+
+### Engineering findings
+
+10.E.13 The three models are rule functions of the existing agent engine
+(`engines/e12_collective.py`); no engine hook was added. The minority game's
+series have no value before the first round (the service sends null). The
+web interface has no input for an initial vector, so CODA starts from the
+source's random beliefs there and explicit log-odds are available from
+Python only.
