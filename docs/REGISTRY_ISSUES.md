@@ -366,11 +366,15 @@ build their networks by stub pairing instead. Not fixed.
 wrap-around lattice (the builder's default) is refused only when the run
 starts.
 
-## 9. Found while implementing batch 6
+## 9. Found while extending the catalogue (batch 6)
+
+Entries are numbered by package: 9.A differential equations, 9.B percolation, 9.C opinion, 9.D voter, 9.E epidemic, 9.F cascade.
+
+## 9.A Differential-equation package (PM-117, PM-053, PM-070)
 
 ### Blocked
 
-9.1 **PM-070 FitzHugh–Nagumo network: source not read.** The registry cites
+9.A.1 **PM-070 FitzHugh–Nagumo network: source not read.** The registry cites
 FitzHugh, Biophysical Journal 1(6), 445–466 (1961). The DOI leads to
 cell.com, which refused automated access (HTTP 403). OpenAlex lists the
 publisher's page as the only open copy. PubMed Central has the article
@@ -384,7 +388,7 @@ would need a second source even once the paper is supplied.
 
 ### Registry row disagrees with its source (the source was implemented)
 
-9.2 **PM-117 Second-order Kuramoto (swing equation): no inertia parameter.**
+9.A.2 **PM-117 Second-order Kuramoto (swing equation): no inertia parameter.**
 The registry lists "inertia, damping, power injections, coupling K". The
 source (Filatrella, Nielsen, Pedersen 2008, read as arXiv:0705.1305v2) writes
 the model in normalised units, Eqs. 16 and 20, in which the inertia is
@@ -393,7 +397,7 @@ powers (Eq. 19). Implemented with the source's three parameters. The fault
 (extra power ΔP absorbed by one node for a time Δt), which all of the
 source's numerical results use, is not in the registry row and was added.
 
-9.3 **PM-053 Replicator dynamics: scope.** The source (Taylor and Jonker
+9.A.3 **PM-053 Replicator dynamics: scope.** The source (Taylor and Jonker
 1978) defines the dynamic for any fitness function and also a
 discrete-generation version (Eqs. 3–4). Implemented: the continuous dynamic
 (Eq. 2) for a linear game, which is what the registry's parameter (a payoff
@@ -401,7 +405,7 @@ matrix) describes. The registry lists no substrate; the model has none.
 
 ### What sources leave open
 
-9.4 **PM-117.** (a) P^MAX is not printed for Fig. 4. The verification uses
+9.A.4 **PM-117.** (a) P^MAX is not printed for Fig. 4. The verification uses
 1.5, which two features of the figure fix: the phase difference before the
 fault (about −0.73 = −arcsin(1/1.5)) and the amplitude of the delivered power
 out of step (3 = 2 P^MAX). (b) The time at which the fault starts (50) is
@@ -412,13 +416,13 @@ so `power` and `coupling` have no default. (e) The source starts from steady
 operation without saying how that state is obtained; the library computes it
 by Newton's method from equal phases.
 
-9.5 **PM-053.** No initial shares are given (Fig. 2 shows sample
+9.A.5 **PM-053.** No initial shares are given (Fig. 2 shows sample
 trajectories without their starting points). Default: a mix drawn uniformly
 from all possible mixes.
 
 ### Errors and inconsistencies inside sources (not followed)
 
-9.6 **PM-117, cross-references.** The caption of Fig. 5 refers to the
+9.A.6 **PM-117, cross-references.** The caption of Fig. 5 refers to the
 perturbation as "Fig. 4c" and to "stable (Fig. 4a) to unstable (Fig. 4b)";
 the panels are 4a (perturbation), 4b (stable) and 4c (unstable). The text
 likewise cites Fig. 4b for the permanent instability. The text calls the
@@ -428,7 +432,7 @@ other way round. The caption of Fig. 6 calls the six-node circuit of Fig. 3c
 a "nine bus system". The delivered power in Fig. 4 is plotted with the sign
 opposite to P^MAX[sin(θ₂−θ₁)+sin(θ₃−θ₁)] of Eq. 21 (it rests at −2).
 
-9.7 **PM-053, Lyapunov function on p. 156.** The function printed at the end
+9.A.7 **PM-053, Lyapunov function on p. 156.** The function printed at the end
 of Sec. 4, F(x) = Π(1 + xᵢ/pᵢ) / (n + Σ xᵢ/pᵢ)ⁿ, is not monotone along
 trajectories when p is not uniform (second example with α = −1, a regular
 ESS: it failed to be monotone in 20 of 20 runs from random mixes; α = −5: 18
@@ -438,7 +442,7 @@ all strategies present, held in every run made.
 
 ### Statements of sources that were not reproduced (not asserted in any test)
 
-9.8 **PM-117, Fig. 4c: "average slope of about 24 rad/time unit".** With
+9.A.8 **PM-117, Fig. 4c: "average slope of about 24 rad/time unit".** With
 P^MAX = 1.5 the phase difference θ₁ − θ₂ at time 200 is −4144, which matches
 the plotted curve (about −4150). Its slope is then 30 per time unit (the
 machine at −20 and the generators at +10, as P/α gives for machines that no
@@ -448,7 +452,7 @@ text does not say which circuit "two machines" in Fig. 5b is with a
 consumption of three units, nor which line capacities the horizontal axis of
 Fig. 6 scales. Fig. 5a is reproduced at the six points tested.
 
-9.9 **PM-053, limit cycle just above α = 3 (p. 151).** The paper states that
+9.A.9 **PM-053, limit cycle just above α = 3 (p. 151).** The paper states that
 at α = 3 the equilibrium "can be shown to be in fact stable by looking at
 higher-order terms" and that for α = 3 + ε with small ε > 0 there "must" be
 "a stable limit cycle surrounding the unstable equilibrium point". Neither
@@ -463,21 +467,21 @@ only if α < 0) are reproduced and tested.
 
 ### Engineering findings
 
-9.10 A run whose mix approaches the edges of the state space (9.9) could not
+9.A.10 A run whose mix approaches the edges of the state space (9.A.9) could not
 be integrated in the shares themselves: shares below the absolute tolerance
 lost their sign and the solver failed. The replicator system is integrated
 in the logarithms of the shares. The differential-equation engine also gained
 a way to restart the integration at known jumps of the right-hand side (the
 fault of PM-117).
 
-9.11 As in 8.26, the pre-run check does not see the graph: a grid on which
+9.A.11 As in 8.26, the pre-run check does not see the graph: a grid on which
 no phase-locked state exists is refused when the run starts, not by the
 check (the check does report nodes whose lines cannot carry their power).
 The interface has no input for initial phases or initial shares, nor a
 matrix editor: the payoff matrix is typed as a list of n × n numbers.
-### Percolation package (PM-243, PM-075, PM-077)
+## 9.B Percolation package (PM-243, PM-075, PM-077)
 
-9.1 **PM-243 Core percolation.** The registry's key parameter "degree
+9.B.1 **PM-243 Core percolation.** The registry's key parameter "degree
 distribution" is the input of the paper's theory, not a parameter of the
 process: greedy leaf removal has none, and the model is registered with no
 parameters. Read as arXiv:1206.2550v2, not the journal text. The paper's
@@ -491,7 +495,7 @@ realisations, mean degree 3, 4, 6) within four standard errors; close to the
 threshold c* = e the realisations scatter widely (standard deviation of the
 core fraction about 0.01 at mean degree 3).
 
-9.2 **PM-075 Directed percolation.** The registry's source is a review
+9.B.2 **PM-075 Directed percolation.** The registry's source is a review
 (Hinrichsen 2000, 153 pages; the registry itself notes "Review source"). It
 is the cited source, so it was used; only Secs. 3.1, 3.2 (to the contact
 process), and parts of 3.3 and 3.4 were read, as arXiv:cond-mat/0001070v2.
@@ -511,7 +515,7 @@ satisfy. Reproduced at the critical points of Table 1: survival exponent
 realisations against δ = 0.159464; the tests use 8000 realisations and four
 standard errors. Not checked: every other model and result of the review.
 
-9.3 **PM-077 Invasion percolation.** (a) Access: the publisher's page
+9.B.3 **PM-077 Invasion percolation.** (a) Access: the publisher's page
 (iopscience.iop.org, listed as an open copy) refused automated access with
 HTTP 403. The article was read in full from a copy of the published pages
 on a university course page
@@ -538,20 +542,20 @@ a′ = 0.185 ± 0.010 with trapping (paper 0.18). Not checked: the honeycomb,
 triangular and cubic lattices, the exponents μ and τ, the threshold
 estimates of Table 2, S_I → 0.66 and r_max in three dimensions.
 
-9.4 **Engineering (percolation package).** Engine E10 now has two further
+9.B.4 **Engineering (percolation package).** Engine E10 now has two further
 implementations chosen by the kind of rule (cluster growth:
 `engines/e10_growth.py`), next to the removal processes. The pre-run check
 now also refuses an undirected network for a model that needs a directed one.
 A model with a list-valued parameter that may be empty is not expressible
 (`resolve_params` rejects empty lists), which is why the invasion sink is
 required rather than optional.
-## 9. Found while adding further models (batch 6)
+## 9.C Opinion package (PM-048, PM-111, PM-106)
 
 Each entry is also recorded in the notes of the model's spec.
 
 ### Registry row disagrees with its source (the source was implemented)
 
-9.1 **PM-048 Deffuant–Weisbuch.** The row claims static, higher-order and
+9.C.1 **PM-048 Deffuant–Weisbuch.** The row claims static, higher-order and
 adaptive substrates. The source (Deffuant, Neau, Amblard, Weisbuch 2000) has
 complete mixing (Sec. 2) and a static network, a square lattice (Sec. 3);
 those two are implemented and nothing else. The row's "confidence bound ε" is
@@ -559,13 +563,13 @@ the source's threshold d. The source's third model, binary opinion vectors
 (Sec. 4), is not implemented. Entry 8.4 listed this model as not attempted;
 it is now implemented.
 
-9.2 **PM-111 Naming game.** The row claims a static network and "no
+9.C.2 **PM-111 Naming game.** The row claims a static network and "no
 parameters beyond topology". In the source (Baronchelli et al. 2006) "each
 player can in principle play with all the other players, i.e. there is no
 specific underlying topology"; the model runs without a network and its only
 input is the number of agents.
 
-9.3 **PM-106 Sznajd.** The row claims static networks in general. The source
+9.C.3 **PM-106 Sznajd.** The row claims static networks in general. The source
 (Sznajd-Weron and Sznajd 2000) defines the rules on a chain with free ends
 only, and they do not extend to a general network without a further choice
 (a node next to both members of a disagreeing pair would be told two
@@ -575,16 +579,16 @@ neighbours acts on its two outer neighbours.
 
 ### Left open by a source (chosen, and said so in the spec)
 
-9.4 **PM-048.** No stopping rule (runs last a fixed number of meetings):
+9.C.4 **PM-048.** No stopping rule (runs last a fixed number of meetings):
 here a run ends when no pair that can meet is between 1e-9 and ε apart.
 "Peaks" and "wings" of Fig. 4 are not defined by formula. A pair "randomly
 selected among connected agents" is read as a uniformly random link.
 
-9.5 **PM-111.** How the speaker picks a word is not in the rule list; the
+9.C.5 **PM-111.** How the speaker picks a word is not in the rule list; the
 text after Eq. (1) gives probability one over the inventory size, which is
 what is implemented.
 
-9.6 **PM-106.** "Random updating" (read as: a uniformly random neighbouring
+9.C.6 **PM-106.** "Random updating" (read as: a uniformly random neighbouring
 pair per update), what happens at a free end (the missing neighbour is
 skipped) and the length of a Monte Carlo step (N updates) are not stated.
 The information noise of Sec. 4 is not implemented: the source does not say
@@ -592,7 +596,7 @@ when the "random decision" is taken or what it is.
 
 ### Errors and inconsistencies inside sources (not followed)
 
-9.7 **Deffuant et al. 2000 (PM-048).** The captions of Figs. 1 and 2 say
+9.C.7 **Deffuant et al. 2000 (PM-048).** The captions of Figs. 1 and 2 say
 that one time unit is 1000 sampled pairs, on an axis that runs to 50,000;
 the convergence drawn (near 20,000 for N = 2000, d = 0.5) is what the update
 equations give if the axis counts single pairs (the spread is then
@@ -600,7 +604,7 @@ equations give if the axis counts single pairs (the spread is then
 where the text says N = 1000. In the deposited manuscript the two update
 equations carry no numbers although Sec. 2.2 calls them equations 1 and 2.
 
-9.8 **Sznajd-Weron and Sznajd 2000 (PM-106).** Sec. 5 says that with rule
+9.C.8 **Sznajd-Weron and Sznajd 2000 (PM-106).** Sec. 5 says that with rule
 (r1) alone "there are only two steady states". The alternating configuration
 is also unchanged by (r1) alone, since no pair agrees; it cannot be reached
 from any other configuration (exact Markov chain, in the tests), so the
@@ -608,7 +612,7 @@ statement holds for every other start.
 
 ### Statements of sources that were not reproduced (not asserted in any test)
 
-9.9 **Baronchelli et al. 2006 (PM-111).** S(t) ≈ 3t/N² holds here within
+9.C.9 **Baronchelli et al. 2006 (PM-111).** S(t) ≈ 3t/N² holds here within
 8 % up to t = 10 N (N = 1000, 150 runs) and the measured rate is 11 to 18 %
 below it for t between 15 N and 20 N, where the inset of Fig. 2c draws the
 two together. The convergence time is said to grow as N^1.5 "with slight
@@ -617,7 +621,7 @@ between N = 500 and 2000, while the time and the height of the peak give
 1.50 and 1.44. Not checked: the Weibull form of the time distributions,
 Eqs. (2)-(4) and Figs. 3c-d and 4.
 
-9.10 **Not checked.** PM-048: the density equation of Sec. 2.1, Fig. 3 (the
+9.C.10 **Not checked.** PM-048: the density equation of Sec. 2.1, Fig. 3 (the
 overlap of basins) and Fig. 7; Figs. 5-6 are grey-scale pictures, checked
 only as an ordering between the two thresholds. PM-106: the decision-time
 distribution (exponent 3/2, Fig. 4), the autocorrelation of Fig. 3 and all
@@ -625,18 +629,18 @@ of Sec. 4.
 
 ### Observation (ours, not in the source)
 
-9.11 **PM-106.** Rules (r1) and (r2) together say the same thing whether the
+9.C.11 **PM-106.** Rules (r1) and (r2) together say the same thing whether the
 pair agrees or not: site i−1 takes the opinion of site i+1 and site i+2 that
 of site i. The odd and the even sites are therefore two voter models, each
 ending unanimous, all B with probability equal to its starting share of B
 (exact; verified on the full Markov chain of 6 sites). The two are not
 independent. This explains the source's 0.25, 0.25, 0.5 for a random start
 and its fit 1.02 c_B^2.12 (close to c_B²).
-## 9. Found while adding further models
+## 9.D Voter package (PM-105, PM-109, PM-174)
 
 Each entry below is also recorded in the notes of the model's spec.
 
-### 9.1 PM-174 Zealot voter: the registry row disagrees with its source
+### 9.D.1 PM-174 Zealot voter: the registry row disagrees with its source
 
 The row says "voter dynamics with nodes that never change opinion" and lists
 "number and placement of zealots" as parameters. The source (Mobilia 2003,
@@ -657,7 +661,7 @@ Eq. 3 on a finite ring; Eqs. 9 and 11 against the exact solution of Eq. 3 on
 a long ring; the four numbers printed after Eq. 19. The two-dimensional
 results (Eqs. 13, 15) and the d ≥ 3 decay exponent were not checked.
 
-### 9.2 PM-109 Noisy voter: the source is a review
+### 9.D.2 PM-109 Noisy voter: the source is a review
 
 The row's source is the 83-page review of Starnini et al. (arXiv:2507.11521,
 read as v2), not a paper that introduces the model; the row itself says
@@ -677,7 +681,7 @@ N = 500, ε = 1/2000 the exact probability of the middle value is 14 % below
 Eq. 18's). The alias row "Kirman ant recruitment model" points here; Kirman's
 paper was not read.
 
-### 9.3 PM-105 q-voter: registry claim, misprints, and Fig. 4
+### 9.D.3 PM-105 q-voter: registry claim, misprints, and Fig. 4
 
 The row claims a multilayer substrate; the source (Castellano, Muñoz,
 Pastor-Satorras 2009, the published article) has none. Not implemented.
@@ -706,7 +710,7 @@ can be read. The N^1/2 growth of the consensus time at
 are reproduced from the exact chain. The two-dimensional results (Figs. 5-7,
 lattices of 5000 × 5000) were not attempted.
 
-### 9.4 PM-045 Voter: still blocked
+### 9.D.4 PM-045 Voter: still blocked
 
 Nothing was implemented for PM-045; its source is still not retrieved. The
 q-voter model at q = 1 and the noisy voter at noise rate 0 are voter
@@ -715,7 +719,9 @@ random-sequential and the continuous clock respectively.
 Entries are numbered by model so that packages built in parallel do not
 collide. The source version and the choices are also stated in each spec.
 
-### 9.12 PM-012 Competitive SIR: the row describes a different model from its source
+## 9.E Epidemic package (PM-012, PM-013, PM-122)
+
+### 9.E.12 PM-012 Competitive SIR: the row describes a different model from its source
 
 Source read in full: Karrer and Newman, "Competing epidemics on complex
 networks", as the authors' preprint arXiv:1105.3424v1 (same paper as the
@@ -753,7 +759,7 @@ row's DOI).
   data sets; Eq. 9 gives 0.81 for the unlabelled one (T_r = 0.50). All nine
   printed exponents are reproduced by Eq. 9 to the two digits shown.
 
-### 9.13 PM-013 Cooperative epidemic: the source is a well-mixed rate-equation model
+### 9.E.13 PM-013 Cooperative epidemic: the source is a well-mixed rate-equation model
 
 Source read in full: Chen, Ghanbarnejad, Cai and Grassberger, "Outbreaks of
 coinfections: the critical role of cooperativity", as the authors' preprint
@@ -793,7 +799,7 @@ arXiv:1307.2404v2 (same paper as the row's DOI).
   Numerical Results, from Eq. 4. Not checked: statement (d) on the end points
   of the jumps, and the limit curve of Eq. 6.
 
-### 9.122 PM-122 Kinouchi–Copelli excitable network
+### 9.E.122 PM-122 Kinouchi–Copelli excitable network
 
 Source read in full: Kinouchi and Copelli, "Optimal dynamical range of
 excitable networks at criticality", as the authors' preprint
@@ -826,7 +832,7 @@ was not read).
   collective oscillations of Fig. 1C–D, and the avalanche-size exponent 3/2
   that the paper mentions without showing.
 
-### 9.E1 One-step contagion: a third implementation under engine code E1
+### 9.E.E1 One-step contagion: a third implementation under engine code E1
 
 PM-012 and PM-122 are both parameterisations of one new rule,
 `StepContagionRule` (a node passes on what it carries for exactly one time
@@ -839,3 +845,94 @@ are defined only without them. Edge weights are ignored and directed graphs
 are refused. The web interface runs all three models without change; its
 default of one starting node gives only the first disease for PM-012 and
 PM-013, which need two or more starting nodes to show both.
+## 9.F Cascade package (PM-079, PM-125, PM-090)
+
+### 9.F.1 PM-079 Fiber bundle: the source is a review, a part of it was implemented
+
+Source read: Pradhan, Hansen, Chakrabarti, Rev. Mod. Phys. 82, 499 (2010), as
+arXiv:0808.1375v3 (the authors' preprint of the same article; 59 pages, read
+in part: Secs. I, II, III.A.1-2, III.A.6, the opening of III.B, IV.A, V.D.1).
+The registry row names no rule and its parameters are "threshold
+distribution, load sharing". Implemented: a fixed load per fibre, thresholds
+uniform or Weibull, equal sharing (Sec. III.A.1) and local sharing on a
+network (Sec. V.D.1). Not implemented: quasi-static loading and burst-size
+statistics (III.B), a lower cutoff of the thresholds, sharing that decays
+with distance or mixes the two rules (IV.A-B), the variants of Secs. IV.C
+and V other than V.D.1. Left open by the review and decided here: all fibres
+at or above threshold break together in one step under local sharing (the
+review says "break iteratively"); a fibre breaks at stress >= threshold
+(Eq. 6; Sec. V.D.1 writes strict inequality). The critical loads for local
+sharing on networks shown in the review's Fig. 65 were not attempted: the
+networks behind the figure are not specified in the review.
+
+### 9.F.2 PM-125 Crucitti–Latora–Marchiori: points the paper leaves open; critical tolerance not reproduced exactly
+
+Source read: Crucitti, Latora, Marchiori, Phys. Rev. E 69, 045104(R) (2004),
+as arXiv:cond-mat/0309141v2 (four pages, read in full).
+
+Registry against source. The row says "Randomness: Deterministic" and
+"State type: Continuous". The rule is deterministic, but the paper's figures
+average over randomly chosen removed nodes, and the state a user sees per
+node is congested or not; the continuous quantity is the efficiency of a
+link. "tolerance α" is the paper's C_i = α L_i(0) with α >= 1 (not the
+1 + α of Motter and Lai).
+
+Left open by the paper and decided here (all stated in the spec):
+whether the load of a node counts the paths that start or end at it (a
+parameter; "not counted" is the default); what a link between two congested
+nodes gets (the product of the two factors C/L); which value is the "final"
+efficiency when the dynamics ends in a cycle (the mean over the cycle; runs
+stop at the first exact repetition, usually a cycle of two states). The
+first two were settled by the paper's own numbers for the scale-free network
+of 2000 nodes and 10000 links: efficiency 0.324 before (paper about 0.33),
+0.195 to 0.213 after removal of the highest-load node for tolerances 1.01 to
+1.2 (paper about 0.2, "lost the 40%"). With end nodes counted the loss is 24%
+at 1.01 and 19% at 1.1; with the smaller factor in place of the product 32%.
+
+Not reproduced exactly: the critical tolerance for load-based removal on
+that network, 1.3 ± 0.05 in the paper. On the one network generated here
+(Barabási–Albert, 2000 nodes, 9985 links) the collapse occurs at 1.2 and not
+at 1.25. Not checked: the critical tolerance 1.1 for random removal beyond
+the statement that 1.3 leaves the network unaffected; the random-graph,
+Internet and power-grid results. None of these is asserted in a test.
+
+### 9.F.3 PM-090 Gai–Kapadia: the paper's equations disagree at a loss equal to the buffer; Charts 3 and 5 reproduced in part
+
+Source read: Bank of England Working Paper No. 383 (March 2010), the
+authors' working-paper version of Proc. R. Soc. A 466, 2401 ("forthcoming in
+Proceedings of the Royal Society A" on its title page). The Royal Society
+page answered HTTP 403. Not compared with the printed article. Summary and
+Secs. 1-6 read in full, the appendix in part.
+
+Inconsistency inside the source. Eq. 1 calls a bank solvent only if assets
+exceed liabilities strictly, so a loss equal to the buffer is a default.
+Eq. 3 calls a bank vulnerable only if its buffer is strictly smaller than
+the loss, and Sec. 3.1 lets banks default "if their capital buffer is
+insufficient to cover their loss", so the same bank survives. In the
+paper's benchmark (interbank assets 20%, buffer 4%) every bank with five
+debtors is exactly in this position when one debtor defaults, and with a 5%
+buffer every bank with four. The model has a parameter for the reading;
+the default is "survive" (Eq. 3 and Sec. 3.1; also the registry's wording
+"exceed its buffer").
+
+Reproduction, 1,000 banks, 1,000 draws per point (40 networks, 25 shocks
+each): the extent of contagion in Chart 3 is reproduced under both readings
+(within 0.02 for average degree 2 to 6), and the frequency curve for a 3%
+buffer in Chart 5, where no bank can lose exactly its buffer, is reproduced
+(seven average degrees from 3 to 11, within 0.08). The frequency curves for
+4% (Chart 3) and 5% buffers (Chart 5) are reproduced by neither reading:
+the paper's values lie between the two, near "survive" at low connectivity
+and well above it at high. Average degree 6, 4% buffer: paper 0.37, "survive"
+0.19, "default" 0.73 (400 draws). Average degree 4, 5% buffer: paper 0.26,
+"survive" 0.13, "default" 0.72. The tests assert only that the paper's values
+lie between the two readings. A cause was not established; rounding in the
+comparison K = A/j in the authors' program would give such a mixture, but
+this is a guess. The upper end of the analytic window, Eq. 18 evaluated for
+Poisson degrees, is at average degree 5.76 ("survive") or 7.48 ("default");
+the paper's Chart 4 (10,000 banks) ends near 6.9, again between the two.
+
+Not implemented: the liquidity channel with falling asset prices (Sec. 4)
+and partial recovery from defaulted debtors (Chart 7).
+
+A generator for directed random graphs (`directed_random`) was added for
+this model: the paper's networks are directed with independent links.

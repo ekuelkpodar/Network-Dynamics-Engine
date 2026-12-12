@@ -486,6 +486,46 @@ Each is also recorded in the model's spec.
 - The `assignment_problem` generator and keeping whole-number node names on
   upload are conveniences of this library.
 
+## D-048 Batch 6: eighteen models attempted after Phase 5
+
+- Seventeen models were implemented and verified and one was blocked (PM-070
+  FitzHugh–Nagumo: the source could not be read). The models are PM-117,
+  PM-053; PM-243, PM-075, PM-077; PM-048, PM-111, PM-106; PM-105, PM-109,
+  PM-174; PM-012, PM-013, PM-122; PM-079, PM-125, PM-090.
+- Sources, as in D-038: the authors' arXiv or working-paper version of the
+  registry's own paper where the journal page is closed (PM-117, PM-243,
+  PM-111, PM-106, PM-174, PM-012, PM-013, PM-122, PM-125; PM-048 from HAL;
+  PM-090 from the Bank of England working paper). Three registry sources are
+  reviews, read in the sections that define the model (PM-075, PM-109,
+  PM-079). PM-077 was read from a copy of the published pages on a
+  university site, not the publisher's (O-9). PM-053 was read from the scan
+  listed in `source_access.json`.
+- Where the registry row describes a different model from its source, the
+  source was implemented: PM-012 (discrete-time two-disease model, not
+  continuous-time rates), PM-174 (one zealot that can be persuaded and is
+  biased at a rate, not inflexible nodes), PM-077 (site version first, bond
+  as a variant), PM-117 (no inertia parameter in the normalised equation),
+  PM-048, PM-111, PM-106 (no general networks in the sources).
+- PM-013: the source defines only rate equations for a well-mixed population.
+  The implementation is the individual-level process with the paper's states
+  and rates, infection passing along links, as for PM-001 to PM-006; it
+  agrees with the paper's equations on a complete network. This reading is
+  ours (O-8).
+- New rule kinds: imitation (three voter models), pair influence (Sznajd),
+  one-step contagion (PM-012 and PM-122), directed percolation, invasion,
+  fiber bundle, efficiency cascade. Existing rules were extended for the
+  rest. ARCHITECTURE §18 lists them.
+- Choices that are not from a source are marked as chosen in each spec and
+  listed in REGISTRY_ISSUES §9; the ones that change results most are the tie
+  rule of PM-012 (random), the loss-equal-to-buffer rule of PM-090
+  (survive), whether a node's load counts paths ending at it in PM-125 (not
+  counted), and the stop rule of PM-048.
+- Existing tests changed because they listed models by ID: the engine
+  dispatch test now derives the list from `RULE_ENGINES`; the E12 substrate
+  assertion allows a model that also runs on a network; the explain test
+  accepts a rate that is a product of two parameters; the E2 model list
+  includes PM-090.
+
 ## Open, needs the owner's decision
 
 - **O-1** Resolved, see D-020.
@@ -500,3 +540,12 @@ Each is also recorded in the model's spec.
   of Eisenberg–Noe.
 - **O-7** PM-038 Jackson network is blocked (paywalled, no open copy listed):
   supply the paper, approve a substitute, or leave blocked.
+- **O-8** PM-013 Cooperative epidemic is implemented as a per-link process on
+  a network, which the source does not define (D-048). Accept, restrict it
+  to the source's rate equations, or block it.
+- **O-9** PM-077 Invasion percolation was read from a copy of the published
+  article on a university site because the publisher refused access. Accept
+  that copy or supply the article.
+- **O-10** PM-070 FitzHugh–Nagumo is blocked (source not readable; its
+  abstract describes a single membrane, not a network): supply the paper and
+  say which paper defines the network coupling, or leave blocked.

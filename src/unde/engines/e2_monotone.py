@@ -24,6 +24,9 @@ from ..substrates.static import StaticGraph
 from .base import STOP_REASONS, BatchOutput, Compiled, check_nodes
 from .rng import randint, seed_state, uniform
 
+#: relative margin applied to a threshold given as the ratio of two parameters
+RATIO_RTOL = 1e-12
+
 
 @njit(cache=True)
 def _round(  # type: ignore[no-untyped-def]
@@ -205,7 +208,20 @@ class MonotoneActivationEngine:
                 thr_in = np.broadcast_to(
                     np.asarray(params[rule.threshold_param], np.float64), (n,)
                 ).copy()
-                if np.any(thr_in <= 0) or np.any(thr_in > 1):
+                if rule.threshold_denominator_param is not None:
+                    den = np.broadcast_to(
+                        np.asarray(params[rule.threshold_denominator_param], np.float64), (n,))
+                    if np.any(thr_in <= 0) or np.any(den <= 0):
+                        raise ValueError(f"{rule.threshold_param} and {rule.threshold_denominator_param} "
+                                         "must be greater than 0")
+                    # Whether a node whose active fraction equals the ratio exactly activates
+                    # must not depend on how the quotient happens to be rounded (0.06 / 0.2 is
+                    # stored as slightly more than 3/10, 0.04 / 0.2 as slightly less than 1/5):
+                    # the margin moves the stored threshold to the intended side.
+                    ties_activate = (rule.threshold_tie_param is None
+                                     or params[rule.threshold_tie_param] == rule.threshold_tie_activates)
+                    thr_in = thr_in / den * (1.0 - RATIO_RTOL if ties_activate else 1.0 + RATIO_RTOL)
+                elif np.any(thr_in <= 0) or np.any(thr_in > 1):
                     raise ValueError("thresholds must lie in (0, 1]")
         data = {
             "mech": mech, "p_uniform": p_uniform, "use_w": use_w, "random_thr": random_thr,

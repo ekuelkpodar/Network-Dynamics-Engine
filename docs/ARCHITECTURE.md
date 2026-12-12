@@ -599,3 +599,36 @@ so an update that changes nothing costs no work, and the continuous clock is
 simulated exactly by merging the Poisson streams of the three kinds of event.
 A run is cut into steps of one unit of time. PM-045 Voter itself stays
 blocked: no spec uses the rule with only its defaults.
+
+## 19. Batch 6: other additions after Phase 5
+
+Seventeen models were added in six packages (D-048). What changed in the
+engine layer:
+
+- **E1** now has five implementations behind one code, chosen by rule kind
+  through `RULE_ENGINES`: compartmental (default), group update, imitation
+  (§18), pair influence (`e1_pair.py`, PM-106 Sznajd on a chain) and one-step
+  contagion (`e1_step.py`: a node passes on what it carries for exactly one
+  time step; PM-012 uses several contagions with different step lengths,
+  PM-122 one contagion with a refractory cycle, an external drive and fixed
+  random link probabilities). The compartmental rule gained seed states
+  taken in turn and rates that are a product of two parameters (PM-013).
+- **E2**: the threshold rule can take its threshold as a ratio of two
+  parameters with an explicit rule for exact equality (PM-090).
+- **E4**: `OdeRule` systems `swing` (PM-117) and `replicator` (PM-053). The
+  ODE engine can restart integration at known jumps of the right-hand side
+  and lets a system name its series and summaries.
+- **E7**: fiber bundle (`e7_fiber.py`, equal and local load sharing) and the
+  efficiency cascade (`e7_efficiency.py`, with shortest-path kernels in
+  `efficiency.py`), both stepped engines found through `RULE_ENGINES`.
+- **E10**: leaf removal as a process of the structural rule (PM-243), and
+  two stepped engines in `e10_growth.py` for directed percolation (PM-075)
+  and invasion percolation (PM-077). Stepped engines can declare that they
+  need a directed network.
+- **E12**: an agent model can declare that it also runs on a static network
+  (PM-048); the naming game (PM-111) uses no network.
+- **Generators**: `directed_lattice` and `directed_random`.
+
+Not done: the web interface has no matrix or start-vector inputs (payoff
+matrices and initial phases are typed as lists), and it labels the states of
+PM-090 as inactive and active.

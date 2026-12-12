@@ -130,6 +130,14 @@ GENERATOR_INFO: list[dict[str, Any]] = [
      "fields": [_f("n", "Nodes", "int", 300, "Number of nodes.", min=2, max=5000)]},
     {"name": "star", "label": "Star", "seeded": False, "summary": "One hub linked to all others.",
      "fields": [_f("n", "Nodes", "int", 200, "Number of nodes.", min=2, max=MAX_NODES)]},
+    {"name": "directed_random", "label": "Directed random graph", "seeded": True,
+     "summary": "Every possible one-way link is present independently with the same probability, "
+                "so two nodes can be linked in one direction, in both or not at all. In- and "
+                "out-degrees are close to Poisson. The starting values are the benchmark of Gai "
+                "and Kapadia (2010): 1,000 banks, where a link from u to v means that u owes v.",
+     "fields": [_f("n", "Nodes", "int", 1000, "Number of nodes.", min=2, max=MAX_NODES),
+                _f("mean_degree", "Mean degree", "float", 3.0,
+                   "Average number of links leaving a node (and, equally, arriving at one).", min=0)]},
 ]
 _INFO = {g["name"]: g for g in GENERATOR_INFO}
 assert set(_INFO) == set(GENERATORS)
@@ -168,6 +176,8 @@ def build(generator: str, args: dict[str, Any], seed: int | None) -> Any:
         raise ValueError(f"too many edges (limit {MAX_EDGES:,})")
     if generator == "activity_driven" and n > 5000:
         raise ValueError("an activity-driven network is limited to 5,000 nodes here")
+    if generator == "directed_random" and n * float(args["mean_degree"]) > MAX_EDGES:
+        raise ValueError(f"too many edges (limit {MAX_EDGES:,})")
     if generator == "erdos_renyi" and n * float(args["mean_degree"]) / 2 > MAX_EDGES:
         raise ValueError(f"too many edges (limit {MAX_EDGES:,})")
     pairs = 0.0  # links drawn between nodes that share a group

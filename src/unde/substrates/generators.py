@@ -202,6 +202,29 @@ def interdependent(n: int, mean_degree_a: float, mean_degree_b: float | None = N
     return MultilayerGraph((a, b), ("A", "B"), spec)
 
 
+@_register
+def directed_random(n: int, mean_degree: float, seed: int | None = None) -> StaticGraph:
+    """Directed random graph: each of the n (n - 1) possible directed links is
+    present independently with probability ``mean_degree / (n - 1)``, so in- and
+    out-degrees are close to Poisson with that mean and a pair of nodes can be
+    linked in both directions."""
+    if n < 2:
+        raise ValueError("a directed random graph needs at least 2 nodes")
+    p = mean_degree / (n - 1)
+    if not 0.0 <= p <= 1.0:
+        raise ValueError("mean_degree must lie between 0 and n - 1")
+    rng = np.random.default_rng(seed)
+    possible = n * (n - 1)
+    m = int(rng.binomial(possible, p))
+    # m distinct ordered pairs (u, v), u != v, numbered u * (n - 1) + (v, skipping u)
+    code = rng.choice(possible, size=m, replace=False)
+    src = code // (n - 1)
+    dst = code % (n - 1)
+    dst = dst + (dst >= src)
+    return StaticGraph.from_edges(n, src, dst, directed=True,
+                                  spec=GraphSpec("directed_random", {"n": n, "mean_degree": mean_degree}, seed))
+
+
 GENERATORS["interdependent"] = interdependent  # type: ignore[assignment]
 GENERATORS["activity_driven"] = activity_driven  # type: ignore[assignment]
 
