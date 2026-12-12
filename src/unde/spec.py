@@ -316,6 +316,10 @@ class OdeRule(_Frozen):
       which calcium diffuses, each releasing a fixed amount once when the
       concentration at it reaches a threshold (Dawson, Keizer, Pearson 1999, Eq. 9).
       Advanced from firing to firing with the exact solution between firings.
+    * ``lateral-inhibition``  two levels per node of a static graph, Notch activity
+      n_i and Delta activity d_i, dn_i/dt = f(mean of d over the neighbours) - n_i,
+      dd_i/dt = v (g(n_i) - d_i), with f(x) = x^k / (a + x^k) and
+      g(x) = 1 / (1 + b x^h) (Collier, Monk, Maini, Lewis 1996, Eqs. 2 and 4).
     """
 
     kind: Literal["ode"] = "ode"
@@ -325,7 +329,8 @@ class OdeRule(_Frozen):
                     "ross-macdonald", "vaccination-sir", "kinase-cascade",
                     "multi-strain",
                     "attention-competition",
-                    "fire-diffuse-fire"]
+                    "fire-diffuse-fire",
+                    "lateral-inhibition"]
     variables: tuple[str, ...]
 
 
@@ -1624,6 +1629,41 @@ class PaymentQueueRule(_Frozen):
     deposits_per_link: str
 
 
+# ------------- E4 rule: particles that react inside nodes and hop between them
+class ReactionDiffusionRule(_Frozen):
+    """Particles of two kinds on the nodes of a network; any number may share
+    a node (engine E4; undirected, unweighted graph; discrete time).
+
+    A particle is passive (``states[0]``) or active (``states[1]``).  Every
+    time step has two parts.  Reaction, in all nodes at once: each active
+    particle becomes passive with probability ``decay``; each passive particle
+    in a node that held b active particles at the start of the step becomes
+    active with probability 1 - (1 - r)^b, where r is ``contact`` (reaction
+    ``type-I``: a passive particle can react with every active particle of its
+    node) or ``contact`` divided by the number of particles in the node
+    (``type-II``: a fixed number of contacts per particle).  Diffusion: every
+    active particle moves to a neighbour of its node chosen with equal
+    probability; passive particles do the same when the choice parameter
+    named by ``passive_moves`` is ``yes`` and stay where they are when it is
+    ``no``.  The number of particles is ``density`` times the number of nodes,
+    rounded, of which the share ``active_share`` (rounded to whole particles)
+    starts active; every particle starts on a node drawn with equal
+    probability.  A run ends when no active particle is left.
+
+    ``reaction`` names a choice parameter with the values ``type-I`` and
+    ``type-II``.  All other names are parameters too.
+    """
+
+    kind: Literal["reaction-diffusion"] = "reaction-diffusion"
+    states: tuple[str, str]
+    decay: str
+    contact: str
+    density: str
+    active_share: str
+    reaction: str
+    passive_moves: str
+
+
 AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProcessRule
            | BranchingRule | LoadRule | StructuralRule
            | TemporalOdeRule | GroupUpdateRule | AgentRule | AssignmentRule | NetworkSolveRule
@@ -1643,7 +1683,8 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | PopularityMarketRule
            | RenewalContagionRule | TrafficEpidemicRule
            | FluxCascadeRule | ActivityEnergyRule
-           | ActivityRewiringRule | ExplorationReturnRule | PaymentQueueRule)
+           | ActivityRewiringRule | ExplorationReturnRule | PaymentQueueRule
+           | ReactionDiffusionRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 

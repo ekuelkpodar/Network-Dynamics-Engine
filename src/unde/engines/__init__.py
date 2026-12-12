@@ -11,6 +11,7 @@ from . import e4_attention as _e4_attention  # noqa: F401  (registers its differ
 from . import e4_biology as _e4_biology  # noqa: F401  (registers its differential-equation systems)
 from . import e4_growth as _e4_growth  # noqa: F401  (registers its differential-equation systems)
 from . import e4_neural as _e4_neural  # noqa: F401  (registers its differential-equation systems)
+from . import e4_spatial as _e4_spatial  # noqa: F401  (registers its differential-equation system)
 from . import e4_spiking as _e4_spiking  # noqa: F401  (registers its differential-equation systems)
 from . import e4_strains as _e4_strains  # noqa: F401  (registers its differential-equation system)
 from . import e4_traffic as _e4_traffic  # noqa: F401  (registers its differential-equation system)
@@ -43,6 +44,7 @@ from .e1_urn import UrnContagionEngine
 from .e2_monotone import MonotoneActivationEngine
 from .e3_linear import LinearOperatorEngine
 from .e3_walkers import WalkerLoadEngine
+from .e4_metapop import ReactionDiffusionEngine
 from .e4_ode import OdeEngine
 from .e4_temporal import TemporalOdeEngine
 from .e4_tipping import TippingCascadeEngine
@@ -123,6 +125,7 @@ RULE_ENGINES: dict[tuple[str, str], Engine] = {
     ("E1", "activity-rewiring"): ActivityRewiringEngine(),
     ("E9", "exploration-return"): ExplorationReturnEngine(),
     ("E9", "payment-queue"): PaymentQueueEngine(),
+    ("E4", "reaction-diffusion"): ReactionDiffusionEngine(),
 }
 
 
