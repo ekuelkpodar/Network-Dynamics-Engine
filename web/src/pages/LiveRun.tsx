@@ -41,6 +41,77 @@ const SCALAR_LABEL: Record<string, string> = {
   generations: "Generations simulated",
   peak_sales: "Highest sales rate",
   peak_sales_time: "Time of highest sales rate",
+  // Phase 5 models
+  final_mean_opinion: "Average opinion at the end",
+  final_mean_conviction: "Average strength of opinion at the end",
+  final_positive_share: "Share with a positive opinion at the end",
+  final_negative_share: "Share with a negative opinion at the end",
+  n_time_steps: "Time steps",
+  n_contacts: "Contacts made",
+  contacts_kept_from: "Contacts recorded from time",
+  support: "Share in favour at the end",
+  all_in_favour: "Everyone in favour (1 yes, 0 no)",
+  all_against: "Everyone against (1 yes, 0 no)",
+  cycles: "Cycles until everyone agreed",
+  n_particles: "Particles",
+  order_parameter: "Order parameter at the end",
+  late_mean_order_parameter: "Order parameter, average over the second half",
+  steps: "Steps",
+  n_agents: "Agents",
+  n_opinions: "Different opinions at the end",
+  consensus: "Consensus (1 yes, 0 no)",
+  n_groups: "Opinion groups at the end",
+  mean_opinion: "Average opinion at the end",
+  periods: "Periods until nothing changed",
+  n_background: "Events from the background rate",
+  n_triggered: "Events triggered by earlier events",
+  mean_rate: "Average event rate",
+  final_r: "Order parameter r at the end",
+  late_mean_r: "Order parameter r, average over the second half",
+  mean_time: "Average time in the system",
+  variance_time: "Variance of the time in the system",
+  customers_served: "Customers served",
+  mean_customers_per_server: "Customers per server, time average",
+  share_1_or_more: "Share of servers with 1 or more customers",
+  share_2_or_more: "Share of servers with 2 or more customers",
+  share_3_or_more: "Share of servers with 3 or more customers",
+  share_4_or_more: "Share of servers with 4 or more customers",
+  share_5_or_more: "Share of servers with 5 or more customers",
+  longest_queue: "Longest queue seen",
+  tasks_done: "Tasks done",
+  mean_wait: "Average wait of a task (steps)",
+  share_done_at_once: "Share of tasks done one step after they were added",
+  longest_wait: "Longest wait (steps)",
+  oldest_task_on_list: "Age of the oldest task left on the list",
+  n_lines: "Lines",
+  n_parts: "Separate parts of the network",
+  total_supply: "Total power fed in",
+  largest_flow: "Largest flow on a line",
+  largest_angle_difference: "Largest angle difference across a line",
+  balance_error: "Largest imbalance left at a node",
+  n_fuses: "Fuses at the start",
+  n_burnt: "Fuses burnt",
+  length: "Links between the bars",
+  conductance_first: "Conductance before any fuse burns",
+  conductance_last: "Conductance before the last fuse burns",
+  voltage_first: "Voltage that burns the first fuse (per link of length)",
+  voltage_last: "Voltage that burns the last fuse (per link of length)",
+  n_persons: "Persons",
+  n_assigned: "Persons holding an object",
+  total_value: "Total value",
+  total_price: "Sum of the final prices",
+  n_bids: "Bids made",
+  value_shortfall_bound: "Largest possible shortfall from the best total (N × ε)",
+  n_default: "Nodes in default",
+  default_fraction: "Share of nodes in default",
+  total_obligations: "Total owed",
+  total_payments: "Total paid",
+  shortfall: "Owed but not paid",
+  default_costs: "Value lost to default costs",
+  debtrank: "DebtRank",
+  initial_distress: "Value in distress at the start (share)",
+  n_affected: "Other nodes that received distress",
+  n_defaulted: "Nodes whose distress reached 1",
 };
 export function scalarLabel(k: string): string {
   if (SCALAR_LABEL[k]) return SCALAR_LABEL[k]!;
@@ -112,6 +183,11 @@ function Single({ job }: { job: Job }) {
   const isSeries = kind === "series";
   const labels = kind === "values" ? ["min", "max", "std"] : job.series_labels?.length ? job.series_labels : states;
   const timeName = job.time_label ?? "Time";
+  // of a model with node states: which recorded series are node counts (one shared chart),
+  // and which are other quantities (one chart each, because their units differ)
+  const sameUnit = (name: string) => states.includes(name) || name === "largest component";
+  const countCols = isCounts ? labels.map((name, i) => (sameUnit(name) ? i : -1)).filter((i) => i >= 0) : [];
+  const otherCols = kind === "states" ? labels.map((name, i) => (sameUnit(name) ? -1 : i)).filter((i) => i >= 0) : [];
 
   const colorOf = useCallback((i: number): string => {
     const s = nodeState.current;
@@ -206,10 +282,10 @@ function Single({ job }: { job: Job }) {
   const labelOf = (name: string) => (kind !== "values" ? stateName(name) : name === "std" ? "Spread (standard deviation)" : name === "min" ? "Lowest node" : "Highest node");
   const build = (): EOption => {
     const base = baseOption() as Record<string, any>;
-    const series = labels.map((name, i) => ({
+    const series = (isCounts ? countCols : labels.map((_, i) => i)).map((i) => [labels[i]!, i] as const).map(([name, i]) => ({
       name: labelOf(name),
       type: "line", showSymbol: false, step: job.event_driven ? "end" : undefined,
-      lineStyle: { width: 2, type: isCounts && i >= states.length ? "dashed" : "solid" }, color: isCounts ? stateColor(name, i) : [cssVar("--series-blue"), cssVar("--series-orange"), cssVar("--series-aqua")][i],
+      lineStyle: { width: 2, type: isCounts && !states.includes(name) ? "dashed" : "solid" }, color: isCounts ? stateColor(name, states.includes(name) ? states.indexOf(name) : i) : [cssVar("--series-blue"), cssVar("--series-orange"), cssVar("--series-aqua")][i],
       data: h.t.map((t, j) => [t, h.rows[j]![i]!]), sampling: "lttb",
     }));
     return {
@@ -234,12 +310,20 @@ function Single({ job }: { job: Job }) {
   };
 
   const table = useMemo(() => ({
-    head: [timeName, ...labels.map(labelOf)],
-    rows: h.t.map((t, j) => [fmt(t), ...labels.map((_, i) => fmt(h.rows[j]![i]!))]),
+    head: [timeName, ...(isCounts ? countCols : labels.map((_, i) => i)).map((i) => labelOf(labels[i]!))],
+    rows: h.t.map((t, j) => [fmt(t), ...(isCounts ? countCols : labels.map((_, i) => i)).map((i) => fmt(h.rows[j]![i]!))]),
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }), [tick, job.id]);
 
   const running = status === "playing" || status === "paused";
+  // nodes in each state now, counted from the picture's own data so that it is right for every model
+  const nowCounts = useMemo(() => {
+    const c = new Array<number>(states.length).fill(0);
+    const s = nodeState.current;
+    if (isCounts && s) for (let i = 0; i < s.length; i++) c[s[i]!] = (c[s[i]!] ?? 0) + 1;
+    return c;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tick, job.id]);
   return (
     <div className="cols wide-right">
       {isSeries ? (
@@ -260,7 +344,7 @@ function Single({ job }: { job: Job }) {
         <div className="row" style={{ justifyContent: "space-between" }}>
           <div className="legend" aria-hidden={false}>
             {isCounts ? states.map((s, i) => (
-              <span key={s} className="item"><span className="swatch" style={{ background: stateColor(s, i, true) }} />{stateName(s)} <b className="num">{fmt(last?.[i] ?? 0)}</b></span>
+              <span key={s} className="item"><span className="swatch" style={{ background: stateColor(s, i, true) }} />{stateName(s)} <b className="num">{fmt(nowCounts[i] ?? 0)}</b></span>
             )) : (
               <span className="item"><span className="num">{fmt(range.current[0], 3)}</span><span className="ramp" style={{ background: `linear-gradient(90deg, ${ramp(0, app.theme === "dark")}, ${ramp(0.5, app.theme === "dark")}, ${ramp(1, app.theme === "dark")})` }} /><span className="num">{fmt(range.current[1], 3)}</span> value on each node</span>
             )}
@@ -272,8 +356,10 @@ function Single({ job }: { job: Job }) {
           <span className="num small muted">{timeName} {fmt(tNow)}</span>
         </div>
         {net && <NetworkCanvas key={`${net.id}-${job.id}`} ref={canvas} networkId={net.id} drawable={net.drawable} onReady={() => setCanvasReady(true)}
-          label={`The network during the run. ${isCounts ? states.map((s, i) => `${stateName(s)}: ${last?.[i] ?? 0}`).join(", ") : ""}`} />}
+          label={`The network during the run. ${isCounts ? states.map((s, i) => `${stateName(s)}: ${nowCounts[i] ?? 0}`).join(", ") : ""}`} />}
         {net?.kind === "multilayer" && <p className="small muted">The picture shows the links of network A. Each node also depends on its partner in network B, which is not drawn.</p>}
+        {net?.kind === "adaptive" && <p className="small muted">Only the nodes are drawn: in this network the links are redrawn at every time step.</p>}
+        {net?.kind === "higher-order" && <p className="small muted">Links join nodes that sit in the same group.</p>}
       </div>
       )}
 
@@ -299,10 +385,20 @@ function Single({ job }: { job: Job }) {
           </p>
         </div>
 
-        {!isSeries && <div className="card">
+        {!isSeries && (!isCounts || countCols.length > 0) && <div className="card">
           <h3>{isCounts ? "Nodes in each state over time" : "Range of node values over time"}</h3>
           <Chart build={build} deps={[tick, job.id]} label={`${isCounts ? "Number of nodes in each state" : "Lowest, highest and spread of node values"} against ${timeName.toLowerCase()}`} table={table} />
         </div>}
+        {otherCols.map((i) => (
+          <div key={labels[i]} className="card">
+            <div className="row" style={{ justifyContent: "space-between" }}>
+              <h3>{labelOf(labels[i]!)}</h3>
+              <span className="num small muted">{fmt(last?.[i] ?? 0)} at {timeName.toLowerCase()} {fmt(tNow)}</span>
+            </div>
+            <Chart build={buildOne(i)} deps={[tick, job.id, i]} label={`${labelOf(labels[i]!)} against ${timeName.toLowerCase()}`}
+              table={{ head: [timeName, labelOf(labels[i]!)], rows: h.t.map((t, j) => [fmt(t), fmt(h.rows[j]![i]!)]) }} />
+          </div>
+        ))}
 
         {result?.scalars && (
           <div className="card">

@@ -127,8 +127,12 @@ export interface NetworkInfo {
   degree_distribution: { k: number[]; p: number[] };
   drawable: boolean;
   fingerprint: string;
-  kind: "static" | "multilayer";
+  kind: "static" | "multilayer" | "adaptive" | "higher-order";
   layers?: { name: string; n_edges: number; mean_degree: number }[];
+  /** higher-order networks: the groups the nodes sit in */
+  groups?: { n_groups: number; sizes: number[]; counts: number[]; partition: boolean };
+  /** adaptive (activity-driven) networks */
+  activity?: { mean: number; min: number; max: number; contacts_per_activation: number };
 }
 
 export interface B64 {

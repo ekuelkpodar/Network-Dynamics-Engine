@@ -78,12 +78,33 @@ const STATE_VAR: Record<string, string> = {
   remaining: "--series-blue",
   working: "--series-blue",
   "largest component": "--series-magenta",
+  // opinions, payments, flows
+  against: "--series-neutral",
+  "in favour": "--series-orange",
+  negative: "--series-blue",
+  neutral: "--series-neutral",
+  positive: "--series-orange",
+  solvent: "--series-neutral",
+  "in default": "--series-orange",
+  undistressed: "--series-neutral",
+  distressed: "--series-orange",
+  unassigned: "--series-neutral",
+  assigned: "--series-blue",
+  demand: "--series-orange",
+  neither: "--series-neutral",
+  supply: "--series-blue",
+  "positive bar": "--series-orange",
+  "negative bar": "--series-blue",
+  "carrying current": "--series-aqua",
+  "no current": "--series-neutral",
 };
 const FALLBACK = ["--series-neutral", "--series-orange", "--series-blue", "--series-aqua"];
 
 /** Colour of a state: fixed by the state's name, so it never changes between charts. */
 export function stateColor(name: string, index: number, forNode = false): string {
-  const v = STATE_VAR[name] ?? FALLBACK[index % FALLBACK.length]!;
+  // "inactive" is the resting state of activation models (first state) and, in DebtRank, the
+  // state of a node that has already passed its distress on (third state)
+  const v = name === "inactive" && index === 2 ? "--series-blue" : STATE_VAR[name] ?? FALLBACK[index % FALLBACK.length]!;
   if (forNode && v === "--series-neutral") return cssVar("--node-neutral");
   return cssVar(v);
 }
@@ -117,5 +138,47 @@ const STATE_NAME: Record<string, string> = {
   intensity: "Event rate",
   population: "Individuals in this generation",
   "total so far": "Individuals so far",
+  against: "Against",
+  "in favour": "In favour",
+  negative: "Negative opinion",
+  neutral: "Neutral",
+  positive: "Positive opinion",
+  "mean opinion": "Average opinion",
+  "mean conviction": "Average strength of opinion",
+  "order parameter": "Order parameter (1 = all moving the same way)",
+  "opinion groups": "Separate opinion groups",
+  "opinion range": "Distance between the lowest and highest opinion",
+  r: "Order parameter r (1 = all in step)",
+  "customers per server": "Customers per server",
+  "busy share": "Share of servers that are busy",
+  "share with 2 or more": "Share of servers with 2 or more customers",
+  "share with 3 or more": "Share of servers with 3 or more customers",
+  "longest queue": "Longest queue",
+  "mean priority on list": "Average priority of the tasks on the list",
+  "oldest task on list": "Age of the oldest task on the list",
+  "longest wait so far": "Longest wait so far",
+  solvent: "Paying in full",
+  "in default": "In default",
+  "total payments": "Total payments",
+  shortfall: "Shortfall (owed but not paid)",
+  undistressed: "Not in distress",
+  distressed: "In distress",
+  "induced distress": "DebtRank so far",
+  unassigned: "Without an object",
+  assigned: "Holding an object",
+  "assigned persons": "Persons holding an object",
+  bids: "Bids so far",
+  "highest price": "Highest price",
+  demand: "Draws power",
+  neither: "Neither",
+  supply: "Feeds power in",
+  "largest line flow": "Largest flow on a line",
+  "positive bar": "Positive bar",
+  "negative bar": "Negative bar",
+  "carrying current": "Carrying current",
+  "no current": "No current",
+  "burnt fuses": "Burnt fuses",
+  conductance: "Conductance between the bars",
+  "breaking voltage": "Voltage needed to burn the next fuse",
 };
 export const stateName = (s: string): string => STATE_NAME[s] ?? s;

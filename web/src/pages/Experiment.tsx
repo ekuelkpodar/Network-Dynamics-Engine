@@ -54,6 +54,7 @@ export function Experiment() {
   const [check, setCheck] = useState<CheckResult | null>(null);
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
+  const [onNet, setOnNet] = useState("no");
 
   useEffect(() => {
     get<ModelRow[]>("/api/models").then((r) => setRunnable(r.filter((m) => m.state.startsWith("implemented")))).catch((e: Error) => setErr(e.message));
@@ -88,7 +89,9 @@ export function Experiment() {
 
   const rule = spec ? (variant === "__default" ? spec.rule : spec.variants[variant] ?? spec.rule) : null;
   const needsNet = spec ? !spec.substrates.includes("none") : false;
-  const net = needsNet ? app.network : null;
+  // a model that runs with or without a network: the user chooses
+  const optionalNet = spec ? spec.substrates.includes("none") && spec.substrates.length > 1 : false;
+  const net = needsNet || (optionalNet && onNet === "yes") ? app.network : null;
   const hasStart = (rule?.init_modes.length ?? 0) > 0;
 
   const nodes = useMemo(() => nodesText.split(/[\s,;]+/).filter(Boolean).map(Number), [nodesText]);
@@ -138,10 +141,18 @@ export function Experiment() {
 
 
   const variantOptions = spec ? [{ id: "__default", label: spec.rule.mode === "walker" ? "One sampled walker" : spec.rule.mode === "iterate" ? "Exact probabilities" : "Standard" }, ...Object.entries(spec.variants).map(([k, v]) => ({ id: k, label: v.mode === "walker" ? "One sampled walker" : v.mode === "iterate" ? "Exact probabilities" : k }))] : [];
-  const seedWord = rule?.kind === "compartmental" ? "initially infected nodes" : rule?.kind === "activation" ? "initially active nodes" : rule?.kind === "load" ? "nodes removed at the start" : rule?.kind === "branching" ? "founding individuals" : rule?.single_start ? "starting node" : "starting nodes";
+  const seedWord = rule?.kind === "compartmental" ? "initially infected nodes" : rule?.kind === "activation" ? "initially active nodes" : rule?.kind === "load" ? "nodes removed at the start" : rule?.kind === "branching" ? "founding individuals"
+    : rule?.kind === "agent" ? (spec?.id === "PM-064" ? "particles" : "agents") : rule?.kind === "group-update" ? `nodes ${spec?.states[1] ?? "in the second state"} at the start` : rule?.kind === "clearing" ? "nodes in distress at the start"
+    : rule?.single_start ? "starting node" : "starting nodes";
   const stepped = rule !== null && !["compartmental", "activation", "linear"].includes(rule.kind);
-  const timeUnit = rule?.kind === "compartmental" || rule?.mode === "flow" || rule?.kind === "ode" || rule?.kind === "point-process" ? "model time" : stepped ? `${rule.time_label.toLowerCase()}s` : "steps";
-  const twoLayer = spec?.substrates.includes("multilayer") && !spec.substrates.includes("static");
+  const timeUnit = rule?.kind === "compartmental" || rule?.mode === "flow" ? "model time" : stepped ? (spec?.id === "PM-214" ? "steps" : rule.time_label === "Time" ? "model time" : `${rule.time_label.toLowerCase()}s`) : "steps";
+  const NEEDS: Record<string, string> = {
+    multilayer: "It runs on two networks whose nodes depend on each other. Build one with the type \"Two interdependent random graphs\".",
+    "higher-order": "It runs on a network of groups. Build one with the type \"Gatherings\" or \"Groups of equal size\".",
+    adaptive: "It runs on a network whose links change during the run. Build one with the type \"Activity-driven network\".",
+  };
+  const needText = spec && !spec.substrates.includes("static") ? NEEDS[spec.substrates[0] ?? ""] : undefined;
+  const deterministic = spec !== null && ["PM-024", "PM-149", "PM-088", "PM-134", "PM-296"].includes(spec.id);
   const initOptions = (rule?.init_modes ?? ["random"]).map((m) => ({ id: m, label: m === "random" ? "Chosen at random" : m === "nodes" ? "Nodes I pick" : "Random value on every node" }));
 
   return (
@@ -159,12 +170,14 @@ export function Experiment() {
               options={runnable.map((m) => ({ id: m.id, label: m.name, hint: m.mechanism }))}
               help={spec ? spec.summary : "Only models that are implemented and checked are listed. Browse all 323 in the model explorer."} />
             {spec && Object.keys(spec.variants).length > 0 && <Segmented label="What to compute" value={variant} onChange={setVariant} options={variantOptions} />}
+            {optionalNet && <Segmented label="Where it runs" value={app.network ? onNet : "no"} onChange={setOnNet}
+              options={[{ id: "no", label: "Without a network" }, { id: "yes", label: app.network ? "On the network I built" : "On a network (build one first)" }]} />}
           </div>
 
           {spec && needsNet && !net && (
             <div className="card"><div className="empty">
               <h3>This model needs a network</h3>
-              <p>{twoLayer ? "It runs on two networks whose nodes depend on each other. Build one with the type \"Two interdependent random graphs\"." : "Build the network it will run on first."}</p>
+              <p>{needText ?? "Build the network it will run on first."}</p>
               <Button className="btn primary" onPress={() => app.go("network")}>Go to the network builder</Button>
             </div></div>
           )}
@@ -182,7 +195,7 @@ export function Experiment() {
                 {initOptions.length > 1 && <Segmented label={`How to choose the ${seedWord}`} value={initMode} onChange={setInitMode} options={initOptions} />}
                 {initMode === "random" && !rule.single_start && (
                   <Num label={`Number of ${seedWord}`} value={count} onChange={setCount} min={1} max={net ? net.n_nodes : undefined} integer required
-                    help={rule.kind === "linear" ? "One unit is shared equally among these nodes." : rule.kind === "branching" ? "Each founds an independent family line." : rule.kind === "load" ? "Chosen at random, or the highest-ranked nodes if the parameter above asks for a targeted attack." : "Drawn afresh in every realisation, from the run's seed."} />
+                    help={rule.kind === "agent" ? "How many there are. Their starting values are drawn afresh in every realisation, from the run's seed." : rule.kind === "linear" ? "One unit is shared equally among these nodes." : rule.kind === "branching" ? "Each founds an independent family line." : rule.kind === "load" ? "Chosen at random, or the highest-ranked nodes if the parameter above asks for a targeted attack." : "Drawn afresh in every realisation, from the run's seed."} />
                 )}
                 {initMode === "nodes" && (
                   <TextField className="field" value={nodesText} onChange={setNodesText} isInvalid={!nodesValid}>
@@ -212,7 +225,7 @@ export function Experiment() {
             <h3>Run</h3>
             <Segmented label="What to run" value={kind} onChange={setKind} options={[{ id: "single", label: "One realisation, live" }, { id: "ensemble", label: "Many realisations" }]} />
             {kind === "single"
-              ? <p className="small muted">{rule?.kind === "ode" ? "This model has no randomness: one run is the whole answer." : `Watch one run unfold${net ? " on the network" : ""}. A single run of a random process is one possible outcome, not the typical one.`}</p>
+              ? <p className="small muted">{deterministic ? "This model has no randomness: one run is the whole answer." : `Watch one run unfold${net ? " on the network" : ""}. A single run of a random process is one possible outcome, not the typical one.`}</p>
               : <Num label="Number of realisations" value={n} onChange={setN} min={1} max={100000} integer required help="Independent runs with different random numbers. Shows the spread of outcomes, including rare large ones." />}
             {problems.map((p) => <div key={p} className="note bad" role="alert">{p}</div>)}
             {err && <div className="note bad" role="alert">{err}</div>}

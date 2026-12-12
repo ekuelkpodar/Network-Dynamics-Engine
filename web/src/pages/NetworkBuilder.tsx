@@ -182,6 +182,17 @@ export function NetworkBuilder() {
                   Two networks on the same {fmt(net.n_nodes)} nodes: {net.layers.map((l) => `${l.name} with ${fmt(l.n_edges)} links (mean degree ${fmt(l.mean_degree)})`).join(" and ")}. Node i in one depends on node i in the other. The figures and the picture here describe the first.
                 </div>
               )}
+              {net.groups && (
+                <div className="note info">
+                  A network of groups: {fmt(net.groups.n_groups)} groups ({net.groups.sizes.map((s, i) => `${fmt(net.groups!.counts[i]!)} of size ${s}`).join(", ")}).
+                  {net.groups.partition ? " Every node sits in exactly one group." : " A node can sit in several groups or in none."} The picture and the numbers above describe the links between nodes that share a group.
+                </div>
+              )}
+              {net.activity && (
+                <div className="note info">
+                  This network has no permanent links. In every time step a node becomes active with its own probability (its activity, between {fmt(net.activity.min, 3)} and {fmt(net.activity.max, 3)}, {fmt(net.activity.mean, 3)} on average) and contacts {fmt(net.activity.contacts_per_activation)} others for that step. Only the nodes are drawn.
+                </div>
+              )}
               {net.n_components !== undefined && net.n_components > 1 && (
                 <div className="note">
                   The network is in {fmt(net.n_components)} separate parts{net.isolated_nodes > 0 && `, including ${fmt(net.isolated_nodes)} nodes with no links`}. Spreading cannot cross between parts, and random-walk models need a connected network.

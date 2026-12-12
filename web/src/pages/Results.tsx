@@ -96,7 +96,9 @@ function SingleView({ result }: { result: ResultDetail }) {
   const isValues = !states && "min" in series && "max" in series;
   // quantities with different units (models without a network) get one chart each
   const separate = !states && !isValues;
-  const names = states ? [...states, ...Object.keys(series).filter((k) => !states.includes(k))] : Object.keys(series).filter((k) => k !== "sum");
+  // with node states: the node counts share one chart; every other recorded quantity gets its own
+  const names = states ? [...states, "largest component"].filter((k) => k in series) : Object.keys(series).filter((k) => k !== "sum");
+  const others = states ? Object.keys(series).filter((k) => !names.includes(k)) : [];
   const tl = result.time_label ?? "Time";
   const buildOne = (n: string) => (): EOption => {
     const base = baseOption() as Record<string, any>;
@@ -115,14 +117,14 @@ function SingleView({ result }: { result: ResultDetail }) {
       xAxis: { ...base.xAxis, type: "value", name: tl, min: 0 },
       yAxis: { ...base.yAxis, type: "value", name: states ? "Nodes" : "Value on a node", scale: !states },
       series: names.map((n, i) => ({
-        name: seriesName(n), type: "line", showSymbol: false, lineStyle: { width: 2, type: states && i >= states.length ? "dashed" : "solid" }, sampling: "lttb",
-        color: states ? stateColor(n, i) : other[i % 3], data: t.map((x, j) => [x, series[n]![j]]),
+        name: seriesName(n), type: "line", showSymbol: false, lineStyle: { width: 2, type: states && !states.includes(n) ? "dashed" : "solid" }, sampling: "lttb",
+        color: states ? stateColor(n, states.includes(n) ? states.indexOf(n) : i) : other[i % 3], data: t.map((x, j) => [x, series[n]![j]]),
       })),
     };
   };
   return (
     <>
-      {separate && names.map((n, i) => (
+      {(separate ? names : []).map((n, i) => (
         <div key={n} className="card">
           <h3>{seriesName(n)} over time</h3>
           <Chart build={buildOne(n)} deps={[result.id, n]} label={`${seriesName(n)} against ${tl.toLowerCase()}`}
@@ -130,12 +132,19 @@ function SingleView({ result }: { result: ResultDetail }) {
           {i === names.length - 1 && <p className="small muted">{STOP_TEXT[result.stop_reason ?? ""] ?? ""} One point per frame of the live run.</p>}
         </div>
       ))}
-      {!separate && <div className="card">
+      {!separate && names.length > 0 && <div className="card">
         <h3>{states ? "Nodes in each state over time" : "Range of node values over time"}</h3>
         <Chart build={build} deps={[result.id]} label={`${names.map(seriesName).join(", ")} against ${tl.toLowerCase()}`}
           table={{ head: [tl, ...names.map(seriesName)], rows: t.map((x, j) => [fmt(x), ...names.map((n) => fmt(series[n]![j]))]) }} />
         <p className="small muted">{STOP_TEXT[result.stop_reason ?? ""] ?? ""} One point per frame of the live run.</p>
       </div>}
+      {others.map((n) => (
+        <div key={n} className="card">
+          <h3>{seriesName(n)} over time</h3>
+          <Chart build={buildOne(n)} deps={[result.id, n]} label={`${seriesName(n)} against ${tl.toLowerCase()}`}
+            table={{ head: [tl, seriesName(n)], rows: t.map((x, j) => [fmt(x), fmt(series[n]![j])]) }} />
+        </div>
+      ))}
       <div className="card">
         <h3>Result</h3>
         <div className="stats">
