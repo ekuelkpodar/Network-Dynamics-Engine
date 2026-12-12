@@ -55,6 +55,9 @@ class RuleDispatch(SteppedEngine):
     def requires_max_time(self, rule: Any) -> bool:
         return self.member(rule).requires_max_time(rule)
 
+    def init_modes_for(self, rule: Any) -> tuple[str, ...]:
+        return self.member(rule).init_modes_for(rule)
+
     def state_names(self, rule: Any) -> tuple[str, ...]:
         return self.member(rule).state_names(rule)
 

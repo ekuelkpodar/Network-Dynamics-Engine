@@ -12,6 +12,7 @@ from ..spec import (
     AgentRule,
     AssignmentRule,
     BranchingRule,
+    ClearingRule,
     CompartmentalRule,
     Contact,
     GroupUpdateRule,
@@ -1164,6 +1165,149 @@ AUCTION = ModelSpec(
     notes=_AUCTION_OPEN,
 )
 
+_OWES = ("The network is a network of obligations: an edge u -> v of weight w means that u owes v "
+         "the amount w (an unweighted edge is an obligation of 1; an undirected edge is a pair of "
+         "equal obligations in both directions).")
+
+_EN_OPEN = ("The paper's algorithm section assumes a unique clearing vector (guaranteed for 'regular' "
+            "systems, Theorem 2). Here the iteration is run for any system; started from full payment "
+            "it then ends at the greatest clearing vector (checked in the tests against a linear "
+            "program). The paper does not discuss rounding: a node counts as defaulting when what it "
+            "has is below what it owes by more than 1e-12 of what it owes.")
+
+EISENBERG_NOE = ModelSpec(
+    id="PM-088", name="Eisenberg–Noe", engine="E11",
+    summary="Firms owe each other money; each pays what it owes if it can and everything it has if it "
+            "cannot. The payments that are consistent with each other are found round by round.",
+    rule=ClearingRule(process="payments", external="external_assets"),
+    params=(
+        ParamSpec(name="external_assets", symbol="e", kind="scalar-or-node-vector", lower=0.0,
+                  meaning="cash each node receives from outside the network (the paper's operating "
+                          "cash flow; the registry's external assets): one number for all nodes or one per node"),
+    ),
+    source=SourceRef(
+        registry_source="https://doi.org/10.1287/mnsc.47.2.236.9835",
+        implemented_from="Eisenberg & Noe, 'Systemic Risk in Financial Systems', Management Science 47(2), "
+                         "236-249 (2001), the published article",
+        url="https://ms.mcmaster.ca/tom/Research%20Papers/EiseNoe01.pdf", read="sections",
+        locations="Sec. 2.2: liabilities matrix, Eqs. (1)-(2), Definition 1 (limited liability, absolute "
+                  "priority, proportionality); Sec. 2.3: the map Phi and Theorem 1; Sec. 2.4: Definitions 2-5 "
+                  "and Theorem 2 (statements); Sec. 3.1: default set, the map FF, the sequence (FDS) and "
+                  "Lemma 3; Sec. 3.2: programming problem and Lemma 4; Appendix 2 (example)",
+        notes="Read as a scanned copy of the published article (JSTOR scan) on a university web page; the "
+              "text layer is an OCR, so formulas were reconstructed from the surrounding definitions and "
+              "cross-checked against the restatement in Rogers & Veraart (2013). Not read: Sec. 4 "
+              "(comparative statics), Sec. 5 and the proofs in Appendix 1. " + _OWES + " " + _EN_OPEN,
+    ),
+    verification=(
+        "tests/verification/test_e11.py::test_eisenberg_noe_appendix_example",
+        "tests/verification/test_e11.py::test_eisenberg_noe_hand_worked_chain",
+        "tests/verification/test_e11.py::test_eisenberg_noe_matches_linear_program",
+        "tests/verification/test_e11.py::test_eisenberg_noe_satisfies_definition_and_lemma_3",
+        "tests/verification/test_e11.py::test_eisenberg_noe_matches_picard_iteration",
+    ),
+    notes=_OWES + " " + _EN_OPEN,
+)
+
+_RV_OPEN = ("Of the clearing vectors that may exist, the greatest is computed (the paper's algorithm GA; "
+            "the paper argues it is the one of practical interest). The paper does not discuss rounding: "
+            "a bank counts as insolvent when its assets are below its obligations by more than 1e-12 of "
+            "its obligations.")
+
+ROGERS_VERAART = ModelSpec(
+    id="PM-134", name="Rogers–Veraart", engine="E11",
+    summary="Clearing of interbank payments when default is costly: a bank that cannot pay recovers "
+            "only part of its assets, so losses are amplified as they spread.",
+    rule=ClearingRule(process="payments", external="external_assets", recovery_external="alpha",
+                      recovery_interbank="beta"),
+    params=(
+        ParamSpec(name="external_assets", symbol="e", kind="scalar-or-node-vector", lower=0.0,
+                  meaning="net assets of each bank from outside the network: one number for all banks "
+                          "or one per bank"),
+        ParamSpec(name="alpha", symbol="α", lower=0.0, upper=1.0,
+                  meaning="share of its outside assets a defaulting bank recovers (above 0, at most 1)"),
+        ParamSpec(name="beta", symbol="β", lower=0.0, upper=1.0,
+                  meaning="share of the payments it receives from other banks a defaulting bank recovers "
+                          "(above 0, at most 1)"),
+    ),
+    source=SourceRef(
+        registry_source="https://doi.org/10.1287/mnsc.1120.1569",
+        implemented_from="Rogers & Veraart, 'Failure and Rescue in an Interbank Network', working-paper "
+                         "version dated 23 September 2011 (SSRN 1932911) of Management Science 59(4), 882-898 (2013)",
+        url="https://typeset.io/pdf/failure-and-rescue-in-an-interbank-network-3zqqfoh4pv.pdf", read="sections",
+        locations="Sec. 2: Definitions 2.1-2.6 (clearing vector, Eq. 1), Definition 2.9 (value of a bank); "
+                  "Sec. 3: Theorem 3.1, Example 3.3, Definition 3.6 (algorithm GA), Theorem 3.8, "
+                  "Definition 3.9; Lemma 4.8; Sec. 5.1-5.3: Lemmas 5.2 and 5.6, Eq. (21)",
+        notes="Read as the authors' 2011 working paper (the submitted version listed as the open copy of "
+              "this article; fetched from a mirror of the SSRN file), not the published text. Not read: "
+              "Sec. 4 on rescue consortia beyond Lemma 4.8, Sec. 6, the appendices except the proofs of "
+              "Lemmas 5.2 and 5.6. Rescue consortia and mergers are not implemented. In this version "
+              "Eq. (14) prints the payment of the defaulting bank as a + αγ(1+ε); Definition 2.6 and the "
+              "proof of Lemma 5.2 give βa + αγ(1+ε), which is what the implementation produces (the two "
+              "agree for β = 1). " + _OWES + " " + _RV_OPEN,
+    ),
+    analytic=("rogers_veraart_circular", "rogers_veraart_star", "minimum_outside_assets"),
+    verification=(
+        "tests/verification/test_e11.py::test_rogers_veraart_example_3_3",
+        "tests/verification/test_e11.py::test_rogers_veraart_circular_lemma_5_2",
+        "tests/verification/test_e11.py::test_rogers_veraart_star_lemma_5_6",
+        "tests/verification/test_e11.py::test_rogers_veraart_asymmetric_example_minimum_assets",
+        "tests/verification/test_e11.py::test_rogers_veraart_loss_identity_lemma_4_8",
+        "tests/verification/test_e11.py::test_rogers_veraart_is_greatest_clearing_vector",
+        "tests/verification/test_e11.py::test_rogers_veraart_without_costs_is_eisenberg_noe",
+    ),
+    notes=_OWES + " " + _RV_OPEN,
+)
+
+_DR_OPEN = ("The paper writes A_ij for the amount i has invested in j; here that amount is the weight of "
+            "the edge j -> i, so that distress travels along the edges. Eq. (4) lists overlapping cases; "
+            "following the text, a distressed node becomes inactive one step later and an undistressed "
+            "node whose distress becomes positive becomes distressed. Every node, inactive ones included, "
+            "keeps receiving distress (stated in the Supplementary Information). The run starts at the "
+            "paper's time 1, shown as round 0. The rescaled impact matrix of the paper's empirical "
+            "application (its factor α and the capitalisation ratio) is a proxy for missing exposure "
+            "data and is not implemented.")
+
+DEBTRANK = ModelSpec(
+    id="PM-089", name="DebtRank", engine="E11",
+    summary="A bank in distress passes a share of its distress to each bank that has lent to it, once; "
+            "DebtRank is the share of the system's economic value that ends up affected.",
+    rule=ClearingRule(process="debtrank", equity="equity", shock="psi", value="economic_value"),
+    params=(
+        ParamSpec(name="equity", symbol="E", kind="scalar-or-node-vector", lower=0.0,
+                  meaning="capital buffer of each node (must be positive): one number for all nodes or one per node"),
+        ParamSpec(name="psi", symbol="ψ", lower=0.0, upper=1.0, default=1.0, default_origin="source",
+                  default_reason="Methods: for a single starting node 'it is of interest to set ψ = 1', a default "
+                                 "of that node; also used in the worked example of the Supplementary Information",
+                  meaning="initial distress of the starting nodes, between 0 and 1 (1 means default)"),
+        ParamSpec(name="economic_value", symbol="v", kind="choice", choices=("lending", "equal"),
+                  default="lending", default_origin="source",
+                  default_reason="Methods: v_j = A_j / Σ A_l, a node's share of all amounts lent; the paper "
+                                 "allows other proxies and its worked example uses equal values",
+                  meaning="how much each node counts when distress is added up: its share of all amounts "
+                          "lent, or the same for every node"),
+    ),
+    source=SourceRef(
+        registry_source="https://doi.org/10.1038/srep00541",
+        implemented_from="Battiston, Puliga, Kaushik, Tasca, Caldarelli, 'DebtRank: Too Central to Fail? "
+                         "Financial Networks, the FED and Systemic Risk', Scientific Reports 2, 541 (2012), "
+                         "open access, with its Supplementary Information",
+        url="https://www.nature.com/articles/srep00541", read="sections",
+        locations="Methods, 'DebtRank. Methodology': impact W_ij = min{1, A_ji/E_j}, economic value v_j, "
+                  "Eqs. (3)-(5); 'DebtRank. Empirical application' (read, not implemented); Supplementary "
+                  "Information Sec. 3.2.1 (worked example, Fig. 5) and Sec. 3.2.2 (impact matrix, Fig. 6)",
+        notes="Not read closely: the Results on the FED data set and the other Methods subsections. " + _DR_OPEN,
+    ),
+    verification=(
+        "tests/verification/test_e11.py::test_debtrank_supplementary_worked_example",
+        "tests/verification/test_e11.py::test_debtrank_impact_matrix_example",
+        "tests/verification/test_e11.py::test_debtrank_hand_worked_cases",
+        "tests/verification/test_e11.py::test_debtrank_matches_independent_reference",
+        "tests/verification/test_e11.py::test_debtrank_on_a_tree_is_a_product_of_impacts",
+    ),
+    notes=_OWES + " " + _DR_OPEN,
+)
+
 SPECS: tuple[ModelSpec, ...] = (
     SI, SIS, SIR, SIRS, SEIR, SEIRS,
     INDEPENDENT_CASCADE, LINEAR_THRESHOLD, WATTS,
@@ -1174,6 +1318,7 @@ SPECS: tuple[ModelSpec, ...] = (
     MAJORITY_RULE,
     VICSEK, HEGSELMANN_KRAUSE,
     DC_POWER_FLOW, RANDOM_FUSE, AUCTION,
+    EISENBERG_NOE, DEBTRANK, ROGERS_VERAART,
 )
 
 #: Registry rows that were attempted and could not be implemented, with the reason.
