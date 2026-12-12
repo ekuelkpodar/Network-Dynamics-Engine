@@ -617,9 +617,10 @@ Each is also recorded in the model's spec.
 - **O-18 closed.** No journal texts were supplied and the owner confirmed the
   item, read as accepting the working-paper copies (PM-135, PM-137) and the
   course-page copy (PM-162).
-- **O-17 and O-19 stay open.** The owner's message confirmed both items
-  without choosing among their options. Nothing was changed: PM-239, PM-238
-  and PM-217 remain blocked; PM-104 and PM-277 remain verified.
+- **O-17 closed.** PM-239, PM-238 and PM-217 stay blocked.
+- **O-19 closed.** PM-104 and PM-277 stay verified against exact
+  calculations, with their non-reproduced published numbers recorded and not
+  asserted.
 
 ## Open, needs the owner's decision
 
@@ -658,14 +659,3 @@ Each is also recorded in the model's spec.
   threshold model, or change the row to the cited paper's model.
 - **O-16** PM-097, PM-260, PM-083 are blocked on unreadable sources: supply
   the papers or approve substitutes.
-- **O-17** PM-217 Active rotators is blocked (source not readable), PM-239
-  Rock-paper-scissors and PM-238 Civil violence are blocked because their
-  sources leave simulation rules open and the literal reading does not
-  reproduce the central result (D-050). Supply the papers or the authors'
-  code conventions, accept the literal readings with the non-reproduction
-  recorded, or leave blocked.
-
-- **O-19** PM-104: Table 1 of the source does not follow from the rule its
-  text states; PM-277: exponents for a > 1 are not reproduced. Keep both as
-  verified against exact calculations, or block them under the line taken
-  for PM-239 and PM-238.
