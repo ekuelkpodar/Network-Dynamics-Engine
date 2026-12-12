@@ -2611,6 +2611,10 @@ network is not available, so Figs. 6 and 7 were not attempted.
 - Front end: PM-104 on a directed network needs a directed network built or
   uploaded.
 
+## 12. Found while extending the catalogue (batch 9)
+
+Entries are numbered by package: 12.A contagion, 12.B walks, 12.C opinion, 12.D biology, 12.E oscillators, 12.F overload. The sections appear in the order the packages were merged.
+
 ## 12.A contagion package
 
 Models PM-099, PM-014, PM-191 (all engine E1 in the registry).
