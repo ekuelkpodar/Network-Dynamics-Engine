@@ -2250,3 +2250,109 @@ def food_web_robustness_fit(connectance: float, order: str = "most-connected") -
         raise ValueError("connectance must be positive")
     slope, const = fits[order]
     return slope * math.log(connectance) + const
+# ------------------------------------------- cross-holdings and fire sales
+def cross_holdings_dependency(graph: StaticGraph, holdings: str = "edge-weights",
+                              integration: float = 0.5) -> NDArray[np.float64]:
+    """The dependency matrix A = C^ (I - C)^-1 of Elliott, Golub & Jackson
+    (2014, Eq. 3): A[i, j] is the share of organisation j's asset that
+    ultimately belongs to the outside owners of i.  Every column adds up to 1.
+
+    C[i, j] is the share of j held by i and C^ is the diagonal matrix of the
+    shares left to outside owners, 1 minus the column sums of C.  The edge
+    u -> v of weight w means that v holds the share w of u.  With
+    ``holdings="equal-shares"`` the weights are ignored and a share
+    ``integration`` of every organisation that has holders is split evenly
+    among them (their Sec. III.A)."""
+    a = np.asarray(graph.to_scipy().todense(), np.float64)
+    if holdings == "equal-shares":
+        pattern = (a != 0).astype(np.float64)
+        holders = pattern.sum(axis=1)
+        share = np.divide(integration, holders, out=np.zeros_like(holders), where=holders > 0)
+        c = (pattern * share[:, None]).T
+    elif holdings == "edge-weights":
+        c = a.T
+    else:
+        raise ValueError("holdings must be 'equal-shares' or 'edge-weights'")
+    held = c.sum(axis=0)
+    if np.any(c < 0) or np.any(held >= 1.0):
+        raise ValueError("the shares of an organisation held by others must be non-negative and add up to less than 1")
+    return np.asarray(np.diag(1.0 - held) @ np.linalg.inv(np.eye(graph.n_nodes) - c), np.float64)
+
+
+def fire_sale_price(graph: StaticGraph, illiquid: Any, liquid: Any, capital_ratio: float,
+                    price_impact: float, price: Any) -> NDArray[np.float64]:
+    """The map Phi(p) = exp(-alpha s(p)) of Cifuentes, Ferrucci & Shin (2005,
+    Sec. 2.3): the market price of the illiquid asset that results when all
+    balance sheets are valued at the price p.  An equilibrium price is a
+    fixed point, Phi(p) = p; where Phi(p) < p the price spirals down, and if
+    Phi(p) >= p for every p the only equilibrium is p = 1 (their
+    Propositions 2 and 3).  ``price`` may be an array of prices in (0, 1].
+    Edge u -> v of weight w: u owes v the amount w."""
+    from .engines.e11_clearing import forced_sales, relative_liabilities
+
+    n = graph.n_nodes
+    owed, pi_t = relative_liabilities(graph)
+    e = np.broadcast_to(np.asarray(illiquid, np.float64), (n,)).copy()
+    c = np.broadcast_to(np.asarray(liquid, np.float64), (n,)).copy()
+    prices = np.atleast_1d(np.asarray(price, np.float64))
+    if np.any(prices <= 0.0) or np.any(prices > 1.0):
+        raise ValueError("prices must be above 0 and at most 1")
+    sold = [float(forced_sales(owed, pi_t, e, c, capital_ratio, float(p))["sold"].sum()) for p in prices]
+    return np.asarray(np.exp(-price_impact * np.asarray(sold)), np.float64)
+
+
+def fire_sale_measures(graph: StaticGraph, leverage: Any, price_impact: Any,
+                       shock: Any) -> dict[str, Any]:
+    """The first-round measures of Greenwood, Landier & Thesmar ('Vulnerable
+    Banks', 2011 draft, Sec. 3.2) for a holdings network: an edge from bank i
+    to asset k with weight h means that i holds h of k.
+
+    ``leverage`` (debt over equity, read at bank nodes), ``price_impact``
+    (price change per unit sold, read at asset nodes) and ``shock`` (the return
+    of each asset, read at asset nodes; entries of bank nodes are shocks to
+    that bank alone) are one number or one number per node.  With a_i the
+    total holdings of bank i, m_ik = h_ik / a_i, equity e_i = a_i / (1 + b_i)
+    and R1 = M S the banks' direct returns, the round of sales gives the
+    returns R2 = M L M' B A R1 (their Eq. 6), and
+
+    * ``aggregate_vulnerability``  1' A R2 / sum(e)                     (Eq. 7)
+    * ``systemicness``             per bank, 1' A M L M' B A e_i e_i' R1 / sum(e)  (Eq. 9)
+    * ``vulnerability``            per bank, a_i R2_i / e_i = (1 + b_i) R2_i  (Eqs. 12-13)
+    * ``direct_exposure``          per bank, a_i R1_i / e_i  (the paper's V0, Sec. 4.2)
+    * ``direct_return``, ``fire_sale_return``  R1 and R2 per bank
+    * ``price_change``             per asset, L M' B A R1  (Eq. 5)
+
+    Per-node results are NaN at nodes of the other kind.  The measures are
+    linear in the shock: a shock of -0.5 on an asset is a 50% write-down."""
+    n = graph.n_nodes
+    if not graph.directed:
+        raise ValueError("a holdings network needs directed links, from each bank to the assets it holds")
+    h = np.asarray(graph.to_scipy().todense(), np.float64)
+    a = h.sum(axis=1)
+    banks = a > 0
+    assets = h.sum(axis=0) > 0
+    if np.any(banks & assets):
+        raise ValueError("a node either holds assets (a bank) or is held (an asset), not both")
+    b = np.where(banks, np.broadcast_to(np.asarray(leverage, np.float64), (n,)), 0.0)
+    liq = np.where(assets, np.broadcast_to(np.asarray(price_impact, np.float64), (n,)), 0.0)
+    s = np.broadcast_to(np.asarray(shock, np.float64), (n,))
+    m = np.divide(h, a[:, None], out=np.zeros_like(h), where=a[:, None] > 0)
+    r1 = np.where(banks, s, 0.0) + m @ np.where(assets, s, 0.0)
+    spill = m @ np.diag(liq) @ m.T @ np.diag(b * a)       # M L M' B A
+    r2 = spill @ r1
+    equity = np.divide(a, 1.0 + b, out=np.zeros_like(a), where=banks)
+    total = float(equity.sum())
+
+    def only(mask: NDArray[np.bool_], values: NDArray[np.float64]) -> NDArray[np.float64]:
+        return np.where(mask, values, np.nan)
+
+    return {
+        "aggregate_vulnerability": float(a @ r2) / total,
+        "systemicness": only(banks, (a @ spill) * r1 / total),
+        "vulnerability": only(banks, (1.0 + b) * r2),
+        "direct_exposure": only(banks, (1.0 + b) * r1),
+        "direct_return": only(banks, r1),
+        "fire_sale_return": only(banks, r2),
+        "price_change": only(assets, liq * (m.T @ (b * a * r1))),
+        "total_equity": total,
+    }

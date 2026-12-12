@@ -185,6 +185,14 @@ class LinearRule(_Frozen):
     * ``W-sym``       x <- W x, with W = D^-1/2 A D^-1/2.
     * ``L-left``      x <- x L, with L = D - A; stored as M = L^T.
     * ``A-left``      x <- x A; stored as M = A^T (the adjacency matrix itself).
+    * ``holdings``    a two-sided graph of holders and things held: every edge
+      i -> k of weight h says that holder i has the amount h of k.  A node has
+      outgoing edges (a holder) or incoming edges (a thing held), not both.
+      One iteration takes the holders' values r to
+      f_k = impact_k * sum_i h_ik * leverage_i * r_i on the things held and to
+      r_i = sum_k (h_ik / a_i) f_k on the holders, a_i being the out-strength
+      of i.  ``leverage`` and ``impact`` name per-node parameters.  The start
+      vector e is first turned into r_i = e_i + sum_k (h_ik / a_i) e_k.
     * ``parameter``   one of T-left, W-row and W-sym, selected by the choice
       parameter ``operator_param`` (``random-walk`` = T-left, ``row`` = W-row,
       ``symmetric`` = W-sym).
@@ -213,10 +221,13 @@ class LinearRule(_Frozen):
       shortest-path distance and a the parameter named by ``reweight_param``.
 
     ``simple_graph`` restricts the rule to undirected, unweighted graphs.
+
+    ``default_steps`` is the number of iterations of an ``iterate`` run that
+    gives no step limit (without it the engine's general limit applies).
     """
 
     kind: Literal["linear"] = "linear"
-    operator: Literal["T-left", "W-row", "W-sym", "L-left", "A-left", "parameter"]
+    operator: Literal["T-left", "W-row", "W-sym", "L-left", "A-left", "parameter", "holdings"]
     operator_param: str | None = None
     mode: Literal["iterate", "flow", "walker"]
     gain: str = "1"
@@ -229,6 +240,9 @@ class LinearRule(_Frozen):
     reweight: Literal["none", "leading-eigenvector", "distance-power"] = "none"
     reweight_param: str | None = None
     simple_graph: bool = False
+    leverage: str | None = None
+    impact: str | None = None
+    default_steps: int | None = None
 
 
 # ---------------------------------------------------------------- E4 rules
@@ -652,16 +666,45 @@ class ClearingRule(_Frozen):
       creditor's ``equity`` (at most 1), once.  ``shock`` is the initial
       distress of the starting nodes; ``value`` chooses the weights with which
       the distress of the nodes is added up.
+    * ``cross-holdings``  the edge u -> v of weight w means that v holds the
+      share w of u.  Every node owns one asset worth ``asset``; the starting
+      nodes lose the share ``shock`` of it.  The value of a node to its
+      outside owners is its share of everything it holds directly and through
+      other nodes, less failure costs; a node whose value is below its
+      threshold fails and its failure cost is taken off its asset.  The engine
+      iterates from "nobody has failed" to the consistent set with the fewest
+      failures.  ``holdings`` chooses between shares read from the edge
+      weights and a share ``integration`` of every node split evenly among
+      its holders; ``threshold`` with ``threshold_rule`` and ``failure_cost``
+      with ``failure_cost_rule`` give the thresholds and costs.
+    * ``fire-sale``  payment clearing in which every node holds ``liquid``
+      cash and ``illiquid`` units of one common asset marked at its market
+      price.  A node whose equity is below ``capital_ratio`` times its assets
+      sells cash first and then the asset; the price is exp(-``price_impact``
+      x units sold).  The engine iterates on the price, starting at
+      ``initial_price`` and clearing the payments at every price.
     """
 
     kind: Literal["clearing"] = "clearing"
-    process: Literal["payments", "debtrank"]
+    process: Literal["payments", "debtrank", "cross-holdings", "fire-sale"]
     external: str | None = None
     recovery_external: str | None = None
     recovery_interbank: str | None = None
     equity: str | None = None
     shock: str | None = None
     value: str | None = None
+    asset: str | None = None
+    holdings: str | None = None
+    integration: str | None = None
+    threshold: str | None = None
+    threshold_rule: str | None = None
+    failure_cost: str | None = None
+    failure_cost_rule: str | None = None
+    illiquid: str | None = None
+    liquid: str | None = None
+    capital_ratio: str | None = None
+    price_impact: str | None = None
+    initial_price: str | None = None
 
     @model_validator(mode="after")
     def _check(self) -> ClearingRule:
@@ -669,6 +712,15 @@ class ClearingRule(_Frozen):
             raise ValueError("payment clearing needs the parameter of outside assets")
         if self.process == "debtrank" and None in (self.equity, self.shock, self.value):
             raise ValueError("debtrank needs equity, shock and value parameters")
+        if self.process == "cross-holdings" and None in (
+                self.asset, self.shock, self.holdings, self.integration, self.threshold,
+                self.threshold_rule, self.failure_cost, self.failure_cost_rule):
+            raise ValueError("cross-holdings needs asset, shock, holdings, integration, threshold "
+                             "and failure-cost parameters")
+        if self.process == "fire-sale" and None in (
+                self.illiquid, self.liquid, self.capital_ratio, self.price_impact, self.initial_price):
+            raise ValueError("fire-sale clearing needs illiquid, liquid, capital-ratio, price-impact "
+                             "and initial-price parameters")
         return self
 
 

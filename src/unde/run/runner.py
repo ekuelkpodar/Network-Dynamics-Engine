@@ -56,8 +56,10 @@ def _prepare(
     resolved = spec.resolve_params(given)
     engine = engine_for(spec.engine, spec.rule_for(variant))
     compiled = engine.compile(spec, graph, resolved, variant)
-    stop = StopSpec(max_time=max_time,
-                    max_steps=engine.default_max_steps if max_steps is None else max_steps)
+    if max_steps is None:
+        # a rule can name its own number of steps for a run that gives no limit
+        max_steps = getattr(compiled.rule, "default_steps", None) or engine.default_max_steps
+    stop = StopSpec(max_time=max_time, max_steps=max_steps)
     stored = {k: (v.tolist() if isinstance(v, np.ndarray) else v) for k, v in resolved.items()}
     cfg = RunConfig(
         model=spec.id, variant=variant, params=stored,

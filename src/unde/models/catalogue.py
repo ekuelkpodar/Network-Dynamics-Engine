@@ -3508,6 +3508,234 @@ HODGKIN_HUXLEY = ModelSpec(
     ),
 )
 
+# ----------------------------------------------------------------- batch 8: finance
+_EGJ_READS = ("The network records who holds whom: an edge u -> v of weight w means that v holds the "
+              "share w of u (the paper's C_vu = w), so that losses travel along the edges; an undirected "
+              "edge is a pair of holdings, one each way.")
+
+_EGJ_OPEN = ("Every organisation owns exactly one asset (the paper's D = I, used in all its simulations "
+             "and in its Sec. V); several assets per organisation are not implemented. Of the consistent "
+             "sets of failures, the one with the fewest failures is computed (the paper's best-case "
+             "equilibrium, Sec. II.B). The paper does not discuss rounding: an organisation fails when "
+             "its value is below its threshold by more than 1e-12 of the threshold. With failure costs "
+             "that are a share of the asset, the asset value after the shock is used (the paper's "
+             "beta_i(p) = lambda_i p_i, Sec. I.E). Sec. III.B of the paper says that in its simulations a "
+             "failing organisation loses beta_i = its threshold. Applied to every organisation, the one "
+             "whose asset was set to 0 included, that rule gives much larger cascades than the paper's "
+             "Fig. 2 (about 94% failing at expected degree 4.3 for theta = 0.93, where the figure shows "
+             "about 45%). The figure is reproduced when the organisation whose asset is already worthless "
+             "loses nothing more: either with beta_i = p_i (Sec. III.A, the default here) or with the "
+             "threshold rule and no cost for the starting organisation; the two cannot be told apart "
+             "from the figure.")
+
+ELLIOTT_GOLUB_JACKSON = ModelSpec(
+    id="PM-091", name="Elliott–Golub–Jackson", engine="E11",
+    summary="Organisations hold shares of each other. One whose value falls below a threshold fails "
+            "and loses a further lump of value, which its holders share; failures are found wave by wave.",
+    rule=ClearingRule(process="cross-holdings", asset="asset_value", shock="shock", holdings="holdings",
+                      integration="integration", threshold="threshold", threshold_rule="threshold_rule",
+                      failure_cost="failure_cost", failure_cost_rule="failure_cost_rule"),
+    params=(
+        ParamSpec(name="holdings", symbol="C", kind="choice", choices=("equal-shares", "edge-weights"),
+                  default="equal-shares", default_origin="source",
+                  default_reason="Sec. III.A and III.B: C_ij = c G_ij / d_j, the form used in all the paper's "
+                                 "simulated networks; 'edge-weights' is the general matrix C of Sec. I.A",
+                  meaning="where the cross-holdings come from: a share c of every organisation split evenly "
+                          "among the organisations that hold it (link weights are ignored), or the link "
+                          "weights themselves as shares"),
+        ParamSpec(name="integration", symbol="c", lower=0.0, upper=1.0, default=0.5, default_origin="source",
+                  default_reason="Fig. 2: 'c = 0.5'", source_symbol="c",
+                  meaning="share of every organisation held by other organisations, at least 0 and below 1 "
+                          "(used with equal shares only)"),
+        ParamSpec(name="asset_value", symbol="p", kind="scalar-or-node-vector", lower=0.0, default=1.0,
+                  default_origin="source", default_reason="Sec. III.B: 'we also start with asset values of p_i = 1'",
+                  meaning="value of the asset each organisation owns: one number for all or one per node"),
+        ParamSpec(name="shock", symbol="s", lower=0.0, upper=1.0, default=1.0, default_origin="source",
+                  default_reason="Sec. III.B, Step 4: 'drop the value (p_i) of i's proprietary asset to 0'",
+                  meaning="share of its asset value that each starting organisation loses (1: the asset "
+                          "becomes worthless)"),
+        ParamSpec(name="threshold_rule", symbol="rule for v̲", kind="choice",
+                  choices=("share-of-initial-value", "amount"), default="share-of-initial-value",
+                  default_origin="source", default_reason="Sec. III.B, Step 3: thresholds θ v_i, v_i being the "
+                                                          "value before the shock",
+                  meaning="whether the threshold is a share θ of the organisation's value before the shock, "
+                          "or an amount"),
+        ParamSpec(name="threshold", symbol="θ", kind="scalar-or-node-vector", lower=0.0, default=0.93,
+                  default_origin="source",
+                  default_reason="Fig. 2, panel A: θ = 0.93, 'for which the curves display their typical "
+                                 "nonmonotonicities clearly'; the paper works with θ between 0.8 and 1",
+                  source_symbol="θ, v̲_i",
+                  meaning="failure threshold: an organisation fails when its value is below it (a share of "
+                          "the value before the shock, or an amount; one number for all or one per node)"),
+        ParamSpec(name="failure_cost_rule", symbol="rule for β", kind="choice",
+                  choices=("share-of-threshold", "share-of-asset", "amount"), default="share-of-asset",
+                  default_origin="source",
+                  default_reason="Sec. III.A: 'β_i = p_i, so that a failing organization has its proprietary "
+                                 "asset completely devalued' (and footnote 54). Sec. III.B instead prints "
+                                 "β_i = v̲_i; taken literally, that rule does not reproduce Fig. 2, the "
+                                 "default does (see the notes). Sec. V uses half the threshold, Sec. II.B "
+                                 "an amount",
+                  meaning="whether the failure cost is a share of the organisation's asset value after the "
+                          "shock, a multiple of its threshold, or an amount"),
+        ParamSpec(name="failure_cost", symbol="β", kind="scalar-or-node-vector", lower=0.0, default=1.0,
+                  default_origin="source",
+                  default_reason="Sec. III.A: β_i = p_i, the whole asset (Sec. III.B: one times the threshold)",
+                  source_symbol="β_i, λ_i",
+                  meaning="value an organisation loses when it fails (a share of its asset, a multiple of "
+                          "its threshold, or an amount; one number for all or one per node)"),
+    ),
+    source=SourceRef(
+        registry_source="https://doi.org/10.1257/aer.104.10.3115",
+        implemented_from="Elliott, Golub & Jackson, 'Financial Networks and Contagion', American Economic "
+                         "Review 104(10), 3115-3153 (2014), the published article, with its online appendix "
+                         "(dated 29 August 2014)",
+        url="https://authors.library.caltech.edu/records/cx1k1-jat80", read="sections",
+        locations="Sec. I.A-I.G: Eqs. (1)-(5), dependency matrix A, the two-organisation example; Sec. II.A-II.C: "
+                  "the example continued (Fig. 1) and the algorithm for cascade hierarchies; Sec. III.A: the "
+                  "matrix C = c G / d, Lemma 2 and Proposition 3 (statements); Sec. III.B: the simulation "
+                  "steps 1-5 and Figs. 2 and 4; Sec. V and Table 1; online appendix Sec. 1 and Sec. 10",
+        notes="Read as the publisher's PDF deposited in the Caltech repository. Not read closely: Sec. I.H, "
+              "Sec. IV (core-periphery, segregation, power-law and common-asset variants), the proofs, and "
+              "Sec. 2-9 of the online appendix. " + _EGJ_READS + " " + _EGJ_OPEN,
+    ),
+    analytic=("cross_holdings_dependency",),
+    verification=(
+        "tests/verification/test_e11_cross_holdings.py::test_dependency_matrices_of_the_two_examples",
+        "tests/verification/test_e11_cross_holdings.py::test_failure_frontiers_of_figure_1",
+        "tests/verification/test_e11_cross_holdings.py::test_european_dependency_matrix",
+        "tests/verification/test_e11_cross_holdings.py::test_best_case_equilibrium_by_enumeration",
+        "tests/verification/test_e11_cross_holdings.py::test_hand_worked_chain",
+        "tests/verification/test_e11_cross_holdings.py::test_first_failure_is_certain_up_to_half_integration",
+        "tests/verification/test_e11_cross_holdings.py::test_figure_2_diversification_curve",
+    ),
+    notes=_EGJ_READS + " " + _EGJ_OPEN,
+)
+
+_CFS_OPEN = ("Implemented: the framework of Sec. 2 (payments, capital requirement, sales, price). Deposits "
+             "and other outside creditors are not a separate parameter: they are obligations to a node that "
+             "owes nothing and holds nothing, which is paid pro rata like any other creditor. Not "
+             "implemented: the simulation algorithm of Sec. 3, which is described in words only (the 'sudden "
+             "death' of a bank with a given loss, the handing over of a liquidated bank's interbank claims "
+             "to its creditors, a floor on the price); its charts are therefore not reproduced. For a given "
+             "price the greatest clearing vector is used (unique under the paper's Lemma 1). The price "
+             "iteration ends when one step changes the price by less than 1e-12 of it; the paper gives no "
+             "stopping rule. A sale smaller than 1e-12 of a node's holding counts as no sale.")
+
+FIRE_SALE_CLEARING = ModelSpec(
+    id="PM-135", name="Fire-sale clearing", engine="E11",
+    summary="Banks owe each other money and all hold one illiquid asset valued at its market price. A bank "
+            "short of capital sells the asset, the price falls for everyone, and more banks have to sell.",
+    rule=ClearingRule(process="fire-sale", illiquid="illiquid_assets", liquid="liquid_assets",
+                      capital_ratio="capital_ratio", price_impact="price_impact",
+                      initial_price="initial_price"),
+    params=(
+        ParamSpec(name="illiquid_assets", symbol="e", kind="scalar-or-node-vector", lower=0.0,
+                  meaning="units of the illiquid asset each node holds (worth 1 each at the price before "
+                          "any sale): one number for all nodes or one per node"),
+        ParamSpec(name="liquid_assets", symbol="c", kind="scalar-or-node-vector", lower=0.0,
+                  meaning="cash and other liquid assets of each node, at a fixed price of 1: one number for "
+                          "all nodes or one per node"),
+        ParamSpec(name="price_impact", symbol="α", lower=0.0,
+                  meaning="how fast the price falls with sales: price = exp(−α × units sold). 0 keeps the "
+                          "price at 1. The paper's simulations choose α so that the price halves when "
+                          "every unit is sold, α = ln 2 / (all units held)"),
+        ParamSpec(name="capital_ratio", symbol="r*", lower=0.0, upper=1.0, default=0.07,
+                  default_origin="source",
+                  default_reason="Sec. 3.2: 'banks' equity must be at least 7% of total assets'",
+                  meaning="required ratio of equity to assets (above 0, below 1); a node below it sells assets"),
+        ParamSpec(name="initial_price", symbol="p₀", lower=0.0, upper=1.0, default=1.0,
+                  default_origin="source",
+                  default_reason="Sec. 2.3: the price is 1 when nothing is sold, 'the status quo price'; a "
+                                 "lower value is the paper's 'downward shock to the price'",
+                  meaning="price of the illiquid asset at which the balance sheets are first valued "
+                          "(above 0, at most 1)"),
+    ),
+    source=SourceRef(
+        registry_source="https://doi.org/10.1162/jeea.2005.3.2-3.556",
+        implemented_from="Cifuentes, Ferrucci & Shin, 'Liquidity risk and contagion', Bank of England Working "
+                         "Paper no. 264 (2005), the authors' working-paper version of J. Eur. Econ. Assoc. "
+                         "3(2-3), 556-566 (2005)",
+        url="https://www.bankofengland.co.uk/-/media/boe/files/working-paper/2005/liquidity-risk-and-contagion.pdf",
+        read="sections",
+        locations="Sec. 2: Eqs. (1)-(3) and Lemma 1; Sec. 2.1: Eq. (4); Sec. 2.2: equilibrium and the sale "
+                  "s_i(p); Sec. 2.3: Eq. (5), conditions (6)-(7), the step adjustment and Propositions 2-3; "
+                  "Sec. 3.1-3.2 and Sec. 4.1-4.2 (read, not implemented)",
+        notes="The journal article was not accessible; the working paper is the copy listed as open for its "
+              "DOI and has the same title, authors and year, but is longer, so the journal text may differ. "
+              "Not read closely: Sec. 1, Sec. 4.3 onwards and Sec. 5. " + _OWES + " " + _CFS_OPEN,
+    ),
+    analytic=("fire_sale_price",),
+    verification=(
+        "tests/verification/test_e11_fire_sale.py::test_hand_worked_first_sale",
+        "tests/verification/test_e11_fire_sale.py::test_single_bank_price_matches_scalar_root",
+        "tests/verification/test_e11_fire_sale.py::test_identical_banks_match_scalar_root",
+        "tests/verification/test_e11_fire_sale.py::test_equilibrium_conditions_on_random_networks",
+        "tests/verification/test_e11_fire_sale.py::test_no_price_impact_is_eisenberg_noe",
+        "tests/verification/test_e11_fire_sale.py::test_matches_independent_reference",
+    ),
+    notes=_OWES + " " + _CFS_OPEN,
+)
+
+_GLT_READS = ("The network has two kinds of node, banks and assets: an edge from a bank to an asset with "
+              "weight h says that the bank holds h units of money of that asset (the paper's m_ik a_i). A "
+              "bank's total assets are the sum of its holdings, so cash is an asset node like any other, "
+              "with price impact 0. A node is a bank (it has outgoing edges) or an asset (incoming edges), "
+              "never both.")
+
+_GLT_OPEN = ("The values are returns: a bank's return on its assets, an asset's price change. The start "
+             "vector holds the shock to each asset (the paper's S) and, on bank nodes, a shock to that "
+             "bank alone (the paper's idiosyncratic term of Eq. 1, used in its Eq. 15); the banks' direct "
+             "returns M S are added before the first round. One iteration is one round of deleveraging; "
+             "the paper studies the first round only, which is the default number of iterations. Further "
+             "rounds multiply by the same matrix with the banks' assets left at their starting values, as "
+             "the paper writes it; they can grow without bound. Not implemented: the cap of Eq. (3) (a "
+             "bank cannot sell more than it has), which is not linear, and the alternative liquidation rule "
+             "of Sec. 4.5. The measures AV, S(i) and V(i) of Eqs. (7), (9) and (12) are functions of the "
+             "end state and are given by the analytic function fire_sale_measures.")
+
+VULNERABLE_BANKS = ModelSpec(
+    id="PM-137", name="Vulnerable banks", engine="E3",
+    summary="Banks that lose money sell assets to get back to their target leverage. The sales move "
+            "prices, which hits every other bank holding the same assets.",
+    rule=LinearRule(operator="holdings", mode="iterate", leverage="leverage", impact="price_impact",
+                    default_steps=1),
+    params=(
+        ParamSpec(name="leverage", symbol="b", kind="scalar-or-node-vector", lower=0.0,
+                  source_symbol="B_ii = d_i / e_i",
+                  meaning="target ratio of debt to equity of each bank: one number for all banks or one "
+                          "per node (the entries of asset nodes are not used)"),
+        ParamSpec(name="price_impact", symbol="l", kind="scalar-or-node-vector", lower=0.0,
+                  source_symbol="L_kk",
+                  meaning="price change of an asset per unit of money sold: one number for all assets or "
+                          "one per node (the entries of bank nodes are not used). The paper's European "
+                          "application uses 1e-13 per euro for every asset"),
+    ),
+    source=SourceRef(
+        registry_source="https://doi.org/10.1016/j.jfineco.2014.11.006",
+        implemented_from="Greenwood, Landier & Thesmar, 'Vulnerable Banks', draft of November 2011 (IDEI "
+                         "working paper no. 700, Toulouse; SSRN 1961952), the authors' working-paper version "
+                         "of J. Financ. Econ. 115(3), 471-485 (2015)",
+        url="https://tse-fr.eu/sites/default/files/medias/doc/wp/2011/wp_idei_700.pdf", read="sections",
+        locations="Sec. 3.1: Eqs. (1)-(6) and Assumptions 1-3; Sec. 3.2: Eqs. (7)-(17), aggregate "
+                  "vulnerability, systemicness, vulnerability; Sec. 3.3: the two-bank examples, Eq. (18) and "
+                  "the merger; Sec. 4.1-4.3 and 4.5 (data and results, read, not reproduced)",
+        notes="The journal article was not accessible; the 2011 draft is the copy listed as open for its DOI. "
+              "It was published more than three years later, so the journal text may differ. Not read: "
+              "Sec. 1-2, Sec. 4.4, Sec. 5 (US banks), Sec. 6, appendices and tables. The paper's empirical "
+              "results rest on bank data (EBA stress test 2011) that are not in the paper and were not "
+              "used. " + _GLT_READS + " " + _GLT_OPEN,
+    ),
+    analytic=("fire_sale_measures",),
+    verification=(
+        "tests/verification/test_e3_vulnerable_banks.py::test_leverage_targeting_example",
+        "tests/verification/test_e3_vulnerable_banks.py::test_two_bank_closed_forms_of_section_3_3",
+        "tests/verification/test_e3_vulnerable_banks.py::test_merger_example",
+        "tests/verification/test_e3_vulnerable_banks.py::test_matches_dense_matrix_formula",
+        "tests/verification/test_e3_vulnerable_banks.py::test_measures_match_their_expansions",
+    ),
+    notes=_GLT_READS + " " + _GLT_OPEN,
+)
+
 SPECS: tuple[ModelSpec, ...] = (
     SI, SIS, SIR, SIRS, SEIR, SEIRS,
     INDEPENDENT_CASCADE, LINEAR_THRESHOLD, WATTS,
@@ -3532,6 +3760,7 @@ SPECS: tuple[ModelSpec, ...] = (
     MINORITY_GAME, CODA, KINETIC_EXCHANGE,
     WILSON_COWAN, MORRIS_LECAR, HODGKIN_HUXLEY,
     CONT_BOUCHAUD, LIMITED_PATH, FOOD_WEB,
+    ELLIOTT_GOLUB_JACKSON, FIRE_SALE_CLEARING, VULNERABLE_BANKS,
 )
 
 _GOMPERTZ_TABLE = ("Art. 12, foot of the Northampton column of the table on p. 529 (Art. 7 derives it)")
