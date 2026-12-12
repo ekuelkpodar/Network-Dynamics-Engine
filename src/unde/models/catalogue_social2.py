@@ -1,6 +1,7 @@
-"""Spec of the cultural market model (PM-270) and the reasons why the
-collaborative edit-conflict model (PM-315) and structural-diversity contagion
-(PM-269) are blocked.
+"""Spec of the cultural market model (PM-270) and the reason why
+structural-diversity contagion (PM-269) is blocked.  The collaborative
+edit-conflict model (PM-315), blocked here at first, is now in
+:mod:`unde.models.catalogue_editwar`.
 
 Kept in a module of their own; :mod:`unde.models.catalogue` lists them with
 the others.
@@ -118,21 +119,6 @@ CULTURAL_MARKET = ModelSpec(
 SOCIAL2_SPECS = (CULTURAL_MARKET,)
 
 BLOCKED_SOCIAL2: dict[str, str] = {
-    "PM-315": "Collaborative edit-conflict model: the registry's source (Török, Iñiguez, Yasseri, San Miguel, "
-              "Kaski, Kertész, Phys. Rev. Lett. 110, 088701 (2013); read in full with its supplement as "
-              "arXiv:1207.4914v2) starts its simulations from the groups that bounded-confidence "
-              "dynamics with tolerance 0.2 forms out of uniformly random opinions, and says these are "
-              "'one large mainstream and two small extremist groups', the mainstream at 1/2. Simulated "
-              "as stated (300 to 3000 agents) that start gives two large groups of about half the "
-              "agents each, at 0.27 and 0.73, and a handful of agents elsewhere. From it the paper's "
-              "central result does not appear: at the parameters of its regime I (medium tolerance "
-              "0.075, convergence 0.2), where the paper reports a relaxation time that grows "
-              "exponentially with the number of agents, 28 of 30 runs reached consensus within 5000 "
-              "steps, typically after about 250 steps for 300, 1000 and 3000 agents alike. With a "
-              "hand-built start of three groups the same interaction rules do give the three regimes, "
-              "but the sizes and positions of the groups are not in the paper and would be ours. Also "
-              "open: the order of the two kinds of interaction within a time step and when the groups "
-              "count as formed. Nothing is implemented; see REGISTRY_ISSUES 13.D.2.",
     "PM-269": "Structural-diversity contagion: the registry's source (Ugander, Backstrom, Marlow, "
               "Kleinberg, PNAS 109(16), 5962-5966 (2012)) could not be read in full: the publisher's "
               "page refused automated access (HTTP 403 at pnas.org), PubMed Central (PMC3341012) "

@@ -17,6 +17,7 @@ from . import e4_traffic as _e4_traffic  # noqa: F401  (registers its differenti
 from . import e4_transients as _e4_transients  # noqa: F401  (registers its system)
 from . import e12_argument as _e12_argument  # noqa: F401  (registers its agent model)
 from . import e12_collective as _e12_collective  # noqa: F401  (registers its agent models)
+from . import e12_medium as _e12_medium  # noqa: F401  (registers its agent model)
 from . import e12_pairwise as _e12_pairwise  # noqa: F401  (registers its agent models)
 from . import e12_social as _e12_social  # noqa: F401  (registers its agent models)
 from . import e12_swarm as _e12_swarm  # noqa: F401  (registers its agent model)

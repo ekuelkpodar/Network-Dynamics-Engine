@@ -4304,3 +4304,6 @@ from .catalogue_transients import BLOCKED_TRANSIENTS, TRANSIENTS_SPECS  # noqa: 
 
 SPECS = (*SPECS, *TRANSIENTS_SPECS)
 BLOCKED.update(BLOCKED_TRANSIENTS)
+from .catalogue_editwar import EDITWAR_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *EDITWAR_SPECS)

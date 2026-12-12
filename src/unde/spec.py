@@ -658,13 +658,16 @@ class AgentRule(_Frozen):
     * ``argument-exchange``  agents keep a fixed number of arguments for or
       against an issue in mind; an agent hears one argument of a partner chosen
       by similarity of opinion and forgets its least recent one.
+    * ``shared-medium``  agents with bounded confidence meet in pairs and also
+      meet one common product: an agent that does not tolerate the product's
+      opinion changes it, an agent that does moves towards it.
     """
 
     kind: Literal["agent"] = "agent"
     model: Literal["vicsek", "hegselmann-krause", "deffuant-weisbuch", "naming-game",
                    "minority-game", "coda", "kinetic-exchange",
                    "information-cascade", "meme-competition", "swarmalators",
-                   "argument-exchange"]
+                   "argument-exchange", "shared-medium"]
 
 
 # ---------------------------------------------------------------- E8 rules

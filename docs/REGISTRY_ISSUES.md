@@ -3894,6 +3894,7 @@ Markov-chain calculation for a driven neuron.
 
 Models PM-315 (engine E12 in the registry), PM-270 (E1), PM-269 (E2). One was
 implemented (PM-270) and two are blocked.
+(Note of 2026-12-12: PM-315 was implemented later; see 14.G.)
 
 ### 13.D.1 PM-270 Cultural market model: implemented; the paper's numbers could not be attempted
 
@@ -4018,6 +4019,11 @@ and positions marked as chosen), the model could be built on the existing
 agent engine (E12), reusing the pair meeting of the Deffuant–Weisbuch rule
 set; the closed forms available as checks are the limit of oscillation
 ε_A* = 1/(2 − μ_A) and the regime III boundary μ_A = 1 − ε_A/(1/2 − ε_A).
+
+Note of 2026-12-12: the owner accepted this (DECISIONS D-054, O-33). PM-315
+is now implemented with a three-group start given as parameters marked as
+chosen, and is no longer in `BLOCKED`; see 14.G.1. The measurements above
+were repeated with the new code and came out the same (14.G.1, item 1).
 The agent-replacement part (Fig. 4, Eq. 5 with one fitted constant) was not
 tried.
 
@@ -4780,3 +4786,145 @@ The row's "link capacities" are the source's (1 + α) L_ij.
   per-site results (firing times, final concentrations), which a single run
   stores, so the concentration profile of the source's Fig. 2 can be drawn
   from Python only.
+
+## 14.G editwar package
+
+Model PM-315 (engine E12). Implemented, with a start chosen by the
+implementers as the owner decided (DECISIONS D-054, O-33).
+
+### 14.G.1 PM-315 Collaborative edit-conflict model: implemented with a chosen three-group start
+
+Source read in full, with its figures: Török, Iñiguez, Yasseri, San Miguel,
+Kaski, Kertész, Phys. Rev. Lett. 110, 088701 (2013), as the TeX source and
+PDF of arXiv:1207.4914v2 (22 Nov 2012), which has the Supplementary Material
+appended. The model was blocked in batch 10 (13.D.2, kept as written).
+
+What is from the source: the pair rule (Eq. 1, strict condition
+|x_i − x_j| < ε_T), the medium rule (the medium moves if |x_i − A| > ε_A,
+the agent moves if |x_i − A| ≤ ε_A), N of each interaction per time step,
+consensus as the end, the conflict measure S (Eq. 2), ε_T = 0.2, μ_T = 0.5,
+the three parameter pairs of Fig. 2, replacement with probability p_new
+"before the interactions", and the medium's uniformly random start
+(Supplementary Material).
+
+What is chosen, and marked so in the spec:
+
+- The start: a share of the agents at 0, a share at 1 and the rest at 1/2
+  (parameters `share_low`, `share_high`, `position_low`,
+  `position_mainstream`, `position_high`; defaults 0.15, 0.15, 0, 1/2, 1).
+  The positions follow the source's analysis (mainstream at 1/2, extremists
+  at a distance 1/2); the shares are ours. The source's own start is not
+  implemented.
+- The order within a time step: N times one random pair followed by one
+  random agent meeting the medium. The source says "N pairs of agent-agent
+  and agent-medium interactions".
+- Consensus is tested at the end of a time step.
+- Replacement: every agent independently at the start of every time step;
+  the newcomer's "random opinion" is read as uniform on [0, 1].
+- A conflict period (for the count reported with replacement) is a run of
+  consecutive time steps in which the medium moved. The source defines a
+  conflict as "the period between two plateaus of S" and does not say how
+  long a plateau must be.
+
+Measured (scripts and outputs outside the repository, under
+`scratchpad/batch11/editwar/scripts/`; all runs with ε_T = 0.2, μ_T = 0.5):
+
+1. The source's own start, again. Bounded confidence alone for 2000 time
+   steps from uniform opinions, then the full model, 10 runs for each of
+   N = 300, 1000, 3000: the start is two groups of about half the agents at
+   about 0.26 and 0.74 (N = 3000, one draw: 1474 and 1512 agents, 14
+   elsewhere). At (ε_A, μ_A) = (0.075, 0.2), regime I, 27 of 30 runs reached
+   consensus within 5000 steps (medians 210, 223, 262 steps); at
+   (0.075, 0.45) all 30 (medians 55, 65, 70); at (0.15, 0.7) all 30 (medians
+   18, 47, 66). This agrees with 13.D.2.
+2. The three regimes with the chosen start, 10 runs for each of N = 100,
+   300, 1000, 3000 and for equal shares 0.05, 0.1, 0.15, 0.2, limit 20 000
+   steps:
+   - Regime I (0.075, 0.2): none of the 160 runs reached consensus; the
+     median opinion ended between 0.43 and 0.58 (0.49 to 0.53 at share
+     0.15). The source: the mainstream "fluctuates for a long time around a
+     stable value", relaxation time "astronomical". Agrees.
+   - The source also says that in regime I the relaxation time "grows
+     exponentially with the number of agents". This could not be measured:
+     with shares 0.15, none of 20 runs reached consensus within 200 000
+     steps for any of N = 10, 20, 30, 40, 60, 80. Not asserted, not refuted.
+   - Regime II (0.075, 0.45): all 160 runs reached consensus, and all ended
+     with the median opinion more than 0.2 from 1/2 (near 0.2 or 0.8). The
+     source's Fig. 2: consensus near 0.82 after about 370 steps (its N is
+     not given). Median relaxation times for N = 100, 300, 1000, 3000: share
+     0.05: 686, 1130, 1887, 2118; share 0.1: 722, 877, 1142, 1135; share
+     0.15: 490, 537, 558, 697; share 0.2: 488, 431, 498, 514. The source:
+     "τ independent of N". With shares 0.15 and 0.2 the dependence is weak
+     (a factor 1.4 and 1.05 over a factor 30 in N); with 0.05 it is not
+     (a factor 3). The default share 0.15 was chosen with this in view.
+   - Regime III (0.15, 0.7): all 160 runs reached consensus; at share 0.15
+     the medians are 94, 183, 235, 391 steps and the median opinion ends
+     between 0.31 and 0.69. The source's Fig. 2: consensus near 0.3 after
+     about 340 steps. The source makes no statement on N for this pair.
+3. Not attempted: the phase diagram of Fig. 3(b) and the order parameter of
+   Fig. 3(c) (they need the source's start and its N), the velocity of
+   Fig. 3(a) (a calculation from the master equation, not a simulation), and
+   the relaxation-time formula of the Supplementary Material (Eq. 4 of the
+   Letter), which assumes agents spread evenly over [0, 1] and has a fitted
+   constant.
+4. Agent replacement, μ_A = 0.1, p_new = 0.01 (Fig. 4, inset), from the
+   chosen start, conflict periods per time step over steps 1000 to 11 000,
+   4 runs for each ε_A from 0.32 to 0.53 in steps of 0.01:
+
+   | N | largest r here, at ε_A | Fig. 4 inset (read by eye) |
+   |---|---|---|
+   | 80 | 0.145 at 0.38 | about 0.11 at 0.40 |
+   | 360 | 0.190 at 0.45 | about 0.20 at 0.45 |
+   | 1280 | 0.217 at 0.49 | about 0.38 at 0.48 |
+
+   The place of the maximum agrees within 0.02 and moves up with N as the
+   source says; r is below 0.001 from ε_A = 0.52 on, as in the figure (the
+   limit 1/(2 − μ_A) is 0.526). The height agrees for N = 360 and not for
+   N = 80 and 1280. The height depends on the definition of a plateau,
+   which the source does not give; with ours r cannot exceed 1/2. Only the
+   place of the maximum is tested (for N = 360). With N p_new = 4 (N = 400
+   and p_new = 0.01, or N = 100 and p_new = 0.04) the maximum is at 0.45 to
+   0.46 in both cases, as the source's statement that curves fall on each
+   other in N p_new requires; its Fig. 1 insets use 0.47, 0.46 and 0.44
+   for the three regimes at N p_new = 4.
+
+Checks that do not depend on the start (tests in
+`tests/verification/test_batch11_editwar.py`): single meetings by hand; 20
+time steps against a second implementation; agents of one opinion, for which
+the number of moves of the medium, its final opinion and S are exact; the
+source's limit of oscillation ε_A* = 1/(2 − μ_A), both as a two-meeting case
+and as whole runs in which S equals the net distance the medium travelled;
+the source's boundary of regime III; conservation of the sum of opinions when
+the medium cannot move agents; consensus as an end state; the replacement
+count against its binomial law.
+
+Registry against source: the row claims a static network; the source has
+none. The row's "editor turnover" is the source's replacement probability
+p_new.
+
+No misprint was found. One remark on the source: its estimate
+n_c ~ 1/(2 ε_T) gives 2.5 groups for ε_T = 0.2, which fits the two large
+groups found in item 1 better than the "one large mainstream and two small
+extremist groups" of its text.
+
+### 14.G.2 Engineering
+
+- One new rule set of the agent engine, `shared-medium`
+  (`engines/e12_medium.py`); `AgentRule.model` gained the name. Its pair
+  meeting is the kernel of the Deffuant–Weisbuch rule set
+  (`e12_pairwise._dw_meetings`), called for one pair at a time. No change to
+  the engine.
+- Spec in `models/catalogue_editwar.py`, closed forms in
+  `analytic_editwar.py`, explain text in `explain_editwar.py`, each hooked in
+  by one to three lines. PM-315 was removed from `BLOCKED_SOCIAL2`, and the
+  case for it in `tests/unit/test_api_batch10_social2.py`, which asserted
+  that it is blocked, was removed.
+- One run of 300 agents at the defaults (regime II, 621 time steps) takes
+  0.04 s; 1000 time steps of regime I with 300 agents 0.03 s.
+- In regime I and with replacement a run ends at the step limit (1000 steps
+  unless set); the explain text says so. With 3000 agents the default
+  regime II often needs somewhat more than 1000 steps.
+- The web interface needs no change to run the model. It shows the series
+  (medium, S, share of dissatisfied agents, median opinion); it has no view
+  of the opinions of all agents over time (the source's Fig. 2), which a run
+  does not record.

@@ -1,7 +1,7 @@
 """The cultural market model through the web service: catalogue entry, check
 before the run, explanation, a streamed single run to its end, and a small
-ensemble.  PM-315 and PM-269 are listed as blocked.  Also the parameter checks
-and the bookkeeping of the engine's ranking."""
+ensemble.  PM-269 is listed as blocked (PM-315, blocked at first, was built
+later).  Also the parameter checks and the bookkeeping of the engine's ranking."""
 
 from __future__ import annotations
 
@@ -109,7 +109,7 @@ def test_the_service_refuses_what_the_model_does_not_allow(client: TestClient) -
 
 
 @pytest.mark.parametrize(("model", "phrase", "entry"), [
-    ("PM-315", "0.27 and 0.73", "13.D.2"), ("PM-269", "could not be read in full", "13.D.3"),
+    ("PM-269", "could not be read in full", "13.D.3"),
 ])
 def test_blocked_models_are_listed_with_their_reasons(client: TestClient, model: str, phrase: str,
                                                       entry: str) -> None:
