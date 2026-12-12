@@ -4282,3 +4282,6 @@ BLOCKED.update(BLOCKED_CONTAGION)
 from .catalogue_overload import OVERLOAD_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *OVERLOAD_SPECS)
+from .catalogue_mobility import MOBILITY_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *MOBILITY_SPECS)
