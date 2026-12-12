@@ -622,6 +622,51 @@ Each is also recorded in the model's spec.
   calculations, with their non-reproduced published numbers recorded and not
   asserted.
 
+## D-052 Batch 9: eighteen more models attempted
+
+- Seventeen models were implemented and verified and one was blocked.
+  Implemented: PM-014, PM-191; PM-204, PM-033, PM-168; PM-313, PM-314,
+  PM-236; PM-163, PM-265, PM-312; PM-206, PM-185, PM-184; PM-124, PM-189,
+  PM-156. Blocked: PM-099.
+- PM-099 was tried and removed under the line of D-050: the text says only
+  susceptible individuals receive doses, while the paper's Eq. 3, which it
+  calls exact, holds only if everyone does; the memory of the starting
+  individuals is not given either (REGISTRY_ISSUES 12.A.1, O-22).
+- Models kept although some published numbers do not reproduce, because
+  their rule is stated in full and the central result does reproduce (none
+  of the failed numbers is asserted): PM-191 (the lifetimes of Fig. 2d),
+  PM-189 (late-run quantities and the giant-component share at larger m;
+  a one-at-a-time removal order, not in the text, comes closer: O-24),
+  PM-124 (the Bohman-Frieze window of Fig. 2A, about 10% low), PM-314
+  (Fig. 4d), PM-236 (Fig. 3C for h below 7), PM-312 (a few table entries in
+  the second digit).
+- PM-163: the source is a review that says there is no single Ross-Macdonald
+  model. Three of its four listed forms are implemented, chosen by a
+  parameter; the default form and all numerical defaults except v are the
+  implementer's and marked so. The delay form is not implemented (O-23).
+- PM-265: the source's game is static. The SIR model runs at a fixed uptake
+  (default: the stable uptake of the game); the game's formulas are in
+  `unde.analytic`. No uptake dynamics from later papers were used.
+- PM-312: the source gives no rate constants. All equal is the most literal
+  reading and reproduces the Hill coefficients 1.0, 1.7 and 4.9.
+- Sources: authors' arXiv versions of the registry's own papers (PM-014,
+  PM-204, PM-033, PM-168, PM-313, PM-314, PM-206, PM-185, PM-184, PM-189,
+  PM-156); published open-access articles (PM-236, PM-163, PM-312 as page
+  images); an authors' manuscript from a university repository (PM-265);
+  copies on an author's own pages (PM-124, and PM-191 with the publisher's
+  open supplement) (O-25).
+- Models that run without an input network because their sources define
+  none: PM-313, PM-236, PM-163, PM-265, PM-312, PM-185, PM-184, PM-124,
+  PM-189. PM-014 needs a two-layer network.
+- New rule kinds: awareness-epidemic, failure-recovery, opinion-update and
+  self-avoiding-walk (E1), walker-load (E3), tipping-cascade (E4),
+  growth-overload (E7), packet-routing (E9), edge-choice (E10). The ODE
+  engine gained an `advance` hook for systems that step themselves and a
+  per-system solver method and Jacobian.
+- A subagent reported that one fetch with a crawler user-agent was refused
+  by the permission system and not repeated; the article was read from
+  PubMed Central page images instead.
+
 ## Open, needs the owner's decision
 
 - **O-1** Resolved, see D-020.
@@ -659,3 +704,15 @@ Each is also recorded in the model's spec.
   threshold model, or change the row to the cited paper's model.
 - **O-16** PM-097, PM-260, PM-083 are blocked on unreadable sources: supply
   the papers or approve substitutes.
+- **O-22** PM-099 Generalized contagion is blocked. Reading "everyone
+  receives doses" matches the paper's Eq. 3 to three decimals; approve that
+  reading and a rule for the starting individuals' dose memory, or leave
+  blocked.
+- **O-23** PM-163: the source says no canonical Ross-Macdonald model exists.
+  Keep the three forms with the chosen default, name the form wanted, or
+  block the row as ambiguous.
+- **O-24** PM-189: keep simultaneous removal of overloaded nodes, as the
+  text reads, or switch to one at a time, which reproduces more of the
+  paper's numbers.
+- **O-25** PM-191 and PM-124 were read from copies on an author's own pages.
+  Accept these copies or supply the articles.

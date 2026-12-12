@@ -687,3 +687,27 @@ Explain text for these packages lives in `explain_growth.py`,
 `explain_structure.py`, `explain_finance.py`, `explain_exchange.py`,
 `explain_traffic.py` and `explain_social.py`. The traffic specs are in
 `models/traffic.py`.
+
+## 22. Batch 9 additions
+
+Seventeen models were added in six packages (D-052). Each package keeps its
+specs in `models/catalogue_<package>.py` and its explain text in
+`explain_<package>.py`, hooked into the shared modules by one line each.
+
+- **E1**: `e1_awareness.py` (PM-014, three stages per step on a two-layer
+  network), `e1_recovery.py` (PM-191), `e1_opinion.py` (PM-313, PM-314: one
+  agent updated per turn, continuous opinions) and `e1_avoid.py` (PM-168).
+- **E3**: `e3_walkers.py` (PM-204: many independent walkers and the load
+  they put on each node) and a `fractional-laplacian` reweighting in
+  `walk_weights.py` (PM-033).
+- **E4**: `e4_tipping.py` (PM-206: a ramp-and-settle experiment with its own
+  end), `e4_spiking.py` (PM-185) and `e4_biology.py` (PM-163, PM-265,
+  PM-312). `OdeSystem` gained `advance` (a system that steps itself), and
+  `method` and `jac` (an implicit solver for a stiff system).
+- **E7**: `e7_growth.py` (PM-189: a network grown link by link with a
+  betweenness load limit).
+- **E9**: `e9_routing.py` (PM-156: packets with queues and a next hop that
+  weighs distance against congestion).
+- **E10**: `e10_choice.py` (PM-124: links chosen among candidates by cluster
+  sizes, on a union-find structure).
+- **E12**: `e12_swarm.py` (PM-184) and `e12_argument.py` (PM-236).

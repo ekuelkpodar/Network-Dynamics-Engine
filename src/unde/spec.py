@@ -219,6 +219,9 @@ class LinearRule(_Frozen):
       on these weights has T_ij = A_ij psi_j / (lambda psi_i).
     * ``distance-power``  every pair i != j gets weight d_ij^-a, with d_ij the
       shortest-path distance and a the parameter named by ``reweight_param``.
+    * ``fractional-laplacian``  every pair i != j gets weight -(L^g)_ij, with
+      L = D - A the Laplacian matrix and g (0 < g <= 1) the parameter named by
+      ``reweight_param``; the Laplacian of these weights is L^g.
 
     ``simple_graph`` restricts the rule to undirected, unweighted graphs.
 
@@ -237,7 +240,8 @@ class LinearRule(_Frozen):
     conserves_sum: bool = False
     growth: bool = False
     horizon: float | None = None
-    reweight: Literal["none", "leading-eigenvector", "distance-power"] = "none"
+    reweight: Literal["none", "leading-eigenvector", "distance-power",
+                      "fractional-laplacian"] = "none"
     reweight_param: str | None = None
     simple_graph: bool = False
     leverage: str | None = None
@@ -1089,6 +1093,53 @@ class VehicleCellRule(_Frozen):
             raise ValueError("stream_share goes with two streams")
         return self
 
+# ------------------------------------------- E3 rule: many walkers, node loads
+class WalkerLoadRule(_Frozen):
+    """Many independent random walkers; the state is the number of walkers on
+    each node, its *load* (engine E3; undirected, unweighted, connected graph).
+
+    At every step every walker moves to a neighbour of its node, all neighbours
+    being equally likely; walkers do not interact.  The number of walkers is
+    ``walkers_per_link`` times the number of links, rounded.  A walker is found
+    on a node of degree K with probability p = K / 2E in the long run (E links),
+    so the load of that node has mean W p and variance W p (1 - p).  A node is
+    in ``states[1]`` at a step when its load exceeds its own threshold
+    q = W p + m sqrt(W p (1 - p)), with m the parameter named by ``threshold``,
+    and in ``states[0]`` otherwise.
+
+    ``start`` names a choice parameter: ``stationary`` puts every walker on a
+    node drawn with probability K / 2E, ``uniform`` on a node drawn with equal
+    probability.  All names are parameters.
+    """
+
+    kind: Literal["walker-load"] = "walker-load"
+    states: tuple[str, str]
+    walkers_per_link: str
+    threshold: str
+    start: str
+
+
+# ------------------------------------------------ E1 rule: self-avoiding walk
+class SelfAvoidingWalkRule(_Frozen):
+    """A single walker that never occupies a node twice (engine E1; undirected,
+    unweighted graph).  One step of the engine is one step of the walk.
+
+    ``growth``:
+
+    * ``kinetic``  the walker moves to one of the neighbours it has not visited,
+      all equally likely, and stops when there is none.
+    * ``non-reversal``  the walker picks one of the neighbours other than the
+      node it just came from (any neighbour at the first step), all equally
+      likely; if the node picked has been visited the walk stops there, without
+      moving.  Needs every node to have at least two neighbours.
+
+    ``states`` names an unvisited node, a visited node and the walker's node.
+    """
+
+    kind: Literal["self-avoiding-walk"] = "self-avoiding-walk"
+    states: tuple[str, str, str]
+    growth: Literal["kinetic", "non-reversal"]
+
 
 # ------------------------------- E1 rules: two layers, failure and recovery
 class AwarenessEpidemicRule(_Frozen):
@@ -1314,7 +1365,8 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | AwarenessEpidemicRule | FailureRecoveryRule
            | TippingCascadeRule
            | EdgeChoiceRule | GrowthOverloadRule | PacketRoutingRule
-           | OpinionUpdateRule)
+           | OpinionUpdateRule
+           | WalkerLoadRule | SelfAvoidingWalkRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 
