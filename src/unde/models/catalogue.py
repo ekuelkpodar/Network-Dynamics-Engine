@@ -3739,6 +3739,136 @@ VULNERABLE_BANKS = ModelSpec(
 )
 from .traffic import BIHAM_MIDDLETON_LEVINE, INTELLIGENT_DRIVER, NAGEL_SCHRECKENBERG  # noqa: E402
 
+_V8D = "tests/verification/test_batch8_social.py::"
+
+INFORMATION_CASCADE = ModelSpec(
+    id="PM-052", name="Bayesian information cascade", engine="E12",
+    summary="People decide one after another whether to adopt something. Each has a private hint about "
+            "whether it is worth it and sees what everyone before decided. After a few decisions the "
+            "crowd outweighs any single hint, and everyone follows it, right or wrong.",
+    rule=AgentRule(model="information-cascade"),
+    params=(
+        ParamSpec(name="p", symbol="p", meaning="accuracy of a private signal: the probability that it is "
+                  "high when adopting is worth it, and low when it is not (strictly between 0.5 and 1)",
+                  lower=0.5, upper=1.0, default=0.75, default_origin="chosen",
+                  default_reason="the source has no standard value (Fig. 1 and Table 2 cover 0.5 to 1); "
+                                 "0.75 is the value of its worked example in Sec. III.A.3"),
+    ),
+    substrates=("none",),
+    source=SourceRef(
+        registry_source="https://doi.org/10.1086/261849",
+        implemented_from="Bikhchandani, Hirshleifer, Welch, 'A Theory of Fads, Fashion, Custom, and Cultural "
+                         "Change as Informational Cascades', Journal of Political Economy 100(5), 992-1026 "
+                         "(1992); the published article (a scan of the journal pages, read through its "
+                         "text layer and, for Table 2, the page image)",
+        url="http://www.dklevine.com/archive/refs41193.pdf", read="full",
+        locations="Sec. II.A 'A Specific Model' and Table 1: a queue of individuals, each sees all earlier "
+                  "decisions; cost of adopting C = 1/2; gain V is 0 or 1 with prior probability 1/2; signal H "
+                  "with probability p > 1/2 when V = 1 and 1 - p when V = 0; an indifferent individual adopts "
+                  "or rejects with equal probability. Eq. (1): probabilities of an UP cascade, no cascade and "
+                  "a DOWN cascade after n individuals; Eqs. (2)-(3): the same given V = 1; footnote 11; "
+                  "Sec. II.B: the definition of a cascade; Sec. III.A.3: 'if p = .75, the probability of "
+                  "ending up in the correct cascade [is] .81 when there is no public information release'",
+        notes="Implemented: the specific model of Sec. II.A (identical signal accuracy, all earlier actions "
+              "observed). Every individual computes the probability that V = 1 from its own signal and "
+              "from what the earlier actions reveal, by Bayes' rule; nothing about cascades is "
+              "programmed in. An individual is 'in a cascade' when it would act the same after either "
+              "signal (the definition of Sec. II.B). Not implemented: the general model of Sec. II.B "
+              "(several values and signals, where an indifferent individual adopts), individuals of "
+              "different accuracy (Sec. II.C), public releases of information (Sec. III, Table 2) and "
+              "the change of value of Sec. V. The registry lists the prior as a parameter; in the model "
+              "of Sec. II.A it is fixed at 1/2 together with C = 1/2, and both are constants here. "
+              "Chosen here: p = 1 is refused (a signal that cannot be wrong makes some histories "
+              "impossible; the general model assumes every signal has positive probability). Table 2 "
+              "'no public information' prints .5645, .6950, .8100, .9065, .9724 for p = .55 to .95; "
+              "Eq. (3) gives .5664, .6942, .8077, .9011, .9724. The paper does not say how the table was "
+              "computed; the differences are of the size expected from simulation.",
+    ),
+    analytic=("cascade_probabilities", "cascade_probabilities_given_value"),
+    verification=(
+        _V8D + "test_cascade_first_individuals_by_hand",
+        _V8D + "test_cascade_matches_the_counting_rule_of_the_source",
+        _V8D + "test_cascade_probabilities_of_eq_1_and_eq_3",
+        _V8D + "test_cascade_numbers_printed_in_the_source",
+    ),
+    notes="There is no network: individuals stand in a queue and each sees every earlier decision. The "
+          "number of individuals is the run's count; one step is one decision and the run ends when the "
+          "last individual has decided. The true value is drawn afresh in every realisation (1 or 0 with "
+          "probability 1/2) and reported.",
+)
+
+MEME_COMPETITION = ModelSpec(
+    id="PM-104", name="Limited-attention meme competition", engine="E12",
+    summary="People on a follower network post new memes, repost what shows up on their screen, or return "
+            "to something they posted before. Screens and memories only hold recent posts, so memes "
+            "compete for attention: a few spread widely and most vanish at once.",
+    rule=AgentRule(model="meme-competition"),
+    params=(
+        ParamSpec(name="p_n", symbol="p_n", meaning="probability that a selected agent posts a new meme "
+                  "(instead of reading its screen)", lower=0.0, upper=1.0, default=0.45,
+                  default_origin="source",
+                  default_reason="Methods: 'The proportion of posts with new hashtags is approximately "
+                                 "0.45 ± 0.05. We thus set p_n = 0.45 for all the simulations'"),
+        ParamSpec(name="p_r", symbol="p_r", meaning="probability that a post on the screen catches the "
+                  "agent's attention", lower=0.0, upper=1.0, default=0.016, default_origin="source",
+                  default_reason="Table 1, standard simulation. The authors tuned it to the posts per "
+                                 "user of their own follower network, which is not available; on "
+                                 "another network it is only a starting point"),
+        ParamSpec(name="p_m", symbol="p_m", meaning="probability that a post that caught the agent's "
+                  "attention makes it post a meme from its own memory instead of reposting that post",
+                  lower=0.0, upper=1.0, default=0.4, default_origin="source",
+                  default_reason="Methods: 'Using the average value across all users (0.4 ± 0.01) we set "
+                                 "p_m = 0.4'"),
+        ParamSpec(name="t_w", symbol="t_w", meaning="how long a post stays on screens and in memory, in "
+                  "time units (one unit is as many agent selections as there are agents)",
+                  lower=0.0, default=1.0, default_origin="source",
+                  default_reason="Model description: 'posts are removed after one time unit'; Table 1, "
+                                 "standard simulation, t_w = 1.0"),
+    ),
+    substrates=("static",),
+    source=SourceRef(
+        registry_source="https://doi.org/10.1038/srep00335",
+        implemented_from="Weng, Flammini, Vespignani, Menczer, 'Competition among memes in a world with "
+                         "limited attention', Scientific Reports 2, 335 (2012); the published article "
+                         "(open access)",
+        url="https://www.nature.com/articles/srep00335.pdf", read="full",
+        locations="'Model description' and Fig. 5 with its caption: a frozen directed network of friends "
+                  "and followers; a screen of received posts and a memory of own posts; at each step a "
+                  "random agent posts a new meme with probability p_n, otherwise each post on its screen "
+                  "catches its attention with probability p_r and is then reposted with probability "
+                  "1 − p_m, or a post chosen uniformly from memory is posted with probability p_m; posts "
+                  "leave screen and memory after one time unit of N_u steps. 'Simulation results': the "
+                  "window t_w. Table 1 and Methods: parameter values",
+        notes="Left open by the source and chosen here: (1) when the memory is empty and a post from "
+              "memory is called for, nothing is posted; (2) a post the agent makes while going through "
+              "its screen enters its memory at once and can be drawn later in the same step; (3) the "
+              "screen is gone through one followed agent after the other, each one's posts from the "
+              "latest back (this matters only through point 2). A post stays for floor(t_w N) "
+              "selections after the one in which it was made. Not reproduced: Table 1. The rule as "
+              "described cannot give its 'average user activity' on any network of the stated size, "
+              "see REGISTRY_ISSUES 11.D.7; the authors' follower network is not available, so Figs. 6 "
+              "and 7 were not attempted. Not computed: the breadth of attention (entropy) of users "
+              "and the number of users per meme; the run reports posts per meme, meme lifetimes "
+              "(longest run of consecutive time units with a post, the source's definition) and posts "
+              "per agent.",
+    ),
+    analytic=("meme_posting_rates", "meme_reposts_per_post"),
+    verification=(
+        _V8D + "test_meme_rule_by_hand",
+        _V8D + "test_meme_matches_independent_implementation",
+        _V8D + "test_meme_log_is_trimmed_without_changing_the_run",
+        _V8D + "test_meme_without_attention_is_binomial",
+        _V8D + "test_meme_posting_rates_without_memory",
+        _V8D + "test_meme_runaway_stops_at_the_size_limit",
+    ),
+    notes="Runs on a network; the agents are the nodes (the run's count is not used). On a directed "
+          "network a link from u to v means that v follows u: what u posts appears on the screen of v. On "
+          "an undirected network every link works both ways. Link weights are not used. One step is one "
+          "time unit. The model has no end state, so a run stops at the step limit; it stops earlier "
+          "('size-limit') if reposting feeds on itself and more than 200 posts per agent are on "
+          "record at once.",
+)
+
 SPECS: tuple[ModelSpec, ...] = (
     SI, SIS, SIR, SIRS, SEIR, SEIRS,
     INDEPENDENT_CASCADE, LINEAR_THRESHOLD, WATTS,
@@ -3765,6 +3895,7 @@ SPECS: tuple[ModelSpec, ...] = (
     CONT_BOUCHAUD, LIMITED_PATH, FOOD_WEB,
     ELLIOTT_GOLUB_JACKSON, FIRE_SALE_CLEARING, VULNERABLE_BANKS,
     NAGEL_SCHRECKENBERG, BIHAM_MIDDLETON_LEVINE, INTELLIGENT_DRIVER,
+    INFORMATION_CASCADE, MEME_COMPETITION,
 )
 
 _GOMPERTZ_TABLE = ("Art. 12, foot of the Northampton column of the table on p. 529 (Art. 7 derives it)")
@@ -4123,4 +4254,10 @@ BLOCKED: dict[str, str] = {
               "the figure; no simple change of convention tried reproduces the figure. The meaning of "
               "the parameters, and so the critical mobility, cannot be fixed from the source without "
               "guessing. Nothing was implemented; see REGISTRY_ISSUES 11.E.1.",
+    "PM-238": "Civil violence (Epstein 2002): the source leaves five rules open (shape of vision, movement, "
+              "what a jailed agent does, the draw of the jail term, cop movement), and with the readings "
+              "tried the paper's central result (punctuated outbursts; mean wait 60, mean total "
+              "activation 708 in Run 2) does not appear (steady level of about 40 actives); the copy read "
+              "was the working paper, which names two more authors. Nothing is implemented; see "
+              "REGISTRY_ISSUES 11.D.3.",
 }

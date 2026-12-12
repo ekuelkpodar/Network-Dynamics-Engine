@@ -53,6 +53,12 @@ class AgentModel:
     substrates: tuple[str, ...] = ("none",)
     #: precomputation on the substrate (the result becomes ``Compiled.data``), if any
     prepare: Callable[[ModelSpec, Any, Params], dict[str, Any]] | None = None
+    #: whether the model is defined on directed networks as well (a link then has a meaning
+    #: that depends on its direction, which the model states)
+    directed: bool = False
+    #: initial-condition modes of the model when they differ from the engine's
+    #: (empty: the model has no free initial condition, not even a number of agents)
+    init_modes: tuple[str, ...] | None = None
 
 
 def _count(init: InitSpec, what: str) -> int:
@@ -259,6 +265,13 @@ class AgentEngine(SteppedEngine):
 
     def check_params(self, spec: ModelSpec, params: dict[str, Any], rule: Any) -> None:
         self._model(rule).check(spec, params)
+
+    def allows_directed(self, rule: Any) -> bool:
+        return self._model(rule).directed
+
+    def init_modes_for(self, rule: Any) -> tuple[str, ...]:
+        modes = self._model(rule).init_modes
+        return self.init_modes if modes is None else modes
 
     def _check(self, spec: ModelSpec, graph: Any, params: dict[str, Any], rule: Any) -> dict[str, Any]:
         model = self._model(rule)

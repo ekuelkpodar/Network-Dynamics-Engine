@@ -2497,3 +2497,81 @@ def idm_equilibrium_flow(density: float, vehicle_length: float = 5.0, **model: f
         raise ValueError("density must be positive")
     gap = 1.0 / density - vehicle_length
     return density * idm_equilibrium_speed(gap, **model) if gap > 0 else 0.0
+# ------------------------------------------------- information cascade (PM-052)
+def cascade_probabilities(p: float, n: int) -> tuple[float, float, float]:
+    """Probabilities of an UP cascade, no cascade and a DOWN cascade after an
+    even number ``n`` of individuals, before the value is known (Bikhchandani,
+    Hirshleifer, Welch 1992, Eq. 1): (1 - (p - p²)^(n/2))/2, (p - p²)^(n/2),
+    (1 - (p - p²)^(n/2))/2, with p the probability that a signal is right."""
+    if n < 0 or n % 2:
+        raise ValueError("the formula holds after an even number of individuals")
+    none = (p - p * p) ** (n // 2)
+    return (1.0 - none) / 2.0, none, (1.0 - none) / 2.0
+
+
+def cascade_probabilities_given_value(p: float, n: int) -> tuple[float, float, float]:
+    """Probabilities of the correct cascade, no cascade and the wrong cascade
+    after an even number ``n`` of individuals, given the true value
+    (Bikhchandani, Hirshleifer, Welch 1992, Eq. 3, written there for the value
+    1, where UP is correct): p(p + 1)(1 - (p - p²)^(n/2)) / (2(1 - p + p²)),
+    (p - p²)^(n/2), (p - 2)(p - 1)(1 - (p - p²)^(n/2)) / (2(1 - p + p²))."""
+    if n < 0 or n % 2:
+        raise ValueError("the formula holds after an even number of individuals")
+    none = (p - p * p) ** (n // 2)
+    scale = (1.0 - none) / (2.0 * (1.0 - p + p * p))
+    return p * (p + 1.0) * scale, none, (p - 2.0) * (p - 1.0) * scale
+
+
+# ---------------------------------------------------- meme competition (PM-104)
+def meme_reposts_per_post(graph: StaticGraph, p_n: float, p_r: float, t_w: float = 1.0) -> float:
+    """Largest eigenvalue of the matrix that takes the agents' posting rates to
+    the rates of the reposts they cause, (1 - p_n) p_r (W/N) A, where A[i, j] = 1
+    when i follows j and W = floor(t_w N) is the number of selections a post
+    stays on a screen (own remark).  Below 1 the number of posts per time unit
+    settles; at 1 or above every post causes at least one further post on
+    average and, without memory (p_m = 0), the number of posts grows without
+    bound."""
+    n = graph.n_nodes
+    if graph.n_edges == 0:
+        return 0.0
+    follows = _follow_matrix(graph).astype(np.float64)
+    if n <= 3:
+        top = float(np.max(np.abs(np.linalg.eigvals(follows.toarray()))))
+    else:
+        top = float(np.max(np.abs(spla.eigs(follows, k=1, which="LM", return_eigenvectors=False))))
+    return (1.0 - p_n) * p_r * (math.floor(t_w * n) / n) * top
+
+
+def _follow_matrix(graph: StaticGraph) -> sp.csr_array:
+    """A[i, j] = number of links from j to i: the posts of j appear on the screen of i."""
+    n = graph.n_nodes
+    data = np.ones(graph.in_indices.size, np.float64)
+    return sp.csr_array((data, graph.in_indices, graph.in_indptr), shape=(n, n))
+
+
+def meme_posting_rates(graph: StaticGraph, p_n: float, p_r: float, t_w: float = 1.0) -> NDArray[np.float64]:
+    """Expected posts of every agent per time unit in the steady state when
+    nothing is posted from memory (p_m = 0); own remark, exact.
+
+    An agent is selected once per time unit on average.  When selected it
+    posts a new meme with probability p_n and otherwise reposts each post on
+    its screen with probability p_r.  Its screen holds what the agents it
+    follows posted in the last W = floor(t_w N) selections, on average W/N
+    times their rate.  So the rates a solve a = p_n + (1 - p_n) p_r (W/N) A a,
+    with A[i, j] = 1 when i follows j.  Raises when every post causes one further
+    post or more on average (reposting then feeds on itself and there is no
+    steady state)."""
+    n = graph.n_nodes
+    top = meme_reposts_per_post(graph, p_n, p_r, t_w)
+    if top >= 1.0:
+        raise ValueError("no steady state: every post causes one further post or more on average")
+    follows = (1.0 - p_n) * p_r * (math.floor(t_w * n) / n) * _follow_matrix(graph)
+    rates = np.full(n, p_n)
+    # a = p_n + G a by repeated substitution; the error shrinks by the factor `top` each time
+    for _ in range(100_000):
+        new = p_n + follows @ rates
+        change = float(np.max(np.abs(new - rates)))
+        rates = new
+        if change <= 1e-14 * float(np.max(rates)):
+            break
+    return rates

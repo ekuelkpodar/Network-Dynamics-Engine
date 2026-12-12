@@ -561,6 +561,53 @@ Each is also recorded in the model's spec.
 - Ghostscript was installed in the container to render one PostScript
   source; it is not a dependency of the library.
 
+## D-050 Batch 8: eighteen more models attempted
+
+- Fifteen models were implemented and verified and three were blocked.
+  Implemented: PM-026, PM-256; PM-193, PM-277, PM-162; PM-091, PM-135,
+  PM-137; PM-212, PM-257; PM-154, PM-246, PM-199; PM-052, PM-104. Blocked:
+  PM-217 (source could not be read), PM-239 and PM-238.
+- PM-239 and PM-238 were built and then removed. In both, the source leaves
+  rules of the simulation open (PM-239: how rates and time are counted;
+  PM-238: the shape of vision, movement, jail) and with the most literal
+  reading the paper's central result did not appear (PM-239: the extinction
+  curve of Fig. 2b; PM-238: the outbursts of Run 2). Choosing a reading by
+  fit would be guessing, so nothing for either is in the repository; the
+  trial code is kept outside it (REGISTRY_ISSUES 11.E.1, 11.D). This is a
+  stricter line than batches 6 and 7 took, where a model stayed when its
+  rule was fully stated and only some published numbers failed.
+- PM-104 stays implemented although Table 1 of its source does not follow
+  from the rule its text states (11.D): the rule itself is stated in full,
+  and the checks are exact calculations and a second implementation (O-19).
+- Sources: published open-access articles (PM-104, PM-091 from Caltech's
+  repository, PM-154 from HAL, PM-026 from a university library scan, PM-052
+  from a scan on an author-run site); authors' arXiv versions of the
+  registry's own papers (PM-256, PM-193, PM-277, PM-212, PM-257, PM-246,
+  PM-199); working-paper versions of the cited articles (PM-135 Bank of
+  England WP 264, PM-137 the November 2011 draft), whose differences from
+  the journal texts are unknown (O-18); a course-page copy (PM-162).
+- PM-257: the registry's DOI is Dragulescu and Yakovenko (2000), while the
+  row's key parameter, the saving propensity, is the subject of Chakraborti
+  and Chakrabarti (2000). The cited paper states the saving rule in its
+  Sec. VII, and the model is built from that statement alone.
+- PM-091: the failure cost printed for the simulations (Sec. III.B) does
+  not reproduce Fig. 2; the rule of Sec. III.A does and is the default. The
+  printed rule remains selectable. Table 1 is not reproduced exactly (O-20).
+- PM-193: the source redraws its random graph each period; that is what is
+  implemented, so the model takes no input network. PM-277: exponents for
+  a > 1 are not reproduced and no test asserts them.
+- Models that run without a network because their sources define none:
+  PM-026, PM-256 (mean-field form and network form both from the source),
+  PM-193, PM-257, PM-052, PM-154, PM-246, PM-199.
+- New rule kinds: urn contagion and pair exchange (E1), vehicles on cells
+  (E1), cluster demand and extinction (E10). E4 gained a fixed-step
+  stochastic integrator and three systems; E11 two clearing processes; E3 a
+  holdings operator; E12 two rule sets and directed networks per rule.
+- Parameter defaults marked as chosen, each with its reason in the spec:
+  PM-212 starting urns (1 red, 1 black), PM-257 saving 0, PM-052 p = 0.75,
+  PM-154 slowdown 0.5 (read from a label inside Fig. 6), PM-199 ring size,
+  vehicle count and perturbation.
+
 ## Open, needs the owner's decision
 
 - **O-1** Resolved, see D-020.
@@ -598,3 +645,21 @@ Each is also recorded in the model's spec.
   threshold model, or change the row to the cited paper's model.
 - **O-16** PM-097, PM-260, PM-083 are blocked on unreadable sources: supply
   the papers or approve substitutes.
+- **O-17** PM-217 Active rotators is blocked (source not readable), PM-239
+  Rock-paper-scissors and PM-238 Civil violence are blocked because their
+  sources leave simulation rules open and the literal reading does not
+  reproduce the central result (D-050). Supply the papers or the authors'
+  code conventions, accept the literal readings with the non-reproduction
+  recorded, or leave blocked.
+- **O-18** PM-135 and PM-137 were built from working-paper versions of the
+  cited articles, PM-162 from a course-page copy. Accept, supply the journal
+  texts, or mark them as substitutes.
+- **O-19** PM-104: Table 1 of the source does not follow from the rule its
+  text states; PM-277: exponents for a > 1 are not reproduced. Keep both as
+  verified against exact calculations, or block them under the line taken
+  for PM-239 and PM-238.
+- **O-20** PM-091: confirm the default failure cost (share of the asset,
+  Sec. III.A), which reproduces Fig. 2 where the rule printed in Sec. III.B
+  does not.
+- **O-21** PM-257: confirm building the saving rule from Sec. VII of the
+  cited paper, or change the row's source to Chakraborti and Chakrabarti.

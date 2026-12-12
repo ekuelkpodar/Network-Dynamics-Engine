@@ -657,3 +657,33 @@ Fourteen models were added in five packages (D-049):
 Explain text for the newer packages lives in `explain_cascade.py`,
 `explain_spins.py`, `explain_transport.py` and `explain_neural.py`, hooked
 into `explain.py`.
+
+## 21. Batch 8 additions
+
+Fifteen models were added in six packages (D-050):
+
+- **E1**: three more stepped engines chosen by rule kind. `e1_urn.py`
+  (PM-212: every node draws from its own and its neighbours' urns),
+  `e1_exchange.py` (PM-257: random pairs trade, money conserved, no
+  network) and `e1_traffic.py` (PM-154, PM-246: vehicles on a periodic grid
+  of cells, one or two streams).
+- **E3**: the linear rule gained a `holdings` operator on a two-sided
+  bank-asset network and a per-spec default number of steps (PM-137).
+- **E4**: `sde.py`, a fixed-step stochastic Heun integrator used when a
+  system declares a `noise` amplitude (PM-256); systems in `e4_growth.py`
+  (PM-026, PM-256) and `e4_traffic.py` (PM-199); an optional `events` output
+  per system; parameters of no-network systems are checked before the run.
+- **E10**: `e10_clusters.py` (PM-193, PM-277) and `e10_extinction.py`
+  (PM-162), with their specs in `models/catalogue_structure.py`.
+- **E11**: the clearing rule gained the processes `cross-holdings` (PM-091)
+  and `fire-sale` (PM-135); the default-algorithm pass is now a module
+  function shared with the two earlier clearing models.
+- **E12**: rule sets in `e12_social.py` (PM-052, PM-104). An agent model
+  can declare that it accepts directed networks; `SteppedEngine` has a
+  per-rule `allows_directed` hook for this, used by the compiler and by the
+  service's network checks.
+
+Explain text for these packages lives in `explain_growth.py`,
+`explain_structure.py`, `explain_finance.py`, `explain_exchange.py`,
+`explain_traffic.py` and `explain_social.py`. The traffic specs are in
+`models/traffic.py`.
