@@ -216,7 +216,10 @@ ARGUMENT_EXCHANGE = ModelSpec(
               "drawn from all other agents), so the model runs without a network. The source's text calls "
               "its measure of bi-polarization the standard deviation of pairwise opinion distances; the "
               "values in its Fig. 3B match the variance instead (REGISTRY_ISSUES 12.C.3). The series "
-              "reports the standard deviation, as the text says.",
+              "reports the standard deviation, as the text says. Measured in a separate trial: the "
+              "share of runs ending split (Fig. 3A) and the largest bi-polarization (Fig. 3B) agree "
+              "with the figure for h = 1 to 8; the events until equilibrium (Fig. 3C) agree for h = 7 "
+              "and 8 and are below the figure for h = 4 to 6 (REGISTRY_ISSUES 12.C.3).",
     ),
     analytic=("argument_exchange_similarity", "argument_exchange_partner_probabilities"),
     verification=(

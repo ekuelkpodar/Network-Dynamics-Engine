@@ -2709,7 +2709,7 @@ scripts and their outputs are kept outside the repository.
   nodes, degree distributions by opinion class), the empirical analysis of
   Sec. 2.2, the comparison models.
 
-### 12.C.3 PM-236 Argument exchange: no network in the source; Fig. 3 reproduced; the measure of Fig. 3B
+### 12.C.3 PM-236 Argument exchange: no network in the source; Fig. 3A and 3B reproduced, 3C in part; the measure of Fig. 3B
 
 - **Source read.** The published open-access article (PLoS ONE), Secs. 1.1
   to 1.3 including the formal model with Eqs. 1-3 (read from the page
@@ -2732,8 +2732,8 @@ scripts and their outputs are kept outside the repository.
   earlier, as soon as every agent holds arguments of one sign only. Both
   moments are reported. With the earlier moment as the end, the event counts
   of Fig. 3C would be off by a factor of about 150 (2,800 against 430,000 at
-  h = 8); with the source's definition they agree (next item).
-- **Fig. 3 reproduced** (N = 20, P = C = 20, S = 6, uniform start; trial
+  h = 8); with the source's definition they agree at h = 8 and 7 (below).
+- **Fig. 3A and 3B reproduced** (N = 20, P = C = 20, S = 6, uniform start; trial
   kernel written separately from the engine, with the source's recency
   vector; runs to the source's equilibrium):
 
@@ -2741,9 +2741,28 @@ scripts and their outputs are kept outside the repository.
   |---|---|---|---|---|---|---|---|
   | 8 | 300 | 0.720 | 0.72 | 454,000 | 430,000 | 0.886 | 0.88 |
   | 7 | 300 | 0.577 | 0.58 | 534,000 | 570,000 | 0.785 | 0.79 |
-LOWROWS
+  | 6 | 120 | 0.325 | 0.365 | 572,000 | 750,000 | 0.641 | 0.66 |
+  | 5 | 120 | 0.133 | 0.12 | 491,000 | 1,470,000 | 0.483 | 0.51 |
+  | 4 | 120 | 0.067 | 0.025 | 214,000 | 2,900,000 | 0.407 | 0.41 |
+  | 3 | 120 | 0 | 0.002 (1 of 500) | - | - | 0.339 | 0.36 |
+  | 1 | 120 | 0 | 0 | - | - | 0.307 | 0.33 |
 
   Figure values were read from the bars and are good to about two digits.
+  The share of split runs (Fig. 3A) and the largest bi-polarization (Fig. 3B)
+  agree for every h within sampling error, except that 8 of 120 runs split at
+  h = 4 where the figure shows about 2.5% (chance of 8 or more: about 1%).
+- **Fig. 3C reproduced for h = 7 and 8 only.** The mean number of events
+  until equilibrium in runs that split agrees at h = 8 and 7, and is below
+  the figure at h = 6 (by a quarter), h = 5 (a third of it) and h = 4 (a
+  fourteenth). In the trial every split formed early (opinions were fixed
+  after 1,600 to 2,800 events on average, at every h), and the time afterwards,
+  spent agreeing on arguments inside each camp, does not depend on h. The
+  figure's rise towards small h would need some runs that split late, after
+  millions of events; none occurred in the 39, 16 and 8 split runs of the
+  trial at h = 6, 5, 4, against roughly 180, 60 and 12 in the source. Whether
+  such late splits exist at a rate too low for the trial to see, or the
+  source's program differs in a detail, is not known. Nothing about Fig. 3C
+  is asserted in a test.
   The default set-up (Fig. 2: N = 100, P = C = 30, S = 10, h = 9, five
   arguments of each sign) gave a full split after 30,600 events in the first
   run tried; the source says "after about 30,000 events".
