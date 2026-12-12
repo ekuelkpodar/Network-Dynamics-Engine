@@ -244,9 +244,9 @@ def _payment_chain(graph: StaticGraph, per_link: int, starts: list[State]) -> tu
     return states, sparse.csr_matrix((vals, (rows, cols)), shape=(n, n))
 
 
-def test_two_banks_match_the_exact_markov_chain() -> None:
-    """Three banks in a line, d0 = 3, l = 1 (the two-bank case is the same with
-    one link fewer; here the middle bank draws its receiver).  The middle bank
+def test_three_banks_match_the_exact_markov_chain() -> None:
+    """Three banks in a line, d0 = 3, l = 1; the middle bank draws the receiver
+    of each of its payments.  The middle bank
     starts with 1 or 2 units, the second with probability sqrt(2) - 1.  All
     reachable states (deposits, balances, queues of the three banks) are
     enumerated and the master equation is solved exactly.  Checked against

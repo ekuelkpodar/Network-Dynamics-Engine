@@ -82,7 +82,7 @@ EXPLORATION_RETURN = ModelSpec(
               "reached slowly when ρ S^-γ is not small: with ρ = 0.6 and 10^6 moves the rank "
               "exponent measured was 0.9 to 1.0 instead of 1.2, because the growth of a location's "
               "visits is slowed by the factor 1 - ρ S^-γ that the source's argument drops; with the "
-              "source's simulation value ρ = 0.1 it was 1.19. The source uses ζ in Eq. (6) and δ in "
+              "source's simulation value ρ = 0.1 it was 1.16 to 1.19, depending on the ranks fitted. The source uses ζ in Eq. (6) and δ in "
               "Eq. (2) and in the text for the same exponent (the Zipf exponent of visits). Not "
               "implemented: the mean square displacement of Eq. (7) (its derivation is in the "
               "supplement), the 'democratic' comparison model of Fig. 1(e), and the daily and "
@@ -162,13 +162,15 @@ PAYMENT_GRIDLOCK = ModelSpec(
               "found by experimentation). The source's Eq. (A.1) (Poisson deposits) is the limit of "
               "a bank with a small share of the links; for the two-bank example of its Fig. A.1 the "
               "exact law of this rule is binomial with half that variance (own remark). Runs on a "
-              "Barabási-Albert network of 200 banks and 594 links, d0 = 10000 (not the source's "
-              "network; recorded in REGISTRY_ISSUES 13.E.2, not asserted): see there for the "
-              "numbers against the source's Figs. 5 and 7.",
+              "Barabási-Albert network of 200 banks and 594 links with d0 = 10000 (not the source's "
+              "network, so not asserted; REGISTRY_ISSUES 13.E.2): mean cascade length from 220 at "
+              "l = 0.1 to 0.26 at l = 100, within 2 % of 1/P(E) - 1 throughout, log-log slope -0.90 "
+              "(the source: about -5/6); 1.4 % of deposits queued at l = 0.1 (the source: 2.7 % at "
+              "its lowest liquidity).",
     ),
     analytic=("payment_mean_cascade_length", "payment_deposit_moments", "payment_time_scales"),
     verification=(
-        _T + "test_two_banks_match_the_exact_markov_chain",
+        _T + "test_three_banks_match_the_exact_markov_chain",
         _T + "test_deposits_without_congestion_follow_appendix_a",
         _T + "test_money_is_conserved_and_a_queue_means_no_funds",
         _T + "test_cascade_length_follows_eq_16[1.0]",
@@ -220,8 +222,11 @@ ADAPTIVE_THRESHOLD = ModelSpec(
               "h = 0, and f_i = 0 happens often (always for a node with no incoming link). Here "
               "sgn(0) = +1. With it the frozen component of random networks follows the source's "
               "fit of Fig. 3 and the evolved connectivity its Fig. 2 (see the tests); leaving a "
-              "node unchanged at f_i = 0 instead was tried and gives clearly more links per node "
-              "(REGISTRY_ISSUES 13.E.3). (2) The random start: K_ini N links (rounded) on "
+              "node unchanged at f_i = 0 instead was tried and gives more than 10 links per node at "
+              "N = 64 where the source has 3.76 (REGISTRY_ISSUES 13.E.3). Measured with sgn(0) = +1: "
+              "4.23, 3.65, 3.20, 2.89 links per node at N = 32, 64, 128, 256 (Eq. 4: 4.43, 3.76, "
+              "3.27, 2.92; the small sizes lie at the lower edge of the fit's stated errors) and "
+              "2.53 and 2.56 in two runs at N = 1024 (the source: 2.55 ± 0.04). (2) The random start: K_ini N links (rounded) on "
               "uniformly drawn ordered pairs of different nodes, no pair twice, signs ±1 with "
               "equal probability. (3) The new link of step (6) comes from a node drawn uniformly "
               "among the other nodes that the node has no link from. (4) A node with no incoming "
