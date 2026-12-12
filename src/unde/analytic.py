@@ -2128,3 +2128,93 @@ def hodgkin_huxley_leak_potential(g_Na: float = 120.0, g_K: float = 36.0, g_l: f
     With the constants of Table 3 this gives -10.599 mV; the table prints -10.613."""
     g = hodgkin_huxley_steady_gates(0.0)
     return float((g_K * g["n"] ** 4 * V_K + g_Na * g["m"] ** 3 * g["h"] * V_Na) / -g_l)
+
+
+# ------------------------------------------------- urns and exchange (E1)
+def polya_complete_red_probability(red: NDArray[np.float64] | list[float],
+                                   black: NDArray[np.float64] | list[float]) -> float:
+    """Probability that any node of a complete network draws red at any step,
+    when equal numbers of red and black balls are added (Hayhoe, Alajaji and
+    Gharesifard 2018, Lemma 4.1): ρ = (all red balls) / (all balls) at the
+    start.  Exact, and the same at every step."""
+    r, b = float(np.sum(red)), float(np.sum(black))
+    return r / (r + b)
+
+
+def polya_complete_pair_probability(red: NDArray[np.float64] | list[float],
+                                    black: NDArray[np.float64] | list[float], added: float) -> float:
+    """Probability that, on a complete network of N nodes with Δ_r = Δ_b = Δ,
+    a node drew red at step 1 and the same or any other node draws red at a
+    later step n >= 2 (Hayhoe, Alajaji and Gharesifard 2018, Lemma 4.3):
+    ρ (ρ + (1 + (N - 1) ρ) δ / N) / (1 + δ), with ρ the starting share of red
+    among all balls and δ = N Δ / (all balls).  Exact, and the same for every n."""
+    n = len(red)
+    total = float(np.sum(red)) + float(np.sum(black))
+    rho = float(np.sum(red)) / total
+    delta = n * added / total
+    return rho * (rho + (1.0 + (n - 1) * rho) * delta / n) / (1.0 + delta)
+
+
+def polya_two_node_consecutive_probability(rho: float, delta: float) -> dict[str, float]:
+    """Probability that node 1 of a two-node complete network draws red at two
+    consecutive steps (Hayhoe, Alajaji and Gharesifard 2018, Remark 4.2), for
+    steps (1, 2) and steps (2, 3); ρ is the starting share of red among all
+    balls and δ = 2 Δ / (all balls), Δ_r = Δ_b = Δ.  The two differ, which is
+    the source's proof that the process is not stationary.  Exact."""
+    first = rho * (rho + (1.0 + rho) * delta / 2.0) / (1.0 + delta)
+    second = rho * (4.0 * rho + delta * (2.0 + 14.0 * rho) + delta ** 2 * (6.0 + 14.0 * rho)
+                    + delta ** 3 * (5.0 + 3.0 * rho)) / (4.0 * (1.0 + delta) ** 2 * (1.0 + 2.0 * delta))
+    return {"steps 1 and 2": first, "steps 2 and 3": second}
+
+
+def polya_limit_beta(graph: Any, red: Any, black: Any, added: float,
+                     model: str = "II(a)") -> list[tuple[float, float]]:
+    """For every node, the parameters (a, b) of the Beta distribution that the
+    source's analytical approximations give for the long-run share of steps at
+    which the node is infected (Hayhoe, Alajaji and Gharesifard 2018, Sec. V.B).
+
+    Each node's draws are approximated by a classical Polya process with
+    ρ_i = (red balls in the node's super urn) / (all balls in it) and a
+    correlation parameter built from δ_i = N Δ / (balls in the super urn),
+    N being the number of nodes of the network:
+    ``"II(a)"`` (large networks) δ'_i = δ_i / (N + (N - 1) δ_i);
+    ``"II(b)"`` (small networks) δ*_i = δ_i / (N² + (N - 1) δ_i).
+    The limit is Beta(ρ_i / δ, (1 - ρ_i) / δ).  An approximation: exact only
+    under the assumptions of the source's Lemma 5.1; Δ_r = Δ_b = Δ."""
+    n = graph.n_nodes
+    adjacency = graph.to_scipy()
+    r = np.broadcast_to(np.asarray(red, np.float64), (n,))
+    total = r + np.broadcast_to(np.asarray(black, np.float64), (n,))
+    pooled = total + adjacency @ total
+    rho = (r + adjacency @ r) / pooled
+    delta = n * added / pooled
+    if model == "II(a)":
+        corr = delta / (n + (n - 1) * delta)
+    elif model == "II(b)":
+        corr = delta / (n * n + (n - 1) * delta)
+    else:
+        raise ValueError("model must be 'II(a)' or 'II(b)'")
+    return [(float(p / c), float((1.0 - p) / c)) for p, c in zip(rho, corr, strict=True)]
+
+
+def wealth_stationary_variance(saving: float, agents: int) -> float:
+    """Stationary variance of one agent's money, in units of the squared mean
+    money per agent, for random pair exchange with saving fraction λ among N
+    agents: (N - 1)(1 - λ) / (N (1 + 2λ) + 1 - λ).
+
+    Exact for every N >= 2 (our derivation, not in the source): in the
+    stationary state a trade leaves the expected sum of squares of the pair
+    unchanged, which gives E[m_i m_j] = E[m²] (1 + 2λ)/(2 + λ) for two different
+    agents, and the conserved total fixes the rest.  For λ = 0 it is
+    (N - 1)/(N + 1), the value for money spread uniformly over all ways of
+    sharing the total, whose large-N limit 1 is the exponential distribution of
+    Dragulescu and Yakovenko (2000).  For N = 2 it is (1 - λ)/(3 (1 + λ))."""
+    return (agents - 1) * (1.0 - saving) / (agents * (1.0 + 2.0 * saving) + 1.0 - saving)
+
+
+def wealth_exponential_share_below(fraction: float = 0.5) -> float:
+    """Share of agents holding less than ``fraction`` times the mean in the
+    exponential (Boltzmann-Gibbs) distribution P(m) = exp(-m/T)/T of Dragulescu
+    and Yakovenko (2000), Sec. II: 1 - exp(-fraction).  The distribution of a
+    large population trading without saving."""
+    return 1.0 - math.exp(-fraction)

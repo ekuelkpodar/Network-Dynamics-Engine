@@ -840,13 +840,63 @@ class ThresholdUnitRule(_Frozen):
     start_errors: str
 
 
+# ------------------------------------------------- E1 rules: urns, exchange
+class UrnContagionRule(_Frozen):
+    """Reinforced draws from urns pooled over neighbours, in discrete time
+    (engine E1).
+
+    Every node owns an urn of red and black balls.  At each step every node
+    draws, all at the same moment, one ball from its *super urn*: its own urn
+    and the urns of its neighbours pooled.  The node is in ``states[1]`` when
+    its ball is red and in ``states[0]`` when it is black.  The ball goes back,
+    and the node's own urn gains ``add_red`` red balls after a red draw or
+    ``add_black`` black balls after a black draw.  With ``memory`` M > 0 the
+    balls added after a draw are taken out again once M further steps have
+    passed; with M = 0 they stay for good.
+
+    ``red`` and ``black`` name the numbers of balls each urn starts with (one
+    number for all nodes, or one per node).  All five names are parameters.
+    """
+
+    kind: Literal["urn-contagion"] = "urn-contagion"
+    states: tuple[str, str]
+    red: str
+    black: str
+    add_red: str
+    add_black: str
+    memory: str
+
+
+class PairExchangeRule(_Frozen):
+    """Random pairs of agents that redistribute a conserved quantity (engine
+    E1; no network: any two agents can meet).
+
+    One trade: two different agents i and j are picked at random.  Each keeps
+    the fraction named by ``saving`` (λ) of what it holds; the rest of both
+    holdings is pooled and split at random, a fraction ε (uniform on [0, 1],
+    drawn anew for every trade) going to i and 1 - ε to j:
+    m_i' = λ m_i + ε (1 - λ)(m_i + m_j), m_j' = λ m_j + (1 - ε)(1 - λ)(m_i + m_j).
+    The pair's total is unchanged and no holding becomes negative.
+
+    ``agents`` names the number of agents and ``mean`` the amount each one
+    starts with.  One step of the engine is as many trades as there are agents;
+    the time axis counts trades.
+    """
+
+    kind: Literal["pair-exchange"] = "pair-exchange"
+    agents: str
+    mean: str
+    saving: str
+
+
 AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProcessRule
            | BranchingRule | LoadRule | StructuralRule
            | TemporalOdeRule | GroupUpdateRule | AgentRule | AssignmentRule | NetworkSolveRule
            | ClearingRule | QueueRule | SandpileRule | DirectedPercolationRule | InvasionRule
            | PairInfluenceRule | ImitationRule | StepContagionRule
            | FiberBundleRule | EfficiencyRule
-           | FieldSweepRule | ThresholdUnitRule | TransportRule)
+           | FieldSweepRule | ThresholdUnitRule | TransportRule
+           | UrnContagionRule | PairExchangeRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 

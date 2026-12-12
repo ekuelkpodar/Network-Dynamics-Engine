@@ -27,6 +27,7 @@ from ..spec import (
     ModelSpec,
     NetworkSolveRule,
     OdeRule,
+    PairExchangeRule,
     PairInfluenceRule,
     ParamSpec,
     PointProcessRule,
@@ -40,6 +41,7 @@ from ..spec import (
     TemporalOdeRule,
     ThresholdUnitRule,
     TransportRule,
+    UrnContagionRule,
 )
 
 _RMP = "Pastor-Satorras, Castellano, Van Mieghem, Vespignani, Rev. Mod. Phys. 87, 925 (2015)"
@@ -3532,6 +3534,162 @@ SPECS: tuple[ModelSpec, ...] = (
     WILSON_COWAN, MORRIS_LECAR, HODGKIN_HUXLEY,
 )
 
+# ------------------------------------------------- batch 8, package "exchange"
+POLYA_CONTAGION = ModelSpec(
+    id="PM-212", name="Polya urn contagion", engine="E1",
+    summary="Every node owns an urn of red (infection) and black (health) balls. At each step every node "
+            "draws a ball from its own urn pooled with its neighbours' urns; red means infected at that "
+            "step. Each draw adds balls of the drawn colour to the node's urn, so infection around a "
+            "node makes later infection more likely.",
+    rule=UrnContagionRule(states=("healthy", "infected"), red="red", black="black",
+                          add_red="add_red", add_black="add_black", memory="memory"),
+    params=(
+        ParamSpec(name="red", symbol="R", kind="scalar-or-node-vector", source_symbol="R_i",
+                  meaning="red balls in each urn at the start (one number for all nodes, or one per node); "
+                          "must be greater than 0",
+                  default=1.0, default_origin="chosen",
+                  default_reason="the source draws the starting numbers at random and lists them only "
+                                 "outside the paper; one ball of each colour is the smallest urn it allows "
+                                 "(R_i, B_i are positive whole numbers) and gives an infection chance of 1/2"),
+        ParamSpec(name="black", symbol="B", kind="scalar-or-node-vector", source_symbol="B_i",
+                  meaning="black balls in each urn at the start (one number for all nodes, or one per "
+                          "node); must be greater than 0",
+                  default=1.0, default_origin="chosen",
+                  default_reason="as for the red balls: not given in the source; one ball of each colour"),
+        ParamSpec(name="add_red", symbol="Δr", lower=0.0, source_symbol="Δ_r",
+                  meaning="red balls added to a node's urn after it draws red",
+                  default=2.0, default_origin="source",
+                  default_reason="Hayhoe, Alajaji, Gharesifard, Fig. 4 caption: 'Δ_r = 2 for all cases'"),
+        ParamSpec(name="add_black", symbol="Δb", lower=0.0, source_symbol="Δ_b",
+                  meaning="black balls added to a node's urn after it draws black",
+                  default=2.0, default_origin="source",
+                  default_reason="Hayhoe, Alajaji, Gharesifard, Fig. 4(c): Δ_b / Δ_r = 1 with Δ_r = 2; Secs. IV "
+                                 "and V assume Δ_r = Δ_b throughout"),
+        ParamSpec(name="memory", symbol="M", lower=0.0, source_symbol="M",
+                  meaning="number of steps for which added balls stay in an urn; 0 means they stay for good",
+                  default=0.0, default_origin="source",
+                  default_reason="Hayhoe, Alajaji, Gharesifard, Sec. III: the model keeps all added balls; finite "
+                                 "memory is the variant of Remark 3.2 (Fig. 4 uses M = 50)"),
+    ),
+    substrates=("static",),
+    source=SourceRef(
+        registry_source="https://doi.org/10.1109/tcns.2017.2781467",
+        implemented_from="Hayhoe, Alajaji, Gharesifard, 'A Polya contagion model for networks', IEEE "
+                         "Transactions on Control of Network Systems 5(4), 1998-2010 (2018); read as the "
+                         "authors' arXiv version 1705.02239v3 (27 November 2017)",
+        url="https://arxiv.org/abs/1705.02239", read="full",
+        locations="Sec. II (classical Polya process); Sec. III: urns R_i, B_i, the super urn of a node and its "
+                  "neighbours, simultaneous draws, Δ_r,i(t) and Δ_b,i(t), Eqs. (1)-(4), the average infection "
+                  "rate and the network susceptibility, Remark 3.2 and Proposition 3.3 (finite memory); "
+                  "Sec. IV: Lemma 4.1, Remark 4.2, Lemma 4.3 (complete networks), Theorems 4.4-4.6 "
+                  "(martingales); Sec. V: Models I, II(a), II(b), Lemma 5.1, Fig. 3, the comparison with the "
+                  "discrete-time SIS model and Fig. 4; Sec. VI",
+        notes="The source lets the numbers of added balls depend on the node and on time; here they are "
+              "one number each for the whole run, the case the source analyses and simulates. The source "
+              "assumes a connected network; this is not enforced. The starting numbers of balls used for "
+              "the source's figures are listed only in an online folder outside the paper, so its "
+              "figures are not reproduced; the closed-form results of Sec. IV are (see the verification "
+              "tests).",
+    ),
+    analytic=("polya_complete_red_probability", "polya_complete_pair_probability",
+              "polya_two_node_consecutive_probability", "polya_limit_beta"),
+    verification=(
+        "tests/verification/test_e1_urn_contagion.py::test_two_node_consecutive_reds_match_remark_4_2[red0-black0-1.0]",
+        "tests/verification/test_e1_urn_contagion.py::test_two_node_consecutive_reds_match_remark_4_2[red1-black1-2.0]",
+        "tests/verification/test_e1_urn_contagion.py::test_two_node_consecutive_reds_match_remark_4_2[red2-black2-0.5]",
+        "tests/verification/test_e1_urn_contagion.py::test_complete_network_marginals_match_lemmas_4_1_and_4_3[3-red0-black0-2.0]",
+        "tests/verification/test_e1_urn_contagion.py::test_complete_network_marginals_match_lemmas_4_1_and_4_3[4-red1-black1-1.0]",
+        "tests/verification/test_e1_urn_contagion.py::test_engine_update_equals_the_source_formulas_on_a_network_that_is_not_complete",
+        "tests/verification/test_e1_urn_contagion.py::test_susceptibility_is_a_martingale_on_regular_networks_only",
+        "tests/verification/test_e1_urn_contagion.py::test_simulated_histories_have_the_exact_probabilities[0]",
+        "tests/verification/test_e1_urn_contagion.py::test_simulated_histories_have_the_exact_probabilities[2]",
+        "tests/verification/test_e1_urn_contagion.py::test_memory_changes_the_process_only_after_it_runs_out",
+        "tests/verification/test_e1_urn_contagion.py::test_run_reports_what_the_urns_hold",
+    ),
+    notes="Time 0 is the state before the first draw: all nodes are shown as healthy and the two last "
+          "series give the urns as set up. A run has no end of its own and stops at the step limit "
+          "(1000 by default, the length of the source's runs). The engine draws all nodes from the urns "
+          "as they were before the step. Not implemented: numbers of added balls that vary by node or in "
+          "time (Theorem 4.6's curing schedules), and the fitting of a classical Polya process by "
+          "divergence (Model I); the parameters of Models II(a) and II(b) are in unde.analytic.polya_limit_beta.",
+)
+
+KINETIC_WEALTH = ModelSpec(
+    id="PM-257", name="Kinetic wealth exchange", engine="E1",
+    summary="Agents trade in random pairs: each keeps a fixed fraction of its money and the rest of the "
+            "pair's money is split between the two at random. Total money never changes. Without saving "
+            "most agents end up with little; with saving the typical agent keeps a share of the mean.",
+    rule=PairExchangeRule(agents="agents", mean="money_per_agent", saving="saving"),
+    params=(
+        ParamSpec(name="saving", symbol="λ", lower=0.0, upper=1.0, source_symbol="λ",
+                  meaning="saving propensity: the fraction of its money each agent keeps out of a trade "
+                          "(at least 0, below 1)",
+                  default=0.0, default_origin="chosen",
+                  default_reason="the source states the rule for any λ (Sec. VII) but gives no value; λ = 0 "
+                                 "is the case for which it states the result, the exponential "
+                                 "Boltzmann-Gibbs distribution of money"),
+        ParamSpec(name="agents", symbol="N", lower=2.0, source_symbol="N",
+                  meaning="number of agents (a whole number)",
+                  default=500.0, default_origin="source",
+                  default_reason="Dragulescu, Yakovenko, Fig. 1: N = 500"),
+        ParamSpec(name="money_per_agent", symbol="T", source_symbol="M/N",
+                  meaning="money each agent starts with; the mean money per agent, which the source calls "
+                          "the temperature T = M/N",
+                  default=1000.0, default_origin="source",
+                  default_reason="Dragulescu, Yakovenko, Fig. 1: N = 500, M = 5 x 10^5; Sec. III: 'Initially, all "
+                                 "agents are given the same amount of money'"),
+    ),
+    substrates=("none",),
+    source=SourceRef(
+        registry_source="https://doi.org/10.1007/s100510070114",
+        implemented_from="Dragulescu, Yakovenko, 'Statistical mechanics of money', Eur. Phys. J. B 17, 723-729 "
+                         "(2000); read as the authors' arXiv version cond-mat/0001432v4 (4 August 2000, 'final "
+                         "version 4 ... to be published in Eur. Phys. J. B')",
+        url="https://arxiv.org/abs/cond-mat/0001432", read="full",
+        locations="Sec. II: conservation of money in each transaction, no debt, the Boltzmann-Gibbs law "
+                  "P(m) = exp(-m/T)/T with T = M/N; Sec. III: all agents start with the same money, one "
+                  "random pair at a time, Fig. 1 (N = 500, M = 5 x 10^5, time 4 x 10^5); Sec. VI: time-"
+                  "reversal symmetry; Sec. VII: the rule with saving, [m_i, m_j] -> [λ m_i + ε(1 - λ)(m_i + m_j), "
+                  "λ m_j + (1 - ε)(1 - λ)(m_i + m_j)], and the statement that its stationary distribution "
+                  "is not exponential for λ ≠ 0",
+        notes="The registry's DOI is this paper, whose own trading rules have no saving; the registry's "
+              "key parameter, the saving propensity, belongs to the rule this paper states in Sec. VII and "
+              "attributes to Chakraborti and Chakrabarti (Eur. Phys. J. B 17, 167 (2000), "
+              "doi:10.1007/s100510070173), a different paper. The rule is implemented as written in the "
+              "registry's source; see REGISTRY_ISSUES 11.E.2. The registry row claims a static network; the "
+              "source has none (any two agents can trade), so the model runs without a network. Not "
+              "implemented: the source's other trading rules (a fixed amount, a random fraction of the "
+              "pair's or of the system's average money passed from a random loser to a random winner), "
+              "debt, firms, the bank, and taxes with subsidies.",
+    ),
+    analytic=("wealth_stationary_variance", "wealth_exponential_share_below"),
+    verification=(
+        "tests/verification/test_e1_wealth_exchange.py::test_one_trade_is_the_rule_of_sec_vii[3.0-5.0-0.25-0.0]",
+        "tests/verification/test_e1_wealth_exchange.py::test_one_trade_is_the_rule_of_sec_vii[10.0-0.0-0.9-0.4]",
+        "tests/verification/test_e1_wealth_exchange.py::test_one_trade_is_the_rule_of_sec_vii[1.5-7.25-0.0-0.8]",
+        "tests/verification/test_e1_wealth_exchange.py::test_one_trade_is_the_rule_of_sec_vii[2.0-2.0-0.5-0.3]",
+        "tests/verification/test_e1_wealth_exchange.py::test_money_is_conserved_and_never_negative[0.0]",
+        "tests/verification/test_e1_wealth_exchange.py::test_money_is_conserved_and_never_negative[0.5]",
+        "tests/verification/test_e1_wealth_exchange.py::test_money_is_conserved_and_never_negative[0.9]",
+        "tests/verification/test_e1_wealth_exchange.py::test_without_saving_the_distribution_is_boltzmann_gibbs",
+        "tests/verification/test_e1_wealth_exchange.py::test_stationary_variance_matches_the_exact_value[0.0-2]",
+        "tests/verification/test_e1_wealth_exchange.py::test_stationary_variance_matches_the_exact_value[0.6-2]",
+        "tests/verification/test_e1_wealth_exchange.py::test_stationary_variance_matches_the_exact_value[0.3-3]",
+        "tests/verification/test_e1_wealth_exchange.py::test_stationary_variance_matches_the_exact_value[0.5-50]",
+        "tests/verification/test_e1_wealth_exchange.py::test_stationary_variance_matches_the_exact_value[0.9-500]",
+        "tests/verification/test_e1_wealth_exchange.py::test_with_saving_the_low_end_empties_as_the_source_states",
+    ),
+    notes="One step of the engine is N trades (our choice; it only sets how often the series is "
+          "recorded) and the time axis counts trades, as the source's Fig. 1 does. A run has no end of "
+          "its own: it stops at the step limit, by default 800 steps, which with 500 agents is the "
+          "4 x 10^5 trades of the source's Fig. 1. The 'late' numbers average over the second half of "
+          "the recorded steps (our choice). The spread is the standard deviation of the agents' money "
+          "divided by the mean; for the exponential distribution it is 1, the Gini coefficient is 1/2 and "
+          "the share of agents below half the mean is 1 - exp(-1/2) = 0.39.",
+)
+
+SPECS = (*SPECS, POLYA_CONTAGION, KINETIC_WEALTH)
+
 #: Registry rows that were attempted and could not be implemented, with the reason.
 BLOCKED: dict[str, str] = {
     "PM-045": "Voter: source (Holley & Liggett 1975) could not be retrieved; no substitute approved.",
@@ -3567,4 +3725,18 @@ BLOCKED: dict[str, str] = {
               "group (Ruan et al., Phys. Rev. Lett. 115, 218702 (2015); Karsai et al., Sci. Rep. 6, "
               "27178 (2016)), which are different papers and not approved as sources. Nothing was "
               "implemented; see REGISTRY_ISSUES 10.F.1.",
+    "PM-239": "Rock-paper-scissors cyclic competition: the registry's source (Reichenbach, Mobilia, Frey, "
+              "Nature 448, 1046 (2007); read in full as arXiv:0709.0217v2, with Methods and Supplementary "
+              "Information) names the reactions (selection σ, reproduction μ, exchange ε between "
+              "nearest neighbours on a periodic square lattice) but does not say how the rates are "
+              "counted: per individual acting on one random neighbour, or per pair of neighbours; nor "
+              "how the exchange rate enters its mobility M = 2ε/N beyond 'proportional'. The most "
+              "literal reading (each individual acts at rates σ, μ, ε on one neighbour picked at "
+              "random; time from the rates) was simulated: it gives the extinction probabilities of the "
+              "source's Fig. 2b at low mobility for 30 x 30 and 40 x 40 sites (0.13 and 0.018 against "
+              "0.12 and 0.012 read from the figure) but 0.33-0.38 against 0.26 for 20 x 20, and the rise "
+              "of the extinction probability with M comes at a mobility 4 to 6 times larger than in "
+              "the figure; no simple change of convention tried reproduces the figure. The meaning of "
+              "the parameters, and so the critical mobility, cannot be fixed from the source without "
+              "guessing. Nothing was implemented; see REGISTRY_ISSUES 11.E.1.",
 }

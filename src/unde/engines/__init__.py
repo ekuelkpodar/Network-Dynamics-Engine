@@ -13,11 +13,13 @@ from . import e12_pairwise as _e12_pairwise  # noqa: F401  (registers its agent 
 from .base import STOP_REASONS, BatchOutput, Compiled, Engine
 from .dispatch import RuleDispatch
 from .e1_discrete import DiscreteStateEngine
+from .e1_exchange import PairExchangeEngine
 from .e1_field import FieldSweepEngine, ThresholdUnitEngine
 from .e1_group import GroupUpdateEngine
 from .e1_imitation import ImitationEngine
 from .e1_pair import PairInfluenceEngine
 from .e1_step import StepContagionEngine
+from .e1_urn import UrnContagionEngine
 from .e2_monotone import MonotoneActivationEngine
 from .e3_linear import LinearOperatorEngine
 from .e4_ode import OdeEngine
@@ -65,6 +67,8 @@ RULE_ENGINES: dict[tuple[str, str], Engine] = {
     ("E1", "field-sweep"): FieldSweepEngine(),
     ("E1", "threshold-unit"): ThresholdUnitEngine(),
     ("E9", "transport"): TransportEngine(),
+    ("E1", "urn-contagion"): UrnContagionEngine(),
+    ("E1", "pair-exchange"): PairExchangeEngine(),
 }
 
 
