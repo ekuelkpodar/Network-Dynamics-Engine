@@ -23,6 +23,7 @@ from . import (
     explain_transport,
     models,
 )
+from . import explain_contagion as explain_contagion
 from . import explain_exchange as explain_exchange
 from . import explain_finance as explain_finance
 from . import explain_growth as explain_growth
@@ -115,6 +116,9 @@ def how_it_works(spec: ModelSpec, variant: str | None = None) -> list[str]:
     exchange = explain_exchange.how(spec, rule)
     if exchange is not None:
         return exchange
+    contagion = explain_contagion.how(spec, rule)
+    if contagion is not None:
+        return contagion
     traffic = _traffic_how(spec, rule)
     if traffic is not None:
         return traffic
@@ -1280,6 +1284,8 @@ def threshold_hints(spec: ModelSpec, graph: Any, p: dict[str, Any]) -> list[dict
         hint(text)
     for text in explain_exchange.hints(spec, graph, p):
         hint(text)
+    for text in explain_contagion.hints(spec, graph, p):
+        hint(text)
     for text in _traffic_hints(spec, graph, p):
         hint(text)
     for text in explain_social.hints(spec, graph, p):
@@ -1353,6 +1359,9 @@ def what_to_watch(spec: ModelSpec, variant: str | None = None) -> list[str]:
     exchange = explain_exchange.watch(spec, rule)
     if exchange is not None:
         return exchange
+    contagion = explain_contagion.watch(spec, rule)
+    if contagion is not None:
+        return contagion
     traffic = _traffic_watch(spec, rule)
     if traffic is not None:
         return traffic

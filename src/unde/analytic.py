@@ -2575,3 +2575,154 @@ def meme_posting_rates(graph: StaticGraph, p_n: float, p_r: float, t_w: float = 
         if change <= 1e-14 * float(np.max(rates)):
             break
     return rates
+
+
+# ----------------------------- awareness and epidemic on two layers (PM-014)
+def _two_layers(graph: Any) -> tuple[sp.csr_array, sp.csr_array]:
+    if getattr(graph, "kind", "") != "multilayer" or len(graph.layers) != 2:
+        raise ValueError("needs a multilayer graph with exactly two layers")
+    return graph.layers[0].to_scipy(), graph.layers[1].to_scipy()
+
+
+def _largest_eigenvalue(matrix: sp.csr_array) -> float:
+    """Largest eigenvalue of a symmetric matrix with non-negative entries."""
+    n = matrix.shape[0]
+    if n <= 3 or matrix.nnz == 0:
+        return float(np.max(np.linalg.eigvalsh(matrix.toarray()))) if n else 0.0
+    vals = spla.eigsh(matrix, k=1, which="LA", v0=np.ones(n) / np.sqrt(n), return_eigenvectors=False)
+    return float(vals[0])
+
+
+def awareness_epidemic_markov_chain(graph: Any, inform: float, forget: float, infect: float, recover: float,
+                                    attenuation: float = 0.0, initial_infected: float = 0.2,
+                                    steps: int = 5000, tol: float = 1e-12) -> dict[str, Any]:
+    """Stationary state of the microscopic Markov chain equations of the
+    awareness-epidemic model (Granell, Gomez, Arenas 2013, Eqs. 1 and 2).
+
+    The equations follow, for every node i, the probabilities of the three
+    states, assuming that the states of neighbours are independent.  They are
+    iterated from every node infected with probability ``initial_infected``
+    (and otherwise unaware) until no probability changes by more than ``tol``
+    or for ``steps`` time steps.  Returns the mean probability of being aware
+    (``aware``) and infected (``infected``), the per-node probabilities
+    (``p_aware``, ``p_infected``) and the number of iterations.  An
+    approximation: the source reports errors of about 2% against simulation.
+    """
+    a, b = _two_layers(graph)
+    n = a.shape[0]
+    p_ai = np.full(n, float(initial_infected))
+    p_as = np.zeros(n)
+    p_us = 1.0 - p_ai
+    done = 0
+    for done in range(1, steps + 1):  # noqa: B007
+        with np.errstate(divide="ignore"):
+            r = np.exp(a @ np.log1p(-inform * (p_ai + p_as)))
+            q_a = np.exp(b @ np.log1p(-attenuation * infect * p_ai))
+            q_u = np.exp(b @ np.log1p(-infect * p_ai))
+        new_us = p_ai * forget * recover + p_us * r * q_u + p_as * forget * q_u
+        new_as = p_ai * (1 - forget) * recover + p_us * (1 - r) * q_a + p_as * (1 - forget) * q_a
+        new_ai = (p_ai * (1 - recover) + p_us * ((1 - r) * (1 - q_a) + r * (1 - q_u))
+                  + p_as * (forget * (1 - q_u) + (1 - forget) * (1 - q_a)))
+        change = float(max(np.max(np.abs(new_us - p_us)), np.max(np.abs(new_as - p_as)),
+                           np.max(np.abs(new_ai - p_ai))))
+        p_us, p_as, p_ai = new_us, new_as, new_ai
+        if change <= tol:
+            break
+    return {"aware": float(np.mean(p_as + p_ai)), "infected": float(np.mean(p_ai)),
+            "p_aware": p_as + p_ai, "p_infected": p_ai, "iterations": done}
+
+
+def awareness_alone_stationary(graph: Any, inform: float, forget: float, steps: int = 100_000,
+                               tol: float = 1e-13) -> NDArray[np.float64]:
+    """Per-node probability of being aware when nobody is infected: the fixed
+    point of p_i = (1 - forget) p_i + (1 - p_i)(1 - r_i), r_i the product over
+    neighbours j of the first layer of (1 - inform p_j) (Granell, Gomez, Arenas
+    2013, Eq. 3 and the text after Eq. 5).  The largest fixed point is returned
+    (the iteration starts from everybody aware); it is 0 below the onset of
+    awareness."""
+    a, _ = _two_layers(graph)
+    p = np.ones(a.shape[0])
+    for _ in range(steps):
+        with np.errstate(divide="ignore"):
+            r = np.exp(a @ np.log1p(-inform * p))
+        new = (1 - forget) * p + (1 - p) * (1 - r)
+        change = float(np.max(np.abs(new - p)))
+        p = new
+        if change <= tol:
+            break
+    return p
+
+
+def awareness_onset(graph: Any, forget: float) -> float:
+    """Informing probability above which awareness sustains itself without any
+    infection: λ_c = δ / Λ_max(A), A the adjacency matrix of the first layer
+    (Granell, Gomez, Arenas 2013, text after Eq. 5).  First order in the
+    probabilities, within the Markov chain approximation."""
+    a, _ = _two_layers(graph)
+    return float(forget) / _largest_eigenvalue(a)
+
+
+def awareness_epidemic_threshold(graph: Any, inform: float, forget: float, recover: float,
+                                 attenuation: float = 0.0) -> float:
+    """Onset of the epidemic β_c = μ / Λ_max(H), with H_ji = (1 - (1 - γ) p_i^A) b_ji,
+    b the adjacency matrix of the second layer and p_i^A the stationary
+    probability that node i is aware in the absence of infection (Granell,
+    Gomez, Arenas 2013, Eqs. 4 and 5).  Below the onset of awareness p^A = 0
+    and this is μ / Λ_max(B).  Within the Markov chain approximation; infinite
+    when Λ_max(H) = 0."""
+    _, b = _two_layers(graph)
+    p_aware = awareness_alone_stationary(graph, inform, forget)
+    # H = B D with D = diag(1 - (1 - γ) p^A) has the eigenvalues of the symmetric D^1/2 B D^1/2
+    root = sp.diags_array(np.sqrt(np.clip(1.0 - (1.0 - attenuation) * p_aware, 0.0, None)))
+    top = _largest_eigenvalue(sp.csr_array(root @ b @ root))
+    return float(recover) / top if top > 0 else math.inf
+
+
+# ------------------------------------------- spontaneous recovery (PM-191)
+def spontaneous_recovery_internal_share(internal: float, recovery: float) -> float:
+    """Average fraction of internally failed nodes, p* = 1 - exp(-p τ), for a
+    probability p of internal failure per time step and recovery time τ
+    (Majdandzic et al. 2014, main text and Supplementary Information B; the
+    exact value for whole time steps is 1 - (1 - p)^τ, which this approaches
+    for small p)."""
+    return float(-math.expm1(-internal * recovery))
+
+
+def spontaneous_recovery_internal_probability(share: float, recovery: float) -> float:
+    """The probability p of internal failure per time step that gives the
+    average internally failed fraction p* = ``share``: p = -ln(1 - p*) / τ
+    (inverse of :func:`spontaneous_recovery_internal_share`)."""
+    if not 0.0 <= share < 1.0:
+        raise ValueError("the share must be at least 0 and below 1")
+    return float(-math.log1p(-share) / recovery)
+
+
+def spontaneous_recovery_mean_field(external: float, share: float, degrees: Any, threshold: int,
+                                    grid: int = 20_001) -> list[float]:
+    """Fractions of failed nodes a = 1 - <z> that solve the mean-field equation
+    a = p* + r (1 - p*) Σ_k f_k Σ_{j=0..m} C(k, j) a^(k-j) (1 - a)^j
+    (Majdandzic et al. 2014, Eq. 1), in increasing order.
+
+    ``degrees`` is the degree of every node (or one number when all nodes have
+    the same degree), ``share`` is p*, ``external`` is r and ``threshold`` is m.
+    One solution means a single phase; three mean two stable phases (the
+    smallest and the largest) and an unstable one between them.  An
+    approximation that neglects correlations between neighbours.
+    """
+    from scipy.optimize import brentq
+    from scipy.stats import binom
+
+    ks, counts = np.unique(np.atleast_1d(np.asarray(degrees, np.int64)), return_counts=True)
+    weights = counts / counts.sum()
+
+    def excess(a: Any) -> Any:
+        # a neighbourhood is critically damaged when at most m of the k neighbours are active
+        damaged = weights @ binom.cdf(threshold, ks[:, None], 1.0 - np.atleast_1d(a)[None, :])
+        return share + external * (1.0 - share) * damaged - a
+
+    xs = np.linspace(0.0, 1.0, grid)
+    values = excess(xs)
+    roots = [float(x) for x, v in zip(xs, values, strict=True) if v == 0.0]
+    for i in np.flatnonzero(values[:-1] * values[1:] < 0):
+        roots.append(float(brentq(lambda a: float(excess(a)[0]), xs[i], xs[i + 1], xtol=1e-14)))
+    return sorted(roots)

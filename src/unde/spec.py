@@ -1063,6 +1063,65 @@ class VehicleCellRule(_Frozen):
         return self
 
 
+# ------------------------------- E1 rules: two layers, failure and recovery
+class AwarenessEpidemicRule(_Frozen):
+    """Two contagions on the two layers of a multiplex network that act on
+    each other, in discrete time with all nodes updated at once (engine E1).
+
+    Every node is unaware or aware, and susceptible or infected; an infected
+    node is always aware, so a node is in one of three ``states``: unaware and
+    susceptible, aware and susceptible, aware and infected.  Awareness passes
+    along the links of the first layer, infection along those of the second.
+    One time step, decided from the states before it, has three stages:
+
+    1. awareness: an aware node forgets with the probability named by
+       ``forget``; an unaware node is told by each aware neighbour of the
+       first layer, independently, with the probability named by ``inform``;
+    2. infection: each infected neighbour of the second layer infects a
+       susceptible node, independently, with the probability named by
+       ``infect`` if the node is unaware after stage 1, and with that
+       probability times the factor named by ``attenuation`` if it is aware;
+    3. recovery: a node that was infected before the step becomes susceptible
+       with the probability named by ``recover`` (and keeps the awareness it
+       has after stage 1); otherwise it stays infected.  Every node that is
+       infected at the end of the step is aware.
+    """
+
+    kind: Literal["awareness-epidemic"] = "awareness-epidemic"
+    states: tuple[str, str, str]
+    inform: str
+    forget: str
+    infect: str
+    recover: str
+    attenuation: str
+
+
+class FailureRecoveryRule(_Frozen):
+    """Nodes that fail by themselves or because too few neighbours work, and
+    recover after fixed times; discrete time, all nodes updated at once
+    (engine E1).
+
+    A node is active unless it is failed internally or externally; ``states``
+    names active, internally failed, and externally failed only.  In every
+    time step
+
+    * every node, failed or not, suffers a new internal failure with the
+      probability named by ``internal``; it is internally failed for the
+      number of time steps named by ``recovery`` counted from its most recent
+      internal failure;
+    * every node that had at most ``threshold`` active neighbours in the
+      previous time step is externally failed during this time step with the
+      probability named by ``external`` (an external failure lasts one step).
+    """
+
+    kind: Literal["failure-recovery"] = "failure-recovery"
+    states: tuple[str, str, str]
+    internal: str
+    external: str
+    threshold: str
+    recovery: str
+
+
 AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProcessRule
            | BranchingRule | LoadRule | StructuralRule
            | TemporalOdeRule | GroupUpdateRule | AgentRule | AssignmentRule | NetworkSolveRule
@@ -1072,7 +1131,8 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | FiberBundleRule | EfficiencyRule
            | FieldSweepRule | ThresholdUnitRule | TransportRule
            | UrnContagionRule | PairExchangeRule
-           | VehicleCellRule)
+           | VehicleCellRule
+           | AwarenessEpidemicRule | FailureRecoveryRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 

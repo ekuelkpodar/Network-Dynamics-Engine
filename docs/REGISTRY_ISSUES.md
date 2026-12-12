@@ -2610,3 +2610,169 @@ network is not available, so Figs. 6 and 7 were not attempted.
   record at once (reposting that feeds on itself).
 - Front end: PM-104 on a directed network needs a directed network built or
   uploaded.
+
+## 12.A contagion package
+
+Models PM-099, PM-014, PM-191 (all engine E1 in the registry).
+
+### 12.A.1 PM-099 Generalized contagion: blocked, the stated dose rule does not give the paper's Eq. 3
+
+Source read in full: Dodds and Watts, Phys. Rev. Lett. 92, 218701 (2004), as
+arXiv:cond-mat/0403699v1 (five pages; there is no supplement).
+
+The model is stated in one paragraph: N individuals in states S, I, R; "At
+each time step t, each individual i comes into contact with one other
+individual j, drawn randomly from the population. If i is susceptible and j
+is infected then, with probability p, i receives a positive dose d_i(t) ...
+otherwise, d_i(t) = 0"; the doses of the last T steps are summed to D_i(t); a
+susceptible becomes infected when D_i ≥ d*_i; "Once infected, individuals may
+recover with probability r if D_i(t) falls once more below d*_i", and the
+recovered become susceptible with probability ρ. For r = ρ = 1 the paper
+gives the fixed-point equation (3), φ* = Σ_k C(T, k)(pφ*)^k (1 − pφ*)^(T−k) P_k,
+calls its solutions exact and says they agree with simulations that are
+reported in another paper (ref. 20, "in preparation").
+
+Eq. 3 itself is reproduced. With T = 10, lognormal doses of mean 1 and
+variance 0.433 and d* = 1.6 (Fig. 2b), P_1 = 0.139 and P_2 = 0.612, and at
+p = 0.445 the fixed points are 0.1744 (unstable) and 0.899: the caption says a
+start of 0.174 dies out, 0.175 succeeds, and "90% of individuals eventually
+infected".
+
+What the text leaves open, and what was measured:
+
+1. Who receives doses. The text says susceptible individuals. Eq. 3 is the
+   probability that the doses of T steps add up to d* or more when *every*
+   step can bring a dose, which needs infected individuals to go on receiving
+   doses. Both readings were simulated (well-mixed, N = 10^5, r = ρ = 1,
+   recovery and return to susceptible in the same step, 600 steps, mean of
+   the last 200):
+
+   | d* | p | Eq. 3 | only susceptibles receive doses (the text) | everyone receives doses |
+   |---|---|---|---|---|
+   | 0.5 | 0.2 | 0.718 | 0.384 | 0.717 |
+   | 0.5 | 0.4 | 0.985 | 0.697 | 0.985 |
+   | 0.5 | 0.8 | 1.000 | 0.850 | 1.000 |
+   | 1.6 | 0.8 | 1.000 | 0.660 | 1.000 |
+   | 1.6 | 0.5 | 0.956 (upper) | 0.000 | 0.956 |
+
+   (In the last row both runs started with 90% infected and no dose memory;
+   see point 2.) The literal reading is far from Eq. 3; the other reading
+   reproduces it to three decimals. It is the reading the equation implies,
+   but it is not what the text states, and nothing else in the paper settles
+   it.
+2. The dose memory of the initially infected. With an empty memory they
+   recover in the first step when r = 1 (a start of 90% infected at d* = 3,
+   p = 0.8 died out under both readings, where Eq. 3 has a stable state at
+   0.996). The critical-mass result of Fig. 2b depends on this rule and the
+   paper does not give it.
+3. The order of recovery (probability r) and return to susceptibility
+   (probability ρ) inside a time step, and whether individuals in R receive
+   doses. For r = ρ = 1 Eq. 3 needs both to happen at once.
+
+The rule that fits (everyone receives doses; state decided by D_i alone when
+r = ρ = 1) would have been chosen by fit to Eq. 3, and points 2 and 3 would
+still be ours. Under the line of D-050 nothing was implemented and PM-099 is
+in `BLOCKED`. The trial code is kept outside the repository. The authors'
+longer paper (J. Theor. Biol. 2005) probably states the simulation rule; it
+is a different paper and was not consulted.
+
+Registry against source: the row lists a static network; the source has
+random mixing only. The row's "memory length, dose threshold, recovery" match
+the source's T, d*, r and ρ.
+
+### 12.A.2 PM-014 Awareness–epidemic coupled: preprint read; one network recipe; what is asserted
+
+Source: Granell, Gomez, Arenas, Phys. Rev. Lett. 111, 128701 (2013), read in
+full as arXiv:1306.4136v2 (dated 19 Sep 2013, after publication; differences
+from the journal text unknown). The Supplemental Material was not obtained.
+
+- The rule is stated in full by the probability trees of Fig. 2 and by Eq. 2:
+  per time step awareness first (forget with δ; told with λ per aware
+  neighbour), then infection (β if unaware after the first stage, γβ if
+  aware), then recovery (μ) of those infected before the step; all nodes at
+  once. Chosen by us: at the start every node that is not infected is unaware
+  (the source gives only the infected fraction, 0.2).
+- Registry against source: the row lists static, multilayer and adaptive
+  substrates. The source defines a two-layer multiplex only; that is what is
+  implemented (`substrates=("multilayer",)`). The row's parameters (β, μ, λ,
+  δ, attenuation factor) are the source's.
+- Fig. 3 uses one random multiplex that is not published (power-law degrees
+  with exponent 2.5, 1000 nodes, wired by the configuration model, plus 400
+  random links in the talk layer); smallest and largest degree are not
+  given. The tests use another draw with degrees from 2 to sqrt(1000). On it:
+  onset by Eq. 5 at β = 0.085 (figure: about 0.09); simulated infected
+  fraction 0.158, 0.282, 0.429, 0.530, 0.562 at β = 0.2, 0.3, 0.5, 0.8, 1.0
+  against 0.196, 0.317, 0.451, 0.539, 0.568 from Eq. 2; the figure shows the
+  same order of gap just above the onset. The source's "relative error
+  ≈ 1.6%" for the whole phase diagram is not defined precisely enough to
+  check and is not asserted; Fig. 4 and Fig. 5 were not reproduced.
+- The web interface can build a two-layer network only as "Two
+  interdependent random graphs" (two independent random layers). A multiplex
+  like the source's, where the talk layer contains the contact layer, has to
+  be built in Python.
+
+### 12.A.3 PM-191 Spontaneous recovery: copy read; discrete time; lifetimes of Fig. 2d not reproduced
+
+Source: Majdandzic, Podobnik, Buldyrev, Kenett, Havlin, Stanley, Nature
+Physics 10, 34 (2014). The journal's page is closed and no preprint was
+found. The article was read in full from the copy of the published pages on
+H. E. Stanley's pages at Boston University
+(polymer.bu.edu/hes/articles/mpbkhs14.pdf), and the Supplementary Information
+from the publisher's site (open). Whether that copy is an acceptable source
+is the same question as O-9.
+
+- Registry against source: the row says continuous time. The main text
+  writes probabilities "p dt" and "r dt", but the Supplementary Information
+  (B) works in discrete time steps, "at any moment t, each node has a
+  probability p ≪ 1 to experience a new internal failure", and the mean-field
+  equation (the probability of external failure of a node in a damaged
+  neighbourhood is r) holds only if an external failure is drawn once per
+  step and lasts one step (τ' = 1). Discrete time is implemented. The row
+  also lists multilayer networks; the source has none.
+- Our reading where the source is silent: all nodes are updated at once and
+  the active neighbours counted are those of the previous step. Only τ' = 1
+  is implemented. How a run starts is not stated; the chosen nodes start
+  internally failed.
+- Reproduced with that reading (random regular network, k = 10, m = 4,
+  τ = 100): the mean-field levels of Eq. 1 away from the jumps (within 0.004
+  at N = 20,000); the simulated spinodals of Fig. 1b read from the figure
+  (left line between r = 0.72 and 0.73 at p* = 0.28, figure 0.725; between
+  p* = 0.15 and 0.17 at r = 0.78, figure 0.16; right line between p* = 0.33
+  and 0.34 at r = 0.8, figure 0.335; between 0.28 and 0.29 at r = 1, figure
+  0.28; N = 40,000); for N = 100 at point A flipping between levels 0.71 and
+  0.15 (source: about 0.7 and 0.14).
+- **Not reproduced: the lifetimes of Fig. 2d.** At point A the mean time in
+  the high state is close to the figure, the mean time in the low state is
+  not and grows faster with N (300,000 steps on each of four networks;
+  figure values read by eye):
+
+  | N | ln T_up, here | figure | ln T_down, here | figure |
+  |---|---|---|---|---|
+  | 26 (figure: 25) | 5.8 | 5.2 | 6.4 | 5.1 |
+  | 50 | 6.0 | 5.6 | 7.6 | 5.6 |
+  | 100 | 6.5 | 6.2 | 10.1 | 6.9 |
+  | 200 | no flip seen | 7.4 | no flip seen | 10.3 |
+
+  So at N = 100 the network here spends 2 to 4% of the time in the high
+  state, where Fig. 2a and 2b show the two states about equally often.
+  Counting this step's internal failures before the external draw made no
+  difference (ln T_down = 10.5). The times depend exponentially on details
+  the source does not give (the network drawn, how a visit is counted); no
+  test asserts them, and the test of Fig. 2a asserts the two levels and
+  repeated visits only.
+- The default probability of internal failure, 0.003285, is computed from
+  the source's p* = 0.28 and τ = 100 by its definition p* = 1 − exp(−pτ);
+  the source does not print p.
+
+### 12.A.4 Engineering
+
+- Two rule kinds on engine E1, each with a stepped engine found through
+  `RULE_ENGINES`: `awareness-epidemic` (`engines/e1_awareness.py`, on a
+  two-layer multilayer graph)
+  and `failure-recovery` (`engines/e1_recovery.py`). Each step is a pure
+  function of the old state and the uniform numbers, which the tests drive
+  directly. No existing engine or test was changed.
+- `analytic.py` gained the Markov chain equations, the two onsets and the
+  awareness fixed point of PM-014, and the mean-field equation and p* of
+  PM-191. Specs are in `models/catalogue_contagion.py`, explain text in
+  `explain_contagion.py`.
