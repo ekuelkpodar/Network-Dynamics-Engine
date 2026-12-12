@@ -2155,28 +2155,6 @@ def cascade_probabilities_given_value(p: float, n: int) -> tuple[float, float, f
     return p * (p + 1.0) * scale, none, (p - 2.0) * (p - 1.0) * scale
 
 
-# ------------------------------------------------------ civil violence (PM-238)
-def civil_violence_arrest_probability(cops: int, actives: int, k: float = 2.3) -> float:
-    """An agent's estimated probability of arrest, P = 1 - exp(-k C/A), from the
-    cops C and the active agents A (itself included, so A >= 1) within its
-    vision (Epstein 2002).  k = 2.3 gives 'a plausible estimate (of P = 0.9)
-    when C = 1 and A = 1'."""
-    if actives < 1:
-        raise ValueError("the agent counts itself as active: A is at least 1")
-    return 1.0 - math.exp(-k * cops / actives)
-
-
-def civil_violence_active_share_without_cops(legitimacy: float, threshold: float) -> float:
-    """Expected share of active agents when there are no cops (own remark,
-    exact).  Without cops the estimated arrest probability is 0, so an agent is
-    active exactly when its grievance H (1 - L) exceeds the threshold T; with
-    hardship H uniform on (0, 1) that has probability 1 - T/(1 - L), or 0 when
-    T >= 1 - L (and 1 when T < 0)."""
-    if legitimacy >= 1.0:
-        return 1.0 if threshold < 0 else 0.0
-    return float(min(1.0, max(0.0, 1.0 - threshold / (1.0 - legitimacy))))
-
-
 # ---------------------------------------------------- meme competition (PM-104)
 def meme_reposts_per_post(graph: StaticGraph, p_n: float, p_r: float, t_w: float = 1.0) -> float:
     """Largest eigenvalue of the matrix that takes the agents' posting rates to

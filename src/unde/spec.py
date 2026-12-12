@@ -545,9 +545,6 @@ class AgentRule(_Frozen):
       kept within [-1, 1].
     * ``information-cascade``  individuals decide in turn whether to adopt,
       each from a private binary signal and the decisions of all before it.
-    * ``civil-violence``  agents and cops move on a lattice; an agent rebels
-      while its grievance exceeds its perceived risk of arrest, and cops jail
-      rebels they see.
     * ``meme-competition``  agents on a follower network post new memes, repost
       from their screen or post again from memory; both forget after a fixed time.
     """
@@ -555,7 +552,7 @@ class AgentRule(_Frozen):
     kind: Literal["agent"] = "agent"
     model: Literal["vicsek", "hegselmann-krause", "deffuant-weisbuch", "naming-game",
                    "minority-game", "coda", "kinetic-exchange",
-                   "information-cascade", "civil-violence", "meme-competition"]
+                   "information-cascade", "meme-competition"]
 
 
 # ---------------------------------------------------------------- E8 rules

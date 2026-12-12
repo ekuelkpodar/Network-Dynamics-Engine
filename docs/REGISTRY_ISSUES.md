@@ -1706,9 +1706,10 @@ state for PM-187; the resting state displaced by a shock for PM-069).
 ## 11.D social package
 
 PM-052 Bayesian information cascade, PM-238 Civil violence model (Epstein)
-and PM-104 Limited-attention meme competition. All three were implemented as
-rule functions of the agent engine E12 (`engines/e12_social.py`). Each entry
-is also recorded in the notes of the model's spec.
+and PM-104 Limited-attention meme competition. PM-052 and PM-104 are
+implemented as rule functions of the agent engine E12
+(`engines/e12_social.py`), and their entries are also recorded in the notes
+of their specs. PM-238 is blocked (11.D.3).
 
 ### 11.D.1 PM-052: the registry row against its source
 
@@ -1741,75 +1742,97 @@ Eqs. (1)-(2), "less than 0.1 percent" after 10 individuals, and .81 to two
 decimals. The four-decimal entries of Table 2 are not asserted. The body of
 Table 2 is printed sideways in the scan and was read from the page image.
 
-### 11.D.3 PM-238: the version read (decision needed)
+### 11.D.3 PM-238: blocked (decision needed)
 
-The registry's source is Epstein, PNAS 99 (suppl. 3), 7243-7250 (2002). The
-article could not be downloaded: pnas.org and PubMed Central (PMC128592, the
-copy `source_access.json` lists) answered with automated-access checks, and
-PubMed's full-text service returns no text for it. What was read in full is
-the working-paper version: Epstein, Steinbruner, Parker, "Modeling Civil
-Violence: An Agent-Based Computational Approach", Center on Social and
-Economic Dynamics Working Paper No. 20, Brookings Institution, January 2001
-(a copy at cs.unm.edu). It has the same title, abstract, model, runs, figures
-and table of inputs as the article; **it lists two more authors**. It was
-treated as the authors' preprint of the same paper. The PNAS page was also
-queried through a page-reading tool that returns paraphrase and quotations
-of at most a sentence, not the text: the definition of vision, G = H(1 − L),
-N = RP, the rules, the activation order, the table of inputs and the
-statistics of Run 2 agree with the working paper; rules A, C and M and the
-formula for P are images on that page and could not be compared. If the
-owner does not accept the working paper as the same paper, PM-238 has to be
-blocked.
+Nothing is implemented. A rule set was written and tested and then removed,
+because the source does not determine the model and the readings tried do
+not give the paper's central result. Entries 11.D.4 and 11.D.5 of an earlier
+draft are merged into this one; the later numbers are kept.
 
-### 11.D.4 PM-238: the registry row; what the source leaves open
+**The copy read.** The registry's source is Epstein, PNAS 99 (suppl. 3),
+7243-7250 (2002). The article could not be downloaded: pnas.org and PubMed
+Central (PMC128592, the copy `source_access.json` lists) answered with
+automated-access checks, and PubMed's full-text service returns no text for
+it. What was read in full is the working-paper version: Epstein, Steinbruner,
+Parker, "Modeling Civil Violence: An Agent-Based Computational Approach",
+Center on Social and Economic Dynamics Working Paper No. 20, Brookings
+Institution, January 2001 (a copy at cs.unm.edu). It has the same title,
+abstract, model, runs, figures and table of inputs as the article; **it lists
+two more authors**. The PNAS page was also queried through a page-reading
+tool that returns paraphrase and quotations of at most a sentence, not the
+text: the definition of vision, G = H(1 − L), N = RP, the rules, the
+activation order, the table of inputs and the statistics of Run 2 agree with
+the working paper; rules A, C and M and the formula for P are images on that
+page and could not be compared. Whether the working paper counts as the same
+paper is the owner's decision; it is a second open point, not the reason for
+the block.
 
-The row claims a static network (confidence "Low"). The source has none:
-agents and cops move on a 40 × 40 lattice with wrapped edges, which the model
-builds from its parameters. The row's parameters "legitimacy, vision, police
-density" are in the source, with jail term, threshold and k.
+**The registry row.** It claims a static network (confidence "Low"). The
+source has none: agents and cops move on a 40 × 40 lattice with wrapped
+edges. The row's parameters "legitimacy, vision, police density" are in the
+source, with jail term, threshold and k.
 
-Left open by the source and chosen (each is said in the spec):
+**What the source states.** Grievance G = H(1 − L) with hardship H uniform on
+(0, 1); estimated arrest probability P = 1 − exp(−k C/A) from the cops C and
+actives A within vision (the agent counts itself), k = 2.3 so that P = 0.9
+for C = A = 1; net risk N = RP with risk aversion R uniform on (0, 1); rule
+A: active if G − N > T, else quiet; rule C: a cop arrests one random active
+agent within its vision; rule M: move to a random site within vision; jail
+terms from U(0, J_max); agents and cops activated one at a time in random
+order.
 
-1. Vision. The text: "the number of lattice positions (north, south, east,
-   and west of the agent's current position) that the agent is able to
-   inspect". The table of inputs gives 1.7 for Runs 1 and 6-8, which is not a
-   number of positions and is not explained. Implemented as the text says:
-   floor(v) sites in each of the four directions (1.7 acts as 1).
-2. Rule M says "Move to a random site within your vision". Implemented: a
-   random empty site within vision; nobody moves if there is none.
-3. Where a jailed agent is. Implemented: it keeps its site, does nothing and
-   is not counted as active.
-4. Jail terms are "drawn randomly from U(0, J_max)"; periods are whole.
-   Implemented: a real term; the agent is quiet again from the first period
-   that starts after the term has run out.
-5. Whether a cop moves to the site of the agent it arrests (here: no).
+**Five rules the source leaves open**, with the reading that was tried:
 
-Not implemented: Model II (two groups, births, deaths), changes of L or of
-the number of cops during a run (Runs 3-5), the unlimited jail term of Runs
-3-5, the jail-term deterrent of Appendix B.
+1. The shape of vision. The text: "the number of lattice positions (north,
+   south, east, and west of the agent's current position) that the agent is
+   able to inspect". The table of inputs gives 1.7 for Runs 1 and 6-8, which
+   is not a number of positions and is not explained. Tried: floor(v) sites
+   in each of the four directions (1.7 acts as 1).
+2. Movement. Rule M does not say whether the site must be empty or what
+   happens when none is. Tried: a random empty site within vision; nobody
+   moves if there is none.
+3. What a jailed agent does and where it is. Tried: it keeps its site, does
+   nothing and is not counted as active.
+4. The draw of the jail term (periods are whole, the term is "drawn randomly
+   from U(0, J_max)"). Tried: a real term; the agent is quiet again from the
+   first period that starts after the term has run out.
+5. Whether a cop moves to the site of the agent it arrests. Tried: no.
 
-### 11.D.5 PM-238: Run 2 not reproduced (not asserted in any test)
+**Measured against published.** The source reports for Run 2 (vision 7,
+L = 0.82, J_max = 30, cop density 0.04): long calm punctuated by outbursts of
+up to about 250 actives (Figs. 2 and 3); with an outburst defined as more
+than 50 actives, a mean waiting time between outbursts of 60 periods
+(standard deviation 55) over 100,000 periods, and a mean total activation
+per outburst of 708 (standard deviation 230). With the same inputs and the
+readings above, 20,000 periods (seed 1) gave: about 40 actives at all times
+(mean 40.2, largest 143 at the very start), about 349 agents in jail, 990
+crossings above 50 actives with a mean wait of 18.8 periods (standard
+deviation 19.7) and a mean total activation of 70 (standard deviation 45).
+There is no long calm and no large burst.
 
-The source reports for Run 2 (vision 7, L = 0.82, J_max = 30, cop density
-0.04): long calm punctuated by outbursts of up to about 250 actives (Figs. 2
-and 3); with an outburst defined as more than 50 actives, a mean waiting time
-between outbursts of 60 periods (standard deviation 55) over 100,000
-periods, and a mean total activation per outburst of 708 (standard deviation
-230).
+**The one alternative tried.** Vision as all sites within Euclidean distance
+v (which would explain the value 1.7), run once for 300 periods before the
+text's reading was adopted: almost no actives (mean 0.6, largest 11). No
+further variants were tried, so as not to fit choices to the figures.
 
-With the same inputs this implementation gives, over 20,000 periods (seed
-1): about 40 actives at all times (mean 40.2, largest 143 at the very
-start), about 349 agents in jail, 990 crossings above 50 actives with a mean
-wait of 18.8 periods (standard deviation 19.7) and a mean total activation
-of 70 (standard deviation 45). There is no long calm and no large burst.
+**Why blocked.** Choosing among the open readings until the figures come out
+would be guessing; the published dynamics depend on something the text does
+not state. What did hold for the removed code: the rules by hand on a few
+agents, agreement with a second implementation fed the same random numbers,
+and the exact share of actives without cops, 1 − T/(1 − L). These show the
+code did what was written down, not that it is Epstein's model.
 
-One other reading of vision was run once before the text's reading was
-adopted (all sites within Euclidean distance v, which would explain the
-value 1.7): 300 periods gave almost no actives (mean 0.6, largest 11). No
-further variants were tried, so as not to fit choices to the figures. The
-published dynamics therefore depend on something the text does not state
-(11.D.4). Tested instead: the rules by hand, a second implementation fed the
-same random numbers, and the exact level of rebellion without cops.
+**Where the removed work is kept** (outside the repository, in the session's
+scratch directory, which is not durable):
+`/tmp/claude-0/s/749955650634/scratchpad/batch8/social_removed/` holds
+`with_pm238.diff` (the whole package with PM-238, against the batch's
+starting commit), `e12_social_with_pm238.py` (rule code and kernel),
+`test_batch8_social_with_pm238.py` (its verification tests), and the
+explain text and service test of that state. The same state is commit
+`a60859c` of the package's branch.
+
+To unblock: a statement by the author, or the author's code, on the five
+points above; and a decision on the working paper.
 
 ### 11.D.6 PM-104: the registry row; what the source leaves open
 
@@ -1875,7 +1898,7 @@ network is not available, so Figs. 6 and 7 were not attempted.
 
 - `AgentModel` gained two fields: `directed` (the model accepts directed
   networks; PM-104) and `init_modes` (a model with no free starting
-  condition, not even a number of agents: PM-238, PM-104).
+  condition, not even a number of agents: PM-104).
 - `SteppedEngine.allows_directed(rule)` is a new per-rule hook beside
   `requires_max_time` and `init_modes_for`; it returns the engine's
   `allow_directed` unless overridden. `compile` and the service's check use
@@ -1883,6 +1906,5 @@ network is not available, so Figs. 6 and 7 were not attempted.
 - PM-104 keeps posts in one log and drops those nobody can see any more; a
   run stops with "size-limit" when more than 200 posts per agent are on
   record at once (reposting that feeds on itself).
-- Front end: PM-238 has ten parameters and no network; it is usable through
-  the generated form but its lattice is not drawn. PM-104 on a directed
-  network needs a directed network built or uploaded.
+- Front end: PM-104 on a directed network needs a directed network built or
+  uploaded.

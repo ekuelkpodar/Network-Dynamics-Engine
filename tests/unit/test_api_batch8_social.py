@@ -1,7 +1,7 @@
-"""The information cascade, the civil violence model and the meme competition
-model through the web service: catalogue entry, check before the run,
-explanation, a streamed single run to its end, and a small ensemble.  Also the
-two per-model hooks of the agent engine these models use."""
+"""The information cascade and the meme competition model through the web
+service: catalogue entry, check before the run, explanation, a streamed single
+run to its end, and a small ensemble.  PM-238 (civil violence) is listed as
+blocked.  Also the two per-model hooks of the agent engine these models use."""
 
 from __future__ import annotations
 
@@ -45,15 +45,10 @@ def _play(client: TestClient, run_id: str) -> tuple[dict[str, Any], list[dict[st
             frames.append(msg)
 
 
-SMALL_TOWN = {"size": 12, "vision": 3, "cop_vision": 3}
-
 # model, network, request fields, stop reason of the single run
 CASES: list[tuple[str, str, dict[str, Any], str]] = [
     ("PM-052", "none", {"initial": {"mode": "random", "count": 30}}, "absorbed"),
     ("PM-052", "none", {"params": {"p": 0.6}, "initial": {"mode": "random", "count": 12}}, "absorbed"),
-    ("PM-238", "none", {"params": SMALL_TOWN, "max_steps": 20}, "step-limit"),
-    ("PM-238", "none", {"params": {**SMALL_TOWN, "movement": "none", "cop_density": 0.0}, "max_steps": 10},
-     "step-limit"),
     ("PM-104", "random", {"max_steps": 15}, "step-limit"),
     ("PM-104", "directed", {"params": {"p_r": 0.1, "t_w": 2.0}, "max_steps": 15}, "step-limit"),
 ]
@@ -110,22 +105,27 @@ def test_the_service_refuses_what_the_models_do_not_allow(client: TestClient) ->
 
     net = _network(client, "random")
     assert "no network" in errors({"model": "PM-052", "network_id": net})
-    assert "no network" in errors({"model": "PM-238", "network_id": net})
     assert "network" in errors({"model": "PM-104"})
     assert "strictly between" in errors({"model": "PM-052", "params": {"p": 0.5}})
-    assert "at most 1" in errors({"model": "PM-238", "params": {"population_density": 1.0}})
-    assert "half the lattice" in errors({"model": "PM-238", "params": {"size": 8}})
     assert "positive" in errors({"model": "PM-104", "network_id": net, "params": {"t_w": 0}})
+
+
+def test_civil_violence_is_listed_as_blocked(client: TestClient) -> None:
+    detail = client.get("/api/models/PM-238").json()
+    assert detail["spec"] is None and detail["state"] == "blocked"
+    assert "REGISTRY_ISSUES 11.D.3" in detail["blocked_reason"]
+    assert "PM-238" in models.BLOCKED and all(spec.id != "PM-238" for spec in models.implemented())
+    assert not client.post("/api/experiments/check", json={"model": "PM-238"}).json().get("ok")
 
 
 def test_agent_models_say_whether_they_take_directed_networks_and_a_count() -> None:
     engine = ENGINES["E12"]
     assert isinstance(engine, SteppedEngine)
-    by_id = {m: models.get(m).rule for m in ("PM-052", "PM-238", "PM-104", "PM-173", "PM-116")}
-    assert [engine.allows_directed(by_id[m]) for m in by_id] == [False, False, True, False, False]
+    by_id = {m: models.get(m).rule for m in ("PM-052", "PM-104", "PM-173", "PM-116")}
+    assert [engine.allows_directed(by_id[m]) for m in by_id] == [False, True, False, False]
     assert engine.init_modes_for(by_id["PM-052"]) == ("random",)
     assert engine.init_modes_for(by_id["PM-116"]) == ("random",)
-    assert engine.init_modes_for(by_id["PM-238"]) == () and engine.init_modes_for(by_id["PM-104"]) == ()
+    assert engine.init_modes_for(by_id["PM-104"]) == ()
     # the hook defaults to the engine's own setting everywhere else
     for spec in models.implemented():
         other = engine_for(spec.engine, spec.rule)

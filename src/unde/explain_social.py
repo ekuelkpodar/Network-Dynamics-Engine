@@ -1,6 +1,5 @@
-"""Plain-language explanations of three agent models of engine E12: the
-information cascade (PM-052), the civil violence model (PM-238) and the
-limited-attention meme model (PM-104).  Hooked into :mod:`unde.explain`.
+"""Plain-language explanations of two agent models of engine E12: the
+information cascade (PM-052) and the limited-attention meme model (PM-104).  Hooked into :mod:`unde.explain`.
 """
 
 from __future__ import annotations
@@ -10,7 +9,7 @@ from typing import Any
 from . import analytic
 from .spec import AgentRule, ModelSpec
 
-_MODELS = ("information-cascade", "civil-violence", "meme-competition")
+_MODELS = ("information-cascade", "meme-competition")
 
 
 def _model(rule: Any) -> str | None:
@@ -36,28 +35,6 @@ def how(spec: ModelSpec, rule: Any) -> list[str] | None:
             "That is a cascade. From then on decisions carry no information, so everyone after does the "
             "same, even if the first few signals happened to point the wrong way.",
             "One step is one person's decision; the run ends when the last person has decided.",
-        ]
-    if model == "civil-violence":
-        return [
-            "There is no network. Agents (the population) and cops live on a square grid whose edges wrap "
-            "round; a site holds one of them or is empty. They are placed at random and all agents start "
-            "quiet.",
-            "Each agent has a hardship H and a risk aversion R, random numbers between 0 and 1 that it "
-            "keeps for the whole run. Its grievance is G = H × (1 − L), where L is the legitimacy of "
-            "the authority in everyone's eyes.",
-            "An agent sees the sites up to its vision away to the north, south, east and west. It counts "
-            "the cops C and the active (openly rebellious) agents A there, itself counted as active, and "
-            "estimates the probability of arrest as P = 1 − exp(−k C/A). Its net risk is N = R × P.",
-            "The agent is active if G − N is greater than the threshold T, and quiet otherwise. So an "
-            "aggrieved agent keeps quiet near cops and rebels when they leave, and the more rebels are "
-            "around, the safer it is to join them.",
-            "A cop looks at the sites within its own vision and arrests one of the active agents there, "
-            "picked at random. The arrested agent goes to jail for a random time between 0 and J_max "
-            "periods; it then keeps its site but does nothing and is not counted. It comes out quiet "
-            "and as aggrieved as before.",
-            "One period: every agent and cop is taken once, in random order. It first moves to a random "
-            "empty site within its vision (unless movement is switched off), then acts as above.",
-            "The model has no end state: the run stops at the step limit.",
         ]
     if model == "meme-competition":
         return [
@@ -92,13 +69,6 @@ def watch(spec: ModelSpec, rule: Any) -> list[str] | None:
                 "the position in the queue of the first person who ignored its own signal.",
                 "Across many runs: the share of wrong cascades. It is large even for accurate signals, "
                 "because a cascade rests on the first two or so decisions only."]
-    if model == "civil-violence":
-        return ["The number of active agents over time: bursts of open rebellion, and how fast cops put "
-                "them down.",
-                "The number of jailed agents: it builds up until arrests and releases balance.",
-                "The peak and the mean number of actives, and the total number of arrests.",
-                "Vary the legitimacy L and the cop density: lower legitimacy or fewer cops mean more "
-                "rebellion. With no cops every agent with grievance above T is active."]
     if model == "meme-competition":
         return ["Posts per agent in each time unit: the overall activity. It settles at a level set by "
                 "p_n and by how many reposts a post causes.",
@@ -123,15 +93,6 @@ def hints(spec: ModelSpec, graph: Any, p: dict[str, Any]) -> list[str]:
                        f"p(p + 1)/(2(1 − p + p²)) = {right:.3g} and in the wrong one with probability "
                        f"{wrong:.3g} (Eq. 3 of the source). After 10 people the chance that no cascade "
                        f"has started is (p − p²)^5 = {none:.2g}.")
-    if model == "civil-violence":
-        legitimacy, threshold, k = float(p["L"]), float(p["T"]), float(p["k"])
-        share = analytic.civil_violence_active_share_without_cops(legitimacy, threshold)
-        out.append(f"Grievance is at most 1 − L = {1 - legitimacy:.3g}. With no cop in sight an agent is "
-                   f"active when its grievance exceeds T = {threshold:.3g}, which holds for a share "
-                   f"{share:.3g} of the agents; that is the level of rebellion without cops (exact).")
-        out.append(f"One cop in sight and no other rebel puts the estimated arrest probability at "
-                   f"1 − exp(−k) = {analytic.civil_violence_arrest_probability(1, 1, k):.3g}; with nine "
-                   f"other rebels in sight it is {analytic.civil_violence_arrest_probability(1, 10, k):.3g}.")
     if model == "meme-competition" and getattr(graph, "kind", "none") == "static":
         p_n, p_r, t_w = float(p["p_n"]), float(p["p_r"]), float(p["t_w"])
         if graph.n_nodes > 3 and graph.n_edges > 0:

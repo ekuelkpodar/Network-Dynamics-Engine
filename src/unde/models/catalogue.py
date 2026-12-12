@@ -3565,99 +3565,6 @@ INFORMATION_CASCADE = ModelSpec(
           "probability 1/2) and reported.",
 )
 
-CIVIL_VIOLENCE = ModelSpec(
-    id="PM-238", name="Civil violence model (Epstein)", engine="E12",
-    summary="Citizens and police move about on a grid. A citizen rebels openly when grievance outweighs the "
-            "risk of arrest it perceives, and that risk falls as more people nearby are already rebelling. "
-            "Police jail rebels they see. Calm is broken by sudden local outbursts.",
-    rule=AgentRule(model="civil-violence"),
-    params=(
-        ParamSpec(name="L", symbol="L", meaning="perceived legitimacy of the authority, the same for all "
-                  "agents; grievance is hardship × (1 − L)", lower=0.0, upper=1.0,
-                  default=0.82, default_origin="source", default_reason="Appendix A (Table 2 of the article), Run 2"),
-        ParamSpec(name="T", symbol="T", meaning="threshold: an agent is active when grievance minus net "
-                  "risk exceeds it", default=0.1, default_origin="source",
-                  default_reason="Appendix A, all runs: 'Agent \"active\" threshold (for G − N) 0.1'"),
-        ParamSpec(name="k", symbol="k", meaning="constant of the estimated arrest probability "
-                  "P = 1 − exp(−k C/A)", lower=0.0, default=2.3, default_origin="source",
-                  default_reason="Appendix A, all runs: 'Arrest probability constant, k 2.3' (set so that "
-                                 "P = 0.9 when C = 1 and A = 1)"),
-        ParamSpec(name="vision", symbol="v", meaning="agent vision: how far (in lattice spacings) an agent "
-                  "sees and moves", lower=1.0, default=7.0, default_origin="source",
-                  default_reason="Appendix A, Run 2"),
-        ParamSpec(name="cop_vision", symbol="v*", meaning="cop vision: how far a cop sees and moves",
-                  lower=1.0, default=7.0, default_origin="source", default_reason="Appendix A, Run 2"),
-        ParamSpec(name="J_max", symbol="J_max", meaning="maximum jail term in periods; a term is uniform "
-                  "between 0 and this", lower=0.0, default=30.0, default_origin="source",
-                  default_reason="Appendix A, Run 2"),
-        ParamSpec(name="cop_density", symbol="", meaning="cops per lattice site at the start",
-                  lower=0.0, upper=1.0, default=0.04, default_origin="source",
-                  default_reason="Appendix A, Run 2: 'Initial cop density 0.04'"),
-        ParamSpec(name="population_density", symbol="", meaning="agents per lattice site",
-                  lower=0.0, upper=1.0, default=0.7, default_origin="source",
-                  default_reason="Appendix A, all runs: 'Initial population density 0.7'"),
-        ParamSpec(name="size", symbol="", meaning="side of the square lattice (a whole number); the "
-                  "lattice wraps round at its edges", lower=3.0, default=40.0, default_origin="source",
-                  default_reason="Appendix A, all runs: 'Lattice dimensions 40x40', 'Lattice topology torus'"),
-        ParamSpec(name="movement", symbol="", kind="choice", choices=("random site in vision", "none"),
-                  meaning="whether agents and cops move before they act",
-                  default="random site in vision", default_origin="source",
-                  default_reason="Appendix A, Run 2 (Run 1 uses 'none')"),
-    ),
-    substrates=("none",),
-    source=SourceRef(
-        registry_source="https://doi.org/10.1073/pnas.092080199",
-        implemented_from="Epstein, 'Modeling civil violence: An agent-based computational approach', PNAS "
-                         "99 (suppl. 3), 7243-7250 (2002); read as its working-paper version of the same "
-                         "title: Epstein, Steinbruner, Parker, Center on Social and Economic Dynamics "
-                         "Working Paper No. 20, Brookings Institution, January 2001",
-        url="https://www.cs.unm.edu/~joel/cs4all/cviolence.pdf", read="full",
-        locations="'Civil Violence Model I': the agent specification (hardship H and risk aversion R "
-                  "uniform on (0,1), legitimacy L, grievance G = H(1 − L), vision v, estimated arrest "
-                  "probability P = 1 − exp[−k(C/A)_v] with the agent counted in A, net risk N = RP, agent "
-                  "rule A: 'If G − N > T be active; otherwise, be quiet'); the cop specification (rule C: "
-                  "'Inspect all sites within v* and arrest a random active agent'); 'Movement and Jail "
-                  "Terms' (rule M: 'Move to a random site within your vision'; jail terms from U(0, J_max); "
-                  "no deterrent effect of jail, α = 0); 'Runs' (order of events); Run 2 with Figs. 2-6; "
-                  "Appendix A, input assumptions",
-        notes="The article in PNAS could not be downloaded (the journal and PubMed Central answered with "
-              "an automated-access check). The working paper has the same title, abstract, model, runs "
-              "and table of inputs; it lists two more authors. Points of the PNAS text were compared "
-              "through a page-reading tool that returns short quotations only: the definitions, rules, "
-              "the table of inputs and the statistics of Run 2 agree. Implemented: Model I (rebellion "
-              "against a central authority) with the defaults of Run 2. Not implemented: Model II (two "
-              "ethnic groups, births and deaths), changes of legitimacy or of the number of cops during a "
-              "run (Runs 3-5), an unlimited jail term, and the deterrent jail term of Appendix B. "
-              "Left open by the source and chosen here: (1) vision. The text defines it as 'the number of "
-              "lattice positions (north, south, east, and west of the agent's current position) that the "
-              "agent is able to inspect', and that is what is implemented: the floor(v) nearest sites in "
-              "each of the four directions. The table of inputs gives 1.7 for some runs, which the text "
-              "does not explain; it acts as 1 here. (2) A move goes to an empty site within vision, each "
-              "equally likely, and nobody moves if there is none (the text says 'a random site'; a site "
-              "holds one occupant). "
-              "(3) A jailed agent keeps its site, does nothing and is not counted as active. (4) A jail term "
-              "is a real number from U(0, J_max); the agent is quiet again from the first period that "
-              "starts after the term has run out. (5) A cop does not move to the site of the agent it "
-              "arrests. All agents start quiet ('initially quiescent agents'). Not reproduced: the "
-              "punctuated outbursts of Run 2 (Figs. 2-6: long calm, bursts of up to about 250 actives, a "
-              "mean wait of 60 periods between bursts above 50 actives). With the inputs of Run 2 this "
-              "implementation gives a steady 40 or so actives that crosses 50 every 19 periods on "
-              "average; see REGISTRY_ISSUES 11.D.5. No test asserts the published statistics.",
-    ),
-    analytic=("civil_violence_arrest_probability", "civil_violence_active_share_without_cops"),
-    verification=(
-        _V8D + "test_civil_violence_few_agents_by_hand",
-        _V8D + "test_civil_violence_vision_and_movement",
-        _V8D + "test_civil_violence_matches_independent_implementation",
-        _V8D + "test_civil_violence_without_cops_is_exact",
-        _V8D + "test_civil_violence_cops_deter_and_jail",
-    ),
-    notes="There is no network: agents and cops live on a square lattice that the model builds itself "
-          "from its parameters (the run's count is not used). One step is one period, in which every "
-          "agent and cop is activated once in random order. The model has no end state, so a run stops "
-          "at the step limit.",
-)
-
 MEME_COMPETITION = ModelSpec(
     id="PM-104", name="Limited-attention meme competition", engine="E12",
     summary="People on a follower network post new memes, repost what shows up on their screen, or return "
@@ -3753,7 +3660,7 @@ SPECS: tuple[ModelSpec, ...] = (
     TASEP, ZERO_RANGE, LOSS_NETWORK,
     MINORITY_GAME, CODA, KINETIC_EXCHANGE,
     WILSON_COWAN, MORRIS_LECAR, HODGKIN_HUXLEY,
-    INFORMATION_CASCADE, CIVIL_VIOLENCE, MEME_COMPETITION,
+    INFORMATION_CASCADE, MEME_COMPETITION,
 )
 
 #: Registry rows that were attempted and could not be implemented, with the reason.
@@ -3791,4 +3698,10 @@ BLOCKED: dict[str, str] = {
               "group (Ruan et al., Phys. Rev. Lett. 115, 218702 (2015); Karsai et al., Sci. Rep. 6, "
               "27178 (2016)), which are different papers and not approved as sources. Nothing was "
               "implemented; see REGISTRY_ISSUES 10.F.1.",
+    "PM-238": "Civil violence (Epstein 2002): the source leaves five rules open (shape of vision, movement, "
+              "what a jailed agent does, the draw of the jail term, cop movement), and with the readings "
+              "tried the paper's central result (punctuated outbursts; mean wait 60, mean total "
+              "activation 708 in Run 2) does not appear (steady level of about 40 actives); the copy read "
+              "was the working paper, which names two more authors. Nothing is implemented; see "
+              "REGISTRY_ISSUES 11.D.3.",
 }

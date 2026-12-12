@@ -1,4 +1,4 @@
-"""Three more agent models of engine E12, registered in
+"""Two more agent models of engine E12, registered in
 :data:`unde.engines.e12_agent.MODELS` when this module is imported:
 
 * ``information-cascade``  individuals decide one after another whether to
@@ -6,17 +6,12 @@
   what everyone before decided.  Once the decisions seen outweigh any single
   signal, everyone follows them (Bikhchandani, Hirshleifer, Welch 1992,
   Sec. II.A).
-* ``civil-violence``  agents and cops move on a square lattice.  An agent is
-  openly rebellious while its grievance exceeds its perceived risk of arrest,
-  which grows with the ratio of cops to rebels it sees; cops jail rebels they
-  see (Epstein 2002, Model I).
 * ``meme-competition``  agents on a follower network post new memes, repost
   what they see on their screen or post again from their own memory; screen
   and memory forget after a fixed time (Weng, Flammini, Vespignani, Menczer
   2012).
 
-One step of the engine is one individual's decision (information cascade),
-one period in which every agent and cop is activated once (civil violence), or
+One step of the engine is one individual's decision (information cascade) or
 one unit of time made of as many agent selections as there are agents (meme
 competition).
 """
@@ -157,196 +152,6 @@ def _cascade_node(state: SteppedState) -> dict[str, NDArray[Any]]:
     d = state.data
     return {"signal_high": d["high"].astype(np.int64), "adopted": d["action"].copy(),
             "in_cascade": d["followed"].copy()}
-
-
-# ============================================================= civil violence
-# states of an agent
-QUIET, ACTIVE, JAILED = 0, 1, 2
-# entries of the counters shared with the kernel
-_CV_ARRESTS = 0
-
-
-def vision_offsets(vision: float) -> NDArray[np.int64]:
-    """Lattice offsets (dx, dy) of the sites within ``vision``: the source's
-    'number of lattice positions (north, south, east, and west of the agent's
-    current position) that the agent is able to inspect', read as the
-    floor(vision) nearest sites in each of the four directions."""
-    reach = math.floor(vision)
-    out = [(sx * r, sy * r) for r in range(1, reach + 1) for sx, sy in ((0, 1), (0, -1), (1, 0), (-1, 0))]
-    return np.asarray(out, np.int64).reshape(-1, 2)
-
-
-def arrest_probability(cops: int, actives: int, k: float) -> float:
-    """P = 1 - exp(-k C/A): an agent's estimate of the probability of arrest
-    from the cops C and the actives A it sees, itself counted (Epstein 2002)."""
-    return 1.0 - math.exp(-k * cops / actives)
-
-
-@njit(cache=True, nogil=True)
-def _cv_move(who: int, vision: NDArray[np.int64], size: int, grid: NDArray[np.int64],
-             x: NDArray[np.int64], y: NDArray[np.int64], rng: NDArray[np.uint64]) -> None:
-    """Rule M: move ``who`` to one of the empty sites within its vision, each
-    equally likely; stay if there is none."""
-    free = 0
-    for q in range(vision.shape[0]):
-        if grid[(x[who] + vision[q, 0]) % size, (y[who] + vision[q, 1]) % size] < 0:
-            free += 1
-    if free == 0:
-        return
-    pick = randint(rng, free)
-    for q in range(vision.shape[0]):
-        nx = (x[who] + vision[q, 0]) % size
-        ny = (y[who] + vision[q, 1]) % size
-        if grid[nx, ny] < 0:
-            if pick == 0:
-                grid[x[who], y[who]] = -1
-                grid[nx, ny] = who
-                x[who] = nx
-                y[who] = ny
-                return
-            pick -= 1
-
-
-@njit(cache=True, nogil=True)
-def _cv_period(period: int, order: NDArray[np.int64], n_agents: int, size: int,
-               grid: NDArray[np.int64], x: NDArray[np.int64], y: NDArray[np.int64],
-               status: NDArray[np.int64], release: NDArray[np.float64],
-               grievance: NDArray[np.float64], risk_aversion: NDArray[np.float64],
-               agent_vision: NDArray[np.int64], cop_vision: NDArray[np.int64],
-               threshold: float, k: float, max_jail: float, move: bool,
-               rng: NDArray[np.uint64], c: NDArray[np.int64]) -> None:
-    """One period: jail terms that have run out end, then every agent and cop
-    is activated once in the given order.
-
-    Occupants ``0 .. n_agents - 1`` are agents, the rest cops; ``grid`` holds
-    the occupant of each site or -1.  An activated agent or cop first moves
-    (rule M), then acts.  An agent (rule A) counts the cops C and the active
-    agents A within its vision, itself counted as active, and is active if
-    grievance - risk_aversion * (1 - exp(-k C/A)) exceeds ``threshold``, quiet
-    otherwise.  A cop (rule C) jails one of the active agents within its
-    vision, each equally likely, for a term uniform on (0, ``max_jail``).  A
-    jailed agent keeps its site, does nothing and is not counted as active; it
-    is quiet again from the first period that starts after its term has run
-    out (``release`` holds the time at which it does).
-    """
-    for i in range(n_agents):
-        if status[i] == JAILED and release[i] <= period:
-            status[i] = QUIET
-    for who in order:
-        if who < n_agents:
-            if status[who] == JAILED:
-                continue
-            if move:
-                _cv_move(who, agent_vision, size, grid, x, y, rng)
-            cops = 0
-            actives = 1
-            for q in range(agent_vision.shape[0]):
-                other = grid[(x[who] + agent_vision[q, 0]) % size, (y[who] + agent_vision[q, 1]) % size]
-                if other >= n_agents:
-                    cops += 1
-                elif other >= 0 and status[other] == ACTIVE:
-                    actives += 1
-            net_risk = risk_aversion[who] * (1.0 - math.exp(-k * cops / actives))
-            status[who] = ACTIVE if grievance[who] - net_risk > threshold else QUIET
-        else:
-            if move:
-                _cv_move(who, cop_vision, size, grid, x, y, rng)
-            seen = 0
-            for q in range(cop_vision.shape[0]):
-                other = grid[(x[who] + cop_vision[q, 0]) % size, (y[who] + cop_vision[q, 1]) % size]
-                if 0 <= other < n_agents and status[other] == ACTIVE:
-                    seen += 1
-            if seen == 0:
-                continue
-            pick = randint(rng, seen)
-            for q in range(cop_vision.shape[0]):
-                other = grid[(x[who] + cop_vision[q, 0]) % size, (y[who] + cop_vision[q, 1]) % size]
-                if 0 <= other < n_agents and status[other] == ACTIVE:
-                    if pick == 0:
-                        status[other] = JAILED
-                        release[other] = period + max_jail * uniform(rng)
-                        c[_CV_ARRESTS] += 1
-                        break
-                    pick -= 1
-
-
-def _cv_numbers(p: Params) -> tuple[int, int, int]:
-    """Lattice side, number of agents and number of cops."""
-    size = int(float(p["size"]))
-    sites = size * size
-    return size, round(float(p["population_density"]) * sites), round(float(p["cop_density"]) * sites)
-
-
-def _cv_check(spec: ModelSpec, p: Params) -> None:
-    side = float(p["size"])
-    if side != int(side) or side < 3:
-        raise ValueError(f"{spec.id}: the lattice side must be a whole number of at least 3")
-    size, agents, cops = _cv_numbers(p)
-    if agents < 1:
-        raise ValueError(f"{spec.id}: the population density leaves no agent on the lattice")
-    if agents + cops > size * size:
-        raise ValueError(f"{spec.id}: population density plus cop density must be at most 1 "
-                         "(a site holds one agent or one cop)")
-    for name in ("vision", "cop_vision"):
-        if 2 * math.floor(float(p[name])) + 1 > size:
-            raise ValueError(f"{spec.id}: {name} must be less than half the lattice side, so that "
-                             "nobody sees the same site twice round the torus")
-
-
-def _cv_begin(state: SteppedState, init: InitSpec) -> None:
-    p = state.compiled.params
-    size, agents, cops = _cv_numbers(p)
-    rng = generator(state.seed)
-    sites = rng.permutation(size * size)[:agents + cops]
-    x, y = (sites // size).astype(np.int64), (sites % size).astype(np.int64)
-    grid = np.full((size, size), -1, np.int64)
-    grid[x, y] = np.arange(agents + cops)
-    hardship = rng.random(agents)
-    risk_aversion = rng.random(agents)
-    state.data.update(
-        rng=rng, kernel_rng=seed_state(np.uint64(rng.integers(0, 2**63))), size=size, n_agents=agents,
-        n_cops=cops, grid=grid, x=x, y=y, status=np.zeros(agents, np.int64),
-        release=np.zeros(agents, np.float64), hardship=hardship, risk_aversion=risk_aversion,
-        agent_vision=vision_offsets(float(p["vision"])), cop_vision=vision_offsets(float(p["cop_vision"])),
-        c=np.zeros(1, np.int64), peak=0)
-
-
-def _cv_step(state: SteppedState) -> str | None:
-    d, p = state.data, state.compiled.params
-    order = d["rng"].permutation(d["n_agents"] + d["n_cops"]).astype(np.int64)
-    grievance = d["hardship"] * (1.0 - float(p["L"]))
-    _cv_period(state.step, order, d["n_agents"], d["size"], d["grid"], d["x"], d["y"], d["status"],
-               d["release"], grievance, d["risk_aversion"], d["agent_vision"], d["cop_vision"],
-               float(p["T"]), float(p["k"]), float(p["J_max"]), p["movement"] == "random site in vision",
-               d["kernel_rng"], d["c"])
-    d["peak"] = max(d["peak"], int(np.count_nonzero(d["status"] == ACTIVE)))
-    state.time = float(state.step + 1)
-    return None
-
-
-def _cv_row(state: SteppedState) -> list[float]:
-    status = state.data["status"]
-    active = int(np.count_nonzero(status == ACTIVE))
-    jailed = int(np.count_nonzero(status == JAILED))
-    return [float(active), float(jailed), float(status.size - active - jailed)]
-
-
-def _cv_scalars(state: SteppedState) -> dict[str, Any]:
-    d = state.data
-    rows = np.asarray(state.rows, np.float64)
-    return {"n_agents": int(d["n_agents"]), "n_cops": int(d["n_cops"]),
-            "actives": int(rows[-1, 0]), "jailed": int(rows[-1, 1]), "quiet": int(rows[-1, 2]),
-            "peak_actives": int(d["peak"]), "mean_actives": float(rows[:, 0].mean()),
-            "mean_jailed": float(rows[:, 1].mean()), "arrests": int(d["c"][_CV_ARRESTS]),
-            "periods": int(state.step)}
-
-
-def _cv_node(state: SteppedState) -> dict[str, NDArray[Any]]:
-    d = state.data
-    n = d["n_agents"]
-    legitimacy = float(state.compiled.params["L"])
-    return {"x": d["x"][:n].copy(), "y": d["y"][:n].copy(), "state": d["status"].copy(),
-            "grievance": d["hardship"] * (1.0 - legitimacy), "risk_aversion": d["risk_aversion"].copy()}
 
 
 # =========================================================== meme competition
@@ -593,10 +398,6 @@ MODELS.update({
         series=("adopters", "public belief that the value is high", "cascade (1 up, -1 down)"),
         check=_cascade_check, begin=_cascade_begin, step=_cascade_step, row=_cascade_row,
         scalars=_cascade_scalars, node=_cascade_node),
-    "civil-violence": AgentModel(
-        series=("active agents", "jailed agents", "quiet agents"),
-        check=_cv_check, begin=_cv_begin, step=_cv_step, row=_cv_row,
-        scalars=_cv_scalars, node=_cv_node, init_modes=()),
     "meme-competition": AgentModel(
         series=("posts per agent", "share of posts about new memes", "memes posted about",
                 "memes in circulation"),

@@ -1,11 +1,8 @@
-"""Verification of three agent models of engine E12.
+"""Verification of two agent models of engine E12.
 
 * PM-052 Bayesian information cascade.  Source: Bikhchandani, Hirshleifer,
   Welch, "A Theory of Fads, Fashion, Custom, and Cultural Change as
   Informational Cascades", J. Political Economy 100, 992 (1992), Sec. II.A.
-* PM-238 Civil violence model.  Source: Epstein, "Modeling civil violence: An
-  agent-based computational approach", PNAS 99, 7243 (2002), read as the
-  working paper of the same title (Epstein, Steinbruner, Parker, 2001).
 * PM-104 Limited-attention meme competition.  Source: Weng, Flammini,
   Vespignani, Menczer, "Competition among memes in a world with limited
   attention", Scientific Reports 2, 335 (2012).
@@ -30,14 +27,7 @@ from unde import analytic, ensemble, models, simulate
 from unde.engines import ENGINES
 from unde.engines import rng as xrng
 from unde.engines.e12_agent import AgentEngine
-from unde.engines.e12_social import (
-    ACTIVE,
-    JAILED,
-    QUIET,
-    _cv_period,
-    _meme_selections,
-    vision_offsets,
-)
+from unde.engines.e12_social import _meme_selections
 from unde.engines.stepped import SteppedState
 from unde.run.config import InitSpec, StopSpec
 from unde.substrates import NoGraph, StaticGraph, directed_random, erdos_renyi
@@ -190,195 +180,6 @@ def test_cascade_refuses() -> None:
     for bad in (0.5, 1.0):
         with pytest.raises(ValueError, match="strictly between"):
             simulate("PM-052", initial=5, p=bad)
-
-
-# ============================================================= civil violence
-def _cv_tiny(positions: dict[int, tuple[int, int]], n_agents: int, size: int = 7) -> dict[str, Any]:
-    n = len(positions)
-    grid = np.full((size, size), -1, np.int64)
-    x, y = np.zeros(n, np.int64), np.zeros(n, np.int64)
-    for who, (px, py) in positions.items():
-        grid[px, py] = who
-        x[who], y[who] = px, py
-    return {"grid": grid, "x": x, "y": y, "status": np.zeros(n_agents, np.int64),
-            "release": np.zeros(n_agents, np.float64), "c": np.zeros(1, np.int64),
-            "rng": xrng.seed_state(np.uint64(5)), "size": size, "n_agents": n_agents}
-
-
-def _cv_run(t: dict[str, Any], period: int, order: list[int], grievance: list[float], risk: list[float],
-            vision: float = 1.0, threshold: float = 0.1, k: float = 2.3, max_jail: float = 10.0,
-            move: bool = False) -> None:
-    _cv_period(period, np.asarray(order, np.int64), t["n_agents"], t["size"], t["grid"], t["x"], t["y"],
-               t["status"], t["release"], np.asarray(grievance), np.asarray(risk), vision_offsets(vision),
-               vision_offsets(vision), threshold, k, max_jail, move, t["rng"], t["c"])
-
-
-def test_civil_violence_few_agents_by_hand() -> None:
-    """Agents 0, 1, 2 and a cop (3) in a row at (3,2), (3,3), (3,4), (3,5); nobody moves; vision 1.
-
-    Agent 2 sees the cop and no active: P = 1 - exp(-2.3) = 0.8997 ('P = 0.9
-    when C = 1 and A = 1').  With grievance 0.5 and risk aversion 0.5 its net
-    risk is 0.4499 and G - N = 0.0501 <= T = 0.1: quiet.  Agent 0 sees no cop:
-    net risk 0, active with grievance 0.2.  Agent 1 sees no cop: active.
-    With agent 1 active before it decides, agent 2 has C/A = 1/2,
-    P = 1 - exp(-1.15) = 0.6834, N = 0.3417, G - N = 0.158 > 0.1: active.
-    The cop then sees one active (agent 2) and jails it.
-    """
-    assert analytic.civil_violence_arrest_probability(1, 1) == pytest.approx(0.8997, abs=5e-5)
-    assert round(analytic.civil_violence_arrest_probability(1, 1), 1) == 0.9
-    assert analytic.civil_violence_arrest_probability(1, 2) == pytest.approx(0.6834, abs=5e-5)
-    where = {0: (3, 2), 1: (3, 3), 2: (3, 4), 3: (3, 5)}
-    grievance, risk = [0.2, 0.2, 0.5], [0.9, 0.9, 0.5]
-    t = _cv_tiny(where, 3)
-    _cv_run(t, 0, [2, 0, 1], grievance, risk)  # agent 2 decides first, alone with the cop
-    assert t["status"].tolist() == [ACTIVE, ACTIVE, QUIET]
-    _cv_run(t, 1, [2, 3, 0, 1], grievance, risk)  # now agent 1 is active next to it
-    assert t["status"].tolist() == [ACTIVE, ACTIVE, JAILED] and t["c"][0] == 1
-    assert 1.0 <= t["release"][2] < 11.0  # a term from U(0, 10) starting in period 1
-    term = t["release"][2] - 1.0
-    # jailed: not counted, does nothing, keeps its site; free again in the first period after the term
-    for period in range(2, 14):
-        _cv_run(t, period, [2, 0, 1], grievance, risk)
-        assert (t["status"][2] == JAILED) == (period < 1.0 + term), period
-    assert t["grid"][3, 4] == 2 and t["status"][2] == ACTIVE  # out again, next to an active: active
-
-
-def test_civil_violence_vision_and_movement() -> None:
-    """Vision v: the v nearest sites to the north, south, east and west.  A
-    move goes to an empty one of them, each equally likely."""
-    assert sorted(map(tuple, vision_offsets(1.7).tolist())) == [(-1, 0), (0, -1), (0, 1), (1, 0)]
-    assert len(vision_offsets(7)) == 28 and all(0 in o for o in vision_offsets(7).tolist())
-    counts = np.zeros((7, 7), np.int64)
-    for _ in range(4000):
-        t = _cv_tiny({0: (3, 3), 1: (3, 4)}, 2)  # the eastern neighbour is taken
-        t["rng"] = xrng.seed_state(np.uint64(_))
-        _cv_run(t, 0, [0], [0.0, 0.0], [0.0, 0.0], vision=2.0, move=True)
-        counts[t["x"][0], t["y"][0]] += 1
-        assert t["grid"][3, 3] == -1 and t["grid"][t["x"][0], t["y"][0]] == 0
-    reached = {(3, 1), (3, 2), (3, 5), (1, 3), (2, 3), (4, 3), (5, 3)}
-    assert {(int(a), int(b)) for a, b in zip(*np.nonzero(counts), strict=True)} == reached
-    for site in reached:
-        assert _binomial_ok(counts[site], 4000, 1 / 7)
-
-
-def _cv_reference(d: dict[str, Any], p: dict[str, Any], periods: int, orders: list[np.ndarray]) -> dict[str, Any]:
-    """Model I written with dictionaries and sets, fed the same random numbers."""
-    size, n_agents = d["size"], d["n_agents"]
-    where = {who: (int(d["x"][who]), int(d["y"][who])) for who in range(n_agents + d["n_cops"])}
-    occupant = {site: who for who, site in where.items()}
-    status = dict.fromkeys(range(n_agents), "quiet")
-    free_at: dict[int, float] = {}
-    rng = d["kernel_rng"].copy()
-    arms = {"agent": math.floor(float(p["vision"])), "cop": math.floor(float(p["cop_vision"]))}
-
-    def sees(who: int, kind: str) -> list[tuple[int, int]]:
-        px, py = where[who]
-        return [((px + sx * r) % size, (py + sy * r) % size)
-                for r in range(1, arms[kind] + 1) for sx, sy in ((0, 1), (0, -1), (1, 0), (-1, 0))]
-
-    def move(who: int, kind: str) -> None:
-        empty = [s for s in sees(who, kind) if s not in occupant]
-        if empty:
-            target = empty[xrng.randint.py_func(rng, len(empty))]
-            del occupant[where[who]]
-            occupant[target] = who
-            where[who] = target
-
-    for period in range(periods):
-        for who in [w for w, t in free_at.items() if t <= period]:
-            status[who] = "quiet"
-            del free_at[who]
-        for who in orders[period].tolist():
-            if who < n_agents:
-                if status[who] == "jailed":
-                    continue
-                if p["movement"] != "none":
-                    move(who, "agent")
-                others = [occupant[s] for s in sees(who, "agent") if s in occupant]
-                cops = sum(o >= n_agents for o in others)
-                actives = 1 + sum(o < n_agents and status[o] == "active" for o in others)
-                grievance = d["hardship"][who] * (1.0 - float(p["L"]))
-                risk = d["risk_aversion"][who] * (1.0 - math.exp(-float(p["k"]) * cops / actives))
-                status[who] = "active" if grievance - risk > float(p["T"]) else "quiet"
-            else:
-                if p["movement"] != "none":
-                    move(who, "cop")
-                rebels = [occupant[s] for s in sees(who, "cop")
-                          if s in occupant and occupant[s] < n_agents and status[occupant[s]] == "active"]
-                if rebels:
-                    caught = rebels[xrng.randint.py_func(rng, len(rebels))]
-                    status[caught] = "jailed"
-                    free_at[caught] = period + float(p["J_max"]) * xrng.uniform.py_func(rng)
-    return {"where": where, "status": status}
-
-
-@pytest.mark.parametrize("params", [
-    {"size": 12, "L": 0.6, "vision": 3, "cop_vision": 2, "J_max": 4, "cop_density": 0.06},
-    {"size": 10, "L": 0.3, "vision": 1.7, "cop_vision": 1.7, "J_max": 2, "cop_density": 0.1,
-     "population_density": 0.85},
-    {"size": 9, "L": 0.5, "vision": 2, "cop_vision": 4, "J_max": 6, "cop_density": 0.08, "movement": "none"},
-])
-def test_civil_violence_matches_independent_implementation(params: dict[str, Any]) -> None:
-    for seed in range(3):
-        state = _start("PM-238", params, seed=seed)
-        p = state.compiled.params
-        start = {k: (v.copy() if isinstance(v, np.ndarray) else v) for k, v in state.data.items()}
-        orders = []
-        twin = np.random.Generator(np.random.PCG64(seed))
-        twin.bit_generator.state = state.data["rng"].bit_generator.state
-        periods = 25
-        for _ in range(periods):
-            orders.append(twin.permutation(start["n_agents"] + start["n_cops"]))
-        _advance(state, periods)
-        ref = _cv_reference(start, p, periods, orders)
-        d = state.data
-        names = {QUIET: "quiet", ACTIVE: "active", JAILED: "jailed"}
-        assert [names[int(s)] for s in d["status"]] == [ref["status"][i] for i in range(d["n_agents"])]
-        assert [(int(a), int(b)) for a, b in zip(d["x"], d["y"], strict=True)] == \
-            [ref["where"][i] for i in range(d["x"].size)]
-        assert d["c"][0] > 0  # arrests happened, so jail was exercised
-        # one occupant per site, everybody on the lattice
-        assert np.count_nonzero(d["grid"] >= 0) == d["x"].size
-        assert np.array_equal(d["grid"][d["x"], d["y"]], np.arange(d["x"].size))
-
-
-def test_civil_violence_without_cops_is_exact() -> None:
-    """Without cops the arrest probability is 0, so after the first period an
-    agent is active exactly when H(1 - L) > T, for good.  The number of actives
-    is binomial with probability 1 - T/(1 - L) (H is uniform on (0,1))."""
-    for legitimacy, threshold in ((0.82, 0.1), (0.5, 0.2), (0.95, 0.1)):
-        share = analytic.civil_violence_active_share_without_cops(legitimacy, threshold)
-        assert share == pytest.approx(max(0.0, 1 - threshold / (1 - legitimacy)))
-        r = simulate("PM-238", L=legitimacy, T=threshold, cop_density=0.0, max_steps=6, seed=3)
-        active = r.node["grievance"] > threshold
-        assert np.array_equal(r.node["state"] == ACTIVE, active)
-        assert np.all(r.series["active agents"][1:] == active.sum()) and r.scalars["arrests"] == 0
-        assert r.scalars["n_agents"] == 1120 and r.scalars["n_cops"] == 0
-        runs = 60
-        e = ensemble("PM-238", L=legitimacy, T=threshold, cop_density=0.0, size=20, max_steps=2, n=runs, seed=9)
-        assert _binomial_ok(e.scalars["actives"].sum(), runs * 280, share)
-    assert analytic.civil_violence_active_share_without_cops(0.82, 0.1) == pytest.approx(0.4444, abs=1e-4)
-
-
-def test_civil_violence_cops_deter_and_jail() -> None:
-    """Qualitative statements of the source that hold here: with cops there are
-    fewer actives than without ('deterrence'), arrests fill the jail, and
-    numbers add up.  Run 2 inputs (the defaults)."""
-    r = simulate("PM-238", max_steps=400, seed=2)
-    a, j, q = (r.series[k] for k in ("active agents", "jailed agents", "quiet agents"))
-    assert np.all(a + j + q == 1120) and r.scalars["n_cops"] == 64
-    free = analytic.civil_violence_active_share_without_cops(0.82, 0.1) * 1120
-    assert a[50:].max() < 0.5 * free and j[50:].min() > 0 and r.scalars["arrests"] > 0
-    assert r.stop_reason == "step-limit"
-
-
-def test_civil_violence_refuses() -> None:
-    with pytest.raises(ValueError, match="at most 1"):
-        simulate("PM-238", population_density=0.99, cop_density=0.04, max_steps=1)
-    with pytest.raises(ValueError, match="half the lattice"):
-        simulate("PM-238", size=10, max_steps=1)
-    with pytest.raises(ValueError, match="whole number"):
-        simulate("PM-238", size=20.5, max_steps=1)
 
 
 # =========================================================== meme competition
