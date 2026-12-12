@@ -5516,3 +5516,250 @@ stated by the source without numbers and was not checked. No misprint found.
   of the rotor walk's arrows (stored per node in a single run), and for the
   quantum walk it shows the node probabilities like any other node value;
   the return probability is not a series of its own.
+## 14.B crowd package
+
+Models PM-065 (engine E12 in the registry), PM-247 (E1), PM-320 (E1). One was
+implemented (PM-320) and two are blocked after trials. None of the three is
+listed in `source_access.json`; each was read as the authors' arXiv version of
+the paper the registry cites (TeX source and PDF from arxiv.org).
+
+### 14.B.1 PM-320 q-model of force propagation: implemented; two misprints in the preprint
+
+Source read in full: Coppersmith, Liu, Majumdar, Narayan, Witten, Phys. Rev. E
+53, 4673 (1996), as arXiv:cond-mat/9511105v1 (21 Nov 1995), 37 pages: text,
+appendix, notes and figure captions. No value was taken from a figure. The
+published version was not seen, so whether it corrects the misprints below is
+not known.
+
+- The rule is stated in full (Sec. II A, Eq. 2.1): w(D + 1, j) = 1 + Σ_i
+  q_ij(D) w(D, i), the N fractions of a site summing to 1 and independent
+  between sites. Implemented with the four fraction laws the paper uses:
+  uniform (Sec. II D 1), the power family (Sec. II E 2), the two-value law of
+  Eq. 2.7 (q₀ = 0 is the critical case of Sec. II B, q₀ = 1/N the equal
+  split), and the three-piece law fitted to the sphere packings (Sec. III),
+  on the two lattices the paper simulates: the fcc lattice with N = 3 and the
+  two-dimensional system with N = 2 ("chain").
+- **Misprint 1 (Sec. II E 2).** The preprint introduces the power family as
+  "f(q_ij) = q^r, for all integer r (the uniform distribution is r = 0)" with
+  a load law "P_r(v) ∝ v^(r+N−1) e^(−Nrv)", and in the same paragraph gives
+  its transform (1 + s/(Nr))^(−Nr) and proves it with an identity in
+  x^(r−1). The two do not agree (at r = 0 the transform is undefined). The
+  transform and the identity are the consistent pair: density of a fraction
+  proportional to q^(r−1), r = 1 uniform, load law a gamma law of shape N r,
+  which at r = 1 is Eq. 2.24. Simulated on the fcc lattice at depth 1024
+  (16 384 sites) with r = 2 and r = 3, a Kolmogorov–Smirnov test accepts the
+  gamma law of shape N r (p > 0.01) and rejects shapes N (r + 1) and r + N
+  (p < 10⁻⁶). The parameter r of the spec follows the transform.
+- **Misprint 2 (Appendix A).** The density of one fraction of the uniform law
+  is printed first as (1/(N−1)) (1−q)^(N−2); the normalised form, (N−1)
+  (1−q)^(N−2), is at the end of the same appendix and in Sec. II D 1.
+- **Finite depth.** The paper's load law is the limit of large depth. An
+  exact recursion for the two-point function of the loads on a finite
+  periodic lattice (derived in the verification file from Eq. 2.1; it holds
+  for every fraction law) gives the variance of load / depth at any depth.
+  With uniform fractions it is below the limit 1/N by 0.9% at depth 1024 on
+  a 128 × 128 fcc lattice (the paper's Fig. 7 depth), and by about
+  1.1/√D on the chain: 7% at depth 1000, 3.5% at depth 4000. So the paper's
+  law cannot be tested on the chain at any depth a test can afford; the
+  chain is checked through the recursion instead. Nothing in the paper
+  contradicts this (its N = 2 figure compares two simulations).
+- Not attempted: Figs. 2 to 5, 7 and 8 as curves (no numbers are printed for
+  them); the exponents of the critical case (c = 4/3 for N = 2, 3/2 for
+  N ≥ 3), which are quoted from other papers and would need a scaling
+  analysis over depth. For the record, the three-piece law at the paper's
+  p = 0.017 and l = 0.1635 gave a variance of 0.44 against 0.33 for uniform
+  fractions (one run, 16 384 sites, depth 1024); the paper says that the
+  change "has little effect on P(v)" and shows it only as Fig. 8. No test
+  asserts either.
+- Left open by the source and decided here: (1) which three sites of the
+  layer below a site of the fcc lattice rests on, in coordinates: (x, y),
+  (x + 1, y), (x, y + 1) on a periodic width × width layer; (2) in the
+  two-value law, which site below gets the large fraction: one chosen
+  uniformly at random, as the induced density of Eq. 2.7 implies; (3) in
+  the "line" piece which site gets nothing: one chosen uniformly at random.
+- Not implemented: the randomly rewired lattice the paper uses to simulate
+  mean-field theory (Fig. 5; it does not say whether the permutations are
+  redrawn at every layer); the molecular-dynamics sphere packing of Sec. III,
+  which is a different model.
+- Defaults from the source: fcc lattice, depth 1024, uniform fractions,
+  q₀ = 0.1, p = 0.017, l = 0.1635. Chosen here: width 128 (the paper uses 512
+  and 1024; 128 keeps a run to one or two seconds) and r = 2 (the paper names
+  no value).
+- Registry against source: the row lists a static network (confidence low);
+  the source has a regular lattice of layers, which is built into the model,
+  and the model runs without a network. The row files a continuous load on
+  the discrete-state engine, as section 4.2 already notes.
+- Verification (`tests/verification/test_batch11_crowd.py`, 19 tests): the
+  equal split loads every site with exactly its depth; the total load is
+  sites × depth for all four laws; one layer from given loads against the
+  eight outcomes worked out by hand; the variance at finite depth against the
+  exact recursion for eight combinations of lattice and law (400 runs each,
+  4 standard errors); Eq. 2.24 by a Kolmogorov–Smirnov test, tail shares and
+  the absence of correlation between neighbours at the model's defaults; the
+  gamma law of the power family and the rejection of the misprinted
+  readings; the critical case (whole-number loads, and the exact share
+  ((N−1)/N)^N of sites that carry only themselves); the four fraction laws
+  against their definitions.
+- Engineering: new rule kind `LoadPropagationRule` ("load-propagation") on E1
+  with the engine `engines/e1_layers.py`, found through `RULE_ENGINES`. Spec
+  and blocked entries in `models/catalogue_crowd.py`, explain text in
+  `explain_crowd.py`, closed forms in `analytic_crowd.py`. A layer may have
+  at most 4 × 10⁶ sites. One run at the defaults (16 384 sites, 1023 layers)
+  took 1.6 to 2.0 s on the shared test machine. The web interface needs no
+  change to run the model; it has no view of the per-site loads of the last
+  layer, so the load histogram can be drawn from Python only.
+
+### 14.B.2 PM-065 Social force: blocked, the stated forces do not give lanes in a literal simulation
+
+Source read in full: Helbing, Molnár, Phys. Rev. E 51, 4282 (1995), as
+arXiv:cond-mat/9805244v1 (TeX source, 18 pages with the four result figures).
+
+The equations of motion are stated in full with their constants: acceleration
+towards the desired velocity (v⁰ e − v)/τ with τ = 0.5 s; repulsion from other
+pedestrians −∇V(b) with V = 2.1 m²s⁻² e^(−b/0.3 m) and b the semi-minor axis of
+an ellipse of step length v_β Δt, Δt = 2 s (Eq. 4); repulsion from borders
+with U = 10 m²s⁻² e^(−r/0.2 m); a weight c = 0.5 for forces from outside a
+200° angle of sight; desired speeds Gaussian with mean 1.34 m/s and standard
+deviation 0.26 m/s; speed capped at 1.3 v⁰.
+
+What the paper leaves open about its simulations: the inflow ("pedestrians
+enter the walkway at the ends at random positions": no rate, no rule for the
+velocity of an entering pedestrian), the initial condition, the integration
+scheme and time step, and how the number of lanes of Figs. 2 and 3 is counted.
+
+What was measured (trial code outside the repository; the analytic force was
+checked against a numerical gradient of V(b) to 8 digits). Walkway 50 m × 10 m
+with walls on the long sides; 150 pedestrians, 75 per direction, for the
+0.3 m⁻² of Fig. 3, placed uniformly at random; explicit Euler steps of 0.05 s;
+a pedestrian that reaches its far end re-enters at its near end at a random
+position across the width with its desired velocity ("random"), or at the
+same position with periodic interaction along the walkway ("periodic", the
+variation the paper says would stabilise the lanes). Lanes were measured by an
+order parameter over ten 1 m wide bands along the walkway: the sum over bands
+of (n₊ − n₋)²/(n₊ + n₋), divided by the number of pedestrians; it is about
+1/15 for 150 pedestrians mixed at random and 1 for separated lanes.
+
+1. Random re-entry, 5 runs of 1000 s: order parameter 0.073 at the start,
+   0.083 averaged from 500 s to 1000 s. Periodic, 5 runs: 0.073 and 0.099.
+2. Six runs of 4000 s (three of each kind): averages after 500 s between 0.08
+   and 0.12; the largest value at any of 41 sampled times was 0.22.
+3. A local measure (the share of same-direction pedestrians among those
+   within 5 m along and 0.75 m across, rescaled to 0 for mixed and 1 for
+   separated): 0.07 and 0.09 after 500 s, against 0.02 at the start.
+4. The pedestrians walk at 0.93 of their desired speed on average and stay
+   spread evenly over the walkway; a snapshot shows no lanes. The paper's
+   Fig. 2 shows four lanes over the whole 50 m, with pedestrians of one lane
+   walking in file about 1.3 m apart.
+
+A possible reason, from the formulas as printed (not established): with
+Δt = 2 s the ellipse of a pedestrian β reaches v_β Δt ≈ 2.7 m ahead of it, and
+b = 0 on the whole segment between β and that point. Close to that segment
+|∇b| is at least 1, so a pedestrian walking in file within 2.7 m in front of
+β is pushed sideways with c V⁰/σ = 3.5 m/s² or more, which is more than the
+2.7 m/s² (v⁰/τ) with which a pedestrian at rest starts walking. Files as close
+as those of Fig. 2 would then not be stable under Eq. 4 as printed. Whether
+the authors' program used the relative velocity, a different step length or
+a different weight is not in the paper.
+
+Under the line of D-050 (open simulation rules, and the literal reading does
+not give the central result) nothing is implemented and PM-065 is in
+`BLOCKED`. The second result of the paper (oscillating flow through a narrow
+door, Figs. 4 and 5) was not tried; the paper gives no door width, room size
+or number of pedestrians for it.
+
+If the owner wants the force law as a model without the claim of lanes, it
+fits the agent engine (E12) as a new rule set with the existing neighbour
+search; exact checks would be the relaxation v(t) = v⁰(1 − e^(−t/τ)) of a
+single pedestrian, the force against the gradient of V(b), and the speed cap.
+
+Registry against source: the row lists no substrate, which agrees with the
+source (pedestrians in continuous space). Its parameters (desired speed,
+relaxation time, interaction strengths) are the source's v⁰, τ, V⁰ and U⁰;
+the source also has the ranges σ and R, the step time Δt, the angle of sight
+and the weight c. The row says randomness "either"; the paper's simulations
+are deterministic apart from the desired speeds and the entry positions
+(fluctuations are in the equations but were left out of the simulations).
+
+### 14.B.3 PM-247 Floor-field pedestrian automaton: blocked, inputs of both variants are missing and the central result did not appear
+
+Source read in full: Burstedde, Klauck, Schadschneider, Zittartz, Physica A
+295, 507 (2001), as arXiv:cond-mat/0102397v1 (TeX source and the ten figure
+files, 22 pages).
+
+The paper presents a general scheme (transition probabilities proportional to
+a matrix of preferences times a static and a dynamic floor field, parallel
+update, conflicts resolved at random) and two concrete variants.
+
+**Variant 1: discrete fields ("bosons"), evacuation of a room (Sec. 2.3,
+3.1).** Stated: moves to the four nearest cells; the probability of a move
+proportional to exp(β J_s Δ_s) exp(β J_d Δ_d) (1 − n) d_ij, with the two
+corrections d_ij for a pedestrian's own trace and for inertia (J_0); a moving
+pedestrian leaves one dynamic boson; after the moves the oldest boson of every
+cell is destroyed with probability α if it is older than one step; conflicts
+won with probability 1/m. Figs. 4 and 5 give the mean evacuation time against
+α for J_s = 2 and J_s = 1/2 with J_d = J_0 = 1, β = 10. Not stated: the size
+of the room, the number of people, the values of the static field ("decreases
+radially from a maximum value at the door to zero at the corners opposite":
+the maximum is not given), the width of the door and how a pedestrian leaves
+through it, the number of runs, and whether staying put is one of the
+choices (the probability is written for jumps to neighbour cells, but the
+matrix of Sec. 3.1 has a centre element M_0).
+
+Trial (code outside the repository). Room of 41 × 41 cells and 200 people:
+both measured from the first panel of Fig. 3 (cell pitch and number of
+symbols), not stated in the paper. Door: one cell in the middle of one wall;
+a pedestrian that steps onto it is removed. Static field: the largest
+distance to the door minus the distance, rounded to a whole number. The
+paper's values below were read from the plotting commands inside its figure
+files; times are in steps, for α = 0.1, 0.2, ..., 0.9.
+
+| | α = 0.1 | 0.2 | 0.3 | 0.4 | 0.5 | 0.6 | 0.7 | 0.8 | 0.9 |
+|---|---|---|---|---|---|---|---|---|---|
+| paper, J_s = 2 (Fig. 4) | 1114 | 527 | 371 | 301 | 262 | 240 | 227 | 217 | 209 |
+| trial, must move if it can, J_s = 2 | none ended | none | none | none | 6 of 10 ended | 405 | 405 | 405 | 406 |
+| trial, may stay, J_s = 2 | 1973 | 956 | 680 | 548 | 450 | 417 | 408 | 402 | 401 |
+| paper, J_s = 1/2 (Fig. 5) | 1973 | 799 | 536 | 439 | 389 | 370 | 367 | 379 | 416 |
+| trial, must move if it can, J_s = 1/2 | none ended | none | none | none | none | 472 | 450 | 448 | 434 |
+| trial, may stay, J_s = 1/2 | 2782 | 1277 | 908 | 694 | 607 | 544 | 500 | 477 | 444 |
+
+"Must move if it can": 10 runs per point, limit 200 000 steps. "May stay"
+(staying has weight 1): 6 runs per point, all ended. (That 1973 appears in two
+rows is a coincidence.) With staying allowed the trial follows the shape of
+Fig. 4 at about 1.8 times the paper's times, which a smaller crowd or a wider
+door would change; but for J_s = 1/2 the trial's times fall throughout,
+where the paper's central finding is a minimum at an intermediate α (367 at
+α = 0.7, rising to 416 at 0.9). With a one-cell door the trial cannot go
+below two steps per person (the cell in front of the door is refilled only
+every other step), while the paper's 209 steps for a crowd of about 200 need
+nearly one person per step. So the door, at least, is not as read here, and
+the paper does not describe it.
+
+**Variant 2: continuous field, lane formation in a corridor (Sec. 2.4, 3.2,
+Appendix B).** Stated: the field equation with D = 0.01875 and δ = 0.005, the
+probability (M_ij + b_2) exp((F_ij − F_avg) b_1) with b_1 = b_2 = 0.15, the
+field increment min((1 − F) g_1, g_2) with g_1 = 0.23, g_2 = 0.10, three
+blocked steps to become "unhappy" and four free ones to become "happy"; the
+screen picture of Fig. 6 shows the happy matrix (velocity 1, both standard
+deviations 0). Not stated: the matrix of preferences of the unhappy mode
+("greater standard deviations and a reduced velocity", no numbers), the field
+threshold above which an unhappy pedestrian becomes happy at once, whether
+the field is raised at every move after the third or at every third move,
+the initial condition, and the factor r of the velocity profiles. Without
+the unhappy matrix the variant cannot be run at all, so no trial was made;
+any values would be ours.
+
+Under the line of D-050 nothing is implemented and PM-247 is in `BLOCKED`.
+The paper cites the first author's diploma thesis for details; it is a
+different document and was not used.
+
+If the owner accepts a room, a crowd, a door and a static field given as
+parameters and marked as chosen, variant 1 could be built as a stepped engine
+under E1 (it needs per-cell boson counts with ages, and the parallel conflict
+step); what it would be checked against is open, since Figs. 4 and 5 are the
+only numbers in the paper.
+
+Registry against source: the row lists a static network (confidence low); the
+source has a grid of cells. The row's parameters (static and dynamic field
+couplings, trace decay) are J_s, J_d and α of variant 1; variant 2 has b_1,
+b_2, g_1, g_2, D and δ instead. The row says "binary" state; a cell is empty
+or occupied, but the fields are integers (variant 1) or reals (variant 2).

@@ -1787,6 +1787,47 @@ class ReactionDiffusionRule(_Frozen):
     active_share: str
     reaction: str
     passive_moves: str
+# --------------------------- E1 rule: load passed down a layered lattice
+class LoadPropagationRule(_Frozen):
+    """Load passed down a regular lattice of layers in random fractions
+    (engine E1; no network: the lattice is part of the model).
+
+    Every site of a layer rests on the same number N of sites of the layer
+    below.  The load on site j of layer D + 1 is its own weight, 1, plus a
+    fraction q_ij of the load on each of the N sites i of layer D that rest
+    on it: w(D + 1, j) = 1 + sum over i of q_ij w(D, i).  The N fractions
+    that leave one site are drawn together, sum to 1, and are independent of
+    those of every other site and layer.  Every site of the top layer
+    (depth 1) carries 1.
+
+    ``lattice`` names a choice parameter: ``chain`` (N = 2: site i of a ring
+    rests on sites i and i + 1 of the layer below) or ``fcc`` (N = 3: site
+    (x, y) of a periodic triangular layer rests on (x, y), (x + 1, y) and
+    (x, y + 1) of the layer below).  ``width`` names the number of sites along
+    one side of a layer and ``depth`` the layer at which the run ends.
+
+    ``fractions`` names a choice parameter for how the N fractions of a site
+    are drawn: ``uniform`` (uniformly on all sets of N non-negative numbers
+    that sum to 1), ``power`` (density proportional to the product of
+    q^(r - 1) on the same sets, r the parameter named by ``exponent``),
+    ``two-value`` (one of the N, chosen at random, gets 1 - (N - 1) q0 and
+    each of the others q0, the parameter named by ``small``) and
+    ``three-piece`` (N = 3 only: with probability ``point`` one site below
+    gets everything; with probability ``line`` one gets nothing and the other
+    two share uniformly; otherwise ``uniform``).
+
+    One step of the engine is one layer; the time axis is the depth.
+    """
+
+    kind: Literal["load-propagation"] = "load-propagation"
+    lattice: str
+    width: str
+    depth: str
+    fractions: str
+    exponent: str
+    small: str
+    point: str
+    line: str
 
 
 AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProcessRule
@@ -1811,7 +1852,8 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | FluxCascadeRule | ActivityEnergyRule
            | ActivityRewiringRule | ExplorationReturnRule | PaymentQueueRule
            | ReactionDiffusionRule
-           | RotorWalkRule)
+           | RotorWalkRule
+           | LoadPropagationRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 

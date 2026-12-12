@@ -4317,3 +4317,7 @@ BLOCKED.update(BLOCKED_SPATIAL)
 from .catalogue_walks3 import WALKS3_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *WALKS3_SPECS)
+from .catalogue_crowd import BLOCKED_CROWD, CROWD_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *CROWD_SPECS)
+BLOCKED.update(BLOCKED_CROWD)

@@ -32,6 +32,7 @@ from .e1_exchange import PairExchangeEngine
 from .e1_field import FieldSweepEngine, ThresholdUnitEngine
 from .e1_group import GroupUpdateEngine
 from .e1_imitation import ImitationEngine
+from .e1_layers import LoadPropagationEngine
 from .e1_market import PopularityMarketEngine
 from .e1_opinion import OpinionUpdateEngine
 from .e1_packets import TrafficEpidemicEngine
@@ -132,6 +133,7 @@ RULE_ENGINES: dict[tuple[str, str], Engine] = {
     ("E9", "payment-queue"): PaymentQueueEngine(),
     ("E4", "reaction-diffusion"): ReactionDiffusionEngine(),
     ("E1", "rotor-walk"): RotorWalkEngine(),
+    ("E1", "load-propagation"): LoadPropagationEngine(),
 }
 
 
