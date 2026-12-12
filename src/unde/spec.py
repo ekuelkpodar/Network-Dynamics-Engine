@@ -286,12 +286,56 @@ class StructuralRule(_Frozen):
     * ``mutual-percolation``  two layers whose nodes depend on each other one to
       one; keep each node with probability ``occupation``, then alternately cut,
       in each layer, the edges that join different clusters of the other layer
+    * ``leaf-removal``        no random removal (``occupation`` is not used): repeatedly
+      remove a node with exactly one neighbour together with that neighbour, then
+      drop the nodes left without neighbours; what remains is the core
     """
 
     kind: Literal["structural"] = "structural"
-    process: Literal["site-percolation", "bond-percolation", "k-core", "mutual-percolation"]
-    occupation: str
+    process: Literal["site-percolation", "bond-percolation", "k-core", "mutual-percolation",
+                     "leaf-removal"]
+    occupation: str | None = None
     k: str | None = None
+
+    @model_validator(mode="after")
+    def _check(self) -> StructuralRule:
+        if (self.occupation is None) != (self.process == "leaf-removal"):
+            raise ValueError(f"{self.process}: occupation is needed by every process except leaf-removal")
+        return self
+
+
+class DirectedPercolationRule(_Frozen):
+    """Percolation along the arrows of a directed graph (engine E10).
+
+    Every element (``bond``: arc, ``site``: node) is open with probability
+    ``occupation``, independently.  Starting from the initial nodes, a node is
+    reached if an arc leads to it from a reached node and the arc (bond version)
+    or the node itself (site version) is open.  Stage t reaches the nodes that
+    are t arcs away along open paths.
+    """
+
+    kind: Literal["directed-percolation"] = "directed-percolation"
+    element: Literal["bond", "site"]
+    occupation: str
+
+
+class InvasionRule(_Frozen):
+    """Invasion percolation: growth at the point of least resistance (engine E10).
+
+    Every element (``site``: node, ``bond``: edge) carries an independent uniform
+    random number.  The invader starts on the initial nodes and at each step
+    takes the element with the smallest number on its boundary.  ``sink`` names
+    the parameter listing the nodes through which the displaced defender
+    leaves, ``stop_at`` the parameter choosing where the run ends and
+    ``trapping`` the parameter that switches on the rule that defender nodes
+    cut off from the sink can no longer be invaded.
+    """
+
+    kind: Literal["invasion"] = "invasion"
+    element: Literal["site", "bond"]
+    sink: str
+    stop_at: str
+    trapping: str
 
 
 # ------------------------------------------------- E1 rules: group updates
@@ -425,7 +469,7 @@ class QueueRule(_Frozen):
 AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProcessRule
            | BranchingRule | LoadRule | StructuralRule
            | TemporalOdeRule | GroupUpdateRule | AgentRule | AssignmentRule | NetworkSolveRule
-           | ClearingRule | QueueRule | SandpileRule)
+           | ClearingRule | QueueRule | SandpileRule | DirectedPercolationRule | InvasionRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 

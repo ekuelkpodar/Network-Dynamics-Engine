@@ -2,7 +2,8 @@
 
 Executes :class:`~unde.spec.StructuralRule` specs: random removal of nodes or
 edges followed by a connectivity computation (percolation), iterated pruning
-(k-core) or the alternating cluster refinement of two interdependent layers.
+(k-core), greedy leaf removal (core percolation) or the alternating cluster
+refinement of two interdependent layers.
 """
 
 from __future__ import annotations
@@ -23,6 +24,7 @@ _STATES = {
     "bond-percolation": ("vacant", "outside giant", "giant component"),
     "k-core": ("removed", "pruned", "remaining"),
     "mutual-percolation": ("removed", "small cluster", "largest cluster"),
+    "leaf-removal": ("leaf or isolated", "neighbour of a leaf", "core"),
 }
 
 
@@ -54,7 +56,7 @@ class StructuralEngine(SteppedEngine):
                 raise ValueError(f"{spec.id}: k must be a whole number")
 
     def _check(self, spec: ModelSpec, graph: Any, params: dict[str, Any], rule: Any) -> dict[str, Any]:
-        q = float(params[rule.occupation])
+        q = 1.0 if rule.occupation is None else float(params[rule.occupation])
         data: dict[str, Any] = {"q": q, "process": rule.process}
         if rule.process == "mutual-percolation":
             if graph.kind != "multilayer" or len(graph.layers) != 2:
@@ -83,9 +85,11 @@ class StructuralEngine(SteppedEngine):
     def _begin(self, state: SteppedState, init: InitSpec) -> None:
         n = state.compiled.graph.n_nodes
         process = state.compiled.data["process"]
-        state.codes = np.full(n, 2 if process == "k-core" else 1, np.int8)
+        state.codes = np.full(n, 2 if process in ("k-core", "leaf-removal") else 1, np.int8)
         state.data.update(rng=generator(state.seed), alive=np.ones(n, np.bool_), giant=0,
                           n_kept=n, stages=0)
+        if process == "leaf-removal":
+            state.data["degree"] = np.diff(state.compiled.data["csr"][0]).astype(np.int64)
         if process in ("site-percolation", "bond-percolation", "mutual-percolation"):
             # the intact network, for display: mark its largest component
             if process == "mutual-percolation":
@@ -140,6 +144,18 @@ class StructuralEngine(SteppedEngine):
                 return "absorbed"
             d["stages"] += 1
             return None
+        if process == "leaf-removal":
+            indptr, indices = c.data["csr"]
+            if sk.leaf_removal_round(indptr, indices, d["alive"], d["degree"], codes):
+                d["stages"] += 1
+                return None
+            # no leaves are left: drop the nodes without neighbours, count what remains
+            alive = d["alive"]
+            lonely = alive & (d["degree"] == 0)
+            alive[lonely] = False
+            codes[lonely] = 0
+            d.update(giant=int(alive.sum()), core_edges=int(d["degree"][alive].sum()) // 2)
+            return "absorbed"
         # mutual percolation
         alive = d["alive"]
         if state.step == 0:
@@ -169,7 +185,13 @@ class StructuralEngine(SteppedEngine):
         n = c.graph.n_nodes
         process = c.data["process"]
         out: dict[str, Any] = {"n_nodes": n}
-        if process == "k-core":
+        if process == "leaf-removal":
+            assert state.codes is not None
+            core = int(np.count_nonzero(state.codes == 2))
+            edges = int(d.get("core_edges", 0))
+            out.update(core_size=core, core_fraction=core / n, core_edges=edges,
+                       core_edges_per_node=edges / n, n_rounds=d["stages"])
+        elif process == "k-core":
             assert state.codes is not None
             core = int(np.count_nonzero(state.codes == 2))
             out.update(core_size=core, core_fraction=core / n, n_occupied=d["n_kept"],

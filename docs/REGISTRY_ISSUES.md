@@ -365,3 +365,76 @@ build their networks by stub pairing instead. Not fixed.
 8.26 The pre-run check does not see the graph for the sandpile, so a
 wrap-around lattice (the builder's default) is refused only when the run
 starts.
+
+## 9. Found while implementing batch 6
+
+### Percolation package (PM-243, PM-075, PM-077)
+
+9.1 **PM-243 Core percolation.** The registry's key parameter "degree
+distribution" is the input of the paper's theory, not a parameter of the
+process: greedy leaf removal has none, and the model is registered with no
+parameters. Read as arXiv:1206.2550v2, not the journal text. The paper's
+core of a directed network (leaf removal on the bipartite graph of out- and
+in-copies, Eqs. 6-10) is not a mode of the model. The node states the run
+shows ("leaf or isolated", "neighbour of a leaf") describe the order of
+removal used here; they are not the paper's α- and β-removable categories,
+which are defined over all orders (its Fig. 1b has a removable node that is
+neither). Eqs. 4 and 5 reproduce on Erdős–Rényi graphs (N = 10^5, 20
+realisations, mean degree 3, 4, 6) within four standard errors; close to the
+threshold c* = e the realisations scatter widely (standard deviation of the
+core fraction about 0.01 at mean degree 3).
+
+9.2 **PM-075 Directed percolation.** The registry's source is a review
+(Hinrichsen 2000, 153 pages; the registry itself notes "Review source"). It
+is the cited source, so it was used; only Secs. 3.1, 3.2 (to the contact
+process), and parts of 3.3 and 3.4 were read, as arXiv:cond-mat/0001070v2.
+The review defines the model on the diagonal square lattice. The registry
+row asks for a static substrate, so the same rule (each arc, or each node,
+open with probability p; follow open arcs from the start) runs on any
+directed graph, and the lattice is offered as a generator. On graphs with
+directed cycles the geometric definition is used (a node is reached once).
+That extension is the implementers' reading, not a statement of the review.
+The registry gives one parameter p; the review gives critical values, not a
+default, so p has no default. In the text extracted from the PDF the row
+labels of Table 2 are detached from the numbers; the d = 1 column was
+assigned in the order β, ν⊥, ν∥, z, δ, θ and checked against the review's
+own relations δ = β/ν∥ and θ = d/z − 2δ (Eq. 120), which the six numbers
+satisfy. Reproduced at the critical points of Table 1: survival exponent
+0.160 ± 0.009 (bonds) and 0.144 to 0.164 (sites) in trial runs of 4000
+realisations against δ = 0.159464; the tests use 8000 realisations and four
+standard errors. Not checked: every other model and result of the review.
+
+9.3 **PM-077 Invasion percolation.** (a) Access: the publisher's page
+(iopscience.iop.org, listed as an open copy) refused automated access with
+HTTP 403. The article was read in full from a copy of the published pages
+on a university course page
+(physics.purdue.edu/flow/MMproject/Wilkinson1983.pdf); a second copy
+(typeset.io) has the same text. This is a copy that is not the publisher's
+page, for the owner to accept or reject as in D-045. The text layer is OCR;
+the curves of Figs. 1-5 cannot be read as numbers. (b) The registry row
+describes the bond version ("least-resistant boundary edge", key parameter
+"edge resistances"). The paper defines, simulates and reports the site
+version (random numbers on sites) and mentions the bond version in one
+paragraph. The paper wins: the site version is the model, the bond version
+is a variant. (c) The registry's "Randomness: Either" and "edge resistances"
+suggest resistances supplied by the user. The paper draws them uniformly at
+random; supplied resistances are not implemented. (d) The paper is silent
+on two points, settled here and stated in the model's notes: whether sites
+of the exit face are themselves invaded when the run continues past
+breakthrough (here: yes), and how trapping works in the bond version (here:
+the bond variant refuses trapping). (e) The paper's geometry (L × 2L,
+periodic sides, measurement over the central L × L) is not built into the
+model; the tests build it. The sink has no default because the paper leaves
+it to the problem. (f) Reproduced on the square lattice with L = 20, 40, 80:
+a = 0.108 ± 0.011 without trapping (paper 0.12, "of order 0.02") and
+a′ = 0.185 ± 0.010 with trapping (paper 0.18). Not checked: the honeycomb,
+triangular and cubic lattices, the exponents μ and τ, the threshold
+estimates of Table 2, S_I → 0.66 and r_max in three dimensions.
+
+9.4 **Engineering (percolation package).** Engine E10 now has two further
+implementations chosen by the kind of rule (cluster growth:
+`engines/e10_growth.py`), next to the removal processes. The pre-run check
+now also refuses an undirected network for a model that needs a directed one.
+A model with a list-valued parameter that may be empty is not expressible
+(`resolve_params` rejects empty lists), which is why the invasion sink is
+required rather than optional.

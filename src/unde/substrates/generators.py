@@ -94,6 +94,27 @@ def lattice(shape: Sequence[int], periodic: bool = True) -> StaticGraph:
 
 
 @_register
+def directed_lattice(width: int, steps: int) -> StaticGraph:
+    """Diagonal square lattice with all arcs pointing forward in time.
+
+    ``steps + 1`` rows of ``width`` sites; site j of row t is node ``t * width + j``
+    and row 0 is the initial time.  Each site has arcs to two sites of the next
+    row: sites j and j + 1 from an even row, j - 1 and j from an odd row (the
+    rows of a diagonal lattice are shifted by half a spacing against each other).
+    The rows are closed into rings.
+    """
+    if width < 2 or steps < 1:
+        raise ValueError("needs width >= 2 and steps >= 1")
+    t, j = np.divmod(np.arange(steps * width), width)
+    here = t * width + j
+    below = (t + 1) * width
+    other = (j + np.where(t % 2 == 0, 1, -1)) % width
+    return StaticGraph.from_edges(
+        (steps + 1) * width, np.concatenate([here, here]), np.concatenate([below + j, below + other]),
+        directed=True, spec=GraphSpec("directed_lattice", {"width": width, "steps": steps}))
+
+
+@_register
 def ring(n: int) -> StaticGraph:
     """Cycle graph on ``n`` nodes."""
     i = np.arange(n)

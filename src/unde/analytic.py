@@ -745,3 +745,94 @@ def btw_reported_exponents() -> dict[str, float]:
     the lifetime slope is not (this implementation gives about 0.5).
     """
     return {"size": 0.98, "lifetime": 0.42}
+
+
+# ------------------------------------------------------- core percolation
+def _core_from_degrees(pk: NDArray[np.float64]) -> dict[str, float]:
+    """Liu, Csóka, Zhou, Pósfai (2012), Eqs. (1)-(5), for the degree distribution ``pk``."""
+    k = np.arange(pk.size, dtype=np.float64)
+    c = float(k @ pk)
+    if c == 0.0:
+        return {"alpha": 1.0, "beta": 0.0, "n_core": 0.0, "l_core": 0.0}
+    q = k[1:] * pk[1:] / c  # Q(k + 1) for k = 0, 1, ...
+
+    def a(x: float) -> float:
+        return float(np.polynomial.polynomial.polyval(1.0 - x, q))
+
+    def g(x: float) -> float:
+        return float(np.polynomial.polynomial.polyval(x, pk))
+
+    alpha = _smallest_fixed_point(lambda x: a(a(x)), max_iter=200_000)
+    beta = 1.0 - a(alpha)
+    gap = max(1.0 - beta - alpha, 0.0)
+    n_core = max(g(1.0 - alpha) - g(beta) - c * gap * alpha, 0.0)
+    return {"alpha": alpha, "beta": beta, "n_core": n_core, "l_core": 0.5 * c * gap * gap}
+
+
+def core_percolation(graph: StaticGraph) -> dict[str, float]:
+    """Core of an uncorrelated random network with the degree distribution of
+    ``graph`` (Liu, Csóka, Zhou, Pósfai 2012, Eqs. 1-5): ``alpha`` is the
+    smallest fixed point of A(A(x)) with A(x) = sum_k Q(k + 1) (1 - x)^k and
+    Q(k) = k P(k) / c; ``beta`` = 1 - A(alpha); ``n_core`` = G(1 - alpha) -
+    G(beta) - c (1 - beta - alpha) alpha is the fraction of nodes in the core
+    and ``l_core`` = (c / 2) (1 - alpha - beta)^2 the number of core edges per
+    node.  Infinite-size limit; the iteration is slow close to the threshold."""
+    counts = np.bincount(graph.out_degree).astype(np.float64)
+    return _core_from_degrees(counts / counts.sum())
+
+
+def core_percolation_poisson(c: float) -> dict[str, float]:
+    """As :func:`core_percolation` for Poisson degrees of mean ``c`` (Erdős–Rényi
+    graphs), where A(x) = exp(-c x) and n_core = (1 - beta - alpha)(1 - c alpha)
+    (the paper's simplification of Eq. 4).  The core appears at c = e."""
+    alpha = _smallest_fixed_point(lambda x: math.exp(-c * math.exp(-c * x)), max_iter=5_000_000)
+    beta = 1.0 - math.exp(-c * alpha)
+    gap = max(1.0 - beta - alpha, 0.0)
+    return {"alpha": alpha, "beta": beta, "n_core": max(gap * (1.0 - c * alpha), 0.0),
+            "l_core": 0.5 * c * gap * gap}
+
+
+# --------------------------------------------------- directed percolation
+def directed_percolation_critical_points() -> dict[str, float]:
+    """Critical probabilities of directed percolation on the diagonal square
+    lattice (one space and one time dimension), from Table 1 of Hinrichsen
+    (2000): numerical estimates, 0.6447001(1) for bonds and 0.705489(4) for sites."""
+    return {"bond": 0.6447001, "site": 0.705489}
+
+
+def directed_percolation_exponents() -> dict[str, float]:
+    """Critical exponents of directed percolation in one space dimension, from
+    Table 2 of Hinrichsen (2000) (numerical estimates).  At the critical point
+    a cluster grown from one site survives t steps with probability ~ t^-delta
+    and has ~ t^theta active sites at step t, averaged over all runs."""
+    return {"beta": 0.276486, "nu_perp": 1.096854, "nu_par": 1.733847, "z": 1.580745,
+            "delta": 0.159464, "theta": 0.313686}
+
+
+def domany_kinzel_probabilities(p: float, element: str = "bond") -> tuple[float, float]:
+    """Probabilities (p1, p2) that a site of the diagonal square lattice becomes
+    active when one or both of its two predecessors are active (Hinrichsen 2000,
+    Eq. 82 and the text below Eq. 83): (p, p (2 - p)) for directed bond
+    percolation, (p, p) for directed site percolation."""
+    if element not in ("bond", "site"):
+        raise ValueError("element must be 'bond' or 'site'")
+    return (p, p * (2.0 - p)) if element == "bond" else (p, p)
+
+
+# --------------------------------------------------- invasion percolation
+def invasion_percolation_reported() -> dict[str, dict[str, float]]:
+    """Numbers printed by Wilkinson and Willemsen (1983) for the site version.
+
+    ``pc``: thresholds of ordinary site percolation they quote (Table 1).
+    ``a``: exponent of the invader fraction at breakthrough without trapping,
+    S_I ~ L^-a (Eq. 2.1, Table 2); ``a_trapping``: the same with trapping
+    (Eq. 2.9, Table 2).  The exponents are fits to their simulations
+    (L up to 100 in two dimensions, 30 in three); they give the error of ``a``
+    as of order 0.02.
+    """
+    return {
+        "honeycomb": {"pc": 0.6962, "a": 0.10, "a_trapping": 0.18},
+        "square": {"pc": 0.5923, "a": 0.12, "a_trapping": 0.18},
+        "triangular": {"pc": 0.5000, "a": 0.11, "a_trapping": 0.12},
+        "simple cubic": {"pc": 0.3115, "a": 0.48, "a_trapping": 0.48},
+    }

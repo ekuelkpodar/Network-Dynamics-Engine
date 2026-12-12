@@ -23,7 +23,9 @@ from .spec import (
     ClearingRule,
     CompartmentalRule,
     Contact,
+    DirectedPercolationRule,
     GroupUpdateRule,
+    InvasionRule,
     LinearRule,
     LoadRule,
     ModelSpec,
@@ -108,7 +110,8 @@ def how_it_works(spec: ModelSpec, variant: str | None = None) -> list[str]:
                    "The run ends in the first round in which nothing changes.")
     elif isinstance(rule, OdeRule | PointProcessRule | BranchingRule | LoadRule | StructuralRule
                     | TemporalOdeRule | GroupUpdateRule | AssignmentRule | NetworkSolveRule
-                    | ClearingRule | QueueRule | SandpileRule):
+                    | ClearingRule | QueueRule | SandpileRule | DirectedPercolationRule
+                    | InvasionRule):
         out.extend(_how_phase4(spec, rule))
     elif isinstance(rule, AgentRule):
         out.extend(_how_agents(spec, rule))
@@ -327,7 +330,50 @@ def _how_phase4(spec: ModelSpec, rule: Any) -> list[str]:
             "grid topple until it is stable again. If that site was below the critical value "
             "nothing happens.",
         ]
+    if isinstance(rule, DirectedPercolationRule):
+        what = "arrow (link with a direction)" if rule.element == "bond" else "node"
+        step = ("an open arrow leads to it from an active node" if rule.element == "bond"
+                else "it is open and an arrow leads to it from an active node")
+        return [
+            f"The network is directed. Every {what} is open with probability "
+            f"{_sym(spec, rule.occupation)}, independently, and closed otherwise. This is fixed "
+            "for the whole run.",
+            "The run starts with the chosen nodes active" + (
+                "." if rule.element == "bond" else ", whether they are open or not."),
+            f"In each time step a node that has not been reached before becomes active if {step}. "
+            "The nodes that were active are then no longer active, but stay wet.",
+            "The run ends when no node is active. The wet nodes are those that can be reached "
+            "from the start along open arrows.",
+            "On the directed lattice every row is one time step, and a site can only be "
+            "activated from the row before it.",
+        ]
+    if isinstance(rule, InvasionRule):
+        what = "node" if rule.element == "site" else "link"
+        take = ("the defender node next to it that has the smallest number"
+                if rule.element == "site" else
+                "the link with the smallest number among those that lead from it to a defender "
+                "node, and with it that node")
+        return [
+            f"Every {what} gets a random number between 0 and 1 at the start of the run: its "
+            "resistance.",
+            "The chosen starting nodes belong to the invader, all others to the defender.",
+            f"In each step the invader takes {take}. Only one node is taken per step, however "
+            "large its number is.",
+            "The sink nodes are where the displaced defender leaves. Breakthrough is the step "
+            "at which the invader first takes a sink node.",
+            "With trapping, defender nodes that are no longer joined to an untaken sink node "
+            "through other defender nodes are trapped and cannot be taken any more.",
+            "The run ends at breakthrough, or (if chosen) when nothing more can be taken.",
+        ]
     assert isinstance(rule, StructuralRule)
+    if rule.process == "leaf-removal":
+        return ["A leaf is a node with exactly one neighbour. As long as there is a leaf, one is "
+                "removed together with its neighbour and all links of that neighbour.",
+                "That can turn other nodes into leaves, or leave them without neighbours.",
+                "When no leaf is left, the nodes without neighbours are dropped. What remains is "
+                "the core. It does not depend on the order in which leaves were taken.",
+                "There is no randomness and no parameter: the network decides everything. Each "
+                "stage shown goes once through the leaves present at its start."]
     q = _sym(spec, rule.occupation)
     if rule.process == "site-percolation":
         return [f"Every node is kept with probability {q}, independently, and removed otherwise.",
@@ -514,6 +560,24 @@ def _phase4_hints(spec: ModelSpec, graph: Any, p: dict[str, Any]) -> list[str]:
                        "τ and 2τ is roughly the same for every τ well above the list length (a "
                        "waiting-time distribution falling off as 1/τ).")
     kind = getattr(graph, "kind", "none")
+    if spec.id == "PM-243" and kind == "static" and not graph.directed and graph.n_edges:
+        theory = analytic.core_percolation(graph)
+        mean = 2 * graph.n_edges / graph.n_nodes
+        out.append(f"A random network with the same degrees as this one (mean degree {mean:.3g}, no "
+                   "degree correlations, very many nodes) has "
+                   + (f"a core of {100 * theory['n_core']:.3g}% of its nodes"
+                      if theory["n_core"] > 1e-6 else "no core")
+                   + ". For random graphs with Poisson degrees the core appears at mean degree "
+                   "e ≈ 2.718. A real network can differ from this estimate.")
+    if (spec.id == "PM-075" and kind == "static" and graph.spec is not None
+            and graph.spec.generator == "directed_lattice"):
+        pv = float(p["p"])
+        pcs = analytic.directed_percolation_critical_points()
+        out.append(f"On this lattice the critical probability is about {pcs['bond']:.4f} for open "
+                   f"arrows (the main version) and {pcs['site']:.4f} for open nodes (variant 'site'); "
+                   f"p = {pv:.4g}. Below the critical value every cluster dies out; above it a "
+                   "cluster started from one node survives for ever with a probability greater "
+                   "than zero.")
     if spec.id in {"PM-073", "PM-074"} and kind == "static":
         k1, k2 = metrics.degree_moments(graph)
         if k2 > k1:
@@ -829,7 +893,28 @@ def what_to_watch(spec: ModelSpec, variant: str | None = None) -> list[str]:
                 "how many units were lost over the edge.",
                 "Across many runs: most avalanches are small, a few cross the whole grid. There is "
                 "no typical size; the largest are limited by the grid."]
+    if isinstance(rule, DirectedPercolationRule):
+        return ["Active nodes at each time step, and how many steps passed before none was left.",
+                "Cluster size: how many nodes were reached in all, starting nodes included.",
+                "Across many runs from a single node: the share of runs still active after t steps. "
+                "Below the critical probability it falls off quickly, above it a fixed share of "
+                "runs never dies, and at the critical probability it falls as a power of t.",
+                "Limit the number of steps to read off the number of active nodes at that step."]
+    if isinstance(rule, InvasionRule):
+        return ["The share of nodes the invader holds when the run ends.",
+                "The largest random number it had to accept. Without trapping, at breakthrough, "
+                "this is the smallest level at which the nodes below it join start and sink.",
+                "With trapping: how many defender nodes were cut off.",
+                "For each node, the step at which it was taken"
+                + (" and its random number." if rule.element == "site" else "."),
+                "Across many runs on larger and larger lattices the invader's share at "
+                "breakthrough shrinks: the cluster is full of holes at every scale."]
     if isinstance(rule, StructuralRule):
+        if rule.process == "leaf-removal":
+            return ["The size of the core as a fraction of all nodes, and the number of links inside it.",
+                    "The number of stages the removal took.",
+                    "Compare networks of different mean degree: sparse random networks have no "
+                    "core, and it appears smoothly once the mean degree passes a threshold."]
         if rule.process == "k-core":
             return ["The size of the k-core as a fraction of all nodes.",
                     "For k of 3 or more the core does not shrink smoothly as damage increases: "
