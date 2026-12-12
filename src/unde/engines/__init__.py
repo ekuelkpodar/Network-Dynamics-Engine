@@ -27,6 +27,7 @@ from .e7_fiber import FiberBundleEngine
 from .e7_load import LoadEngine
 from .e8_flow import FlowEngine
 from .e9_queueing import QueueingEngine
+from .e9_transport import TransportEngine
 from .e10_growth import DirectedPercolationEngine, InvasionEngine
 from .e10_structural import StructuralEngine
 from .e11_clearing import ClearingEngine
@@ -61,6 +62,7 @@ RULE_ENGINES: dict[tuple[str, str], Engine] = {
     ("E7", "efficiency-cascade"): EfficiencyCascadeEngine(),
     ("E1", "field-sweep"): FieldSweepEngine(),
     ("E1", "threshold-unit"): ThresholdUnitEngine(),
+    ("E9", "transport"): TransportEngine(),
 }
 
 

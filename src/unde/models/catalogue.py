@@ -39,6 +39,7 @@ from ..spec import (
     StructuralRule,
     TemporalOdeRule,
     ThresholdUnitRule,
+    TransportRule,
 )
 
 _RMP = "Pastor-Satorras, Castellano, Van Mieghem, Vespignani, Rev. Mod. Phys. 87, 925 (2015)"
@@ -2835,6 +2836,195 @@ HOPFIELD = ModelSpec(
           + _HOPFIELD_OPEN,
 )
 
+_WARMUP = ParamSpec(
+    name="warmup", symbol="", meaning="time at the start of the run left out of the reported averages",
+    unit="time", lower=0.0, default=0.0, default_origin="chosen",
+    default_reason="no warm-up: the averages cover the whole run; the source gives steady-state "
+                   "results and no simulation settings")
+
+TASEP = ModelSpec(
+    id="PM-040", name="TASEP (totally asymmetric simple exclusion process)", engine="E9",
+    summary="Particles on a line hop one site to the right at random moments, but only into an "
+            "empty site; with particles fed in at one end and taken out at the other, the line "
+            "settles into a low-density, a high-density or a maximal-current state.",
+    rule=TransportRule(process="exclusion"),
+    params=(
+        ParamSpec(name="sites", symbol="N", meaning="number of sites on the line", lower=1.0,
+                  default=61.0, default_origin="source",
+                  default_reason="Fig. 2 (N = 61 and N = 121)"),
+        ParamSpec(name="boundary", symbol="", kind="choice", choices=("open", "ring"),
+                  meaning="open: particles enter at the first site and leave from the last; ring: "
+                          "the last site is followed by the first and the number of particles is fixed",
+                  default="open", default_origin="chosen",
+                  default_reason="Sec. 3 (open boundaries) is the case with the entry and exit rates "
+                                 "the registry lists; the ring is Sec. 2 of the source"),
+        ParamSpec(name="alpha", symbol="α", meaning="rate at which a particle enters the first site "
+                  "when it is empty (open boundaries only), in units of the hop rate", unit="1/time",
+                  lower=0.0, default=0.8, default_origin="chosen",
+                  default_reason="Fig. 2 varies α at β = 0.2 and gives no single value; 0.8 = 1 − β lies "
+                                 "on the line α + β = 1 (Eq. 34), where the steady state is exactly a "
+                                 "product of independent sites of density α (Eq. 35)"),
+        ParamSpec(name="beta", symbol="β", meaning="rate at which the particle on the last site leaves "
+                  "(open boundaries only), in units of the hop rate", unit="1/time", lower=0.0,
+                  default=0.2, default_origin="source", default_reason="Fig. 2 (β = 0.2)"),
+        ParamSpec(name="particles", symbol="P", meaning="number of particles (ring only)", lower=0.0,
+                  default=30.0, default_origin="chosen",
+                  default_reason="the source gives no numerical value for the ring; 30 is about half "
+                                 "of the default 61 sites, where the current is largest"),
+        _WARMUP,
+    ),
+    substrates=("none",),
+    source=SourceRef(
+        registry_source="https://doi.org/10.1016/s0370-1573(98)00006-4",
+        implemented_from="Derrida, 'An exactly soluble non-equilibrium system: the asymmetric simple "
+                         "exclusion process', Physics Reports 301, 65-83 (1998), the published article "
+                         "as deposited by the author on HAL (hal-03282986)",
+        url="https://hal.science/hal-03282986", read="full",
+        locations="definition of the dynamics (Sec. 1, before Eq. 5); ring: Eq. 8 (all configurations "
+                  "equally likely), Eq. 10 (velocity), Eq. 11 (diffusion constant); open boundaries: "
+                  "definition (Sec. 3), Eqs. 14-15, matrix form Eqs. 16-20, 27, normalisation Eq. 30, "
+                  "phases Eqs. 31-33, product line Eqs. 34-35, Fig. 2 caption",
+        notes="Read in full (Secs. 1-7); Secs. 4-6 (Bethe ansatz, two species, shocks) are not "
+              "implemented. The hop rate is 1, as in the source, and fixes the unit of time, so the "
+              "registry's 'hop rate' is not a parameter. The source gives steady-state results only "
+              "and no initial condition: runs with open boundaries start empty, and a ring starts with "
+              "its particles on sites drawn uniformly, which by Eq. 8 is already the steady state. "
+              "The registry lists a static network as substrate; the source defines the process on a "
+              "one-dimensional line only, so the model runs without a network.",
+    ),
+    analytic=("tasep_ring_velocity", "tasep_ring_diffusion", "tasep_open_normalisation",
+              "tasep_open_profile", "tasep_open_bulk_density"),
+    verification=(
+        "tests/verification/test_e9_transport.py::test_tasep_matrix_product_matches_master_equation",
+        "tests/verification/test_e9_transport.py::test_tasep_open_chain_matches_master_equation",
+        "tests/verification/test_e9_transport.py::test_tasep_ring_velocity_and_uniform_measure",
+        "tests/verification/test_e9_transport.py::test_tasep_ring_diffusion_constant",
+        "tests/verification/test_e9_transport.py::test_tasep_phases_of_figure_2",
+    ),
+    notes="Runs without a network: the source defines the process on a line. The hop rate is the "
+          "unit of time. α and β are used with open boundaries only, 'particles' on a ring only.",
+)
+
+ZERO_RANGE = ModelSpec(
+    id="PM-039", name="Zero-range process", engine="E9",
+    summary="Particles sit on the nodes of a network, any number per node; a node sends particles "
+            "away at a rate that depends only on how many it holds. If crowded nodes release "
+            "particles slowly enough, one node ends up holding a finite share of all particles.",
+    rule=TransportRule(process="zero-range"),
+    params=(
+        ParamSpec(name="density", symbol="ρ", meaning="particles per node; the number of particles is "
+                  "ρ × (number of nodes), rounded", lower=0.0, default=4.0, default_origin="source",
+                  default_reason="Fig. 4 (ρ = 4, the condensed phase; its other curve is ρ = 1/4, the "
+                                 "fluid phase)"),
+        ParamSpec(name="b", symbol="b", meaning="a node holding n particles sends one away at rate "
+                  "u(n) = 1 + b/n; b = 0 is a constant rate", lower=0.0, default=5.0,
+                  default_origin="source", default_reason="Fig. 4 (b = 5); the form u(n) = 1 + b/n is "
+                                                          "Eq. 60 (Sec. 4.4.1 with β = 1)"),
+        _WARMUP,
+    ),
+    substrates=("static",),
+    source=SourceRef(
+        registry_source="https://doi.org/10.1088/0305-4470/38/19/r01",
+        implemented_from="Evans, Hanney, 'Nonequilibrium statistical mechanics of the zero-range process "
+                         "and related models', J. Phys. A: Math. Gen. 38, R195 (2005) "
+                         "(arXiv:cond-mat/0501338v2)",
+        url="https://arxiv.org/abs/cond-mat/0501338", read="sections",
+        locations="definition (Sec. 2.1); steady state, Eqs. 2-4, single-site distribution Eq. 10, mean "
+                  "hop rate Eq. 11, recursion Eq. 12 (Sec. 2.2); arbitrary lattice, Eqs. 13-16 and the "
+                  "body-centred cubic example Eqs. 21-24 (Sec. 2.3); condensation, Eqs. 38-40 and "
+                  "Fig. 4 caption (Sec. 4.2); the rate u(n) = β(1 + b/n) and ρ_c = 1/(b − 2), "
+                  "Eqs. 56-60 (Secs. 4.4.1, 4.5)",
+        notes="Read: Secs. 1 to 4.5.1 (introduction, definition, applications, homogeneous system up "
+              "to the start of the coarsening dynamics). Not read: the rest of Sec. 4.5, Secs. 5-7 "
+              "(heterogeneous rates, generalisations, summary). The source allows any hop rate u(n) and "
+              "any stochastic matrix W for where a particle goes; implemented are its explicitly solved "
+              "rate u(n) = 1 + b/n and a move to a uniformly chosen (out-)neighbour, which is the "
+              "'symmetric hopping' of its body-centred cubic example on an undirected network and the "
+              "totally asymmetric model of Sec. 2.1 on a directed ring. Link weights are not used. "
+              "Runs start from 'an initially random distribution of particles' (Sec. 4.5): every "
+              "particle on a node drawn uniformly. The registry's description agrees with the source.",
+    ),
+    analytic=("zrp_single_site_weight", "zrp_occupation_distribution", "zrp_mean_hop_rate",
+              "zrp_critical_density"),
+    verification=(
+        "tests/verification/test_e9_transport.py::test_zrp_factorised_state_matches_master_equation",
+        "tests/verification/test_e9_transport.py::test_zrp_small_network_matches_master_equation",
+        "tests/verification/test_e9_transport.py::test_zrp_directed_ring_matches_recursion",
+        "tests/verification/test_e9_transport.py::test_zrp_occupation_follows_degree_on_a_network",
+        "tests/verification/test_e9_transport.py::test_zrp_critical_density_and_figure_4",
+        "tests/verification/test_e9_transport.py::test_zrp_condensate_forms_above_the_critical_density",
+    ),
+    notes="A particle goes to a uniformly chosen neighbour (out-neighbour on a directed network). "
+          "Every node needs at least one (outgoing) link. Link weights are not used.",
+)
+
+LOSS_NETWORK = ModelSpec(
+    id="PM-282", name="Loss network", engine="E9",
+    summary="Calls arrive at random and each needs a free circuit on every link of its route for "
+            "as long as it lasts; a call that finds any of those links full is lost.",
+    rule=TransportRule(process="loss-network"),
+    params=(
+        ParamSpec(name="circuits", symbol="C", kind="vector",
+                  meaning="number of circuits on a link: a list with one number for all links, or one "
+                          "per link (links ordered by their smaller node, then their larger node)",
+                  lower=0.0, source_symbol="C_j"),
+        ParamSpec(name="arrival_rate", symbol="ν", kind="vector",
+                  meaning="rate at which calls for a route arrive, in units of 1/(mean call length): a "
+                          "list with one number for all routes, or one per route (in the order of the "
+                          "routes)", unit="1/time", lower=0.0, source_symbol="ν_r"),
+        ParamSpec(name="routes", symbol="", kind="choice", choices=("node-pairs", "listed"),
+                  meaning="node-pairs: one route for every pair of connected nodes, along a shortest "
+                          "path (pairs ordered by smaller node, then larger node); listed: the routes "
+                          "given in 'route_nodes'",
+                  default="node-pairs", default_origin="chosen",
+                  default_reason="the source takes the set of routes as given; calls between every two "
+                                 "stations over the section of cable between them is its example in "
+                                 "Sec. 1.5, and a shortest path is that section on a line or a tree. "
+                                 "Where several shortest paths exist the one found first by a "
+                                 "breadth-first search in node order is used (chosen here)"),
+        ParamSpec(name="route_nodes", symbol="", kind="vector",
+                  meaning="used with routes = listed: the nodes along each route in order, routes "
+                          "separated by -1 (for example 0, 1, 2, -1, 1, 2 is a route over the links "
+                          "0-1 and 1-2 and a route over the link 1-2)",
+                  default=(-1.0,), default_origin="chosen",
+                  default_reason="an empty list; only used when routes = listed"),
+        _WARMUP,
+    ),
+    substrates=("static",),
+    source=SourceRef(
+        registry_source="https://doi.org/10.1214/aoap/1177005872",
+        implemented_from="Kelly, 'Loss networks', Annals of Applied Probability 1(3), 319-378 (1991); "
+                         "read: Part 1 (Introduction, Secs. 1.1-1.6) in the author's own typeset copy "
+                         "of the article",
+        url="https://www.statslab.cam.ac.uk/~frank/PAPERS/loss.html", read="sections",
+        locations="Erlang's formula, Eq. 1.1 (Sec. 1.1); the loss network with fixed routing: "
+                  "definition, stationary distribution Eqs. 1.2-1.4, loss probability Eq. 1.5 "
+                  "(Sec. 1.2); the Erlang fixed point, Eqs. 1.9-1.11 (Sec. 1.3); the cable example "
+                  "(Sec. 1.5)",
+        notes="Only Part 1 of the article was read: the author's page offers the introduction (eight "
+              "pages, numbered 3-10) and the references, and the publisher's copy (Project Euclid, "
+              "listed as open) refused automated access. Part 1 defines the model completely and "
+              "states its exact stationary distribution; Parts 2-6 (limit theorems, accuracy of the "
+              "fixed point, alternative routing, trunk reservation, lattice models, optimization) "
+              "were not read and nothing from them is implemented. Implemented: fixed routing with "
+              "a 0-1 matrix A (a route uses one circuit on each of its links) and exponential "
+              "holding times of mean 1; the source also allows several circuits per link and call, "
+              "and any holding-time distribution with mean 1 (the stationary distribution does not "
+              "depend on it). Part 1 contains no numerical example, so the numbers of circuits and "
+              "the arrival rates have no default. Runs start with no call in progress (chosen).",
+    ),
+    analytic=("erlang_b", "loss_network_exact", "erlang_fixed_point"),
+    verification=(
+        "tests/verification/test_e9_transport.py::test_loss_product_form_matches_master_equation",
+        "tests/verification/test_e9_transport.py::test_loss_single_link_is_erlang",
+        "tests/verification/test_e9_transport.py::test_loss_line_network_matches_product_form",
+        "tests/verification/test_e9_transport.py::test_loss_listed_routes_match_product_form",
+        "tests/verification/test_e9_transport.py::test_erlang_fixed_point",
+    ),
+    notes="Needs an undirected network: a link is a group of circuits. Link weights are not used. "
+          "A route uses one circuit on each of its links.",
+)
+
 SPECS: tuple[ModelSpec, ...] = (
     SI, SIS, SIR, SIRS, SEIR, SEIRS,
     INDEPENDENT_CASCADE, LINEAR_THRESHOLD, WATTS,
@@ -2855,6 +3045,7 @@ SPECS: tuple[ModelSpec, ...] = (
     GAI_KAPADIA, FIBER_BUNDLE, CRUCITTI_LATORA_MARCHIORI,
     COMMUNICABILITY, MAXIMAL_ENTROPY_WALK, LEVY_WALK,
     RFIM_AVALANCHES, HOPFIELD,
+    TASEP, ZERO_RANGE, LOSS_NETWORK,
 )
 
 #: Registry rows that were attempted and could not be implemented, with the reason.

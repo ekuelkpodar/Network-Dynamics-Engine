@@ -1274,3 +1274,162 @@ strengths; with strengths that are not whole numbers the rounding left
 inputs like −1e-16 where the exact value is 0, which switched units off that
 the rule leaves alone. The exact-chain test on a directed network found it.
 The input is now summed afresh at every examination.
+## 10.C transport package
+
+Three rows of engine E9 (PM-040, PM-039, PM-282). All three were implemented
+from the paper the registry cites; none is blocked. One source was read only
+in part (10.C.3), which needs a decision.
+
+### 10.C.1 PM-040 TASEP: the source has no network and no hop-rate parameter
+
+Source read: Derrida, Physics Reports 301, 65-83 (1998), the published
+article as deposited by the author on HAL (hal-03282986); a request to the
+publisher's page returned HTTP 403 in the build environment. Read in full
+(Secs. 1-7).
+
+Registry row against source:
+
+- The row lists a static network as substrate (confidence Medium). The
+  source defines the process on a one-dimensional line only: a ring with a
+  fixed number of particles (Sec. 2) or an open chain with entry rate α and
+  exit rate β (Sec. 3). Implemented without a network (`substrates =
+  ("none",)`); no network version was invented.
+- The row's key parameters are "hop, entry and exit rates". In the source
+  the hop rate is 1 and is the unit of time; it is not a parameter here.
+- The row says state type Binary, continuous time, stochastic: agrees.
+
+Left open by the source and decided here (stated in the spec): the source
+gives steady-state results and no initial condition. Open chains start
+empty; a ring starts with its particles on uniformly drawn sites, which by
+Eq. 8 is the steady state. Defaults: N = 61 and β = 0.2 are from Fig. 2;
+Fig. 2 varies α, so α = 0.8 is chosen (on the line α + β = 1 of Eq. 34);
+the source gives no number for the ring, so P = 30 is chosen.
+
+Checked: profile, current and normalisation (Eqs. 27, 30, 35) against the
+Markov chain of chains of 1 to 8 sites, to rounding; simulation against the
+Markov chain (4 sites) and against Eq. 27 at N = 61, β = 0.2 on both sides
+of α = β (Fig. 2); ring velocity (Eq. 10) and tagged-particle diffusion
+constant (Eq. 11). Nothing failed to reproduce.
+
+Not checked: the plotted values of Figs. 1-3 were not read off the figures
+(the Fig. 2 test compares with Eq. 27 evaluated for the same N, α, β). Not
+implemented: Bethe ansatz (Sec. 4), two species (Sec. 5), shock profiles
+(Sec. 6).
+
+Eq. 30 as printed is 0/0 at α = β; its limit is used. Misnumberings in the
+source, with no effect on the implementation: Sec. 5 refers to "the same
+matrices D, E as those of Section 2" (they are in Sec. 3); Sec. 6 cites
+"Eq. (71)" and "the algebra (71)" for the algebra printed as Eq. (70).
+
+### 10.C.2 PM-039 Zero-range process: the source is a review; one hop rate and one hopping rule implemented
+
+Source read: Evans and Hanney, J. Phys. A 38, R195 (2005), in the authors'
+arXiv version cond-mat/0501338v2. Read: Secs. 1 to 4.5.1. Not read: the rest
+of Sec. 4.5 and Secs. 5-7 (heterogeneous rates, generalisations, summary).
+
+The registry row agrees with the source (hop rate depends on the occupancy
+of the departure node; the source's Sec. 2.3 covers arbitrary lattices, so
+the claimed static substrate is defined by the source).
+
+The source leaves the hop rate u(n) and the matrix W (where a particle
+goes) general. Implemented:
+
+- u(n) = 1 + b/n, the source's explicitly solved case (Eqs. 56-60, with its
+  β = 1 as in Eq. 60). Other rates (Eqs. 25, 27, 28) are not implemented.
+- A particle goes to a uniformly chosen (out-)neighbour. On an undirected
+  network this is the "symmetric hopping" of the source's body-centred cubic
+  example (node weights proportional to degree, Eqs. 21-24); on a directed
+  ring it is the totally asymmetric model of Sec. 2.1. Other W (partial
+  asymmetry p, q; link weights) are not implemented. Link weights of the
+  network are ignored.
+- Initial condition: every particle on a uniformly drawn node ("an initially
+  random distribution of particles", Sec. 4.5).
+
+Defaults b = 5 and ρ = 4 are those of Fig. 4 (L = 1000). On a ring of 1000
+nodes the condensate takes far longer to form than a short run: after 2,000
+time units the fullest node held 114 of 4,000 particles in one run. The
+verification of condensation therefore uses 30 nodes.
+
+Checked: the factorised steady state, single-node distribution and mean hop
+rate (Eqs. 2, 4, 10-12, 15-16) against the Markov chain of five small
+systems, to rounding; simulation against the Markov chain and against the
+recursion on a directed ring, on an irregular network and above and below
+the critical density; ρ_c = 1/(b − 2) (Eq. 59) against the series of Eq. 38;
+Fig. 4 qualitatively (monotone at ρ = 1/4; at ρ = 4 a second maximum at
+(ρ − ρ_c)L carrying probability 1/L). The plotted values of Fig. 4 were not
+read off the figure. Nothing failed to reproduce.
+
+Note on the text used: in the text extracted from the PDF the numerator of
+Eq. 59 is missing; ρ_c = 1/(b − 2) follows from the two expressions printed
+just before it and was confirmed numerically.
+
+### 10.C.3 PM-282 Loss network: only Part 1 of the source was read (decision needed)
+
+Registry source: Kelly, "Loss networks", Ann. Appl. Probab. 1(3), 319-378
+(1991). `source_access.json` lists the Project Euclid copy as open; it
+answered automated requests with an access-check page and was not obtained.
+The author's own page (statslab.cam.ac.uk/~frank/PAPERS/loss.html) offers
+the Introduction and the References of the article as PostScript. Read:
+that Introduction, eight pages numbered 3-10, which is Part 1 of the article
+(Secs. 1.1-1.6), rendered to images. Parts 2-6 were not read.
+
+Why it was implemented and not blocked: Part 1 is the same paper, by the
+author, and it defines the model completely (Sec. 1.2: links, circuits,
+routes, the matrix A, Poisson arrivals, loss when a link is full, holding
+times of mean 1) and states its exact stationary distribution and loss
+probability (Eqs. 1.2-1.5) and the Erlang fixed point (Eqs. 1.9-1.11).
+Everything implemented and every check comes from those pages. The spec
+records `read="sections"` and says so. **Open point for the owner:** accept
+Part 1 as sufficient, or supply the full article; if neither, the model
+should move to BLOCKED.
+
+What follows from reading Part 1 only:
+
+- Part 1 has no numerical example, so the numbers of circuits and the
+  arrival rates have no default.
+- Not implemented, because defined in the unread Parts: alternative routing,
+  trunk reservation, least-busy alternative, the lattice models of Part 5.
+  Statements of Parts 2-4 about the accuracy of the Erlang fixed point are
+  not used; the one test of its accuracy asserts only what Sec. 1.3 says
+  (the error falls as capacities and traffics grow together), on one
+  network.
+- Implemented with a 0-1 matrix A (one circuit per link of the route). The
+  source also allows several circuits per link and call (A_jr any
+  non-negative integer). Holding times are exponential; the source states
+  that the stationary distribution is the same for any distribution with
+  mean 1, which is not tested.
+
+Registry row against source: agrees (capacities, route arrival rates, a call
+dropped if any link of its route is full). The row's status is "Candidate"
+and its description is "Not checked".
+
+Chosen here (stated in the spec): the source takes the set of routes as
+given. The default is one route for every pair of connected nodes along a
+shortest path, which is the source's cable example (Sec. 1.5) on a line and
+is unique on any tree; on other networks, among several shortest paths the
+one found first by a breadth-first search in node order is used. Routes can
+instead be listed. Runs start with no call in progress.
+
+Checked: the product form and Eq. 1.5 against the Markov chain of three
+small networks, to rounding; simulation against the Markov chain on a single
+link (Erlang's formula), on a line of three links with six routes (per route
+and per link) and on a triangle with listed routes. Nothing failed to
+reproduce.
+
+### 10.C.4 Engineering findings
+
+- One new rule kind, `TransportRule` (kind `transport`, processes
+  `exclusion`, `zero-range`, `loss-network`), run by a second E9 engine
+  (`engines/e9_transport.py`) found through `RULE_ENGINES`. The existing
+  `QueueRule` engine was not extended: it runs without a network only and
+  draws its random numbers in blocks per event, while two of the three new
+  processes run on a network.
+- The experiment check of the service does not see that PM-282 needs an
+  undirected network (the check has no per-rule hook for the direction of
+  the network); starting such a run is refused with a clear message
+  (HTTP 422). PM-039 accepts directed and undirected networks.
+- The web front end was not changed. `circuits`, `arrival_rate` and
+  `route_nodes` of PM-282 are lists, typed like the other list parameters.
+  The three models have no node states, so the live view shows time series
+  only; the per-site, per-node, per-route and per-link averages are in the
+  stored result of a single run.

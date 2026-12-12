@@ -613,6 +613,29 @@ class QueueRule(_Frozen):
     process: Literal["supermarket", "priority-list"]
 
 
+# ------------------------------------------------ E9 rules: particle transport
+class TransportRule(_Frozen):
+    """Particles or calls that move through a system with limited room,
+    simulated event by event in continuous time (engine E9).
+
+    * ``exclusion``     a line of sites, each holding at most one particle; a
+      particle hops to the next site at rate 1 if that site is empty.  The
+      line is closed into a ring with a fixed number of particles, or open:
+      particles enter the first site at rate ``alpha`` when it is empty and
+      leave from the last at rate ``beta``.  No network.
+    * ``zero-range``    particles on the nodes of a network, any number per
+      node; a node holding n particles sends one away at rate u(n), to one of
+      its (out-)neighbours chosen uniformly.
+    * ``loss-network``  every link of a network has a fixed number of
+      circuits; calls arrive at random on fixed routes, a call takes one
+      circuit on every link of its route for a random holding time of mean 1
+      and is lost if any of those links is full.
+    """
+
+    kind: Literal["transport"] = "transport"
+    process: Literal["exclusion", "zero-range", "loss-network"]
+
+
 # ------------------------------------------- E1 rules: one-step contagion
 class StepContagion(_Frozen):
     """One contagion of a :class:`StepContagionRule`.
@@ -800,7 +823,7 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | ClearingRule | QueueRule | SandpileRule | DirectedPercolationRule | InvasionRule
            | PairInfluenceRule | ImitationRule | StepContagionRule
            | FiberBundleRule | EfficiencyRule
-           | FieldSweepRule | ThresholdUnitRule)
+           | FieldSweepRule | ThresholdUnitRule | TransportRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 

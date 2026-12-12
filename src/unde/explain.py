@@ -14,7 +14,7 @@ from typing import Any
 
 import numpy as np
 
-from . import analytic, explain_cascade, explain_spins, models
+from . import analytic, explain_cascade, explain_spins, explain_transport, models
 from .registry import load_registry
 from .spec import (
     ActivationRule,
@@ -82,6 +82,9 @@ def how_it_works(spec: ModelSpec, variant: str | None = None) -> list[str]:
     spins = explain_spins.how(spec, rule)
     if spins is not None:
         return spins
+    transport = explain_transport.how(spec, rule)
+    if transport is not None:
+        return transport
     out: list[str] = []
     if isinstance(rule, CompartmentalRule):
         names = ", ".join(f"{_state(s)} ({s})" for s in rule.states)
@@ -1134,6 +1137,8 @@ def threshold_hints(spec: ModelSpec, graph: Any, p: dict[str, Any]) -> list[dict
         hint(text)
     for text in explain_spins.hints(spec, graph, p):
         hint(text)
+    for text in explain_transport.hints(spec, graph, p):
+        hint(text)
     if getattr(graph, "kind", "none") != "static":
         return hints
     k1, k2 = metrics.degree_moments(graph)
@@ -1185,6 +1190,9 @@ def what_to_watch(spec: ModelSpec, variant: str | None = None) -> list[str]:
     spins = explain_spins.watch(spec, rule)
     if spins is not None:
         return spins
+    transport = explain_transport.watch(spec, rule)
+    if transport is not None:
+        return transport
     if isinstance(rule, CompartmentalRule):
         act = _state(rule.activation_state)
         return [

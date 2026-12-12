@@ -1639,3 +1639,269 @@ def hopfield_bit_error_probability(n_units: int, memories: int) -> float:
         return 0.0
     sigma = math.sqrt((memories - 1) * n_units / 2.0)
     return 0.5 * math.erfc((n_units / 2.0) / (sigma * math.sqrt(2.0)))
+# ------------------------------------------------- particle transport (E9)
+def tasep_ring_velocity(sites: int, particles: int) -> float:
+    """Mean number of hops per particle per unit time in the steady state of
+    the exclusion process on a ring of N sites with P particles:
+    v = (N - P)/(N - 1) (Derrida 1998, Eq. 10).  Exact; it follows from all
+    configurations being equally likely (his Eq. 8).  The current through a
+    bond is v P/N."""
+    return (sites - particles) / (sites - 1)
+
+
+def tasep_ring_diffusion(sites: int, particles: int) -> float:
+    """Diffusion constant of a tagged particle on a ring of N sites with P
+    particles, D = lim (<Y^2> - <Y>^2)/t for the number Y of hops it has made:
+    D = (2N-3)!/((2P-1)! (2N-2P-1)!) * [(P-1)! (N-P)!/(N-1)!]^2
+    (Derrida 1998, Eq. 11).  Exact.  Needs 1 <= P <= N - 1."""
+    n, p = sites, particles
+    log_d = (math.lgamma(2 * n - 2) - math.lgamma(2 * p) - math.lgamma(2 * n - 2 * p)
+             + 2.0 * (math.lgamma(p) + math.lgamma(n - p + 1) - math.lgamma(n)))
+    return math.exp(log_d)
+
+
+def tasep_open_normalisation(sites: int, alpha: float, beta: float) -> float:
+    """<W|(D+E)^N|V>/<W|V> of the matrix form of the steady state with open
+    boundaries (Derrida 1998, Eq. 30):
+    sum_{p=1}^{N} p (2N-1-p)!/(N! (N-p)!) (b^(-p-1) - a^(-p-1))/(b^(-1) - a^(-1)),
+    the last ratio written as sum_{k=0}^{p} b^(-k) a^(-(p-k)) so that a = b needs
+    no special case.  The steady-state current is Z_{N-1}/Z_N: by his Eq. 14 it
+    is alpha (1 - <tau_1>), and <W|E = <W|/alpha (Eq. 19) turns that into the
+    ratio; Z_0 = 1."""
+    if sites == 0:
+        return 1.0
+    a, b = 1.0 / alpha, 1.0 / beta
+    total = 0.0
+    for p in range(1, sites + 1):
+        coefficient = p * math.comb(2 * sites - 1 - p, sites - 1) / sites
+        total += coefficient * sum(b**k * a ** (p - k) for k in range(p + 1))
+    return total
+
+
+def tasep_open_profile(sites: int, alpha: float, beta: float) -> tuple[NDArray[np.float64], float]:
+    """Steady-state occupation of every site of the exclusion process with open
+    boundaries, and the current.  Exact for any N: Derrida (1998) Eq. 27,
+    <tau_i> = <W|C^(i-1) D C^(N-i)|V>/<W|C^N|V> with C = D + E, evaluated from
+    the algebra alone (Eqs. 18-20).  Every product is brought to the form
+    E^p D^q, worth alpha^-p beta^-q (Eq. 29), using D^q E = D^q + ... + D + E,
+    which is DE = D + E applied q times.  The current is alpha (1 - <tau_1>)
+    (Eq. 14).  Work grows as N^3; the numbers grow as (4/(alpha beta))^N and
+    overflow for very long chains with small rates."""
+    n = sites
+    size = n + 2
+    a = (1.0 / alpha) ** np.arange(size)
+    b = (1.0 / beta) ** np.arange(size)
+
+    def times_c(c: NDArray[np.float64]) -> NDArray[np.float64]:
+        """Coefficients of (sum c[p, q] E^p D^q)(D + E)."""
+        out = np.zeros_like(c)
+        out[:, 1:] += c[:, :-1]                                  # ... D
+        out[:, 1:] += np.cumsum(c[:, ::-1], axis=1)[:, ::-1][:, 1:]   # ... E: D^k, 1 <= k <= q
+        out[1:, 0] += c.sum(axis=1)[:-1]                         # ... E: E^(p+1)
+        return out
+
+    # left[k]: C^k in normal order; right[m][p, q] = <W|E^p D^q C^m|V>
+    left = [np.zeros((size, size))]
+    left[0][0, 0] = 1.0
+    for _ in range(n - 1):
+        left.append(times_c(left[-1]))
+    right = [np.outer(a, b)]
+    for _ in range(n):
+        v = right[-1]
+        nxt = np.zeros_like(v)
+        nxt[:, :-1] += v[:, 1:]                                  # D first
+        nxt[:, 1:] += np.cumsum(v[:, 1:], axis=1)                # E first: sum_{k=1}^{q} v[p, k]
+        nxt[:-1, :] += v[1:, :1]                                 # E first: v[p + 1, 0]
+        right.append(nxt)
+    z = float(right[n][0, 0])
+    profile = np.empty(n)
+    for i in range(1, n + 1):
+        profile[i - 1] = float(np.sum(left[i - 1][:, :-1] * right[n - i][:, 1:])) / z
+    if not np.isfinite(z) or not np.all(np.isfinite(profile)):
+        raise OverflowError("the matrix-product weights overflow for this chain length and these rates")
+    return profile, alpha * (1.0 - float(profile[0]))
+
+
+def tasep_open_bulk_density(alpha: float, beta: float) -> tuple[float, str]:
+    """Density far from both ends of an infinitely long open chain, and the
+    phase (Derrida 1998, Eqs. 31-33): 1/2 for alpha, beta > 1/2 (maximal
+    current); alpha for alpha < 1/2 and alpha < beta (low density); 1 - beta
+    for beta < 1/2 and beta < alpha (high density).  On the line alpha = beta
+    < 1/2 the two last phases coexist and the density is not a single number
+    (returned as nan)."""
+    if alpha >= 0.5 and beta >= 0.5:
+        return 0.5, "maximal current"
+    if alpha < beta:
+        return alpha, "low density"
+    if beta < alpha:
+        return 1.0 - beta, "high density"
+    return float("nan"), "coexistence"
+
+
+def zrp_single_site_weight(b: float, n_max: int, s: float = 1.0) -> NDArray[np.float64]:
+    """Single-site weights f(0..n_max) of the zero-range process with hop rate
+    u(n) = 1 + b/n at a node of random-walk weight ``s``:
+    f(n) = prod_{i=1}^{n} s/u(i) = s^n n!/(b+1)_n (Evans & Hanney 2005, Eqs. 4,
+    15 and 56 with beta = 1)."""
+    i = np.arange(1, n_max + 1, dtype=np.float64)
+    return np.concatenate([[1.0], np.cumprod(s * i / (i + b))])
+
+
+def _poly_power(f: NDArray[np.float64], power: int, n: int) -> tuple[NDArray[np.float64], float]:
+    """Coefficients 0..n of f(x)^power, as (array scaled to largest entry 1, log of the scale)."""
+    result, log_scale = np.zeros(n + 1), 0.0
+    result[0] = 1.0
+    base, base_log = f[: n + 1].copy(), 0.0
+    while power:
+        if power & 1:
+            result = np.convolve(result, base)[: n + 1]
+            log_scale += base_log
+            top = result.max()
+            result, log_scale = result / top, log_scale + math.log(top)
+        power >>= 1
+        if power:
+            base = np.convolve(base, base)[: n + 1]
+            top = base.max()
+            base, base_log = base / top, 2.0 * base_log + math.log(top)
+    return result, log_scale
+
+
+def _zrp_partition(b: float, n_particles: int, weights: NDArray[np.float64],
+                   without: int | None = None) -> tuple[NDArray[np.float64], float]:
+    """Canonical partition sums Z(0..N) of the nodes with the given random-walk
+    weights (one of them left out if ``without`` is given), scaled; the nodes
+    are grouped by weight and each group's generating function is raised to
+    the size of the group (the recursion of Evans & Hanney, Eq. 12, done by
+    repeated squaring)."""
+    values, counts = np.unique(np.asarray(weights, np.float64), return_counts=True)
+    counts = counts.copy()
+    if without is not None:
+        counts[np.searchsorted(values, weights[without])] -= 1
+    total, log_scale = np.zeros(n_particles + 1), 0.0
+    total[0] = 1.0
+    for s, count in zip(values, counts, strict=True):
+        if count == 0:
+            continue
+        part, part_log = _poly_power(zrp_single_site_weight(b, n_particles, float(s)), int(count),
+                                     n_particles)
+        total = np.convolve(total, part)[: n_particles + 1]
+        top = total.max()
+        total, log_scale = total / top, log_scale + part_log + math.log(top)
+    return total, log_scale
+
+
+def _zrp_weights(n_nodes: int, weights: Any) -> NDArray[np.float64]:
+    w = np.ones(n_nodes) if weights is None else np.asarray(weights, np.float64)
+    return np.asarray(w / w.max(), np.float64)  # a common factor cancels at fixed particle number
+
+
+def zrp_occupation_distribution(b: float, n_nodes: int, n_particles: int, weights: Any = None,
+                                node: int = 0) -> NDArray[np.float64]:
+    """Steady-state probability that a node of the zero-range process holds
+    n = 0..N particles, for N particles on L nodes with u(n) = 1 + b/n:
+    p(n) = f(n) Z_{L-1, N-n}/Z_{L, N} (Evans & Hanney 2005, Eq. 10), exact.
+    ``weights`` are the random-walk weights s_l of the nodes (their Eqs. 15-16;
+    see :func:`unde.engines.e9_transport.hop_weights`); omitted, all nodes are
+    alike, as on a ring or any regular network."""
+    w = _zrp_weights(n_nodes, weights)
+    rest, _ = _zrp_partition(b, n_particles, w, without=node)
+    f = zrp_single_site_weight(b, n_particles, float(w[node]))
+    p = f * rest[::-1]
+    return np.asarray(p / p.sum(), np.float64)
+
+
+def zrp_mean_hop_rate(b: float, n_nodes: int, n_particles: int, weights: Any = None) -> NDArray[np.float64]:
+    """Steady-state mean hop rate <u(n_l)> of every node of the zero-range
+    process: s_l Z_{L, N-1}/Z_{L, N} (Evans & Hanney 2005, Eq. 11, with the
+    node weight s_l of Eq. 15), exact.  For equal weights this is one number,
+    which on a directed ring is also the particle current."""
+    w = _zrp_weights(n_nodes, weights)
+    z, _ = _zrp_partition(b, n_particles, w)
+    return np.asarray(w * z[n_particles - 1] / z[n_particles], np.float64)
+
+
+def zrp_critical_density(b: float) -> float:
+    """Critical density of the zero-range process with u(n) = 1 + b/n on
+    equivalent nodes, in the limit of many nodes: rho_c = 1/(b - 2) for b > 2
+    (Evans & Hanney 2005, Eq. 59); above it the excess particles gather on one
+    node.  Infinite for b <= 2 (no condensation)."""
+    return 1.0 / (b - 2.0) if b > 2.0 else math.inf
+
+
+def erlang_b(offered: float, circuits: int) -> float:
+    """Erlang's formula E(nu, C) = (nu^C/C!) / sum_{n=0}^{C} nu^n/n!: the share
+    of calls lost at one link of C circuits offered Poisson traffic nu (Kelly
+    1991, Eq. 1.1).  Computed by the recursion E(nu, c) = nu E(nu, c-1) /
+    (c + nu E(nu, c-1)), E(nu, 0) = 1, which is the same number."""
+    e = 1.0
+    for c in range(1, int(circuits) + 1):
+        e = offered * e / (c + offered * e)
+    return e
+
+
+def _loss_partition(capacity: NDArray[np.int64], routes: list[list[int]], nu: NDArray[np.float64]) -> float:
+    """G(C) of Kelly (1991), Eq. 1.4, by enumeration of the feasible states."""
+    free = [int(c) for c in capacity]
+    if min(free, default=0) < 0:
+        return 0.0
+
+    def rest(r: int) -> float:
+        if r == len(routes):
+            return 1.0
+        total, weight, k = 0.0, 1.0, 0
+        while True:
+            total += weight * rest(r + 1)
+            if nu[r] <= 0 or any(free[j] == 0 for j in routes[r]):
+                break
+            for j in routes[r]:
+                free[j] -= 1
+            k += 1
+            weight *= nu[r] / k
+        for j in routes[r]:
+            free[j] += k
+        return total
+
+    return rest(0)
+
+
+def loss_network_exact(capacity: Any, routes: list[list[int]], arrival_rates: Any) -> NDArray[np.float64]:
+    """Exact stationary loss probability of every route of a loss network with
+    fixed routing: L_r = 1 - G(C - A e_r)/G(C), with G the sum over feasible
+    states of prod_r nu_r^(n_r)/n_r! (Kelly 1991, Eqs. 1.2-1.5).  ``routes``
+    lists the links of each route (each link at most once).  By enumeration,
+    so for small networks only."""
+    cap = np.asarray(capacity, np.int64)
+    nu = np.asarray(arrival_rates, np.float64)
+    g = _loss_partition(cap, routes, nu)
+    out = np.empty(len(routes))
+    for r, links in enumerate(routes):
+        less = cap.copy()
+        less[links] -= 1
+        out[r] = 1.0 - _loss_partition(less, routes, nu) / g
+    return out
+
+
+def erlang_fixed_point(capacity: Any, routes: list[list[int]], arrival_rates: Any,
+                       tol: float = 1e-13, max_iter: int = 100_000) -> tuple[NDArray[np.float64],
+                                                                           NDArray[np.float64]]:
+    """The Erlang fixed point of a loss network (Kelly 1991, Eqs. 1.9-1.11):
+    link blocking probabilities E_j = E(rho_j, C_j) with the reduced load
+    rho_j = sum_{r through j} nu_r prod_{i in r, i != j} (1 - E_i), and the
+    approximate loss probability 1 - prod_{j in r} (1 - E_j) of every route.
+    An approximation that treats links as blocking independently; exact for a
+    single link.  Found by damped repeated substitution.  Returns (E, L)."""
+    cap = np.asarray(capacity, np.int64)
+    nu = np.asarray(arrival_rates, np.float64)
+    e = np.zeros(cap.size)
+    for _ in range(max_iter):
+        load = np.zeros(cap.size)
+        for r, links in enumerate(routes):
+            for j in links:
+                load[j] += nu[r] * math.prod(1.0 - e[i] for i in links if i != j)
+        new = np.array([erlang_b(float(load[j]), int(cap[j])) for j in range(cap.size)])
+        step = float(np.max(np.abs(new - e)))
+        e = 0.5 * (e + new)
+        if step < tol:
+            break
+    loss = np.array([1.0 - math.prod(1.0 - e[j] for j in links) for links in routes])
+    return e, loss
