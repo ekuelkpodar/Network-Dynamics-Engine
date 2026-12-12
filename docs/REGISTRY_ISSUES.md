@@ -1702,3 +1702,134 @@ All three models are deterministic: an ensemble repeats one run. Initial
 values can be given; otherwise the run starts where the source's figures
 start (rest for PM-072; the given potential with channels at their steady
 state for PM-187; the resting state displaced by a shock for PM-069).
+
+## 11.F structure package
+
+Models: PM-193 Cont–Bouchaud herding, PM-277 Limited path percolation,
+PM-162 Food-web co-extinction (engine E10; all three implemented).
+
+### 11.F.1 PM-193 Cont–Bouchaud herding: no input network; an inconsistency in the source; one reading
+
+Source read: Cont and Bouchaud, "Herd behavior and aggregate fluctuations in
+financial markets", as the authors' arXiv version cond-mat/9712318v2 (the
+registry cites the journal, Macroeconomic Dynamics 4, 170 (2000)); all of
+it, appendices included.
+
+- **Registry against source.** The row claims a static network and lists
+  "link probability, activity rate" as parameters. In the source the network
+  is not an input: it is a random graph, drawn by the model, in which every
+  pair of traders is linked with probability c / N. The model is implemented
+  that way, without an input network. A version on a given network (for
+  example a lattice) is in later papers by other authors and was not built.
+- **Inconsistency inside the source (not followed).** Eq. (15) gives the
+  excess kurtosis as (2c + 1) / (N_order (1 − c/2) A(c) (1 − c)³), with A(c)
+  the normalisation of the cluster-size distribution defined in Appendix 2,
+  p(s) = A(c) p₁(s) / s. That definition gives A(c) = 1 / (1 − c/2) (the
+  number of clusters per trader is 1 − c/2, Appendix 3), so Eq. (15) is
+  (2c + 1) / (N_order (1 − c)³). The text says instead that "A(1) is close to
+  1/2" and that the kurtosis is "of order 10" for c = 0.9 and N_order = 1000;
+  with A = 2 the formula gives 2.8. Checked two ways: 40 000 simulated
+  periods at c = 0.5 give 0.83 ± 0.06 against 0.80; cluster sizes of 40
+  random graphs with a million traders at c = 0.9 give 2.98 with a standard
+  error of about 12 % against 2.80 (a value of 10 is excluded). The displayed
+  formula before Eq. (15) also prints μ₂(X) where μ₂(X)² is meant.
+- **Finite size.** The formulas are for infinitely many traders. At c = 0.9
+  the fourth moment is carried by clusters of several hundred traders; with
+  10 000 traders (the default) the same quantity is 1.81, with 100 000 it is
+  2.29. The spec and the explanation say so.
+- **Reading made here.** The source defines one period and does not say
+  whether groups persist between periods. A run of several periods draws a
+  new random graph each period. An ensemble of one-period runs does not
+  depend on this reading.
+- **Defaults.** c = 0.9 and N_order = 1000 are the source's example; the
+  number of traders (10 000) and the market depth (1) are chosen, the source
+  gives no numbers.
+
+### 11.F.2 PM-277 Limited path percolation: wording settled from the paper; exponents for a > 1 not reproduced
+
+Source read: López, Parshani, Cohen, Carmi, Havlin, "Limited path
+percolation in complex networks", as arXiv cond-mat/0702691v1 (the only
+arXiv version; the registry cites Phys. Rev. Lett. 99, 188701), all of it.
+
+- **Wording.** The paragraph that introduces the model removes "nodes" and
+  asks for a path "shorter than" a·l; the abstract, the derivation, the
+  summary and note [18] remove links and ask for l′ ≤ a·l. Links and "at
+  most" are implemented (the figure with a = 1.0 is empty otherwise).
+- **Left open, chosen here.** Origins are drawn without repetition; an
+  origin counts itself; among equally large clusters the one with the
+  lowest-numbered node is taken.
+- **Reproduced.** The threshold formula and the printed example (mean degree
+  3, a = 1.5: q = 0.31, against 0.67 without limit). The exponent of Eq. (1)
+  for a = 1 on Erdős–Rényi networks of mean degree 3, N = 1600 to 102 400:
+  0.683 ± 0.007 measured against 0.675 at p = 0.7 (the case of Fig. 2(a)),
+  0.386 ± 0.011 against 0.369 at p = 0.5. The two phases for a = 1.5: at
+  p = 0.85 the share reached stays near 0.82 to 0.86 over a 64-fold change of
+  size, at p = 0.55 it falls from 0.18 to 0.065.
+- **Not reproduced (no test asserts it).** For a > 1 below the transition the
+  measured exponents over the same sizes are larger than Eq. (1): at p = 0.7,
+  a = 1.1: 0.84 against 0.743; a = 1.2: 0.87 against 0.810; a = 1.4: 0.97
+  against 0.945; at p = 0.55, a = 1.5: 0.746 ± 0.014 against 0.684. The local
+  slope is not constant (0.65 to 0.93 for a = 1.1). A likely cause, not
+  proved: path lengths are whole numbers of about 7 to 10 at these sizes, so
+  a = 1.1 allows no longer path at all until the original one has 10 steps,
+  and the curve moves from the a = 1.0 line towards a higher one as N grows.
+  The paper's Fig. 2(a) shows these cases up to N = 204 800 and calls the
+  agreement good; its points could not be read as numbers from the preprint.
+  In the linear phase (p = 0.7, a = 1.7) the fitted exponent is 1.02 because
+  the share reached still rises slowly with N.
+- **Not implemented.** Targeted removal of the best-connected nodes (Eq. 8
+  and the "SF targeted" columns of Table I). Scale-free networks can be
+  supplied by the caller, but none of the paper's scale-free results was
+  checked.
+- **Registry.** No disagreement.
+
+### 11.F.3 PM-162 Food-web co-extinction: copy read; the paper's webs are not in it; points left open
+
+Source read: Dunne, Williams, Martinez, Ecology Letters 5, 558 (2002), the
+published article, all of it, from a copy on a university course page
+(theodatasci.github.io). The open copy `source_access.json` lists (Zenodo)
+is restricted, and the publisher's page was not fetched. For the owner: accept this copy
+or supply the article.
+
+- **Not reproducible here.** The 16 food webs are not printed in the paper
+  and are not in this repository, so Fig. 1, Fig. 2 and Table 2 were not
+  recomputed. The model is checked against the two examples the Results
+  describe in words (a Grassland cascade of three secondary extinctions; the
+  Scotch Broom collapse with robustness 1/S), against a separate
+  set-based implementation of the procedure, against an exact enumeration of
+  random removal on a six-species web, and against the stated bounds. The
+  fits of the Fig. 2 caption are stored as printed, as a description of the
+  paper's webs only.
+- **Left open, chosen here.** Which of several species with equally many
+  links is removed (one at random). Whether a cannibal link counts as a link
+  (this library stores no link from a node to itself, so it does not; the
+  paper's rule for a cannibal's extinction, "all prey except itself", is
+  what results). Robustness when basal species are protected and the loss
+  level is never reached (reported as undefined).
+- **Kept as in the paper.** Two species that eat only each other keep each
+  other alive.
+- **Registry against source.** The row lists an "extinction threshold" as a
+  key parameter. The paper has none: a species goes extinct when all its
+  prey is gone. The 50 % in the paper is the loss level at which robustness
+  is read off; that is the parameter here. The row calls the model
+  deterministic; random removal and ties are random.
+- **Direction of arrows.** An arrow points from a species to a species that
+  eats it. A file that lists "predator prey" pairs must be reversed.
+
+### 11.F.4 Engineering
+
+- Limited path percolation is a sixth process of the existing structural
+  rule (it reuses the bond-percolation step and adds a breadth-first
+  distance kernel). The other two are new rule kinds with small stepped
+  engines found through `RULE_ENGINES`: `co-extinction`
+  (`engines/e10_extinction.py`, directed networks only) and `cluster-demand`
+  (`engines/e10_clusters.py`, no network; it samples the random graph
+  directly, without storing all pairs, so a million traders are possible).
+- The three specs are in `models/catalogue_structure.py`, their explanation
+  texts in `explain_structure.py`; `catalogue.py` and `explain.py` only
+  import them.
+- Web interface: no change was needed for the models to run. The order of
+  removal of PM-162 is a choice parameter, which the form already supports.
+  The interface cannot yet turn an undirected generated network into a food
+  web; the "Directed random graph" generator or an uploaded directed edge
+  list is needed.

@@ -2128,3 +2128,62 @@ def hodgkin_huxley_leak_potential(g_Na: float = 120.0, g_K: float = 36.0, g_l: f
     With the constants of Table 3 this gives -10.599 mV; the table prints -10.613."""
     g = hodgkin_huxley_steady_gates(0.0)
     return float((g_K * g["n"] ** 4 * V_K + g_Na * g["m"] ** 3 * g["h"] * V_Na) / -g_l)
+
+
+# ------------------------------------------- structural models of batch 8
+def limited_path_threshold(branching: float, stretch: float) -> float:
+    """Share of links that must be kept for limited path percolation to reach a
+    finite fraction of a random network: (κ_o - 1)^((1 - a) / a), with
+    ``branching`` = κ_o - 1 = <k²>/<k> - 1 of the intact network (the mean degree
+    for Erdős–Rényi graphs) and ``stretch`` = a (López et al. 2007, Eqs. 2 and 5).
+    Tree approximation, very large networks with distances of order log N."""
+    if branching <= 1.0 or stretch < 1.0:
+        raise ValueError("needs a branching factor above 1 and a length factor of at least 1")
+    return float(branching ** ((1.0 - stretch) / stretch))
+
+
+def limited_path_exponent(branching: float, occupation: float, stretch: float) -> float:
+    """Exponent δ of S_a ~ N^δ, the number of nodes reached within the length
+    limit: δ = a (1 - |log p| / log(κ_o - 1)), at most 1 (López et al. 2007,
+    Eqs. 1 and 4, random removal of links).  Same assumptions as
+    :func:`limited_path_threshold`; meaningful above the ordinary percolation
+    threshold p = 1 / (κ_o - 1)."""
+    if branching <= 1.0 or stretch < 1.0 or not 0.0 < occupation <= 1.0:
+        raise ValueError("needs a branching factor above 1, a length factor of at least 1 and 0 < p <= 1")
+    return float(min(1.0, stretch * (1.0 - abs(math.log(occupation)) / math.log(branching))))
+
+
+def herding_moments(coordination: float, orders: float) -> dict[str, float]:
+    """Moments of the one-period excess demand D in the Cont–Bouchaud model for
+    c < 1, in the limit of many agents N with the order flow N_order = 2aN fixed.
+
+    ``clusters_per_agent`` = 1 - c/2 (Appendix 3).  The cluster a random agent
+    belongs to has a size s with generating function Φ(z) = exp(z + c (Φ(z) - 1))
+    (Appendix 2), which gives E[s] = 1/(1 - c) and E[s³] = (1 + 2c)/(1 - c)^5.
+    With them Eq. (13) becomes ``variance`` = N_order / (1 - c) and Eq. (15),
+    with A(c) = 1/(1 - c/2) as Appendix 2 defines it, ``excess_kurtosis`` =
+    (2c + 1) / (N_order (1 - c)³).  For finite N the largest clusters are
+    missing and the kurtosis is smaller, markedly so for c close to 1."""
+    if not 0.0 <= coordination < 1.0 or orders <= 0.0:
+        raise ValueError("needs 0 <= c < 1 and a positive order flow")
+    c = coordination
+    return {"clusters_per_agent": 1.0 - c / 2.0, "mean_cluster_of_an_agent": 1.0 / (1.0 - c),
+            "variance": orders / (1.0 - c),
+            "excess_kurtosis": (2.0 * c + 1.0) / (orders * (1.0 - c) ** 3)}
+
+
+def food_web_robustness_fit(connectance: float, order: str = "most-connected") -> float:
+    """Robustness read off the logarithmic fits that Dunne, Williams and Martinez
+    (2002, Fig. 2 caption) made to their 16 food webs: y = 0.162 ln C + 0.651
+    (most connected species removed first), 0.148 ln C + 0.691 (the same with
+    basal species protected), 0.067 ln C + 0.571 (random removal), C = links /
+    species².  A description of those 16 webs (C from 0.026 to 0.315), not a law;
+    the paper gives no fit for the removal of the least connected species."""
+    fits = {"most-connected": (0.162, 0.651), "most-connected-basal-protected": (0.148, 0.691),
+            "random": (0.067, 0.571)}
+    if order not in fits:
+        raise ValueError(f"the paper gives fits for {sorted(fits)} only")
+    if connectance <= 0.0:
+        raise ValueError("connectance must be positive")
+    slope, const = fits[order]
+    return slope * math.log(connectance) + const
