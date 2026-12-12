@@ -15,6 +15,7 @@ from . import e12_pairwise as _e12_pairwise  # noqa: F401  (registers its agent 
 from . import e12_social as _e12_social  # noqa: F401  (registers its agent models)
 from .base import STOP_REASONS, BatchOutput, Compiled, Engine
 from .dispatch import RuleDispatch
+from .e1_avoid import SelfAvoidingWalkEngine
 from .e1_discrete import DiscreteStateEngine
 from .e1_exchange import PairExchangeEngine
 from .e1_field import FieldSweepEngine, ThresholdUnitEngine
@@ -26,6 +27,7 @@ from .e1_traffic import VehicleCellEngine
 from .e1_urn import UrnContagionEngine
 from .e2_monotone import MonotoneActivationEngine
 from .e3_linear import LinearOperatorEngine
+from .e3_walkers import WalkerLoadEngine
 from .e4_ode import OdeEngine
 from .e4_temporal import TemporalOdeEngine
 from .e5_point import PointProcessEngine
@@ -78,6 +80,8 @@ RULE_ENGINES: dict[tuple[str, str], Engine] = {
     ("E1", "urn-contagion"): UrnContagionEngine(),
     ("E1", "pair-exchange"): PairExchangeEngine(),
     ("E1", "vehicle-cells"): VehicleCellEngine(),
+    ("E3", "walker-load"): WalkerLoadEngine(),
+    ("E1", "self-avoiding-walk"): SelfAvoidingWalkEngine(),
 }
 
 

@@ -27,6 +27,7 @@ from . import explain_exchange as explain_exchange
 from . import explain_finance as explain_finance
 from . import explain_growth as explain_growth
 from . import explain_social as explain_social
+from . import explain_walks2 as explain_walks2
 from .explain_traffic import hints as _traffic_hints
 from .explain_traffic import how as _traffic_how
 from .explain_traffic import watch as _traffic_watch
@@ -91,6 +92,9 @@ def _a(word: str) -> str:
 def how_it_works(spec: ModelSpec, variant: str | None = None) -> list[str]:
     """The model's rule as a list of plain sentences."""
     rule = spec.rule_for(variant)
+    walks2 = explain_walks2.how(spec, rule)
+    if walks2 is not None:
+        return walks2
     structure = explain_structure.how(spec, rule)
     if structure is not None:
         return structure
@@ -1284,6 +1288,8 @@ def threshold_hints(spec: ModelSpec, graph: Any, p: dict[str, Any]) -> list[dict
         hint(text)
     for text in explain_social.hints(spec, graph, p):
         hint(text)
+    for text in explain_walks2.hints(spec, graph, p):
+        hint(text)
     if getattr(graph, "kind", "none") != "static":
         return hints
     k1, k2 = metrics.degree_moments(graph)
@@ -1329,6 +1335,9 @@ def threshold_hints(spec: ModelSpec, graph: Any, p: dict[str, Any]) -> list[dict
 def what_to_watch(spec: ModelSpec, variant: str | None = None) -> list[str]:
     """The quantities a run reports, in words."""
     rule = spec.rule_for(variant)
+    walks2 = explain_walks2.watch(spec, rule)
+    if walks2 is not None:
+        return walks2
     structure = explain_structure.watch(spec, rule)
     if structure is not None:
         return structure

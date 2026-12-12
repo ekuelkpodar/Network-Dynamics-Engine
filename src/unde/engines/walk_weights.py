@@ -7,7 +7,10 @@ are computed from the structure of the original graph:
   T_ij = A_ij psi_j / (lambda psi_i), is the walk on weights psi_i psi_j;
 * the Levy random walk (Riascos, Mateos 2012, Eq. 2),
   T_ij = d_ij^-a / sum_l d_il^-a, is the walk on the complete graph with
-  weights d_ij^-a.
+  weights d_ij^-a;
+* the fractional random walk (Riascos, Mateos 2014, Eq. 6),
+  T_ij = -(L^g)_ij / (L^g)_ii, is the walk on the complete graph with weights
+  -(L^g)_ij, L^g being a power 0 < g < 1 of the Laplacian matrix.
 
 Nothing here is specific to one model: the functions return a
 :class:`~unde.substrates.static.StaticGraph` that the E3 engine uses in place
@@ -117,6 +120,56 @@ def distance_power_weighted(graph: StaticGraph, exponent: float) -> StaticGraph:
     return StaticGraph(n, indptr, indices, w, indptr, indices, w, False, None)
 
 
+def fractional_laplacian(graph: StaticGraph, exponent: float) -> NDArray[np.float64]:
+    """The matrix L^exponent of a connected, undirected, unweighted graph, with
+    L = D - A its Laplacian matrix (dense, N x N).
+
+    Built from the eigenvalues mu_m and orthonormal eigenvectors Psi_m of L as
+    sum_m mu_m^exponent Psi_m Psi_m^T (Riascos, Mateos 2014, Eq. 4).  The
+    eigenvalue 0 of the constant vector is left out, as in that sum, so every
+    row adds up to zero to rounding.  Costs O(N^3).
+    """
+    require_simple(graph, "the fractional Laplacian")
+    n = graph.n_nodes
+    if n > MAX_PAIR_NODES:
+        raise ValueError(f"this rule stores a weight for every pair of nodes and is limited to "
+                         f"{MAX_PAIR_NODES} nodes; the network has {n}")
+    if not 0.0 < exponent <= 1.0:
+        raise ValueError("the exponent of the fractional Laplacian must be above 0 and at most 1")
+    a = graph.to_scipy()
+    if n < 2 or csgraph.connected_components(a, directed=False)[0] != 1:
+        raise ValueError("the network must be connected (and have at least two nodes)")
+    lap = np.diag(np.asarray(a.sum(axis=1), np.float64).ravel()) - a.toarray()
+    mu, psi = np.linalg.eigh(lap)
+    # the smallest eigenvalue is 0 (constant vector) and is the only zero of a connected graph
+    powers = np.power(np.maximum(mu[1:], 0.0), float(exponent))
+    return np.asarray((psi[:, 1:] * powers) @ psi[:, 1:].T, np.float64)
+
+
+def fractional_laplacian_weighted(graph: StaticGraph, exponent: float) -> StaticGraph:
+    """The complete graph on the same nodes with weight -(L^exponent)_ij on the
+    pair i, j.
+
+    Its Laplacian matrix is L^exponent and its random walk has
+    T_ij = -(L^exponent)_ij / (L^exponent)_ii.  For 0 < exponent < 1 and a
+    connected graph every off-diagonal entry of L^exponent is negative
+    (L^g is a positive multiple of the integral over t of (I - exp(-tL)) t^(-1-g),
+    and exp(-tL) is positive), so all weights are positive; values that rounding
+    makes negative are set to 0.  With exponent 1 the graph itself is returned.
+    """
+    if exponent == 1.0:
+        require_simple(graph, "the fractional Laplacian")
+        distances(graph)  # raises unless connected
+        return graph
+    lg = fractional_laplacian(graph, exponent)
+    n = graph.n_nodes
+    off = ~np.eye(n, dtype=bool)
+    w = np.maximum(-lg[off], 0.0)
+    indices = np.broadcast_to(np.arange(n, dtype=np.int32), (n, n))[off]
+    indptr = np.arange(n + 1, dtype=np.int64) * (n - 1)
+    return StaticGraph(n, indptr, indices, w, indptr, indices, w, False, None)
+
+
 def reweighted(graph: StaticGraph, kind: str, value: float | None = None) -> StaticGraph:
     """The derived graph for ``LinearRule.reweight`` = ``kind``."""
     if kind == "none":
@@ -127,4 +180,8 @@ def reweighted(graph: StaticGraph, kind: str, value: float | None = None) -> Sta
         if value is None:
             raise ValueError("distance-power weights need an exponent")
         return distance_power_weighted(graph, value)
+    if kind == "fractional-laplacian":
+        if value is None:
+            raise ValueError("fractional-Laplacian weights need an exponent")
+        return fractional_laplacian_weighted(graph, value)
     raise KeyError(f"unknown reweighting {kind!r}")

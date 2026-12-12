@@ -2575,3 +2575,6 @@ def meme_posting_rates(graph: StaticGraph, p_n: float, p_r: float, t_w: float = 
         if change <= 1e-14 * float(np.max(rates)):
             break
     return rates
+
+
+from .analytic_walks2 import *  # noqa: E402, F403  (results for PM-204, PM-033 and PM-168)

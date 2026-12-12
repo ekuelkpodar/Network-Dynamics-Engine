@@ -2610,3 +2610,161 @@ network is not available, so Figs. 6 and 7 were not attempted.
   record at once (reposting that feeds on itself).
 - Front end: PM-104 on a directed network needs a directed network built or
   uploaded.
+
+## 12.B walks2 package
+
+Three rows about walks: PM-204 and PM-033 (engine E3) and PM-168 (engine E1).
+All three were implemented from the authors' arXiv versions of the papers the
+registry cites; none is blocked. The copies are the ones listed in
+`source_access.json`; each was read in full.
+
+### 12.B.1 PM-204 Extreme events of random walkers: fixed number of walkers only; start and run length not in the source
+
+Source read: Kishore, Santhanam, Amritkar, Phys. Rev. Lett. 106, 188701
+(2011), as arXiv:1102.1789v1 (the only arXiv version; five pages, all read).
+
+Registry row against source: consistent. The row's parameters (number of
+walkers, threshold in standard deviations) are the source's W and m. The row
+files the model under engine E3 (linear operator); the state is a count of
+walkers per node moved by sampling, so it runs on a stepped engine registered
+under E3 for a new rule kind (`walker-load`), not on the matrix code.
+
+Implemented: W independent walkers doing the standard random walk (transition
+probability A_ij / K_i), and for every node the events 'load above
+q = <f> + m σ' with <f> = W K / 2E and σ² = W (K / 2E)(1 − K / 2E) (Eqs. 2–4,
+8–9 with Δ = 0).
+
+Not implemented, because the source does not state the rules:
+
+- A fluctuating number of walkers (Eqs. 5–7, Fig. 1b–c). The source says the
+  total is uniformly distributed on [W − Δ, W + Δ]; it does not say when it
+  is redrawn or where walkers are added and removed.
+- Walkers on shortest paths (Fig. 4, β ≈ 0.94). How source–destination pairs
+  are drawn, how many walkers travel at once and what happens on arrival is
+  not stated.
+- The scaling collapse of Eq. 10 is an empirical fit; it is not used.
+
+Left open by the source, and what is done:
+
+- Initial positions ('a new set of randomly chosen initial conditions'). A
+  choice parameter: `stationary` (each walker on a node drawn with probability
+  K / 2E; the default, marked as chosen) or `uniform`. With the stationary
+  start Eq. 9 holds at every step exactly.
+- Length of a run and any discarded transient: not stated. A run stops at the
+  step limit (1000 steps unless set); events are counted from step 1.
+- The parameter is the number of walkers per link, W/E, so that the source's
+  W = 2E (Fig. 1 caption) can be the default on any network; W is rounded.
+
+Misprint: Eq. 9 writes the incomplete Beta function as
+I_p(⌊q⌋ + 1, w − ⌊q⌋); the second argument is W − ⌊q⌋ (the test compares
+with that form). The sentence after Eq. 9 refers to 'Eq. 1' where Eq. 9 is
+meant.
+
+Reproduced: the event probability by degree on a Barabási–Albert network
+(3000 nodes, W = 2E, m = 4) agrees with Eq. 9 within sampling error; the
+central result (nodes with K < 20 have events more often than nodes with
+K > 100) holds in the formula with the figure's numbers (E = 19815) and in
+the simulation; mean recurrence time 1 / F(K) at m = 2. On a
+Barabási–Albert network with the source's size (5000 nodes, W = 39 980) one
+run of 1000 steps gave an event rate of 0.000598 per node and step. Not
+reproduced because not attempted: the source's own network (degree exponent
+2.2, N = 5000, E = 19815) could not be built with the package's
+`power_law_configuration` generator, which did not return for exponent 2.2
+(see 12.B.4); Figs. 2–4 as figures.
+
+### 12.B.2 PM-033 Fractional diffusion: arXiv copy posted after the journal article; which of the paper's processes is the model
+
+Source read: Riascos, Mateos, Phys. Rev. E 90, 032809 (2014), as
+arXiv:1506.06167v1 (the only arXiv version, dated 19 June 2015, after the
+journal article; eight pages, all read; the Supplementary Material it cites
+was not available and not needed).
+
+Registry row against source: the row describes a deterministic,
+continuous-time, continuous-state model with one parameter γ; that is the
+source's Eq. 3, dψ/dt = −L^γ ψ, which is the main rule. The source spends
+most of its length on the random walk the fractional Laplacian defines
+(Eq. 6), which is offered as the variants `walker` (sampled, the source's
+Fig. 2) and `distribution` (its master equation iterated). The
+continuous-time walk of Eq. 18, whose generator is I − W^(γ) and not L^γ, is
+not a variant; its return probability (Eq. 19) and the global time (Eq. 23)
+are functions in `unde.analytic`.
+
+Default: the source prefers no value of γ. 0.5 is marked as chosen (one of
+the values of Figs. 2–3, and the one with a closed form below Eq. 20). γ = 1
+is allowed although Eq. 3 states 0 < γ < 1, because the source itself uses it
+as the reference case.
+
+Checked against the source: Eq. 13 (ring, exact to rounding), Eqs. 12 and 15,
+Eq. 16 (approached as the ring grows: largest relative difference over
+distances 1–5 below 1 % at 601 nodes), the exponent −(1 + 2γ) of Eq. 17,
+Eq. 7, the closed forms below Eq. 20 (exp(−t) I0(t) at γ = 1 and
+I0(πt/2) − L0(πt/2) at γ = 1/2, on a ring of 601 nodes), Eq. 23 as Kemeny's
+constant. Not reproduced because not attempted: Figs. 3 and 4 at their size of
+5000 nodes (only the direction of the effect is asserted, on 300 nodes; on a
+ring of 2001 nodes the global time falls from 333.5 at γ = 1 to 1.25 at
+γ = 0.25).
+
+Engineering: L^γ needs a full eigendecomposition (O(N³)) and a weight for
+every pair of nodes; the rule is limited to 5000 nodes, as PM-030 is.
+
+### 12.B.3 PM-168 Self-avoiding walk: two walks in the source; its formulas reproduce only with a fixed degree sequence
+
+Source read: Herrero, Phys. Rev. E 71, 016103 (2005), as
+arXiv:cond-mat/0412658v1 (the only arXiv version; nine pages, all read).
+
+Registry row against source: the row ('walk that never revisits a node', no
+parameters) fits both growing walks of the source's Sec. II. The kinetic
+growth walk is the main rule and the non-reversal walk a variant. The row is
+filed under E1 with a walker instead of node states (already noted in 4.2); it
+runs on a stepped engine registered under E1 for a new rule kind.
+
+Left open by the source, and what is done:
+
+- Whether the self-intersection length counts the step that fails. The length
+  reported is the number of steps made (one less than the other reading).
+- What a non-reversal walker does on a node with a single neighbour. The
+  source's networks have a smallest degree of at least 3, so the case does not
+  arise there; such networks are refused for that variant.
+- How the degree sequence of the networks is fixed. The source says 'once
+  defined the number of nodes N_k with degree k' and gives no cut-off. This
+  matters for its formulas, not for the walk. With N_k = N P(k) rounded
+  (largest degree 87 at N = 26 000, γ = 3, k0 = 3) the source's results are
+  reproduced: mean self-intersection length 167.4 against 165.4 from Eq. 17,
+  relative spread 0.525 against the stated 0.52; mean attrition length 1348
+  against 1309 from Eq. 23 (k0 = 3, N = 26 000), 370 against 375
+  (N = 3300), 932 against 919 (k0 = 5, N = 3300). With degrees drawn
+  independently from P(k) with no cut-off (largest degrees 370 to 1300 at the
+  same size) the simulated means were 3 to 15 % above Eq. 17 and 11 to 58 %
+  above Eq. 23, as expected when a few very large hubs break the assumption of
+  uncorrelated degrees. The tests use the fixed sequence and say so.
+- For k0 = 9 simulated attrition lengths were 7 % (N = 3300) and 17 %
+  (N = 26 000) above Eq. 23; the source reports the same direction
+  ('increases with N slightly faster than the analytical result') and this is
+  not asserted.
+
+Not implemented: enumeration of all self-avoiding walks of a given length
+(s_n, Eq. 5; available as the connective constant of Eq. 6 only), and the
+end-to-end separation of Fig. 2 as an ensemble average (a single run reports
+the separation along its walk).
+
+### 12.B.4 Engineering
+
+- New rule kinds `walker-load` (engine code E3, `engines/e3_walkers.py`) and
+  `self-avoiding-walk` (engine code E1, `engines/e1_avoid.py`), both stepped
+  engines found through `RULE_ENGINES`. The linear rule gained the reweighting
+  `fractional-laplacian` (`engines/walk_weights.py`); nothing else in the E3
+  engine changed.
+- `substrates.power_law_configuration` did not return within 60 s for
+  (n = 400, γ = 3, k_min = 3), (n = 3300, γ = 3, k_min = 3) and (n = 1500,
+  γ = 2.2, k_min = 3). It uses igraph's `configuration_simple` method, which
+  redraws the whole graph until it has no double link or self-link. Not
+  changed here; the tests of PM-168 build their networks with igraph's
+  Viger–Latapy method instead, and those of PM-204 use Barabási–Albert
+  networks.
+- On a machine shared with other processes the dense eigendecomposition was
+  two hundred times slower with the default number of BLAS threads than with
+  one thread (601 nodes: 11 s against 0.05 s). The tests were timed with
+  `OPENBLAS_NUM_THREADS=1`.
+- The web interface needs no change to run the three models. It shows the
+  self-avoiding walk through node states (unvisited, visited, walker) and the
+  walker loads as two node states; it has no display of the load itself.
