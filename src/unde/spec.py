@@ -618,12 +618,15 @@ class AgentRule(_Frozen):
       each from a private binary signal and the decisions of all before it.
     * ``meme-competition``  agents on a follower network post new memes, repost
       from their screen or post again from memory; both forget after a fixed time.
+    * ``argument-exchange``  agents keep a fixed number of arguments for or
+      against an issue in mind; an agent hears one argument of a partner chosen
+      by similarity of opinion and forgets its least recent one.
     """
 
     kind: Literal["agent"] = "agent"
     model: Literal["vicsek", "hegselmann-krause", "deffuant-weisbuch", "naming-game",
                    "minority-game", "coda", "kinetic-exchange",
-                   "information-cascade", "meme-competition"]
+                   "information-cascade", "meme-competition", "argument-exchange"]
 
 
 # ---------------------------------------------------------------- E8 rules
@@ -1063,6 +1066,58 @@ class VehicleCellRule(_Frozen):
         return self
 
 
+# ------------------------------------------- E1 rules: opinion updates
+class OpinionUpdateRule(_Frozen):
+    """Continuous opinions, one agent updated at a time (engine E1).
+
+    Every agent holds a real number.  In one turn an agent picked uniformly at
+    random may change its opinion; all others keep theirs.  ``update`` names
+    what the agent does; the other fields name the model parameters it uses.
+
+    * ``attraction-repulsion``  No network.  The agent picks another agent
+      uniformly at random; the two interact with probability (1/2)^(d/E), d the
+      distance between their opinions and E the ``exposure``.  If they do, the
+      agent moves the fraction R (``responsiveness``) of d towards the other
+      when d is at most T (``tolerance``) and the same amount away from it
+      when d is more than T; the result is kept within [0, 1].  With
+      probability P (``self_interest``) the turn is instead a move of the
+      fraction R of the way back to the agent's own starting opinion.
+      ``agents`` names the number of agents; starting opinions are normal
+      with ``initial_mean`` and ``initial_sd``, redrawn until within [0, 1].
+    * ``weighted-median``  On a network.  The agent takes the weighted median
+      of the opinions of the nodes its links point to, with the link weights
+      (1 on a network without weights), itself included with the weight named
+      by ``self_weight`` (0: not included).  If the weighted median is not
+      unique the agent takes the one closest to its own opinion.  Starting
+      opinions are uniform on [-1, 1].
+
+    One step of the engine is as many turns as there are agents; the time axis
+    counts turns.  ``default_steps`` is the number of steps of a run that
+    gives no limit.
+    """
+
+    kind: Literal["opinion-update"] = "opinion-update"
+    update: Literal["attraction-repulsion", "weighted-median"]
+    agents: str = ""
+    tolerance: str = ""
+    responsiveness: str = ""
+    exposure: str = ""
+    self_interest: str = ""
+    initial_mean: str = ""
+    initial_sd: str = ""
+    self_weight: str = ""
+    default_steps: int | None = None
+
+    @model_validator(mode="after")
+    def _check(self) -> OpinionUpdateRule:
+        needed = (("agents", "tolerance", "responsiveness", "exposure", "self_interest", "initial_mean",
+                   "initial_sd") if self.update == "attraction-repulsion" else ("self_weight",))
+        missing = [name for name in needed if not getattr(self, name)]
+        if missing:
+            raise ValueError(f"{self.update} needs the fields {missing}")
+        return self
+
+
 AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProcessRule
            | BranchingRule | LoadRule | StructuralRule
            | TemporalOdeRule | GroupUpdateRule | AgentRule | AssignmentRule | NetworkSolveRule
@@ -1072,7 +1127,8 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | FiberBundleRule | EfficiencyRule
            | FieldSweepRule | ThresholdUnitRule | TransportRule
            | UrnContagionRule | PairExchangeRule
-           | VehicleCellRule)
+           | VehicleCellRule
+           | OpinionUpdateRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 

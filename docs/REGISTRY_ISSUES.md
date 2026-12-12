@@ -2610,3 +2610,171 @@ network is not available, so Figs. 6 and 7 were not attempted.
   record at once (reposting that feeds on itself).
 - Front end: PM-104 on a directed network needs a directed network built or
   uploaded.
+
+## 12.C opinion2 package
+
+Three models of family H, all implemented: PM-313, PM-314, PM-236. The trial
+scripts and their outputs are kept outside the repository.
+
+### 12.C.1 PM-313 Attraction-repulsion: no network in the source; arXiv version read; what was reproduced
+
+- **Source read.** The journal page (pnas.org) refused automated access
+  (HTTP 403) and the PubMed Central copy that `source_access.json` lists
+  answered with an automated-access check. The model was read from the
+  authors' arXiv version, arXiv:2103.06492v2 (14 June 2021), which contains
+  the Supplementary Materials with the formal specification. Differences from
+  the journal text are unknown.
+- **Registry against source.** The row claims a static network. The source
+  has none: "a random actor selects another actor uniformly at random". The
+  model is implemented without a network. (The source names a grid of
+  locations only as a possible extension.) The row's engine is E1 with a
+  continuous state; a new rule kind on E1 carries it (12.C.4).
+- **Scope.** One ideological dimension, with the self-interest intervention
+  (probability P). Not implemented: several dimensions with one exposure
+  each, the external shock, survey-based starting positions, the stochastic
+  repulsion rule of the supplement.
+- **Reproduced** (defaults of Table 1; 20 runs per value, kernel-level trial):
+  mean polarization after 10^6 turns 0.234, 0.248, 0.236, 0.026, 0.007, 0, 0, 0
+  for T = 0.05, 0.15, 0.25, 0.35, 0.45, 0.55, 0.65, 0.95 (after 2.5 x 10^6
+  turns 0.243, 0.250, 0.246, 0.029, 0.008, 0, 0, 0). This is the picture of
+  Figs. 1 and 3: extreme polarization for T <= 0.25, small but non-zero for
+  0.35 and 0.45, convergence from 0.55. At T = 0.25 single runs differ in
+  speed (after 10^6 turns between 0.11 and 0.25), as the source's "boundary"
+  remark says. Self-interest (Fig. 7, T = 0.25, 2 x 10^6 turns): 0.246, 0.111,
+  0.049, 0.039 for P = 0, 1%, 5%, 10%: "roughly halved" at 1% and near the
+  starting variance (about 0.036) from 4%. Exposure at T = 0.25: 0.019, 0.047,
+  0.246, 0.247 for E = 0.02, 0.05, 0.1, 0.3. The verification tests assert the
+  tolerance regimes and the self-interest statements with wide margins; no
+  number is read from a figure.
+- **Not attempted.** Figs. 4-6, 8, 9 as figures (parameter sweeps, two
+  dimensions, shocks).
+- **Detail.** Convergence at high tolerance is geometric, so positions agree
+  only to rounding and the run does not end by itself; the engine's exact
+  end test covers the cases all-identical and all-at-0-or-1.
+
+### 12.C.2 PM-314 Weighted median: arXiv version read; the rule is complete; Fig. 4 and the Fig. 3 caption
+
+- **Source read.** The publisher's PDF (link.aps.org) was refused (HTTP 403).
+  Read: the authors' arXiv version arXiv:1909.06474v9 (17 December 2022,
+  under the title "Rethinking the Micro-Foundation of Opinion Dynamics: Rich
+  Consequences of the Weighted-Median Mechanism"), main text, methods and
+  supplement. It is dated after the journal article; differences from the
+  journal text are unknown.
+- **Registry against source.** The row fits: a node adopts the weighted
+  median of the opinions it listens to; one random node per time step. The
+  row's "stochastic" is the random choice of the node; the update itself is
+  deterministic.
+- **The rule is complete.** Definition 2 of the supplement settles the only
+  open case (a non-unique median: the one closest to the node's own opinion).
+  Implemented with link weights taken from the network (1 without weights)
+  and a self weight per node (default 1: Fig. 3, "uniformly assigns weights
+  to all their neighbors including themself").
+- **Not implemented: the random link weights of Sec. 3.3.** "Each link is
+  assigned a weight independently randomly sampled from the uniform
+  distribution on [0, 1]", then rows are normalised. For a bilateral link the
+  text does not say whether its two directions get one weight or two. This is
+  set-up of the paper's experiments, not part of the rule, so it is left to
+  the user's network; the model accepts weighted directed networks and a
+  self weight per node.
+- **Fig. 4 not reproduced exactly; not asserted.** Trial (1000 runs per
+  point; Watts-Strogatz networks from the library's generator, rewiring
+  probability 1, k links per node before rewiring, an independent uniform
+  weight for each direction of each link and for each self loop; exact
+  equilibrium test): share of runs ending in consensus
+
+  | k | n = 10 | 20 | 30 | 50 | 100 |
+  |---|---|---|---|---|---|
+  | 4 | 0.231 | 0.005 | 0 | 0 | 0 |
+  | 6 | 0.789 | 0.301 | 0.111 | 0.016 | 0 |
+  | 8 | 0.991 | 0.731 | 0.561 | 0.359 | 0.123 |
+
+  The figure labels its curves "average degree = 3, 5, 7, 9", odd numbers
+  that a Watts-Strogatz network cannot have unless the self loop is counted.
+  Read that way (degree 9 = k 8) the curve of Fig. 4(a) is close: about 0.5,
+  0.3, 0.13 at n = 30, 50, 100 read from the figure against 0.56, 0.36, 0.12.
+  Fig. 4(d) (n = 30, rewiring probability 1) shows about 0.29, 0.63, 0.80 for
+  "average degree" 9, 11, 13; the trial gives 0.56, 0.86, 0.94 for k = 8, 10,
+  12, and the figure's own two panels disagree at degree 9, n = 30 (about 0.5
+  in panel a, 0.29 in panel d). For rewiring probability 0, 0.3, 0.6, 1 and
+  k = 8 the trial gives 0.007, 0.49, 0.55, 0.56. The qualitative statements
+  (consensus rarer in larger and in more clustered networks) hold; the test
+  asserts the first with k = 8 and n = 10, 30, 100.
+- **Fig. 3 caption.** "After 5000 time steps, the evolution reaches an
+  equilibrium" on a 30 x 30 lattice. With one node updated per time step, 20
+  trial runs needed between 7,700 and 16,200 turns (mean 11,400) until every
+  node held its weighted median; about 220 distinct opinions remained. After
+  5,000 turns a 900-node lattice has not yet given every node a turn. Not
+  asserted.
+- **Not attempted.** Figs. 5 and 6 (scale-free networks of 2,000 to 5,000
+  nodes, degree distributions by opinion class), the empirical analysis of
+  Sec. 2.2, the comparison models.
+
+### 12.C.3 PM-236 Argument exchange: no network in the source; Fig. 3 reproduced; the measure of Fig. 3B
+
+- **Source read.** The published open-access article (PLoS ONE), Secs. 1.1
+  to 1.3 including the formal model with Eqs. 1-3 (read from the page
+  images, since the text layer drops the equations) and Figs. 2-3. Not read:
+  the laboratory experiment (Sec. 2 onwards) and Supporting Information S1
+  (the comparison models of Fig. 1).
+- **Registry against source.** The row claims a static network; the source
+  has none: the partner is drawn from all other agents with probability
+  proportional to similarity^h. Implemented without a network. The row's key
+  parameters (homophily strength, argument memory) are h and S.
+- **Left open by the source, and what was chosen.** (1) The order in which an
+  agent's starting arguments count as heard: random here. (2) h = 0 with a
+  partner at similarity 0 (0^0): every partner equally likely, the meaning of
+  "no homophily". (3) An agent all of whose possible partners are at
+  similarity 0 (Eq. 3 is 0/0): the agent does nothing; this can only happen
+  once all agents sit at -1 or +1. None of these changes the results below.
+- **When a run ends.** The source iterates "until the system reaches
+  equilibrium" and defines the split equilibrium as two groups whose members
+  "agree on opinions and arguments". Opinions can no longer change much
+  earlier, as soon as every agent holds arguments of one sign only. Both
+  moments are reported. With the earlier moment as the end, the event counts
+  of Fig. 3C would be off by a factor of about 150 (2,800 against 430,000 at
+  h = 8); with the source's definition they agree (next item).
+- **Fig. 3 reproduced** (N = 20, P = C = 20, S = 6, uniform start; trial
+  kernel written separately from the engine, with the source's recency
+  vector; runs to the source's equilibrium):
+
+  | h | runs | share split | Fig. 3A | events to equilibrium, split runs | Fig. 3C | largest variance of pairwise distances | Fig. 3B |
+  |---|---|---|---|---|---|---|---|
+  | 8 | 300 | 0.720 | 0.72 | 454,000 | 430,000 | 0.886 | 0.88 |
+  | 7 | 300 | 0.577 | 0.58 | 534,000 | 570,000 | 0.785 | 0.79 |
+LOWROWS
+
+  Figure values were read from the bars and are good to about two digits.
+  The default set-up (Fig. 2: N = 100, P = C = 30, S = 10, h = 9, five
+  arguments of each sign) gave a full split after 30,600 events in the first
+  run tried; the source says "after about 30,000 events".
+- **Text against figure: the measure of bi-polarization.** Sec. 1.3.4 defines
+  it as "the standard deviation of the distribution of pairwise opinion
+  distances" with maximum one. The starting level in Fig. 3B is about 0.32.
+  For the uniform start the standard deviation is 0.547 and the variance
+  0.303 (300 trial runs); the largest values per run likewise match the
+  figure as variances (table above; as standard deviations they would be
+  0.934 and 0.871). Both have maximum 1. So Fig. 3B plots the variance, or
+  the text misnames it. The engine reports the standard deviation, as the
+  text says; its square is the figure's quantity.
+- **Not implemented.** The version without forgetting (used for the
+  laboratory setting) and the comparison models.
+
+### 12.C.4 Engineering
+
+- New rule kind `OpinionUpdateRule` ("opinion-update") on E1 with the engine
+  `e1_opinion.py`, found through `RULE_ENGINES`: continuous opinions, one
+  randomly chosen agent updated per turn; `update` selects
+  attraction-repulsion (no network) or weighted-median (static network,
+  directed and weighted accepted). One step is N turns. E1 now has
+  implementations for eleven rule kinds.
+- PM-236 is a rule set of the agent engine (`e12_argument.py`, model
+  "argument-exchange" of `AgentRule`); no engine change.
+- Specs are in `models/catalogue_opinion2.py`, explain text in
+  `explain_opinion2.py`, analytic helpers at the end of `analytic.py`.
+- A run of PM-236 to the source's equilibrium can take 10^7 events (agreement
+  on arguments inside a camp is slow drift); the agent engine's default limit
+  of 1,000 steps ends it earlier, with the split or consensus of opinions
+  already reported.
+- Front end: nothing is required. PM-314's self weight per node and weighted
+  directed networks need an uploaded network or Python; starting opinions as
+  a list are Python only.

@@ -4198,6 +4198,9 @@ KINETIC_WEALTH = ModelSpec(
 )
 
 SPECS = (*SPECS, POLYA_CONTAGION, KINETIC_WEALTH)
+from .catalogue_opinion2 import OPINION2_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *OPINION2_SPECS)
 
 #: Registry rows that were attempted and could not be implemented, with the reason.
 BLOCKED: dict[str, str] = {

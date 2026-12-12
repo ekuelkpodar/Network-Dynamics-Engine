@@ -26,6 +26,7 @@ from . import (
 from . import explain_exchange as explain_exchange
 from . import explain_finance as explain_finance
 from . import explain_growth as explain_growth
+from . import explain_opinion2 as explain_opinion2
 from . import explain_social as explain_social
 from .explain_traffic import hints as _traffic_hints
 from .explain_traffic import how as _traffic_how
@@ -121,6 +122,9 @@ def how_it_works(spec: ModelSpec, variant: str | None = None) -> list[str]:
     social = explain_social.how(spec, rule)
     if social is not None:
         return social
+    opinion2 = explain_opinion2.how(spec, rule)
+    if opinion2 is not None:
+        return opinion2
     out: list[str] = []
     if isinstance(rule, CompartmentalRule):
         names = ", ".join(f"{_state(s)} ({s})" for s in rule.states)
@@ -1284,6 +1288,8 @@ def threshold_hints(spec: ModelSpec, graph: Any, p: dict[str, Any]) -> list[dict
         hint(text)
     for text in explain_social.hints(spec, graph, p):
         hint(text)
+    for text in explain_opinion2.hints(spec, graph, p):
+        hint(text)
     if getattr(graph, "kind", "none") != "static":
         return hints
     k1, k2 = metrics.degree_moments(graph)
@@ -1359,6 +1365,9 @@ def what_to_watch(spec: ModelSpec, variant: str | None = None) -> list[str]:
     social = explain_social.watch(spec, rule)
     if social is not None:
         return social
+    opinion2 = explain_opinion2.watch(spec, rule)
+    if opinion2 is not None:
+        return opinion2
     if isinstance(rule, CompartmentalRule):
         act = _state(rule.activation_state)
         return [
