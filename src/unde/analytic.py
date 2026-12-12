@@ -290,3 +290,23 @@ def hawkesn_pure_birth_mean(mu: float, population: int, t: Any) -> NDArray[np.fl
     (kappa = 0) and no seed events: then N_t is a pure birth process with rate
     mu (1 - n/N), whose mean obeys dE/dt = mu (1 - E/N)."""
     return np.asarray(population * (1.0 - np.exp(-mu * np.asarray(t, np.float64) / population)))
+
+
+# ------------------------------------------------------- network solves
+def uniform_lattice_conductance(rows: int, cols: int) -> float:
+    """Conductance between the first and last row of a ``rows`` x ``cols``
+    square lattice of unit resistors with free sides: ``cols`` independent
+    chains of ``rows - 1`` resistors in series, because by symmetry no current
+    flows along the rows.  Exact; this is the undiluted (p = 1) network of the
+    random fuse model."""
+    if rows < 2 or cols < 1:
+        raise ValueError("needs at least two rows and one column")
+    return cols / (rows - 1)
+
+
+def auction_value_bound(n_persons: int, epsilon: float) -> float:
+    """Largest amount by which the total value of the assignment found by the
+    auction algorithm can fall short of the best possible: N x epsilon
+    (Bertsekas 1988, Proposition 1).  For whole-number values a shortfall
+    below 1 means the assignment is the best one."""
+    return n_persons * epsilon

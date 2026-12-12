@@ -17,12 +17,14 @@ from . import analytic, models
 from .registry import load_registry
 from .spec import (
     ActivationRule,
+    AssignmentRule,
     BranchingRule,
     CompartmentalRule,
     Contact,
     LinearRule,
     LoadRule,
     ModelSpec,
+    NetworkSolveRule,
     OdeRule,
     PointProcessRule,
     StructuralRule,
@@ -98,7 +100,8 @@ def how_it_works(spec: ModelSpec, variant: str | None = None) -> list[str]:
             out.append(f"An inactive node becomes active as soon as {infl} is at least {thr}.")
         out.append("Time advances in rounds: all nodes that can activate in a round do so together. "
                    "The run ends in the first round in which nothing changes.")
-    elif isinstance(rule, OdeRule | PointProcessRule | BranchingRule | LoadRule | StructuralRule):
+    elif isinstance(rule, OdeRule | PointProcessRule | BranchingRule | LoadRule | StructuralRule
+                    | AssignmentRule | NetworkSolveRule):
         out.extend(_how_phase4(spec, rule))
     else:
         assert isinstance(rule, LinearRule)
@@ -138,7 +141,7 @@ def how_it_works(spec: ModelSpec, variant: str | None = None) -> list[str]:
 
 
 def _how_phase4(spec: ModelSpec, rule: Any) -> list[str]:
-    """Sentences for the rules of engines E4-E7 and E10."""
+    """Sentences for the rules of engines E4-E8, E10 and E13."""
     if isinstance(rule, OdeRule):
         return [
             "There is no network: the model follows one number, the fraction F of eventual "
@@ -179,6 +182,48 @@ def _how_phase4(spec: ModelSpec, rule: Any) -> list[str]:
             "now above its capacity fails and is removed, all at once.",
             "This repeats until no node is overloaded. The damage is measured by G: the size of "
             "the largest connected part afterwards divided by its size before.",
+        ]
+    if isinstance(rule, AssignmentRule):
+        eps = _sym(spec, rule.increment)
+        return [
+            "The network has two kinds of node: persons (the first half of the nodes) and objects "
+            "(the second half). A link says that a person may be given an object, and its weight "
+            "is what the object is worth to that person. Every object has a price, 0 at the start, "
+            "and nobody holds anything.",
+            "In each round every person without an object looks at what each object it may have is "
+            f"worth to it minus its current price, picks the best, and bids for it: the price at "
+            f"which that object would be exactly as good for it as its second-best choice, plus {eps}.",
+            "Every object that received bids goes to the highest bidder and its price becomes that "
+            "bid. Whoever held it before is without an object again and will bid in the next round.",
+            f"The run ends when every person holds an object. The total value is then within N × {eps} "
+            f"of the best possible (N persons), and is the best possible if all values are whole "
+            f"numbers and {eps} < 1/N.",
+        ]
+    if isinstance(rule, NetworkSolveRule):
+        if rule.problem == "dc-power-flow":
+            return [
+                "Every node feeds power into the network (supply), draws power from it (demand) or "
+                "does neither. Supply and demand must be equal in total.",
+                "Every node has an angle. The power flowing along a line from one node to the other is "
+                "the line's susceptance (the link weight; 1 if the network has no weights) times the "
+                "difference of the two angles.",
+                "The angles are found so that at every node the power leaving along its lines equals "
+                "what the node feeds in. This is one system of linear equations for the whole "
+                "network, solved once; there is no randomness and no time.",
+                "This is the usual simplification of the full alternating-current equations: small "
+                "angle differences, no losses on the lines, the same voltage magnitude everywhere.",
+            ]
+        return [
+            f"Every link is a fuse with probability {_sym(spec, rule.occupation)} and an insulator "
+            "otherwise. All fuses are alike: resistance 1, and a fuse burns out for good when the "
+            "voltage across it exceeds 1.",
+            "A voltage is applied between two sets of nodes, the positive and the negative bar. The "
+            "voltages of all other nodes follow from the rule that the currents into every node "
+            "sum to zero; they are solved for the whole network at once.",
+            "The fuse with the largest voltage across it (the hottest) is found, and the applied "
+            "voltage that would just burn it is recorded, divided by the number of links between "
+            "the bars. That fuse is removed and the voltages are solved again.",
+            "This repeats, one fuse at a time, until no conducting path joins the two bars.",
         ]
     assert isinstance(rule, StructuralRule)
     q = _sym(spec, rule.occupation)
@@ -231,6 +276,18 @@ def _phase4_hints(spec: ModelSpec, graph: Any, p: dict[str, Any]) -> list[str]:
                            f"p_c = 2.4554/⟨k⟩ = {pc:.3g}, which holds for two random (Erdős–Rényi) "
                            "networks of equal mean degree. Below it the system fragments completely; "
                            "the change at the threshold is abrupt.")
+    if spec.id == "PM-296" and kind == "static" and graph.n_nodes % 2 == 0:
+        n_persons = graph.n_nodes // 2
+        bound = analytic.auction_value_bound(n_persons, float(p["epsilon"]))
+        whole = graph.weights is None or bool(np.all(graph.weights == np.round(graph.weights)))
+        if whole and bound < 1:
+            out.append(f"ε = {float(p['epsilon']):.3g} is below 1/N = {1 / n_persons:.3g} and all values are "
+                       "whole numbers: the assignment found is the best one (Bertsekas 1988, Proposition 1).")
+        else:
+            out.append(f"The total value found is within N × ε = {bound:.3g} of the best possible "
+                       "(Bertsekas 1988, Proposition 1)"
+                       + (f"; choose ε below 1/N = {1 / n_persons:.3g} to get the best one." if whole
+                          else "."))
     if spec.id == "PM-082":
         t = np.asarray(p["offspring"], float)
         mean = float(np.arange(t.size) @ t)
@@ -355,6 +412,24 @@ def what_to_watch(spec: ModelSpec, variant: str | None = None) -> list[str]:
         return ["The size of the largest connected piece (giant component) as a fraction of all nodes.",
                 "Vary the probability: below a threshold only small pieces remain; above it one "
                 "piece spans a finite share of the network."]
+    if isinstance(rule, AssignmentRule):
+        return ["Total value of the final assignment, and the bound on how far it can be from the best.",
+                "Number of rounds and bids: they grow as the bid increment shrinks and as the "
+                "values grow, because prices rise in steps of at least the increment.",
+                "Prices: an object several persons want ends with a high price; an object nobody "
+                "competes for keeps a low one."]
+    if isinstance(rule, NetworkSolveRule):
+        if rule.problem == "dc-power-flow":
+            return ["The flow on every line, and the largest one.",
+                    "The node angles: power flows from larger to smaller angle.",
+                    "Balance error: how exactly the flows at each node add up to what the node feeds "
+                    "in. It should be zero up to rounding."]
+        return ["How many fuses burnt before the network was cut.",
+                "The voltage needed to burn the first fuse and the last one. In a nearly intact "
+                "network the first is the hardest and breaking then runs on by itself; close to "
+                "the point where the network barely connects, the two are about equal.",
+                "The conductance (current per unit of applied voltage) at the start and just "
+                "before the last fuse burnt."]
     assert isinstance(rule, LinearRule)
     if rule.mode == "walker":
         return ["Nodes visited at least once.", "Where the walker ended.",
