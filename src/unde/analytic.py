@@ -683,3 +683,52 @@ def rogers_veraart_star(n_pairs: int, a: float, gamma: float, alpha: float,
     if contagion:
         return (n_pairs * beta * debtor + alpha * gamma, 0.0, debtor), True
     return (n_pairs * a, 0.0, debtor), False
+# ------------------------------------------------------------- queueing
+def supermarket_tail(arrival_rate: float, choices: int, i: Any) -> NDArray[np.float64]:
+    """Share of servers with at least ``i`` customers at the fixed point of the
+    supermarket model in the limit of infinitely many servers:
+    s_i = lambda^((d^i - 1)/(d - 1)) for d >= 2 (Mitzenmacher 2001, Lemma 2) and
+    lambda^i for d = 1 (independent M/M/1 queues, exact for any number of servers)."""
+    i = np.asarray(i, dtype=float)
+    expo = i if choices == 1 else (float(choices) ** i - 1.0) / (choices - 1.0)
+    return np.asarray(float(arrival_rate) ** expo, np.float64)
+
+
+def supermarket_expected_time(arrival_rate: float, choices: int) -> float:
+    """Expected time a customer spends in the supermarket system at the fixed
+    point of the infinite-server limit: T_d = sum_{i>=1} lambda^((d^i - d)/(d - 1))
+    (Mitzenmacher 2001, Corollary 2); for d = 1 it is 1/(1 - lambda), exact for
+    any number of servers."""
+    if choices == 1:
+        return 1.0 / (1.0 - arrival_rate)
+    total, i = 0.0, 1
+    while True:
+        term = float(float(arrival_rate) ** ((float(choices) ** i - choices) / (choices - 1.0)))
+        total += term
+        if term < 1e-17 * total:
+            return total
+        i += 1
+
+
+def priority_list_random_wait(list_length: int, tau: Any) -> NDArray[np.float64]:
+    """Probability that a task waits exactly ``tau`` steps in the priority-list
+    model when the executed task is always chosen at random (p = 0): each task
+    on a list of L is executed with probability 1/L per step, so the wait is
+    geometric, (1/L)(1 - 1/L)^(tau - 1), with mean L.  Exact; own derivation
+    (Barabasi 2005 states only that the distribution is exponential)."""
+    tau = np.asarray(tau, dtype=float)
+    q = 1.0 / list_length
+    return np.asarray(q * (1.0 - q) ** (tau - 1.0), np.float64)
+
+
+def priority_list_at_once(list_length: int, step: Any) -> NDArray[np.float64]:
+    """Probability that the task added at time step ``step`` (1, 2, ...) is
+    executed at the very next step when the highest priority is always executed
+    (p = 1) and the list started with L fresh tasks: (step + 1)/(L + step).
+
+    Own derivation, exact: the L - 1 tasks left on the list are the L - 1
+    lowest of the L + step - 1 priorities drawn before, and the new task is
+    executed next if and only if it exceeds all of them, that is, if it is not
+    among the L - 1 lowest of the L + step priorities drawn so far."""
+    step = np.asarray(step, dtype=float)
+    return np.asarray((step + 1.0) / (list_length + step), np.float64)

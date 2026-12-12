@@ -30,6 +30,7 @@ from .spec import (
     NetworkSolveRule,
     OdeRule,
     PointProcessRule,
+    QueueRule,
     StructuralRule,
     TemporalOdeRule,
 )
@@ -106,7 +107,7 @@ def how_it_works(spec: ModelSpec, variant: str | None = None) -> list[str]:
                    "The run ends in the first round in which nothing changes.")
     elif isinstance(rule, OdeRule | PointProcessRule | BranchingRule | LoadRule | StructuralRule
                     | TemporalOdeRule | GroupUpdateRule | AssignmentRule | NetworkSolveRule
-                    | ClearingRule):
+                    | ClearingRule | QueueRule):
         out.extend(_how_phase4(spec, rule))
     elif isinstance(rule, AgentRule):
         out.extend(_how_agents(spec, rule))
@@ -307,6 +308,8 @@ def _how_phase4(spec: ModelSpec, rule: Any) -> list[str]:
         ]
     if isinstance(rule, ClearingRule):
         return _how_clearing(spec, rule)
+    if isinstance(rule, QueueRule):
+        return _how_queue(spec, rule)
     assert isinstance(rule, StructuralRule)
     q = _sym(spec, rule.occupation)
     if rule.process == "site-percolation":
@@ -419,6 +422,41 @@ def _how_clearing(spec: ModelSpec, rule: ClearingRule) -> list[str]:
     ]
 
 
+def _how_queue(spec: ModelSpec, rule: QueueRule) -> list[str]:
+    """Sentences for the rules of engine E9."""
+    if rule.process == "supermarket":
+        n, lam, d = (_sym(spec, x) for x in ("servers", "arrival_rate", "choices"))
+        return [
+            f"There is no network: there are {n} servers, each with its own queue, and every "
+            "customer can go to any of them. The run starts with all queues empty.",
+            f"Customers arrive at random moments, on average {lam} × {n} per unit of time "
+            "(a Poisson stream).",
+            f"Each arriving customer picks {d} servers at random and joins the one with the fewest "
+            "customers (the first one picked, if several are equally short). The parameter "
+            "'sampling' says whether the same server may be picked twice.",
+            "Each server serves its customers in order of arrival. A service takes a random time "
+            "with mean 1 (exponentially distributed), which fixes the unit of time.",
+            "Arrivals and departures are simulated one by one at their exact times, not on a time "
+            "grid, and the time every customer spends in the system (waiting plus service) is "
+            "measured directly.",
+            "The run lasts until the time limit you set. Customers who arrive during the warm-up "
+            "are left out of the averages.",
+        ]
+    length, p = _sym(spec, "list_length"), _sym(spec, "p")
+    return [
+        f"There is no network: the model follows one to-do list that always holds {length} tasks. "
+        "Every task has a priority, a random number between 0 and 1.",
+        f"At each time step one task is executed. With probability {p} it is the task with the "
+        f"highest priority; otherwise (probability 1 − {p}) it is a task picked at random from "
+        "the whole list.",
+        "The executed task leaves the list and a new task with a fresh random priority takes its place.",
+        "A task's waiting time is the number of steps from the step it was added to the step it "
+        "is executed; the shortest possible wait is 1. Tasks still on the list at the end of the "
+        "run are not counted.",
+        "The run lasts for the number of time steps you set as the time limit.",
+    ]
+
+
 def _phase4_hints(spec: ModelSpec, graph: Any, p: dict[str, Any]) -> list[str]:
     out: list[str] = []
     if spec.id == "PM-064":
@@ -436,6 +474,28 @@ def _phase4_hints(spec: ModelSpec, graph: Any, p: dict[str, Any]) -> list[str]:
                    "source's example runs with 625 agents and random start opinions between 0 and 1, "
                    "38 different opinions survive at ε = 0.01, two camps at ε = 0.15 and a single "
                    "shared opinion at ε = 0.25.")
+    if spec.id == "PM-283":
+        lam, d = float(p["arrival_rate"]), int(p["choices"])
+        one = analytic.supermarket_expected_time(lam, 1)
+        if d == 1:
+            out.append(f"With one choice every server is an independent queue and a customer spends "
+                       f"1/(1 − λ) = {one:.4g} time units in the system on average, in the long run.")
+        else:
+            td = analytic.supermarket_expected_time(lam, d)
+            out.append(f"With very many servers a customer spends {td:.4g} time units in the system "
+                       f"on average in the long run (the limit of infinitely many servers; a finite "
+                       f"system is somewhat slower, more so close to λ = 1). With one choice it "
+                       f"would be 1/(1 − λ) = {one:.4g}.")
+    if spec.id == "PM-214":
+        length, prob = int(p["list_length"]), float(p["p"])
+        if prob == 0.0:
+            out.append(f"With p = 0 every task is equally likely to be executed at each step, so waits "
+                       f"follow a geometric distribution with mean {length} (the list length).")
+        elif prob > 0.99:
+            out.append("With p this close to 1 most tasks are executed one step after they arrive, and "
+                       "the few that are not wait very long: the number of tasks with a wait between "
+                       "τ and 2τ is roughly the same for every τ well above the list length (a "
+                       "waiting-time distribution falling off as 1/τ).")
     kind = getattr(graph, "kind", "none")
     if spec.id in {"PM-073", "PM-074"} and kind == "static":
         k1, k2 = metrics.degree_moments(graph)
@@ -722,6 +782,23 @@ def what_to_watch(spec: ModelSpec, variant: str | None = None) -> list[str]:
                 "How many other nodes received any distress, and how many reached 1 (default).",
                 "Run it once from every node to rank the nodes by the damage their default would cause.",
                 "Smaller capital buffers make every link carry more distress."]
+    if isinstance(rule, QueueRule):
+        if rule.process == "supermarket":
+            return ["The average time a customer spends in the system (waiting plus service), and "
+                    "its variance.",
+                    "The share of servers with at least 1, 2, 3, ... customers, averaged over the "
+                    "run. With two or more choices these shares fall off far faster than with one.",
+                    "The longest queue seen during the run.",
+                    "Compare 1 and 2 choices at the same arrival rate: the second choice shortens "
+                    "the time in the system dramatically; a third adds much less.",
+                    "Averages from one run fluctuate: run an ensemble to see by how much. Close to "
+                    "λ = 1 the system needs a long warm-up."]
+        return ["The share of tasks executed one step after they were added.",
+                "The longest wait, and the age of the oldest task still on the list.",
+                "The average priority on the list: with p near 1 it sinks towards 0, because "
+                "low-priority tasks are left behind.",
+                "The full list of waiting times is stored with a single run (under 'events'), "
+                "for plotting their distribution."]
     if isinstance(rule, StructuralRule):
         if rule.process == "k-core":
             return ["The size of the k-core as a fraction of all nodes.",

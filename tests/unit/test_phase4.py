@@ -41,6 +41,8 @@ CASES = [
     ("PM-080", lambda: interdependent(500, 4.0, seed=1), {"p": 0.9}, {}),
     ("PM-064", lambda: None, {"eta": 2.0, "L": 5.0}, {"initial": 100, "max_steps": 40}),
     ("PM-049", lambda: None, {"epsilon": 0.1}, {"initial": 200}),
+    ("PM-283", lambda: None, {"servers": 30, "arrival_rate": 0.8, "choices": 2}, {"max_time": 40.0}),
+    ("PM-214", lambda: None, {"list_length": 5, "p": 0.9}, {"max_time": 700}),
 ]
 IDS = [c[0] for c in CASES]
 

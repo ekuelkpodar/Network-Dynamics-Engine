@@ -75,6 +75,8 @@ CASES: list[tuple[str, str, dict[str, Any]]] = [
     ("PM-094", "none", {"params": {}, "max_time": 20.0}),
     ("PM-094", "er", {"params": {"alpha_cross": 0.1}, "max_time": 5.0}),
     ("PM-058", "er", {"params": {"coupling": 0.5}, "max_time": 5.0}),
+    ("PM-283", "none", {"params": {"servers": 30, "arrival_rate": 0.8, "choices": 2}, "max_time": 40.0}),
+    ("PM-214", "none", {"params": {"list_length": 5, "p": 0.9}, "max_time": 700}),
     ("PM-149", "lattice", {"params": {"injections": [1.0] + [0.0] * 28 + [-1.0]}}),
     ("PM-188", "lattice", {"params": {"p": 0.9, "positive": [0, 1, 2, 3, 4, 5],
                                       "negative": [24, 25, 26, 27, 28, 29]}}),
