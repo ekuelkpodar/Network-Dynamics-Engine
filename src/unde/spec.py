@@ -1352,6 +1352,42 @@ class OpinionUpdateRule(_Frozen):
         return self
 
 
+# ------------------------------------- E1 rules: items tried by popularity
+class PopularityMarketRule(_Frozen):
+    """Items that are tried in proportion to their appeal and their current
+    popularity, and adopted according to their quality (engine E1; no network).
+
+    Several separate worlds hold the same items.  One trial in a world: an
+    item i is picked with probability proportional to
+    V(position of i) * (D_i + ``signal`` * A_i), where D_i counts the adoptions
+    of i in that world so far, A_i is its appeal (scaled to sum to 1) and V is
+    the availability of the place where i is shown.  The picked item is then
+    adopted with probability q_i, its quality, which adds 1 to D_i.
+
+    With ``condition`` set to its first choice the items of a world are shown
+    in descending order of D_i (an item moves up only past items with fewer
+    adoptions; the order before any adoption is random).  With the second
+    choice nobody sees the counts: an item is picked with probability
+    proportional to V(position) * A_i, the positions being drawn at random
+    anew for every trial.
+
+    All names are parameters: ``items`` (how many), ``worlds``, ``trials`` (per
+    world; the run ends after them), ``signal``, and the three per-item or
+    per-position lists ``appeal``, ``quality`` and ``availability`` (one number
+    stands for the same value everywhere).
+    """
+
+    kind: Literal["popularity-market"] = "popularity-market"
+    items: str
+    worlds: str
+    trials: str
+    signal: str
+    appeal: str
+    quality: str
+    availability: str
+    condition: str
+
+
 AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProcessRule
            | BranchingRule | LoadRule | StructuralRule
            | TemporalOdeRule | GroupUpdateRule | AgentRule | AssignmentRule | NetworkSolveRule
@@ -1366,7 +1402,8 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | TippingCascadeRule
            | EdgeChoiceRule | GrowthOverloadRule | PacketRoutingRule
            | OpinionUpdateRule
-           | WalkerLoadRule | SelfAvoidingWalkRule)
+           | WalkerLoadRule | SelfAvoidingWalkRule
+           | PopularityMarketRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 
