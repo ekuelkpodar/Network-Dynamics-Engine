@@ -936,3 +936,153 @@ and partial recovery from defaulted debtors (Chart 7).
 
 A generator for directed random graphs (`directed_random`) was added for
 this model: the paper's networks are directed with independent links.
+
+## 10.F spins package
+
+Models: PM-181 Random-field Ising avalanches, PM-120 Hopfield network (both
+implemented), PM-213 Threshold model with spontaneous adoption (blocked).
+
+### 10.F.1 PM-213 Threshold model with spontaneous adoption: blocked, the cited paper defines a different model
+
+Registry source: https://doi.org/10.1098/rsif.2014.0694, which is Karsai,
+Iñiguez, Kaski, Kertész, "Complex contagion process in spreading of online
+innovation", J. R. Soc. Interface 11, 20140694 (2014). Read: the published
+main text in full (PubMed Central, PMC4223898) and the model equations of
+the supplement as they appear in the authors' arXiv version 1405.6879v2
+(27 pages, main text plus supplement; Eqs. 15, 19-24 and 29 there).
+
+The row describes "fractional-threshold adoption plus a constant rate of
+spontaneous adopters and a share of immune nodes", key parameters
+"threshold, spontaneous adoption rate, immune fraction", engine E2. The
+paper's model has neither a threshold nor immune nodes. It is a
+compartmental model with states susceptible, adopter and removed
+(Sec. 2.3 and Appendix A): a susceptible node becomes an adopter with
+probability p_a + p_p (1 − p_a) n_i per time step, n_i being the fraction of
+its neighbours that are adopters (linear in n_i, not a threshold); an
+adopter stops temporarily (back to susceptible, p_s) or for good (removed,
+p_r). Thresholds appear in the paper only in the introduction, as what
+other models assume. A model in which nodes can leave the adopter state is
+also not a monotone activation process, so it would not run on E2.
+
+The mechanism the row describes is that of later papers by the same group:
+Ruan, Iñiguez, Karsai, Kertész, "Kinetics of social contagion", Phys. Rev.
+Lett. 115, 218702 (2015), and Karsai, Iñiguez, Kikas, Kaski, Kertész, "Local
+cascades induced global contagion", Sci. Rep. 6, 27178 (2016). Those are
+different papers, so they are substitutes and not approved (neither was
+fetched or read). Implementing the cited paper's own model under this row
+would put a model without a threshold under the name "Threshold model"; that
+was not done either. Nothing was implemented. For the owner: correct the
+row's source to the paper that defines the threshold model, or change the
+row to the susceptible-adopter-removed model of the cited paper (which would
+be an E1 rule with a contact rate proportional to the fraction, not the
+number, of adopting neighbours).
+
+### 10.F.2 PM-181 Random-field Ising avalanches: what the source leaves open; registry differences
+
+Source read: arXiv cond-mat/9210018v1 (20 October 1992), the authors'
+version of Phys. Rev. Lett. 70, 3347, in full. The file contains the figure
+captions but not the figures; no value was read off a figure. Not compared
+with the printed letter.
+
+- "Half-width R" of the Gaussian random fields is taken as the standard
+  deviation. That reading makes the paper's two mean-field statements agree
+  (ρ(0) ≥ 1/(2J) for an infinite avalanche, and the constants 12/π and
+  12√2/(π^{3/2} R_c) of the cubic equation for the scaling function; both
+  give R_c = (2/π)^{1/2} J). The paper never writes the value of R_c in
+  mean-field theory.
+- The paper does not say in what order spins flip inside an avalanche, nor
+  what happens at a local field of exactly zero. Spins destabilised together
+  flip together and a field of exactly zero counts as a change of sign. With
+  couplings that are not negative the set of flipped spins does not depend on
+  the order; the reported duration (number of rounds) does.
+- Eq. 1 allows general couplings J_ij; negative ones are refused, because the
+  no-passing rule and the adiabatic limit the paper relies on need
+  ferromagnetic couplings.
+- Boundary conditions of the cubic lattices are not stated in the paper.
+- Registry: "Deterministic" holds only after the random fields are drawn;
+  the row's "field sweep" parameter is implemented as a choice (up, loop,
+  path through listed turning fields). The turning fields have no value in
+  the paper; their default is marked as chosen.
+- New rule kind `field-sweep` on engine code E1 (a sixth implementation
+  under that code). One step is one avalanche; an ensemble returns per-run
+  summaries (number of avalanches, largest avalanche), the avalanches
+  themselves are events of a single run.
+
+Not re-measured: R_c = 2.21 J and the exponent 1.7 of the avalanche-size
+distribution on 60^3 lattices (both called preliminary or "current
+estimate" in the paper). Observed here on 60^3 periodic lattices, four runs
+each: the largest avalanche flips 91-96% of the spins at R = 2, 44-76% at
+R = 2.3 and 2-4% at R = 2.6. The paper says that at R = 2.3 "extremely large
+events become common", which is consistent, and puts R_c below 2.3; a largest
+avalanche of half the system at R = 2.3 on this size does not contradict
+that (the transition is rounded on a finite lattice) but it was not studied
+further and no test asserts anything at R = 2.3.
+
+### 10.F.3 PM-120 Hopfield network: what the source leaves open; statements not reproduced; registry differences
+
+Source read: the published article (Proc. Natl. Acad. Sci. USA 79, 2554-2558),
+in full, from the copy in Caltech's repository (authors.library.caltech.edu,
+record 7427); pnas.org and PubMed Central refused automated access. The file
+is a scan with a text layer; equations were read from the page images.
+
+Left open by the source and chosen here (each also in the spec):
+- an input exactly equal to the threshold (Eq. 1 has only > and <): the unit
+  keeps its state. With thresholds of +0.5 or −0.5 in place of 0, which send
+  such units to 0 or to 1, the share of exactly recalled states for N = 100,
+  n = 10 is 0.53 and 0.55 against 0.58-0.60, so the choice matters little;
+- "readjusts its state randomly in time but with a mean attempt rate W" is
+  read as a Poisson stream per unit; W has no value in the paper (1 here);
+- on a network that is not complete, Eq. 2 is applied to linked pairs only
+  (the paper defines T_ij = 0 for unconnected units and reports runs with
+  only one of T_ij, T_ji present, without numbers that could be checked).
+
+Registry: the row lists "temperature" as a key parameter and randomness
+"Either". The paper has no temperature; its only randomness is the order
+and timing of the examinations. The row's "weight matrix from stored
+patterns" is Eq. 2.
+
+Reproduced (asserted in a test): for N = 100 started at a stored state,
+n = 5 "almost always stable" (0.987 here) and for n = 10 "the experimental
+number was 0.6" for the probability of no error (0.60 here, 1,500 runs on 60
+matrices). The paper's own estimate for that number from Eq. 10, 0.40, is
+not matched by the paper's simulation or by this one; Eq. 10 as printed
+gives 0.0092 per bit (the paper prints 0.0091).
+
+Not reproduced (asserted in no test):
+- N = 100, n = 15: the text says "about half of the nominally remembered
+  states evolved to stable states with less than 5 errors"; the bars of
+  Fig. 2 for 0 to 4 errors add up to about 0.37. Here 0.28 (0.17 with no
+  error; 1,000 runs on 40 matrices). The runs that go wrong end mostly 30 or
+  more errors away here (bins 10-19, 20-29, 30-39, 40-49, >49: 0.04, 0.09,
+  0.20, 0.20, 0.16), in Fig. 2 mostly 20 to 39 away with nothing above 49.
+- N = 30, n = 5, random starts: "Approximately 85% of the trials ended in
+  assigned memories, and 10% ended in stable states of no obvious meaning.
+  An ambiguous 5% landed in stable states very near assigned memories."
+  Here 52% end in a stored state or its inverse, 16% within two units of
+  one, 32% elsewhere (2,000 runs on 40 matrices).
+- N = 30, n = 5, starts near a memory: "For distance ≤ 5, the nearest state
+  was reached more than 90% of the time ... dropping to a level of 0.2 ...
+  for a distance of 12." Here the stored state started from is recalled
+  exactly in 58%, 42%, 34%, 20% and 8% of runs at distances 0, 3, 5, 8 and
+  12. A stored state is stable only 58% of the time at this load, which
+  already rules out 90%; the paper's own Eq. 10 gives about 0.45 for that
+  stability (0.026 per bit, 30 bits).
+  An independent plain-NumPy simulation of Eqs. 1-2 written for this
+  comparison (not part of the package) gives the same numbers as the engine
+  (0.58, 0.35 and 0.09 at distances 0, 5 and 12). The same simulation with
+  ±1 units and threshold 0, which the paper mentions as doubling the storage,
+  gives 0.93, 0.76 and 0.15: closer, but not the paper's numbers either. No
+  cause was established; the paper does not say how many trials or matrices
+  its N = 30 figures rest on.
+
+Not implemented: clipped strengths, strengths limited to 0, ±1, ±2, ±3 (the
+forgetting scheme), partial storage (Eq. 11) and the sequence terms (Eq. 13).
+The M = 25 "entropic measure" for asymmetric random strengths was not
+checked.
+
+New rule kind `threshold-unit` on engine code E1. An earlier version of its
+kernel kept every unit's input up to date by adding and subtracting
+strengths; with strengths that are not whole numbers the rounding left
+inputs like −1e-16 where the exact value is 0, which switched units off that
+the rule leaves alone. The exact-chain test on a directed network found it.
+The input is now summed afresh at every examination.

@@ -18,6 +18,7 @@ from ..spec import (
     DirectedPercolationRule,
     EfficiencyRule,
     FiberBundleRule,
+    FieldSweepRule,
     GroupUpdateRule,
     ImitationRule,
     InvasionRule,
@@ -37,6 +38,7 @@ from ..spec import (
     StepContagionRule,
     StructuralRule,
     TemporalOdeRule,
+    ThresholdUnitRule,
 )
 
 _RMP = "Pastor-Satorras, Castellano, Van Mieghem, Vespignani, Rev. Mod. Phys. 87, 925 (2015)"
@@ -2521,6 +2523,194 @@ CRUCITTI_LATORA_MARCHIORI = ModelSpec(
     notes=_CLM_OPEN,
 )
 
+_RFIM_OPEN = (
+    "Points the paper leaves open, and what is done here. (1) The paper calls R the 'half-width' of the "
+    "Gaussian distribution of the random fields. It is taken to be the standard deviation: with that reading "
+    "the paper's condition rho(0) >= 1/(2J) for an infinite avalanche in mean-field theory and the constants "
+    "of its cubic equation for the scaling function agree with each other (both give R_c = (2/pi)^(1/2) J). "
+    "(2) The paper says a spin flips when the direction of its local field changes and that the field is "
+    "changed adiabatically. Here the field moves to the value at which the next spin flips and stays there "
+    "while the avalanche runs; spins destabilised together flip together (in shells), and the number of "
+    "shells is reported as the avalanche's duration. With couplings that are not negative the set of spins "
+    "that flip does not depend on that order, so only the duration is affected by it. A spin whose local "
+    "field is exactly zero after a neighbour's flip is flipped (with continuous random fields this has "
+    "probability zero). (3) Negative couplings are refused: the paper writes general J_ij in Eq. 1 but its "
+    "simulations, its mean-field theory and the proof of the no-passing rule are for ferromagnetic coupling. "
+    "(4) Boundary conditions of the paper's cubic lattices are not stated; the lattice is whatever network "
+    "is supplied. (5) The paper's mean-field theory couples every spin 'to all N other spins with coupling "
+    "J/N'; this is reproduced on a complete network with the coupling parameter set to J/N. "
+    "The avalanches of a run are in the result's events (field, size, duration, direction); an ensemble "
+    "reports per run the number of avalanches and the largest. "
+    "Not from the paper: the turning fields of the 'path' sweep have no default in the paper (its Fig. 1 "
+    "shows inner loops without giving their fields). "
+    "The paper's own numerical values (critical disorder R_c = 2.21 J and the avalanche exponent 1.7 on "
+    "cubic lattices of 60^3 spins, both called preliminary there) were not re-measured; the test on a cubic "
+    "lattice checks only the qualitative statement of Fig. 2, that a system-spanning avalanche is present at "
+    "R = 2 and absent at R = 2.6."
+)
+
+RFIM_AVALANCHES = ModelSpec(
+    id="PM-181", name="Random-field Ising avalanches", engine="E1",
+    summary="Spins that prefer to agree with their neighbours, each with its own random bias, flip in "
+            "avalanches of all sizes as an external field is slowly raised or lowered.",
+    rule=FieldSweepRule(states=("down", "up"), coupling="coupling", disorder="disorder", sweep="sweep",
+                        turning_fields="turning_fields"),
+    params=(
+        ParamSpec(name="disorder", symbol="R", lower=0.0, source_symbol="R",
+                  meaning="width of the random fields: each node's own field is drawn from a normal "
+                          "distribution with mean 0 and standard deviation R",
+                  default=2.3, default_origin="source",
+                  default_reason="Sethna et al., Fig. 2: the avalanche-size distribution is shown for R = 2.3 "
+                                 "(with J = 1, cubic lattice), close to the critical disorder. The paper also "
+                                 "uses 2, 2.6 and 3.5; taking 2.3 is our choice among them"),
+        ParamSpec(name="coupling", symbol="J", lower=0.0, source_symbol="J",
+                  meaning="coupling between linked nodes (multiplied by the link weight on a weighted network)",
+                  default=1.0, default_origin="source",
+                  default_reason="Sethna et al., p. 3 ('nearest-neighbor bond strength J = 1') and Fig. 2 "
+                                 "caption ('we set J = 1')"),
+        ParamSpec(name="sweep", symbol="", kind="choice", choices=("up", "loop", "path"),
+                  meaning="history of the external field, starting with every node down: raised until every "
+                          "node is up; raised and then lowered until every node is down again; or taken "
+                          "through the listed turning fields",
+                  default="up", default_origin="source",
+                  default_reason="Sethna et al., Fig. 2 and the phase diagram: the field is raised 'starting "
+                                 "from the state with all spins down'. Fig. 1 shows the loop"),
+        ParamSpec(name="turning_fields", symbol="H", kind="vector", source_symbol="H",
+                  meaning="used with sweep = path only: the fields the sweep visits in order (it turns "
+                          "round at each and ends at the last)",
+                  default=(0.0,), default_origin="chosen",
+                  default_reason="the paper gives no values for the turning points of its Fig. 1; a single "
+                                 "field of 0 stops the rising sweep at zero external field"),
+    ),
+    substrates=("static",),
+    source=SourceRef(
+        registry_source="https://doi.org/10.1103/physrevlett.70.3347",
+        implemented_from="Sethna, Dahmen, Kartha, Krumhansl, Roberts, Shore, 'Hysteresis and hierarchies: "
+                         "dynamics of disorder-driven first-order phase transformations', Phys. Rev. Lett. "
+                         "70, 3347 (1993); read as the authors' arXiv version cond-mat/9210018v1 "
+                         "(20 October 1992, same paper)",
+        url="https://arxiv.org/abs/cond-mat/9210018", read="full",
+        locations="Eqs. 1-2 (energy, local field, flip rule); p. 3 (30^3 system, J = 1, Gaussian random "
+                  "fields of half-width R, outer loop and inner loops); the no-passing rule and the "
+                  "return-point memory theorem with their proofs; mean-field theory: Eq. 3 (magnetization), "
+                  "the condition rho(0) >= 1/(2J), Eq. 4 (avalanche-size distribution) and Eqs. 5-6; "
+                  "captions of Figs. 1 and 2",
+        notes="Read as the arXiv v1 text (12 pages); that file has the figure captions but not the figures, "
+              "so no value was read off a figure. " + _RFIM_OPEN,
+    ),
+    analytic=("rfim_mean_field_magnetization", "rfim_mean_field_critical_disorder",
+              "rfim_mean_field_avalanche_sizes"),
+    verification=(
+        "tests/verification/test_e1_local_field.py::test_field_sweep_matches_independent_reference_implementation[lattice-up-fields0]",
+        "tests/verification/test_e1_local_field.py::test_field_sweep_matches_independent_reference_implementation[lattice-loop-fields1]",
+        "tests/verification/test_e1_local_field.py::test_field_sweep_matches_independent_reference_implementation[lattice-path-fields2]",
+        "tests/verification/test_e1_local_field.py::test_field_sweep_matches_independent_reference_implementation[weighted-up-fields0]",
+        "tests/verification/test_e1_local_field.py::test_field_sweep_matches_independent_reference_implementation[weighted-loop-fields1]",
+        "tests/verification/test_e1_local_field.py::test_field_sweep_matches_independent_reference_implementation[weighted-path-fields2]",
+        "tests/verification/test_e1_local_field.py::test_field_sweep_worked_by_hand",
+        "tests/verification/test_e1_local_field.py::test_return_point_memory",
+        "tests/verification/test_e1_local_field.py::test_mean_field_magnetization_follows_eq_3",
+        "tests/verification/test_e1_local_field.py::test_mean_field_avalanche_sizes_follow_eq_4",
+        "tests/verification/test_e1_local_field.py::test_cubic_lattice_has_an_infinite_avalanche_below_the_critical_disorder",
+    ),
+    notes="Every run starts with all nodes down and draws fresh random fields. One step is one avalanche "
+          "(or the arrival at a turning field). The registry row lists the model as deterministic: it is, "
+          "once the random fields are drawn. " + _RFIM_OPEN,
+)
+
+_HOPFIELD_OPEN = (
+    "Points the paper leaves open, and what is done here. (1) Eq. 1 sets a unit to 1 when its input is above "
+    "the threshold and to 0 when below, and says nothing about an input exactly equal to it; the unit is then "
+    "left as it is. With the storage prescription and threshold 0 this happens often, because the "
+    "strengths are whole numbers. (2) 'Each neuron readjusts its state randomly in time but with a mean "
+    "attempt rate W' is read as an independent Poisson stream of rate W per unit. The paper gives no value "
+    "of W; 1 sets the unit of time. (3) The stored states are random 0/1 words, as in the paper's "
+    "simulations; they are fixed by 'memory_seed', so that an ensemble repeats runs on one matrix and "
+    "different matrices are obtained by changing that seed. (4) The paper's simulations connect every pair "
+    "of units, which is a complete network here. On another network Eq. 2 is applied to the linked pairs and "
+    "all other strengths are 0, the paper's definition for unconnected units; on a directed network a link "
+    "j -> i carries T_ij, which covers the paper's runs with only one of T_ij, T_ji present. Those "
+    "combinations are stated in the paper but none of its numbers for them was checked. "
+    "(5) Without stored states (memories = 0) the link weights are the strengths; the paper's random "
+    "strengths between -1 and 1 are then a weighted directed network supplied by the user. "
+    "Not implemented: clipped strengths, strengths limited to 0, +-1, +-2, +-3, partial storage (Eq. 11) and "
+    "the sequence terms of Eq. 13. The registry row lists a temperature; the paper has none (it only "
+    "remarks that asymmetric strengths act like one). "
+    "The energy reported is Eq. 7; it can only fall when the strengths are symmetric and the threshold is 0."
+)
+
+HOPFIELD = ModelSpec(
+    id="PM-120", name="Hopfield network", engine="E1",
+    summary="On/off units, re-examined one at a time at random moments, switch on when the input from "
+            "the other units is above a threshold; with connections built from stored patterns the "
+            "network settles into the stored pattern nearest to where it started.",
+    rule=ThresholdUnitRule(states=("not firing", "firing"), threshold="threshold", rate="attempt_rate",
+                           memories="memories", memory_seed="memory_seed", start="start",
+                           start_errors="start_errors"),
+    params=(
+        ParamSpec(name="memories", symbol="n", lower=0.0, source_symbol="n",
+                  meaning="number of stored states (random on/off patterns) from which the connection "
+                          "strengths are built; 0 uses the link weights of the network as strengths",
+                  default=5.0, default_origin="source",
+                  default_reason="Hopfield, p. 2556-2557: n = 5 is used with N = 30 and with N = 100 "
+                                 "(Fig. 2); the paper also uses n = 10 and 15"),
+        ParamSpec(name="threshold", symbol="U", source_symbol="U_i",
+                  meaning="threshold of every unit: a unit examined is switched on if its input is above "
+                          "it and off if below",
+                  default=0.0, default_origin="source",
+                  default_reason="Hopfield, p. 2555, below Eq. 1: 'Unless otherwise stated, we choose U_i = 0'"),
+        ParamSpec(name="attempt_rate", symbol="W", lower=0.0, source_symbol="W", unit="1/time",
+                  meaning="mean number of times per unit of time that each unit is examined",
+                  default=1.0, default_origin="chosen", default_reason=_TIME_UNIT),
+        ParamSpec(name="start", symbol="", kind="choice", choices=("memory", "random"),
+                  meaning="starting state: one of the stored states (picked at random in each run), "
+                          "or every unit on or off with equal probability",
+                  default="memory", default_origin="source",
+                  default_reason="Hopfield, p. 2556 (Fig. 2): 'The system was started at each assigned "
+                                 "nominal memory state'; random starts are used on p. 2557"),
+        ParamSpec(name="start_errors", symbol="", lower=0.0,
+                  meaning="with a start at a stored state: the number of units, chosen at random, that "
+                          "start inverted (the distance of the start from the stored state)",
+                  default=0.0, default_origin="source",
+                  default_reason="Hopfield, p. 2556 (Fig. 2): the runs start at the stored state itself; "
+                                 "p. 2557 uses starts at a distance of up to 12 for N = 30"),
+        ParamSpec(name="memory_seed", symbol="", lower=0.0,
+                  meaning="seed that fixes the stored states (the same in every run of an ensemble)",
+                  default=0.0, default_origin="chosen",
+                  default_reason="not a quantity of the source: it only selects which random patterns are stored"),
+    ),
+    substrates=("static",),
+    source=SourceRef(
+        registry_source="https://doi.org/10.1073/pnas.79.8.2554",
+        implemented_from="Hopfield, 'Neural networks and physical systems with emergent collective "
+                         "computational abilities', Proc. Natl. Acad. Sci. USA 79, 2554-2558 (1982); the "
+                         "published article, read from the copy in the California Institute of "
+                         "Technology's repository (CaltechAUTHORS)",
+        url="https://authors.library.caltech.edu/7427/", read="full",
+        locations="p. 2554-2555 'The model system': Eq. 1 (update rule), U_i = 0, attempt rate W; 'The "
+                  "information storage algorithm': Eq. 2 (T_ij from the stored states, T_ii = 0), Eqs. 3-4; "
+                  "p. 2556: Eqs. 7-8 (energy and its monotone decrease for symmetric T), the simulations "
+                  "with N = 30 and N = 100, Eq. 10 and the numbers quoted with it; p. 2557: Fig. 2, random "
+                  "starts and starts near a memory for N = 30, n = 5, the uniform threshold; p. 2558",
+        notes="The file is a scan of the journal pages with a text layer; the equations were read from the "
+              "page images. " + _HOPFIELD_OPEN,
+    ),
+    analytic=("hopfield_bit_error_probability",),
+    verification=(
+        "tests/verification/test_e1_local_field.py::test_threshold_units_match_exact_markov_chain[False-0.0-1.0]",
+        "tests/verification/test_e1_local_field.py::test_threshold_units_match_exact_markov_chain[False-0.2-2.5]",
+        "tests/verification/test_e1_local_field.py::test_threshold_units_match_exact_markov_chain[True-0.0-1.0]",
+        "tests/verification/test_e1_local_field.py::test_stored_states_are_stable_exactly_when_eq_1_says_so",
+        "tests/verification/test_e1_local_field.py::test_energy_never_rises_with_symmetric_strengths",
+        "tests/verification/test_e1_local_field.py::test_recall_of_stored_states_as_in_fig_2",
+    ),
+    notes="Build a complete network for the paper's setting (every pair of units connected). "
+          "The 'errors' series is the number of units that differ from the stored state the run is "
+          "compared with: the one it started from, or with a random start the stored state nearest to "
+          "the start; without stored states it is the number of units that differ from the start. "
+          + _HOPFIELD_OPEN,
+)
+
 SPECS: tuple[ModelSpec, ...] = (
     SI, SIS, SIR, SIRS, SEIR, SEIRS,
     INDEPENDENT_CASCADE, LINEAR_THRESHOLD, WATTS,
@@ -2539,6 +2729,7 @@ SPECS: tuple[ModelSpec, ...] = (
     NOISY_VOTER, ZEALOT_VOTER, Q_VOTER,
     COMPETITIVE_SIR, COOPERATIVE_EPIDEMIC, KINOUCHI_COPELLI,
     GAI_KAPADIA, FIBER_BUNDLE, CRUCITTI_LATORA_MARCHIORI,
+    RFIM_AVALANCHES, HOPFIELD,
 )
 
 #: Registry rows that were attempted and could not be implemented, with the reason.
@@ -2554,4 +2745,14 @@ BLOCKED: dict[str, str] = {
               "check; no text was obtained. Its abstract describes a model of one nerve membrane, "
               "so the network coupling the registry lists would in any case need another source. "
               "No substitute approved.",
+    "PM-213": "Threshold model with spontaneous adoption: the registry's source (Karsai, Iniguez, Kaski, "
+              "Kertesz, J. R. Soc. Interface 11, 20140694 (2014); main text read in full) does not define the model "
+              "the row describes. The row asks for fractional-threshold adoption with spontaneous "
+              "adopters and a share of immune nodes on engine E2; the paper's model has no threshold "
+              "and no immune nodes: a susceptible node adopts with probability p_a + p_p (1 - p_a) n_i, "
+              "linear in the fraction n_i of adopting neighbours, and adopters stop temporarily "
+              "(back to susceptible) or for good. The row's mechanism matches later papers by the same "
+              "group (Ruan et al., Phys. Rev. Lett. 115, 218702 (2015); Karsai et al., Sci. Rep. 6, "
+              "27178 (2016)), which are different papers and not approved as sources. Nothing was "
+              "implemented; see REGISTRY_ISSUES 10.F.1.",
 }
