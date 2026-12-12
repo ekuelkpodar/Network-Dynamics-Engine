@@ -728,13 +728,79 @@ class EfficiencyRule(_Frozen):
     kind: Literal["efficiency-cascade"] = "efficiency-cascade"
     tolerance: str
 
+# ------------------------------------------------- E1 rules: local fields
+class FieldSweepRule(_Frozen):
+    """Two-state nodes (spins, -1 or +1) that follow the sign of their local
+    field while an external field is changed slowly (engine E1; no thermal
+    noise).
+
+    The local field of node i is the sum over its neighbours j of
+    ``coupling`` x (link weight) x s_j, plus a random field of its own (drawn
+    once per run from a normal distribution with mean 0 and standard deviation
+    ``disorder``), plus the external field H.  A node flips when the sign of
+    its local field changes.  The external field moves only as far as needed
+    to make the next node flip; that node and every node it destabilises in
+    turn flip at that field: one avalanche, which is one step of the engine.
+
+    A run starts with every node at -1.  ``sweep`` names a choice parameter:
+    ``up`` raises the field until every node is +1, ``loop`` then lowers it
+    until every node is -1 again, ``path`` visits the fields listed in the
+    parameter named by ``turning_fields`` in order and ends at the last.
+    ``states`` are the names of -1 and +1.  Couplings must not be negative
+    (then the outcome of an avalanche does not depend on the order of flips).
+    """
+
+    kind: Literal["field-sweep"] = "field-sweep"
+    states: tuple[str, str]
+    coupling: str
+    disorder: str
+    sweep: str
+    turning_fields: str
+
+
+class ThresholdUnitRule(_Frozen):
+    """Two-state units (0 or 1) that are re-examined one at a time, at random
+    moments, and set by comparing their input with a threshold (engine E1).
+
+    The input of unit i is the sum over units j of T_ij V_j, T_ij being the
+    strength of the connection made to i from j (0 where there is none, and
+    for i = j).  When unit i is examined it is set to 1 if its input is above
+    the parameter named by ``threshold`` and to 0 if below; at exact equality
+    it is left as it is.  Every unit is examined at the moments of its own
+    Poisson stream, with the rate named by ``rate``.
+
+    ``memories`` names the number n of stored states.  With n > 0 the strengths
+    on the links of the network are T_ij = sum over stored states s of
+    (2 V_i^s - 1)(2 V_j^s - 1), the stored states being n random 0/1 words
+    fixed by the parameter named by ``memory_seed``; with n = 0 the strengths
+    are the link weights (1 on an unweighted network).  On a directed network
+    a link j -> i carries T_ij.
+
+    ``start`` names a choice parameter: ``memory`` starts a run at one of the
+    stored states, picked at random, with the number of units named by
+    ``start_errors`` inverted at random; ``random`` starts with every unit 0
+    or 1 with equal probability.  A run ends when no unit would change.  One
+    step of the engine is one mean interval between two examinations of the
+    same unit.  ``states`` are the names of 0 and 1.
+    """
+
+    kind: Literal["threshold-unit"] = "threshold-unit"
+    states: tuple[str, str]
+    threshold: str
+    rate: str
+    memories: str
+    memory_seed: str
+    start: str
+    start_errors: str
+
 
 AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProcessRule
            | BranchingRule | LoadRule | StructuralRule
            | TemporalOdeRule | GroupUpdateRule | AgentRule | AssignmentRule | NetworkSolveRule
            | ClearingRule | QueueRule | SandpileRule | DirectedPercolationRule | InvasionRule
            | PairInfluenceRule | ImitationRule | StepContagionRule
-           | FiberBundleRule | EfficiencyRule)
+           | FiberBundleRule | EfficiencyRule
+           | FieldSweepRule | ThresholdUnitRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 

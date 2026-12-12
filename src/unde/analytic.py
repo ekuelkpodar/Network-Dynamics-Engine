@@ -1585,3 +1585,57 @@ def levy_walk_uniform_global_time(n: int) -> float:
     equally likely at each step: (N - 1)^2 / N (Riascos & Mateos 2012, end of
     Sec. II)."""
     return (n - 1) ** 2 / n
+# ---------------------------------------------------- local-field models
+def rfim_mean_field_critical_disorder(coupling: float = 1.0) -> float:
+    """Disorder below which the mean-field random-field Ising model has an
+    infinite avalanche: rho(0) = 1/(2J) for Gaussian random fields of standard
+    deviation R, that is R_c = sqrt(2/pi) J (Sethna et al. 1993, text below Eq. 3).
+    ``coupling`` is J, the sum of the couplings of one spin to all others."""
+    return math.sqrt(2.0 / math.pi) * coupling
+
+
+def rfim_mean_field_magnetization(field: float, disorder: float, coupling: float = 1.0) -> float:
+    """Magnetization M(H) of the mean-field random-field Ising model with
+    Gaussian random fields of standard deviation ``disorder`` (Sethna et al.
+    1993, Eq. 3): the solution of M = erf((J M + H) / (sqrt(2) R)).
+
+    Valid for disorder above :func:`rfim_mean_field_critical_disorder`, where
+    the solution is unique; below it the equation has several solutions near
+    the jump and this function raises ``ValueError``.  Infinite system."""
+    if disorder <= rfim_mean_field_critical_disorder(coupling):
+        raise ValueError("below the critical disorder the mean-field magnetization is not single-valued")
+    lo, hi = -1.0, 1.0
+    for _ in range(200):  # M - erf(...) increases with M above the critical disorder
+        mid = 0.5 * (lo + hi)
+        if mid - math.erf((coupling * mid + field) / (math.sqrt(2.0) * disorder)) > 0:
+            hi = mid
+        else:
+            lo = mid
+    return 0.5 * (lo + hi)
+
+
+def rfim_mean_field_avalanche_sizes(sizes: NDArray[np.int64], t: float) -> NDArray[np.float64]:
+    """Probability that an avalanche of the mean-field random-field Ising model
+    has each of the given ``sizes`` (Sethna et al. 1993, Eq. 4):
+    D(s, t) = s^(s-2) / (s-1)! (t+1)^(s-1) exp(-s (t+1)),
+    with t = 2 J rho(-J M - H) - 1 the distance from the infinite avalanche
+    (t < 0; rho is the density of the random fields).  Infinite system."""
+    s = np.asarray(sizes, np.float64)
+    lam = t + 1.0
+    from scipy.special import gammaln
+
+    return np.asarray(np.exp((s - 2.0) * np.log(s) - gammaln(s) + (s - 1.0) * math.log(lam) - s * lam))
+
+
+def hopfield_bit_error_probability(n_units: int, memories: int) -> float:
+    """Probability that one given unit of one given stored state is unstable
+    in a network of ``n_units`` units storing ``memories`` random states
+    (Hopfield 1982, Eq. 10): the Gaussian tail beyond N/2 for a standard
+    deviation sqrt((n - 1) N / 2).  An estimate: it treats the noise from the
+    other stored states as Gaussian and takes the signal to be exactly N/2,
+    ignoring its own spread from state to state.  For N = 100, n = 10 it gives
+    the paper's 0.0091."""
+    if memories < 2:
+        return 0.0
+    sigma = math.sqrt((memories - 1) * n_units / 2.0)
+    return 0.5 * math.erfc((n_units / 2.0) / (sigma * math.sqrt(2.0)))
