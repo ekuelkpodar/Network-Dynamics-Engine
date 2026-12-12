@@ -15,12 +15,14 @@ from . import e12_pairwise as _e12_pairwise  # noqa: F401  (registers its agent 
 from . import e12_social as _e12_social  # noqa: F401  (registers its agent models)
 from .base import STOP_REASONS, BatchOutput, Compiled, Engine
 from .dispatch import RuleDispatch
+from .e1_awareness import AwarenessEpidemicEngine
 from .e1_discrete import DiscreteStateEngine
 from .e1_exchange import PairExchangeEngine
 from .e1_field import FieldSweepEngine, ThresholdUnitEngine
 from .e1_group import GroupUpdateEngine
 from .e1_imitation import ImitationEngine
 from .e1_pair import PairInfluenceEngine
+from .e1_recovery import FailureRecoveryEngine
 from .e1_step import StepContagionEngine
 from .e1_traffic import VehicleCellEngine
 from .e1_urn import UrnContagionEngine
@@ -78,6 +80,8 @@ RULE_ENGINES: dict[tuple[str, str], Engine] = {
     ("E1", "urn-contagion"): UrnContagionEngine(),
     ("E1", "pair-exchange"): PairExchangeEngine(),
     ("E1", "vehicle-cells"): VehicleCellEngine(),
+    ("E1", "awareness-epidemic"): AwarenessEpidemicEngine(),
+    ("E1", "failure-recovery"): FailureRecoveryEngine(),
 }
 
 

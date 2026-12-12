@@ -4261,3 +4261,8 @@ BLOCKED: dict[str, str] = {
               "was the working paper, which names two more authors. Nothing is implemented; see "
               "REGISTRY_ISSUES 11.D.3.",
 }
+
+from .catalogue_contagion import AWARENESS_EPIDEMIC, BLOCKED_CONTAGION, SPONTANEOUS_RECOVERY  # noqa: E402
+
+SPECS = (*SPECS, AWARENESS_EPIDEMIC, SPONTANEOUS_RECOVERY)
+BLOCKED.update(BLOCKED_CONTAGION)
