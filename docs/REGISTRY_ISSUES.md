@@ -3138,3 +3138,202 @@ and no test depends on them. One run per entry, seed 1.
   `explain_overload.py`, analytic functions appended to `analytic.py`.
 - Front end: nothing was changed. PM-124 and PM-189 run without a network
   and PM-189 and PM-156 need a time limit, which the existing form supports.
+## 12.D biology package
+
+Three rows run by engine E4: PM-163 and PM-265 (family A) and PM-312
+(family L). All three were implemented from the paper the registry cites
+(PM-265 from the authors' manuscript of it); none is blocked. None of the
+three sources has a network, so all three run without one.
+
+### 12.D.1 PM-163 Ross–Macdonald: the source says there is no single model
+
+Source read: Smith, Battle, Hay, Barker, Scott, McKenzie, PLoS Pathogens
+8(4), e1002588 (2012), the published open-access article, in full (text,
+boxes, tables, both figures; not the bibliography or the supplement Text S1).
+
+Registry row against source:
+
+- The row names one model. The source is a historical review and states: "it
+  would be useful to present 'The' Ross-Macdonald Model, but no canonical
+  mathematical formulation exists". Its Box 7 lists four models "published as
+  a Ross-Macdonald model". All four share the human equation
+  dx/dt = m a b z (1 − x) − r x and differ in the mosquito equation.
+- Implemented: the three that are ordinary differential equations, selected
+  by the parameter `form`: Smith–McKenzie, dz/dt = a c x (e^(−g v) − z) − g z;
+  Aron–May (first form), dz/dt = a x (1 − z) − g z; Anderson–May,
+  dz/dt = a c x (1 − z) − g z.
+- The default form is our choice and is marked as chosen. The reasons: its
+  threshold is the R0 formula of the source's main text,
+  R0 = m a² b c e^(−g v) / (g r); the source's equation for the inoculation
+  rate, (1/g) dE/dt = c x (V − S E) − E, is this form rewritten; and its
+  steady states fit the source's Fig. 1 (below). The owner may prefer another
+  default or to treat the row as ambiguous.
+- Not implemented: the delay differential equation of Aron and May, which the
+  source calls "perhaps the best simple implementation". Engine E4 has no
+  equations with delay. Its steady state is that of the Smith–McKenzie form
+  with c = 1. The historical models of Boxes 3-6 are not implemented either.
+- The row lists static and multilayer networks as substrates and "Aggregate"
+  as interaction order. Every model in the source is one well-mixed
+  population of humans and one of mosquitoes. No network version was invented.
+
+Parameter values: the source gives none except the latent period v = 10, 15
+and 20 days (Table 2) and R0 = 5 (Fig. 1). All other defaults are marked as
+chosen. What fixes them:
+
+- Table 2 (factor by which R0 falls when a parameter changes by 50% to 200%)
+  is reproduced to the printed digits, all twenty entries, with the mosquito
+  death rate g = 1/15 per day, which the table does not state. Its columns for
+  g follow Box 8, where the number of mosquitoes per human is m = λ/g for a
+  fixed emergence rate λ: the factor is (1 + change)² e^(change · g v), not the
+  (1 + change) e^(change · g v) of the formula with m held fixed. Both are
+  checked in the test.
+- Fig. 1, read off the plots to about 0.01: for R0 = 5 the steady state is
+  0.68 of the humans infected and 0.14 of the mosquitoes infectious; at
+  R0 = 10 it is 0.83 and 0.155. In the Smith–McKenzie form the steady state
+  depends on R0, a c / g and e^(−g v). The first pair fixes a c / g ≈ 0.9 and
+  e^(−g v) ≈ 0.37 (g v = 1, so v = 15 days with g = 1/15); the second pair
+  then comes out as 0.827 and 0.155. With the Anderson–May mosquito equation
+  no choice gives both pairs (fitted to the first, it gives 0.88 at R0 = 10).
+- The defaults a = 0.3 per day, b = 0.5, c = 0.2, r = 0.005 per day, m = 0.5
+  and the start x(0) = 0.001 are ours within those constraints (R0 = 4.97).
+  With them the epidemic of Fig. 1 (top left) is over after about two years,
+  as in the figure; the time axis of the figure was not fitted further.
+
+### 12.D.2 PM-265 Vaccination game: the source's game is static
+
+Source read: Bauch and Earn, PNAS 101, 13391-13394 (2004), as the authors'
+manuscript "revised for Proceedings of the National Academy of Sciences,
+16 July 2004" (17 pages) from the repository of the University of Guelph
+(hdl.handle.net/10214/14336), in full. The publisher's page answered with an
+automated-access check, and PubMed Central (PMC516577) does not give out the
+text. Equation numbers are the manuscript's; the printed article was not
+compared.
+
+Registry row against source:
+
+- The row describes a continuous-time deterministic model on engine E4 with
+  a static network. The source has two parts: a game with a closed-form
+  solution (the uptake P* at which vaccinating and not vaccinating pay the
+  same, Eq. 17) and an epidemic model (SIR with births, deaths and a share p
+  of newborns vaccinated, Eqs. 7-11) used only at its steady state. Uptake
+  never changes in time in the source. What runs on E4 is the epidemic model
+  at a fixed uptake, by default P*; the game (Eqs. 6, 12, 15-18, Table 1) is
+  in `unde.analytic`. Dynamics of uptake (imitation of better-paid
+  strategies) are in later papers by the first author and were not used.
+- The row's substrate is a static network. The source treats one well-mixed
+  population and lists spread of risk perception "through social networks"
+  as future work. No network version was invented.
+- The row's parameters (perceived vaccine risk, R0) match: r and R0.
+
+Choices that are ours, marked as such:
+
+- The start of a run: the endemic state without vaccination, as if
+  vaccination at the chosen uptake began at time 0. The source analyses
+  steady states and gives no initial condition.
+- f = 0.001: the source gives only "for childhood diseases, f < 0.001".
+- R0 = 10 among the four values of the figures (2, 5, 10, 20).
+
+Misprint in the manuscript: the dimensionless time is defined as τ = t/γ.
+Eqs. 10-11 follow from Eqs. 7-8 with τ = γ t (time in mean infectious
+periods, as the text says), which is what is used; the test compares the run
+with Eqs. 7-9 in days.
+
+Table 1 (payoff gain and change of uptake after a change of perceived risk,
+four cases) was read from a text layer that scrambles the fractions. The four
+closed forms as reconstructed agree with Eq. 6 evaluated directly, for all
+combinations tried (test).
+
+### 12.D.3 PM-312 Kinase cascade: the source gives no rate constants
+
+Source read: Huang and Ferrell, PNAS 93, 10078-10083 (1996), the published
+article, from the six page images held by PubMed Central (PMC38339), in
+full. The publisher's PDF and PubMed Central's PDF answered with
+automated-access checks; the page images are served without one. There is no
+text layer, so every equation and number was read from the images.
+
+Registry row against source:
+
+- The row's substrate is a static network. The source's model is a set of
+  22 well-mixed chemical species and ten enzyme reactions; it runs without a
+  network.
+- The row's parameters (enzyme concentrations, saturation constants) match:
+  seven total concentrations and ten Michaelis constants.
+
+What the source leaves open, and how it was settled:
+
+- Rate constants. The source gives Km = (d + k)/a = 300 nM for every reaction
+  and says that for steady states "it is the Km values rather than the
+  individual rate constants that are pertinent". The steady state also
+  depends on the ratios of the ten catalytic rates k, which the paper does
+  not state (its "annotated copy of the Mathematica code" was not available).
+  The most literal reading, all k equal, was tried first and reproduces the
+  paper's central result, so the model is kept: Hill coefficients 1.003, 1.72
+  and 4.87 against the printed 1.0, 1.7 and 4.9. The default k = 1 for all
+  reactions is marked as chosen. The ratio d/k has no effect on the steady
+  state (test); its default 1 is chosen.
+- What "response" means. The coefficients above are for the free active
+  forms (KKK*, KK-PP, K-PP). Counting the active forms bound in complexes as
+  well gives 0.79, 1.52 and 4.82, which does not match; the free forms are
+  what the model reports.
+- The input. E1_tot is "varied over a wide range" with no single value; the
+  default 0.01 nM is chosen.
+
+Reproduced, with all k equal (tests assert the starred ones):
+
+- Fig. 2 / Results: n_H = 1.0, 1.7, 4.9 (*); 13-fold and 2.5-fold rise of
+  the input from 10% to 90% response for MAPKK and MAPK: 12.9 and 2.47 (*).
+- Table 1, ends of the ranges: MAPKKK 0.6 and 15 nM give (0.94, 1.57, 3.78)
+  and (1.02, 1.74, 5.07) against 0.9-1.0, 1.6-1.7, 3.8-5.1 (*); MAPKK 0.24
+  and 6 µM give (1.00, 1.36, 2.38) and (1.00, 1.92, 9.06) against 1.0,
+  1.4-1.9, 2.4-9.1 (*); MAPK 0.24 and 6 µM give MAPK 3.84 and 5.08 against
+  3.8-5.1 (*); E2 gives 1.0, 1.7, 4.9 at both ends, as printed.
+- Table 2, Km of one reaction at 60 and 1500 nM: rows 1, 2, 4 (*), 6, 7, 8,
+  9 (*) and 10 agree with the printed ranges to 0.1 or better.
+
+Not reproduced to the printed digit (not asserted in tests):
+
+- "An 81-fold increase in stimulus is needed to drive the MAPKKK response
+  from 10% maximal to 90% maximal": the rate equations give 79.9-fold
+  (n_H = 1.003). 81 is the value of an exact Michaelis-Menten response.
+- Table 1, row MAPKK P'ase (0.06-1.5 nM), column MAPKKK: printed 1.0-1.1;
+  computed 1.00 at 0.06 nM falling to 0.95 at 1.5 nM. The other two columns
+  of that row agree (1.57-1.74 and 3.79-5.07 against 1.6-1.7 and 3.8-5.1).
+- Table 1, row MAPK P'ase (24-600 nM), column MAPK: printed 2.5-5.1;
+  computed 2.50 at 600 nM, 4.56 at 24 nM and at most 4.93 in between (at
+  80 nM).
+- Table 2, row 3, column MAPK: printed 4.0-5.1, computed 3.89 at 60 nM and
+  5.08 at 1500 nM. Row 5, column MAPKK: printed 1.3-2.4, computed 1.33 and
+  2.33.
+- Fig. 2B, absolute position of the curves: read off the figure, the inputs
+  at 10% and 90% response are about 1.7 times those computed, for all three
+  kinases alike (for example MAPK about 4.5·10⁻⁶ and 1.2·10⁻⁵ on the
+  figure's axis against 3.0·10⁻⁶ and 7.3·10⁻⁶ µM computed). The figure does
+  not print the unit of its axis and was read at low resolution. A common
+  factor would follow if the catalytic rate of E1 were lower than the others;
+  this was not pursued, since it does not change any Hill coefficient.
+- Table 3 (one-step, processive phosphorylation) was not attempted: the
+  source describes those variants in words only.
+
+Misprints in the source: Eq. 2 writes the complex of KKK* and E2 as
+"KKK·E2"; Eq. 10 writes "KK-PP·K P'ase" for the complex of K-PP and its
+phosphatase; Eq. 29 lists "KKK*·K" and "KKK*·K-P" where the rate equations
+have KKK*·KK and KKK*·KK-P. The rate equations Eqs. 11-28 themselves are
+consistent with the reactions; the test compares the engine with them term
+by term.
+
+### 12.D.4 Engineering
+
+- `OdeSystem` gained two optional fields: `method` (the method of SciPy's
+  `solve_ivp`, default DOP853 as before) and `jac`. The kinase cascade is
+  stiff and uses Radau. No existing system changes behaviour.
+- Near a steady state the computed rates of the kinase cascade are rounding
+  noise, and implicit solvers asked to follow it to the engine's tolerances
+  took an unbounded number of steps in trials (LSODA, BDF and Radau all did
+  at some inputs). The system therefore returns exactly zero rates once
+  every rate is below 10⁻¹³ of the reaction rates it is the balance of. A run
+  then stays exactly constant; changes slower than that are not followed.
+- The vaccination model integrates the logarithm of the infectious share,
+  which falls by orders of magnitude between outbreaks.
+- Front end: none of the three needs a change to be usable. The parameters
+  `Km` and `kcat` of PM-312 are lists of ten numbers; `form` (PM-163) and
+  `uptake` (PM-265) are choices.

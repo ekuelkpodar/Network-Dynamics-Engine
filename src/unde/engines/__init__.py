@@ -7,6 +7,7 @@ the right one from :func:`engine_for`.
 
 from __future__ import annotations
 
+from . import e4_biology as _e4_biology  # noqa: F401  (registers its differential-equation systems)
 from . import e4_growth as _e4_growth  # noqa: F401  (registers its differential-equation systems)
 from . import e4_neural as _e4_neural  # noqa: F401  (registers its differential-equation systems)
 from . import e4_spiking as _e4_spiking  # noqa: F401  (registers its differential-equation systems)

@@ -2817,3 +2817,133 @@ def overload_minimum_largest_load(n_nodes: float, mean_distance: float) -> float
     hence the largest, is at least (N - 1)(l - 1) (Holme and Kim 2002, Eqs. 8
     and 9)."""
     return (float(n_nodes) - 1.0) * (float(mean_distance) - 1.0)
+# ------------------------------------------- Ross-Macdonald (mosquito-borne)
+def ross_macdonald_r0(m: float, a: float, b: float, c: float, g: float, v: float, r: float,
+                      form: str = "smith-mckenzie") -> float:
+    """Basic reproductive number R0 = m a^2 b c e^(-g v) / (g r) (Macdonald's
+    formula as given by Smith et al. 2012).  For the forms 'aron-may' and
+    'anderson-may' of the mosquito equation: the threshold quantity of those
+    equations, without e^(-g v) and, for 'aron-may', without c (own remark)."""
+    from .engines.e4_biology import ross_macdonald_r0 as r0
+
+    return r0(m, a, b, c, g, v, r, form)
+
+
+def ross_macdonald_vectorial_capacity(m: float, a: float, g: float, v: float) -> float:
+    """Vectorial capacity V = m a^2 e^(-g v) / g: infectious bites that eventually
+    arise from all the mosquitoes that bite one fully infectious person on one
+    day (Smith et al. 2012)."""
+    return m * a * a * math.exp(-g * v) / g
+
+
+def ross_macdonald_critical_density(a: float, b: float, c: float, g: float, v: float, r: float) -> float:
+    """Mosquitoes per human above which transmission sustains itself,
+    g r / (a^2 b c e^(-g v)): the density at which R0 = 1 (Smith et al. 2012)."""
+    return g * r / (a * a * b * c * math.exp(-g * v))
+
+
+def ross_macdonald_endemic(m: float, a: float, b: float, c: float, g: float, v: float, r: float,
+                           form: str = "smith-mckenzie") -> tuple[float, float]:
+    """Steady shares (infected humans, infectious mosquitoes) with the infection
+    present, (0, 0) when R0 <= 1; own derivation from the equations of Box 7 of
+    Smith et al. (2012) set to zero: x = (R0 - 1) / (R0 + u / g) with u = a c
+    (u = a for 'aron-may')."""
+    from .engines.e4_biology import ross_macdonald_endemic as endemic
+
+    return endemic(m, a, b, c, g, v, r, form)
+
+
+# ------------------------------------------------------- vaccination game
+def vaccination_critical_coverage(R0: float) -> float:
+    """Vaccine coverage that eliminates the disease: 1 - 1/R0 for R0 > 1, else 0
+    (Bauch and Earn 2004, Eq. 12)."""
+    from .engines.e4_biology import vaccination_critical_coverage as critical
+
+    return critical(R0)
+
+
+def vaccination_infection_probability(p: Any, R0: float) -> Any:
+    """Probability that an unvaccinated individual is eventually infected at
+    coverage p: 1 - 1/(R0 (1 - p)) below the critical coverage, 0 from there on
+    (Bauch and Earn 2004, Eq. 15 and Appendix)."""
+    from .engines.e4_biology import vaccination_infection_probability as risk
+
+    return risk(p, R0)
+
+
+def vaccination_equilibrium_uptake(r: float, R0: float) -> float:
+    """The convergently stable Nash equilibrium of the vaccination game for the
+    relative risk r: P* = 1 - 1/(R0 (1 - r)) when R0 (1 - r) > 1, else 0
+    (Bauch and Earn 2004, Eqs. 16-17)."""
+    from .engines.e4_biology import vaccination_equilibrium_uptake as uptake
+
+    return uptake(r, R0)
+
+
+def vaccination_endemic_state(p: float, R0: float, f: float) -> tuple[float, float]:
+    """Steady susceptible and infectious shares at coverage p: S = 1/R0 and
+    I = f (p_crit - p) / (1 + f) below the critical coverage, (1 - p, 0) from
+    there on (Bauch and Earn 2004, Eqs. 13-14)."""
+    from .engines.e4_biology import vaccination_endemic_state as state
+
+    return state(p, R0, f)
+
+
+def vaccination_payoff_gain(P: float, Q: float, epsilon: float, r: float, R0: float) -> float:
+    """Payoff gain of an individual who vaccinates with probability P over one
+    who vaccinates with probability Q, when a share epsilon of the population
+    plays P and the rest Q: [pi_p - r] (P - Q) with p = epsilon P + (1 - epsilon) Q
+    (Bauch and Earn 2004, Eqs. 3 and 6)."""
+    cover = epsilon * P + (1.0 - epsilon) * Q
+    return (float(vaccination_infection_probability(cover, R0)) - r) * (P - Q)
+
+
+def vaccination_risk_change(r: float, r_new: float, R0: float, epsilon: float = 0.0) -> tuple[float, float]:
+    """(payoff gain, change of uptake) after the perceived relative risk moves
+    from r to r_new: the closed forms of Table 1 of Bauch and Earn (2004).
+
+    The payoff gain is that of adopting the new equilibrium P' when a share
+    epsilon of the population already has and the rest still play the old
+    equilibrium P; the change of uptake is P' - P."""
+    risk_0 = 1.0 - 1.0 / R0  # probability of infection when nobody is vaccinated
+    old, new = r < risk_0, r_new < risk_0
+    if old and new:
+        gain = (1.0 - epsilon) * (r_new - r) ** 2 / (R0 * (1.0 - r) * (1.0 - ((1.0 - epsilon) * r_new + epsilon * r)))
+        return gain, (r - r_new) / (R0 * (1.0 - r) * (1.0 - r_new))
+    if old:
+        excess = R0 * (1.0 - r) - 1.0
+        uptake = 1.0 - 1.0 / (R0 * (1.0 - r))
+        return uptake * (r_new - risk_0 + (1.0 - epsilon) / R0 * excess / (1.0 + epsilon * excess)), -uptake
+    if new:
+        scaled = R0 * (1.0 - r_new)
+        return ((1.0 - epsilon) / R0 * (scaled - 1.0) ** 2 / (epsilon + (1.0 - epsilon) * scaled),
+                1.0 - 1.0 / scaled)
+    return 0.0, 0.0
+
+
+# --------------------------------------------------------- kinase cascade
+_KINASE_TOTALS = {"KKK_tot": 3.0, "KK_tot": 1200.0, "K_tot": 1200.0, "E2_tot": 0.3, "KKPase_tot": 0.3,
+                  "KPase_tot": 120.0}
+
+
+def kinase_cascade_response(E1_tot: float, Km: Any = 300.0, kcat: Any = 1.0,
+                            **totals: float) -> tuple[float, float, float]:
+    """Steady-state free active share of the three kinases (MAPKKK, MAPKK, MAPK)
+    of the cascade of Huang and Ferrell (1996) for the input E1_tot, by
+    numerical solution of their rate equations.  Concentrations in nM; totals
+    not given (KKK_tot, KK_tot, K_tot, E2_tot, KKPase_tot, KPase_tot) are the
+    source's."""
+    from .engines.e4_biology import kinase_response
+
+    return kinase_response(E1_tot, {**_KINASE_TOTALS, **totals}, Km, kcat)
+
+
+def kinase_cascade_hill(Km: Any = 300.0, kcat: Any = 1.0, **totals: float) -> list[dict[str, float]]:
+    """For MAPKKK, MAPKK and MAPK in turn: the inputs giving 10%, 50% and 90% of
+    the maximal steady-state response (EC10, EC50, EC90, in nM), the effective
+    Hill coefficient n_H = log 81 / log(EC90 / EC10) of Huang and Ferrell (1996)
+    and the maximal response.  Takes a few seconds: every point is a numerical
+    solution of the rate equations."""
+    from .engines.e4_biology import kinase_hill
+
+    return kinase_hill({**_KINASE_TOTALS, **totals}, Km, kcat)
