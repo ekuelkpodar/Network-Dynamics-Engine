@@ -401,6 +401,62 @@ class PairInfluenceRule(_Frozen):
         return self
 
 
+# ------------------------------------------------- E1 rules: imitation
+class ImitationRule(_Frozen):
+    """Two opinions that spread because nodes imitate their neighbours (engine
+    E1, on an undirected, unweighted static graph).
+
+    A node that *consults* looks at the opinions of its neighbours and changes
+    its own with probability ``f(x)``, where ``x`` is the fraction of its
+    neighbours that disagree with it::
+
+        f(x) = x**q + e * (1 - x**q - (1 - x)**q)
+
+    For a whole number ``q`` this is the probability of the following: draw
+    ``q`` neighbours at random, with repetition; if they all hold the same
+    opinion take it; if they do not, change opinion with probability ``e``.
+    With ``q = 1`` the node copies one neighbour chosen at random (``f(x) = x``).
+    A node without neighbours never changes by consulting.
+
+    ``clock`` says when nodes consult:
+
+    * ``random-sequential``  one node, chosen uniformly at random, consults per
+      elementary step, and N elementary steps are one unit of time.
+    * ``continuous``  every node consults at rate ``copy_rate``, independently
+      (exponential waiting times).  On this clock two further events are
+      available: every node changes opinion spontaneously at rate ``noise``;
+      and each node listed in ``biased_nodes`` that holds ``states[0]`` switches
+      to ``states[1]`` at rate ``bias_rate``, whatever its neighbours think.
+
+    ``states`` are the two opinions; the initially chosen nodes hold
+    ``states[1]``.  ``panel`` names the parameter q and ``flip_on_split`` the
+    parameter e (absent: q = 1, e = 0); ``copy_rate`` (absent: 1), ``noise``,
+    ``biased_nodes`` and ``bias_rate`` name parameters too.
+    """
+
+    kind: Literal["imitation"] = "imitation"
+    states: tuple[str, str]
+    clock: Literal["continuous", "random-sequential"]
+    copy_rate: str | None = None
+    panel: str | None = None
+    flip_on_split: str | None = None
+    noise: str | None = None
+    biased_nodes: str | None = None
+    bias_rate: str | None = None
+
+    @model_validator(mode="after")
+    def _check(self) -> ImitationRule:
+        if self.states[0] == self.states[1]:
+            raise ValueError("needs two different states")
+        if (self.biased_nodes is None) != (self.bias_rate is None):
+            raise ValueError("biased_nodes and bias_rate go together")
+        if self.flip_on_split is not None and self.panel is None:
+            raise ValueError("flip_on_split needs panel (with one neighbour consulted there is no split)")
+        if self.clock == "random-sequential" and (self.copy_rate, self.noise, self.bias_rate) != (None,) * 3:
+            raise ValueError("rates need the continuous clock")
+        return self
+
+
 # ---------------------------------------------------------------- E12 rules
 class AgentRule(_Frozen):
     """Agents that each follow a rule over continuous state or space (engine E12).
@@ -514,7 +570,7 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | BranchingRule | LoadRule | StructuralRule
            | TemporalOdeRule | GroupUpdateRule | AgentRule | AssignmentRule | NetworkSolveRule
            | ClearingRule | QueueRule | SandpileRule | DirectedPercolationRule | InvasionRule
-           | PairInfluenceRule)
+           | PairInfluenceRule | ImitationRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 

@@ -12,6 +12,7 @@ from .base import STOP_REASONS, BatchOutput, Compiled, Engine
 from .dispatch import RuleDispatch
 from .e1_discrete import DiscreteStateEngine
 from .e1_group import GroupUpdateEngine
+from .e1_imitation import ImitationEngine
 from .e1_pair import PairInfluenceEngine
 from .e2_monotone import MonotoneActivationEngine
 from .e3_linear import LinearOperatorEngine
@@ -50,6 +51,7 @@ RULE_ENGINES: dict[tuple[str, str], Engine] = {
     ("E10", "directed-percolation"): DirectedPercolationEngine(),
     ("E10", "invasion"): InvasionEngine(),
     ("E1", "pair-influence"): PairInfluenceEngine(),
+    ("E1", "imitation"): ImitationEngine(),
 }
 
 

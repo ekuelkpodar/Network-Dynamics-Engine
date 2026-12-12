@@ -632,3 +632,83 @@ ending unanimous, all B with probability equal to its starting share of B
 (exact; verified on the full Markov chain of 6 sites). The two are not
 independent. This explains the source's 0.25, 0.25, 0.5 for a random start
 and its fit 1.02 c_B^2.12 (close to c_B²).
+## 9. Found while adding further models
+
+Each entry below is also recorded in the notes of the model's spec.
+
+### 9.1 PM-174 Zealot voter: the registry row disagrees with its source
+
+The row says "voter dynamics with nodes that never change opinion" and lists
+"number and placement of zealots" as parameters. The source (Mobilia 2003,
+read as arXiv:cond-mat/0304670v2) has one zealot, and it is not inflexible:
+it takes part in the voter dynamics like every other node and can be talked
+into −1, and in addition switches from −1 to +1 at rate γ (Eq. 1). The paper
+is clear, so the paper was implemented: parameters are the copy rate, γ and
+the list of zealots (default: node 0, the paper's single zealot). A zealot
+that never changes is the limit of large γ and comes from later papers.
+Chosen here, not in the paper: several zealots are allowed (the paper only
+remarks that its method covers several inhomogeneities), and on networks
+whose nodes differ in degree the voter dynamics is "copy a random neighbour"
+(the paper's verbal definition) rather than "rate β per disagreeing
+neighbour" (Eq. 1 as written for the lattice); on a lattice the two are the
+same with copy rate 2dβ. The paper's results are for an infinite lattice.
+What is checked: the simulation against the exact Markov chain and against
+Eq. 3 on a finite ring; Eqs. 9 and 11 against the exact solution of Eq. 3 on
+a long ring; the four numbers printed after Eq. 19. The two-dimensional
+results (Eqs. 13, 15) and the d ≥ 3 decay exponent were not checked.
+
+### 9.2 PM-109 Noisy voter: the source is a review
+
+The row's source is the 83-page review of Starnini et al. (arXiv:2507.11521,
+read as v2), not a paper that introduces the model; the row itself says
+"Review source". The sections that define and analyse the noisy voter were
+read (IV.A.1, IV.B.2 with Fig. 9, V.A.2.d, V.B.1 with Table II), not the
+whole review. The review states the model twice with different symbols
+(all-to-all rates with copy rate 1 and noise rate ε; network rates with copy
+rate 1 − 2Q and noise rate Q). They are the same two-parameter model, which
+matches the row's "copy rate, noise rate", so this was not treated as an
+ambiguity. One difference that matters in small systems: the all-to-all rates
+divide by N, while a node of a complete network has N − 1 neighbours; the
+all-to-all rates are recovered exactly with copy rate (N − 1)/N, and the
+tests of Fig. 9 do that. Eq. 18 (Fokker-Planck) gives the shape of the exact
+stationary distribution away from the two ends to within 1 %, but not its
+normalisation when ε N < 1, where most of the weight sits at the ends (at
+N = 500, ε = 1/2000 the exact probability of the middle value is 14 % below
+Eq. 18's). The alias row "Kirman ant recruitment model" points here; Kirman's
+paper was not read.
+
+### 9.3 PM-105 q-voter: registry claim, misprints, and Fig. 4
+
+The row claims a multilayer substrate; the source (Castellano, Muñoz,
+Pastor-Satorras 2009, the published article) has none. Not implemented.
+
+Misprints in the paper, not followed: Sec. III.B says the
+directed-percolation transition appears "at ε1" where ε2 is meant; Sec. IV.B
+calls the two-dimensional critical point for q = 4 "ε = ε1 = 1/4", while
+Eq. 24 gives ε1 = 3/14 and ε2 = 1/4.
+
+Not reproduced as printed: the exit probability of Fig. 4 and Eq. 28 at
+small N. Eq. 28 agrees to four decimals with the exact chain of the paper's
+own mean-field probabilities (Eqs. 2-3, which take the share of disagreeing
+neighbours as n/N, "a simplification which provides valid results in the
+limit of large N"). The model as defined in Sec. II, run on a complete
+network where a node has N − 1 neighbours, gives different values: at
+N = 100, 0.188 against 0.219 from x = 0.3 and 0.337 against 0.357 from
+x = 0.4; at N = 1000, 0.230 against 0.240 from x = 0.4; at N = 10 000, 0.068
+against 0.070. The simulation agrees with the exact chain for N − 1
+neighbours within statistical error, which is what the tests assert. The gap
+closes only slowly because ε = 3/14 is the mean-field critical point, where a
+shift of order 1/N in the drift is not negligible against the noise. Whether
+the paper's own simulations counted the node among its neighbours is not
+stated; the symbols of Fig. 4 lie on the lines of Eq. 28 as far as the plot
+can be read. The N^1/2 growth of the consensus time at
+ε = 3/14, logarithmic growth below and exponential growth above 1/4 (Fig. 3)
+are reproduced from the exact chain. The two-dimensional results (Figs. 5-7,
+lattices of 5000 × 5000) were not attempted.
+
+### 9.4 PM-045 Voter: still blocked
+
+Nothing was implemented for PM-045; its source is still not retrieved. The
+q-voter model at q = 1 and the noisy voter at noise rate 0 are voter
+dynamics by their own sources' definitions and run as such, on the
+random-sequential and the continuous clock respectively.

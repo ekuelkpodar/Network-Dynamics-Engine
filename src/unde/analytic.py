@@ -1039,3 +1039,210 @@ def sznajd_final_state_estimate(share_odd: float, share_even: float | None = Non
     a = float(share_odd)
     b = a if share_even is None else float(share_even)
     return {"all_B": a * b, "all_A": (1.0 - a) * (1.0 - b), "alternating": a * (1.0 - b) + b * (1.0 - a)}
+# ------------------------------------------- imitation: voter-type models
+def imitation_flip_probability(x: Any, q: float = 1.0, e: float = 0.0) -> NDArray[np.float64]:
+    """f(x, q) = x^q + e [1 - x^q - (1 - x)^q]: the probability that a node of
+    the q-voter model changes opinion when a fraction ``x`` of its neighbours
+    disagree with it (Castellano, Muñoz, Pastor-Satorras 2009, Eq. 1).  For a
+    whole number q it is the probability that q neighbours drawn with
+    repetition all disagree, plus ``e`` times the probability that they are
+    split.  q = 1 gives the voter model, f = x, whatever ``e``."""
+    x = np.asarray(x, np.float64)
+    return np.asarray(x ** q + e * (1.0 - x ** q - (1.0 - x) ** q), np.float64)
+
+
+def q_voter_drift(x: Any, q: float, e: float) -> NDArray[np.float64]:
+    """Drift v(x) = (1 - x) f(x, q) - x f(1 - x, q) of the fraction x of +1
+    nodes on a fully connected network (Castellano et al. 2009, Eq. 8)."""
+    x = np.asarray(x, np.float64)
+    return np.asarray((1.0 - x) * imitation_flip_probability(x, q, e)
+                      - x * imitation_flip_probability(1.0 - x, q, e), np.float64)
+
+
+def q_voter_diffusion(x: Any, q: float, e: float, n: int) -> NDArray[np.float64]:
+    """Diffusion coefficient D(x) = [(1 - x) f(x, q) + x f(1 - x, q)] / N
+    (Castellano et al. 2009, Eq. 9)."""
+    x = np.asarray(x, np.float64)
+    return np.asarray(((1.0 - x) * imitation_flip_probability(x, q, e)
+                       + x * imitation_flip_probability(1.0 - x, q, e)) / n, np.float64)
+
+
+def q_voter_langevin_coefficients(q: float, e: float) -> tuple[float, float]:
+    """(a, b) of the drift v(phi) = (1 - phi^2)(a phi - b phi^3) of the
+    magnetisation phi = 2x - 1, to lowest order in phi (Castellano et al. 2009,
+    Eqs. 15, 20, 21).  Mean field (fully connected network)."""
+    a = 2.0 ** (1.0 - q) * (q - 1.0) - 2.0 * e * (1.0 - 2.0 ** (1.0 - q))
+    b = (2.0 ** -q * (q - 1.0) * (q - 2.0) * (1.0 - q / 3.0)
+         + 2.0 * e * (1.0 - 2.0 ** -q * (2.0 - q + q * q)))
+    return float(a), float(b)
+
+
+def q_voter_transition_points(q: float) -> tuple[float, float]:
+    """(e1, e2) for the q-voter model on a fully connected network (Castellano
+    et al. 2009, Eqs. 22-23): at e = e1 the coefficient a vanishes (the
+    disordered state phi = 0 changes stability) and at e = e2 a = b (the
+    consensus states phi = ±1 change stability).  For q > 1, e > max(e1, e2)
+    is the disordered phase and e < min(e1, e2) the phase that orders into
+    consensus.  Not defined at q = 1, where a = b = 0 for every e."""
+    if q == 1.0:
+        raise ValueError("at q = 1 the model is the voter model for every e: no transition")
+    e1 = (q - 1.0) / (2.0 ** q - 2.0)
+    e2 = ((q ** 3 / 3.0 - 2.0 * q * q + 17.0 * q / 3.0 - 4.0)
+          / (2.0 ** (q + 2.0) - 2.0 * (4.0 - q + q * q)))
+    return float(e1), float(e2)
+
+
+def q_voter_exit_probability(x: Any, q: float, e: float, n: int, grid: int = 20001) -> NDArray[np.float64]:
+    """Probability E(x) that a fully connected network of ``n`` nodes that
+    starts with a fraction ``x`` of +1 nodes ends with all nodes +1, from the
+    backward Fokker-Planck equation v E' + (D/2) E'' = 0 with E(0) = 0,
+    E(1) = 1 (Castellano et al. 2009, Eq. 10), solved by quadrature on
+    ``grid`` points.  A diffusion approximation: accurate for large ``n``."""
+    y = np.linspace(0.0, 1.0, grid)[1:-1]
+    rate = 2.0 * q_voter_drift(y, q, e) / q_voter_diffusion(y, q, e, n)
+    h = y[1] - y[0]
+    log_psi = -np.concatenate([[0.0], np.cumsum(0.5 * (rate[1:] + rate[:-1]) * h)])
+    psi = np.exp(log_psi - log_psi.max())
+    cum = np.concatenate([[0.0], np.cumsum(0.5 * (psi[1:] + psi[:-1]) * h)])
+    # the two end intervals, (0, y[0]) and (y[-1], 1), with the integrand taken constant
+    total = cum[-1] + h * (psi[0] + psi[-1])
+    return np.asarray(np.interp(np.asarray(x, np.float64), np.concatenate([[0.0], y, [1.0]]),
+                                np.concatenate([[0.0], cum + h * psi[0], [total]]) / total), np.float64)
+
+
+def q_voter_exit_probability_q4(x: Any, n: int) -> NDArray[np.float64]:
+    """Castellano et al. 2009, Eq. 28, as printed: the exit probability for
+    q = 4 at e = 3/14 on a fully connected network of ``n`` nodes,
+    E(x) = I(x) / I(1) with
+    I(x) = integral from 0 to x of exp[-(n/12)(2y - 1)^2] (24y^2 - 24y + 13)^(7n/72) dy."""
+    from scipy.integrate import quad
+
+    def integrand(y: float) -> float:
+        # divided by its value at y = 1/2, which is 7^(7n/72), to stay in range
+        return math.exp(-(n / 12.0) * (2.0 * y - 1.0) ** 2
+                        + (7.0 * n / 72.0) * math.log((24.0 * y * y - 24.0 * y + 13.0) / 7.0))
+
+    whole = quad(integrand, 0.0, 1.0, limit=400)[0]
+    xs = np.atleast_1d(np.asarray(x, np.float64))
+    out = np.array([quad(integrand, 0.0, float(v), limit=400)[0] / whole for v in xs])
+    return np.asarray(out.reshape(np.shape(x)), np.float64)
+
+
+def noisy_voter_mean_fraction(t: Any, x0: float, noise: float) -> NDArray[np.float64]:
+    """Mean fraction of nodes holding opinion 1 at time ``t`` in the noisy
+    voter model: the solution x(t) = 1/2 + (x0 - 1/2) exp(-2 noise t) of
+    dx/dt = noise (1 - 2x) (Starnini et al. 2025, Eq. 19).  The source gives it
+    as the infinite-population limit with all-to-all interaction; because the
+    drift is linear it is also the exact mean for any finite population and on
+    any network in which all nodes have the same degree (copying then leaves
+    the mean unchanged, whatever the copy rate)."""
+    t = np.asarray(t, np.float64)
+    return np.asarray(0.5 + (x0 - 0.5) * np.exp(-2.0 * noise * t), np.float64)
+
+
+def noisy_voter_stationary_density(x: Any, noise: float, n: int) -> NDArray[np.float64]:
+    """Stationary density of the fraction x of agents holding opinion 1 in the
+    all-to-all noisy voter model with copy rate 1,
+    p(x) proportional to [2x(1 - x) + noise]^(noise n - 1)
+    (Starnini et al. 2025, Eq. 18; a Fokker-Planck approximation), normalised
+    on [0, 1].  Two peaks at the ends for noise * n < 1, one in the middle
+    for noise * n > 1."""
+    from scipy.integrate import quad
+
+    def shape(v: float) -> float:
+        return float((2.0 * v * (1.0 - v) + noise) ** (noise * n - 1.0))
+
+    norm = quad(shape, 0.0, 1.0, limit=400)[0]
+    x = np.asarray(x, np.float64)
+    return np.asarray((2.0 * x * (1.0 - x) + noise) ** (noise * n - 1.0) / norm, np.float64)
+
+
+def noisy_voter_stationary_counts(n: int, noise: float, copy_rate: float = 1.0) -> NDArray[np.float64]:
+    """Exact stationary distribution of the number k of agents holding opinion 1
+    under the all-to-all rates of Starnini et al. 2025, Sec. V.A.2.d
+    (k -> k + 1 at rate (n - k)(copy_rate k / n + noise), k -> k - 1 at rate
+    k (copy_rate (n - k) / n + noise)): a beta-binomial distribution with both
+    shape parameters equal to noise * n / copy_rate.
+
+    Own derivation from detailed balance of that birth-death chain; the source
+    prints only the Fokker-Planck density (:func:`noisy_voter_stationary_density`).
+    The distribution is flat at noise * n = copy_rate, which is the source's
+    transition point noise * n = 1 exactly.  Returns the n + 1 probabilities."""
+    from scipy.stats import betabinom
+
+    alpha = noise * n / copy_rate
+    return np.asarray(betabinom.pmf(np.arange(n + 1), n, alpha, alpha), np.float64)
+
+
+def voter_mean_opinion(graph: StaticGraph, t: float, initial: Any, copy_rate: float = 1.0,
+                       noise: float = 0.0, biased: Any = (), bias_rate: float = 0.0) -> NDArray[np.float64]:
+    """Mean opinion S_i(t), on the scale -1 to +1, of every node of a voter
+    model in continuous time in which each node copies a neighbour chosen
+    uniformly at random at rate ``copy_rate``, changes opinion spontaneously at
+    rate ``noise``, and the nodes in ``biased`` switch from -1 to +1 at rate
+    ``bias_rate``.  ``initial`` is S_i(0).
+
+    The means obey a closed linear system, exact on any finite network:
+    dS_i/dt = copy_rate (mean of S over the neighbours of i - S_i) - 2 noise S_i
+    + bias_rate (1 - S_i) [i biased].  On a hypercubic lattice in d dimensions
+    with ``copy_rate`` = 2 d beta, noise = 0 and one biased node this is Eq. 3
+    of Mobilia 2003.  Solved with the matrix exponential."""
+    n = graph.n_nodes
+    deg = np.diff(graph.indptr).astype(np.float64)
+    inv = np.divide(1.0, deg, out=np.zeros(n), where=deg > 0)
+    adj = sp.csr_array((np.ones(graph.indices.size), graph.indices, graph.indptr), shape=(n, n))
+    z = np.zeros(n)
+    z[np.asarray(biased, np.int64)] = 1.0
+    linear = (sp.diags_array(copy_rate * inv) @ adj
+              - sp.diags_array(copy_rate * (deg > 0) + 2.0 * noise + bias_rate * z))
+    # one extra variable held at 1 carries the constant term bias_rate * z
+    top = sp.hstack([linear, sp.csr_array((bias_rate * z).reshape(n, 1))])
+    full: Any = sp.csc_array(sp.vstack([top, sp.csr_array((1, n + 1))]))
+    start = np.concatenate([np.asarray(initial, np.float64) * np.ones(n), [1.0]])
+    return np.asarray(spla.expm_multiply(full * float(t), start)[:n], np.float64)
+
+
+def zealot_magnetization_1d(r: Any, t: Any, beta: float, gamma: float) -> NDArray[np.float64]:
+    """Long-time mean opinion at distance ``r`` from a single zealot on an
+    infinite chain that starts with zero mean opinion everywhere:
+    S_r(t) = 1 - (r + 2 beta / gamma) / sqrt(pi beta t), for beta t >> 1 and r
+    fixed (Mobilia 2003, Eq. 11; r = 0 gives Eq. 9).  ``beta`` is the rate at
+    which a voter adopts the opinion of each neighbour that disagrees with it
+    (a copy rate of 2 beta on the chain) and ``gamma`` the zealot's rate."""
+    r = np.asarray(r, np.float64)
+    t = np.asarray(t, np.float64)
+    return np.asarray(1.0 - (r + 2.0 * beta / gamma) / np.sqrt(math.pi * beta * t), np.float64)
+
+
+def cubic_lattice_green(r: tuple[int, int, int]) -> float:
+    """G(r) = integral over the Brillouin zone of exp(-i q.r) / (3 - cos q1 -
+    cos q2 - cos q3) d^3q / (2 pi)^3 for the simple cubic lattice, computed as
+    the integral over u from 0 to infinity of exp(-3u) I_r1(u) I_r2(u) I_r3(u)
+    (Mobilia 2003, Eqs. 5-6 at s = 0, where his I-hat_r(0, beta) = G(r) / (2 beta)).
+    G(0) is the closed form g0 quoted there from Glasser and Boersma,
+    (sqrt(3) - 1) Gamma(1/24)^2 Gamma(11/24)^2 / (96 pi^3) = 0.505462..."""
+    from scipy.integrate import quad
+    from scipy.special import ive
+
+    a = tuple(abs(int(v)) for v in r)
+    if a == (0, 0, 0):
+        return (math.sqrt(3.0) - 1.0) / (96.0 * math.pi ** 3) * math.gamma(1 / 24) ** 2 * math.gamma(11 / 24) ** 2
+    cut = 400.0
+    body = quad(lambda u: float(ive(a[0], u) * ive(a[1], u) * ive(a[2], u)), 0.0, cut, limit=2000)[0]
+    # beyond the cut: each factor is (2 pi u)^-1/2 [1 - (4 r_i^2 - 1)/(8u) + ...]
+    s = sum(4.0 * v * v - 1.0 for v in a)
+    return float(body + (2.0 * math.pi) ** -1.5 * (2.0 * cut ** -0.5 - s / 12.0 * cut ** -1.5))
+
+
+def zealot_stationary_magnetization_3d(r: tuple[int, int, int], beta: float, gamma: float) -> float:
+    """Stationary mean opinion at lattice vector ``r`` from a single zealot on
+    an infinite simple cubic lattice: S_r = gamma G(r) / (2 beta + gamma g0)
+    (Mobilia 2003, Eq. 7 in the limit s -> 0; Eq. 17 writes the same with
+    Glasser and Boersma's rational triplets).  At r = 0: gamma g0 / (2 beta + gamma g0)."""
+    return gamma * cubic_lattice_green(r) / (2.0 * beta + gamma * cubic_lattice_green((0, 0, 0)))
+
+
+def zealot_stationary_magnetization_3d_continuum(distance: float, beta: float, gamma: float) -> float:
+    """The continuum form of :func:`zealot_stationary_magnetization_3d`:
+    S(r) = gamma / [2 pi (2 beta + gamma g0) r] (Mobilia 2003, Eq. 19)."""
+    return gamma / (2.0 * math.pi * (2.0 * beta + gamma * cubic_lattice_green((0, 0, 0))) * distance)

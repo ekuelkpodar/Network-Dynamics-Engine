@@ -17,6 +17,7 @@ from ..spec import (
     Contact,
     DirectedPercolationRule,
     GroupUpdateRule,
+    ImitationRule,
     InvasionRule,
     LinearRule,
     LoadRule,
@@ -1910,6 +1911,174 @@ SZNAJD = ModelSpec(
           "main rule, neighbours disagree all along the chain.",
 )
 
+_IMITATION_NOTE = (
+    "A node's neighbours are chosen uniformly at random, so networks with link weights are refused, "
+    "and the network must be undirected. A node without neighbours never copies. The run is cut "
+    "into steps of one unit of time and the counts are recorded at the end of each."
+)
+
+NOISY_VOTER = ModelSpec(
+    id="PM-109", name="Noisy voter", engine="E1",
+    summary="Everyone keeps copying the opinion of a random neighbour, and now and then changes "
+            "opinion for no reason, so the population never settles for good.",
+    rule=ImitationRule(states=("0", "1"), clock="continuous", copy_rate="copy_rate", noise="noise_rate"),
+    params=(
+        ParamSpec(name="copy_rate", symbol="h", unit="1/time", lower=0.0,
+                  meaning="rate at which each node copies the opinion of one neighbour chosen at random",
+                  default=1.0, default_origin="source",
+                  default_reason="Sec. V.A.2.d: the imitation term of the rates w± is n(N − n)/N, that is, "
+                                 "one imitation per agent per unit of time (Table II writes the same model "
+                                 "with copy rate 1 − 2Q and noise rate Q)"),
+        ParamSpec(name="noise_rate", symbol="ε", unit="1/time", lower=0.0,
+                  meaning="rate at which each node changes to the other opinion spontaneously",
+                  source_symbol="ε (Sec. V.A.2.d); Q in Table II"),
+    ),
+    source=SourceRef(
+        registry_source="https://doi.org/10.48550/arXiv.2507.11521",
+        implemented_from="Starnini, Baumann, Galla, Garcia, Iñiguez, Karsai, Lorenz, Sznajd-Weron, "
+                         "'Opinion dynamics: Statistical physics and beyond', arXiv:2507.11521v2 "
+                         "(20 May 2026)",
+        url="https://arxiv.org/abs/2507.11521", read="sections",
+        locations="Sec. IV.A.1 (voter model, the paragraphs on the noisy voter and on update order); "
+                  "Sec. IV.B.2 'Independent behavior as spontaneous opinion change: the noisy voter "
+                  "model' with Fig. 9 and its caption (N = 500, ε = 1/2000 and ε = 1/50); Sec. V.A.2.d "
+                  "'An example: the noisy voter model' (rates w±, Eqs. 18-19); Sec. V.B.1 with Table II "
+                  "(rates F and R of the noisy voter on networks)",
+        notes="The registry's source is this review (83 pages), not a paper that introduces the model; "
+              "only the sections listed were read. It defines the model twice, consistently: with "
+              "all-to-all interaction by the rates w+ = n(N − n)/N + ε(N − n) and w− = n(N − n)/N + εn "
+              "for the number n of agents in opinion 1 (Sec. V.A.2.d), and on a network by the rates at "
+              "which a node of degree k with m neighbours in opinion 1 changes, F = Q + (1 − 2Q) m/k and "
+              "R = Q + (1 − 2Q)(k − m)/k (Table II). Both are 'copy a random neighbour at rate h, change "
+              "spontaneously at rate ε' (h = 1 and h = 1 − 2Q, ε = Q), which is what runs here; 'noise' "
+              "means a change to the other opinion, not a fresh random choice. On a complete network of "
+              "N nodes a node has N − 1 neighbours, so the copying term is n(N − n)/(N − 1); the all-to-all "
+              "rates of Sec. V.A.2.d, which divide by N, are obtained exactly with copy_rate = (N − 1)/N. "
+              "Eq. 18 is a Fokker-Planck approximation: it gives the shape of the exact stationary "
+              "distribution away from the two ends, not its normalisation when εN < 1 (REGISTRY_ISSUES 9.2). "
+              "Not implemented: more than two opinions, nonlinear copying, zealots, ageing (other "
+              "sections of the review).",
+    ),
+    analytic=("noisy_voter_mean_fraction", "noisy_voter_stationary_density",
+              "noisy_voter_stationary_counts", "voter_mean_opinion"),
+    verification=(
+        "tests/verification/test_e1_imitation.py::test_noisy_voter_small_network_matches_exact_markov_chain",
+        "tests/verification/test_e1_imitation.py::test_noisy_voter_mean_follows_eq19",
+        "tests/verification/test_e1_imitation.py::test_noisy_voter_stationary_distribution_formulas",
+        "tests/verification/test_e1_imitation.py::test_noisy_voter_two_regimes_of_fig9",
+    ),
+    notes=_IMITATION_NOTE + " With noise there is no end state: a run needs a time limit.",
+)
+
+ZEALOT_VOTER = ModelSpec(
+    id="PM-174", name="Zealot voter", engine="E1",
+    summary="Everyone copies the opinion of a random neighbour, except that one individual, the "
+            "zealot, also keeps returning to the opinion it favours.",
+    rule=ImitationRule(states=("-1", "+1"), clock="continuous", copy_rate="copy_rate",
+                       biased_nodes="zealots", bias_rate="zealot_rate"),
+    params=(
+        ParamSpec(name="copy_rate", symbol="c", unit="1/time", lower=0.0,
+                  meaning="rate at which each node, the zealot included, copies the opinion of one "
+                          "neighbour chosen at random",
+                  default=1.0, default_origin="chosen", default_reason=_TIME_UNIT,
+                  source_symbol="2/τ = 2dβ on the d-dimensional lattice (Eq. 1)"),
+        ParamSpec(name="zealot_rate", symbol="γ", unit="1/time", lower=0.0,
+                  meaning="rate at which a zealot holding −1 switches to +1, whatever its neighbours think"),
+        ParamSpec(name="zealots", symbol="", kind="vector", lower=0.0,
+                  meaning="node numbers of the zealots",
+                  default=(0.0,), default_origin="source",
+                  default_reason="one zealot, at the site labelled 0 (text before Eq. 1); on a periodic "
+                                 "lattice every site is equivalent, on other networks node 0 is whichever "
+                                 "node carries that number"),
+    ),
+    source=SourceRef(
+        registry_source="https://doi.org/10.1103/physrevlett.91.028701",
+        implemented_from="Mobilia, 'Does a single zealot affect an infinite group of voters?', Phys. Rev. "
+                         "Lett. 91, 028701 (2003); read as the author's preprint arXiv:cond-mat/0304670v2 "
+                         "(same paper)",
+        url="https://arxiv.org/abs/cond-mat/0304670", read="full",
+        locations="model definition and spin-flip rate, Eq. 1; equation for the local magnetisation, "
+                  "Eq. 3; one dimension, Eqs. 8-11; two dimensions, Eqs. 12-16; three dimensions, "
+                  "Eqs. 17-19 with the printed values at r = (3,1,0) and (3,1,1); total magnetisation, Eq. 20",
+        notes="The registry describes zealots as 'nodes that never change opinion' and lists 'number and "
+              "placement of zealots' as parameters. The paper's zealot is different: it takes part in the "
+              "voter dynamics like everyone else and can be talked into −1, and in addition switches from "
+              "−1 back to +1 at rate γ. That is what is implemented; a zealot that never changes is the "
+              "limit of large γ. The paper has one zealot on a hypercubic lattice and remarks that the "
+              "method covers several inhomogeneities; a list of zealots, all favouring +1 at the same "
+              "rate, on any undirected network is allowed here. On a lattice the paper's rate (Eq. 1) is "
+              "β for each neighbour that disagrees, which equals copying a random neighbour at rate "
+              "2dβ; on a network whose nodes differ in degree the two readings differ, and the paper's "
+              "verbal definition (choose an individual, give it the opinion of a randomly chosen "
+              "neighbour) is followed. The paper's results are for an infinite lattice; on a finite "
+              "connected network every run ends with everyone at +1.",
+    ),
+    analytic=("voter_mean_opinion", "zealot_magnetization_1d", "zealot_stationary_magnetization_3d",
+              "zealot_stationary_magnetization_3d_continuum", "cubic_lattice_green"),
+    verification=(
+        "tests/verification/test_e1_imitation.py::test_zealot_small_network_matches_exact_markov_chain",
+        "tests/verification/test_e1_imitation.py::test_zealot_local_magnetisation_follows_eq3",
+        "tests/verification/test_e1_imitation.py::test_zealot_one_dimensional_asymptotics_eq9_eq11",
+        "tests/verification/test_e1_imitation.py::test_zealot_three_dimensional_values_printed_in_the_paper",
+    ),
+    notes=_IMITATION_NOTE,
+)
+
+Q_VOTER = ModelSpec(
+    id="PM-105", name="q-voter", engine="E1",
+    summary="A voter asks q neighbours: if they all agree it adopts their opinion, and if they "
+            "disagree among themselves it may still change its mind, with a small probability.",
+    rule=ImitationRule(states=("-1", "+1"), clock="random-sequential", panel="q", flip_on_split="epsilon"),
+    params=(
+        ParamSpec(name="q", symbol="q", lower=0.0,
+                  meaning="number of neighbours consulted, drawn at random with repetition; a value "
+                          "that is not a whole number is allowed and uses the flip probability of Eq. 1"),
+        ParamSpec(name="epsilon", symbol="ε", lower=0.0, upper=1.0,
+                  meaning="probability that the voter changes opinion when the consulted neighbours "
+                          "do not all agree"),
+    ),
+    source=SourceRef(
+        registry_source="https://doi.org/10.1103/physreve.80.041129",
+        implemented_from="Castellano, Muñoz, Pastor-Satorras, 'Nonlinear q-voter model', Phys. Rev. E 80, "
+                         "041129 (2009), the published article from the UPC repository",
+        url="https://upcommons.upc.edu/bitstream/2117/7723/1/e041129%20nonlinear%20q-voter%20model.pdf",
+        read="full",
+        locations="Sec. II: update rule (i)-(v) and Eq. 1; Sec. III.A: Eqs. 2-14; Sec. III.B: Eqs. 15-23 and "
+                  "Fig. 2; Sec. III.C: Eqs. 24-28, Figs. 3-4; Sec. IV: Eq. 29, Figs. 5-7; Sec. V",
+        notes="One elementary step: a node chosen at random changes opinion with probability f(x, q) = "
+              "x^q + ε[1 − x^q − (1 − x)^q], x being the fraction of its neighbours that disagree (Eq. 1); "
+              "N elementary steps are one unit of time (rule v). For a whole number q this is exactly the "
+              "paper's rule of drawing q neighbours with repetition; the paper states that Eq. 1 'can be "
+              "considered as the definition of the q-voter model for real values of q', and that is how "
+              "other values of q run. The variant without repetition (Sec. V) is not implemented. The "
+              "paper's mean-field formulas take x = n/N, 'a simplification which provides valid results in "
+              "the limit of large N'; on a complete network a node has N − 1 neighbours. Misprints in the "
+              "paper, not followed: Sec. III.B says the directed-percolation transition appears 'at ε1' "
+              "where ε2 is meant; Sec. IV.B calls the two-dimensional critical point for q = 4 'ε = ε1 = "
+              "1/4', while Eq. 24 gives ε1 = 3/14 and ε2 = 1/4. Not reproduced as printed: the exit "
+              "probability of Fig. 4 and Eq. 28 at small N. Eq. 28 matches the chain of the paper's "
+              "mean-field probabilities (x = n/N) to four decimals, but on a complete network of 100 nodes "
+              "the model gives 0.188 where Eq. 28 gives 0.219 (from x = 0.3); the gap shrinks slowly with N "
+              "(REGISTRY_ISSUES 9.3). The tests compare the simulation with the exact chain for N − 1 "
+              "neighbours. Figs. 2-5 were looked at as images, Figs. 1, 6 and 7 through their captions and "
+              "the text only; the two-dimensional results were not checked. The registry also claims "
+              "multilayer networks; the paper has none and that is not implemented.",
+    ),
+    analytic=("imitation_flip_probability", "q_voter_drift", "q_voter_diffusion",
+              "q_voter_langevin_coefficients", "q_voter_transition_points",
+              "q_voter_exit_probability", "q_voter_exit_probability_q4"),
+    verification=(
+        "tests/verification/test_e1_imitation.py::test_flip_probability_is_the_rule_of_drawing_q_neighbours",
+        "tests/verification/test_e1_imitation.py::test_q_voter_small_network_matches_exact_markov_chain",
+        "tests/verification/test_e1_imitation.py::test_q_voter_mean_field_formulas_match_the_paper",
+        "tests/verification/test_e1_imitation.py::test_q_voter_exit_probability_formula_eq28",
+        "tests/verification/test_e1_imitation.py::test_q_voter_on_complete_network_matches_exact_chain",
+        "tests/verification/test_e1_imitation.py::test_q_voter_consensus_time_growth_of_fig3",
+        "tests/verification/test_e1_imitation.py::test_q_equal_to_one_is_the_voter_model",
+    ),
+    notes=_IMITATION_NOTE,
+)
+
 SPECS: tuple[ModelSpec, ...] = (
     SI, SIS, SIR, SIRS, SEIR, SEIRS,
     INDEPENDENT_CASCADE, LINEAR_THRESHOLD, WATTS,
@@ -1925,6 +2094,7 @@ SPECS: tuple[ModelSpec, ...] = (
     SWING, REPLICATOR,
     CORE_PERCOLATION, DIRECTED_PERCOLATION, INVASION_PERCOLATION,
     DEFFUANT_WEISBUCH, NAMING_GAME, SZNAJD,
+    NOISY_VOTER, ZEALOT_VOTER, Q_VOTER,
 )
 
 #: Registry rows that were attempted and could not be implemented, with the reason.

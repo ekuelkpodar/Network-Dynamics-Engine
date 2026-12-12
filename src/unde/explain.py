@@ -26,6 +26,7 @@ from .spec import (
     Contact,
     DirectedPercolationRule,
     GroupUpdateRule,
+    ImitationRule,
     InvasionRule,
     LinearRule,
     LoadRule,
@@ -115,6 +116,8 @@ def how_it_works(spec: ModelSpec, variant: str | None = None) -> list[str]:
                     | ClearingRule | QueueRule | SandpileRule | DirectedPercolationRule
                     | InvasionRule | PairInfluenceRule):
         out.extend(_how_phase4(spec, rule))
+    elif isinstance(rule, ImitationRule):
+        out.extend(_how_imitation(spec, rule))
     elif isinstance(rule, AgentRule):
         out.extend(_how_agents(spec, rule))
     else:
@@ -464,6 +467,52 @@ def _how_phase4(spec: ModelSpec, rule: Any) -> list[str]:
     ]
 
 
+def _how_imitation(spec: ModelSpec, rule: ImitationRule) -> list[str]:
+    """Sentences for imitation rules (voter-type models)."""
+    lose, win = rule.states
+    out = [f"Every node holds one of two opinions: {lose} or {win}."]
+    if rule.panel is None:
+        consult = ("it picks one of its neighbours at random and takes that neighbour's opinion "
+                   "(nothing changes if they already agree)")
+    else:
+        q = _sym(spec, rule.panel)
+        split = (f"if they disagree among themselves it changes its opinion with probability "
+                 f"{_sym(spec, rule.flip_on_split)}" if rule.flip_on_split else
+                 "if they disagree among themselves it keeps its opinion")
+        consult = (f"it asks {q} of its neighbours, drawn at random (the same neighbour can be drawn "
+                   f"more than once): if they all hold the same opinion it takes that opinion; {split}")
+    if rule.clock == "random-sequential":
+        out.append(f"One node at a time, chosen at random, is updated: {consult}.")
+        out.append("As many updates as there are nodes make one unit of time, so on average every "
+                   "node is updated once per unit of time.")
+    else:
+        rate = f"rate {_sym(spec, rule.copy_rate)}" if rule.copy_rate else "rate 1"
+        out.append(f"Each node, at {rate} and independently of the others, does the following: {consult}.")
+        if rule.noise:
+            out.append(f"Each node also changes to the other opinion at rate {_sym(spec, rule.noise)}, "
+                       "whatever its neighbours think.")
+        if rule.bias_rate:
+            out.append(f"The nodes listed as {rule.biased_nodes} take part like everyone else and can be "
+                       f"talked into {lose}; but while one of them holds {lose} it switches back to {win} "
+                       f"at rate {_sym(spec, rule.bias_rate)}, whatever its neighbours think.")
+        out.append("Time is continuous. A rate r means the waiting time is random with mean 1/r "
+                   "(exponentially distributed), so changes happen one at a time, in random order.")
+    if rule.panel is not None:
+        out.append("With a number of neighbours that is not whole, the probability of changing is "
+                   "given by the same formula as for whole numbers: x^q + ε(1 − x^q − (1 − x)^q), "
+                   "where x is the share of the node's neighbours that disagree with it.")
+    end = ("no link joins two nodes of different opinion" if not rule.bias_rate else
+           f"everyone holds {win} (or nobody disagrees and no listed node holds {lose})")
+    if rule.noise:
+        out.append(f"The run starts with the chosen nodes at {win} and all others at {lose}. With "
+                   f"spontaneous changes there is no end state (unless {_sym(spec, rule.noise)} is 0): "
+                   "the run ends at the time limit.")
+    else:
+        out.append(f"The run starts with the chosen nodes at {win} and all others at {lose}. It ends "
+                   f"when {end}, since nothing can change after that, or at a limit.")
+    return out
+
+
 def _how_agents(spec: ModelSpec, rule: AgentRule) -> list[str]:
     """Steps of the agent models (engine E12), one branch per rule function."""
     if rule.model == "vicsek":
@@ -743,6 +792,34 @@ def _phase4_hints(spec: ModelSpec, graph: Any, p: dict[str, Any]) -> list[str]:
             out.append(f"The tipping point is {100 * pf:.1f}% in favour at the start, {base}: below it "
                        f"support collapses to nobody, above it support {up}. In a population of "
                        f"{graph.n_nodes:,} chance can decide runs that start close to the tipping point.")
+    if spec.id == "PM-109" and kind == "static" and float(p["copy_rate"]) > 0:
+        ratio = float(p["noise_rate"]) * graph.n_nodes / float(p["copy_rate"])
+        if ratio > 0:
+            side = ("above 1: both opinions are expected to coexist, each held by about half of the nodes"
+                    if ratio > 1 else
+                    "below 1: the population is expected to sit near one consensus or the other, "
+                    "with occasional switches" if ratio < 1 else "exactly 1, the transition point")
+            out.append(f"With all-to-all interaction the behaviour changes where ε × N / h = 1 "
+                       f"(Starnini et al. 2025, Eq. 18). Here it is {ratio:.3g}, {side}. This is a "
+                       "finite-size effect, and on networks whose nodes differ in degree the point shifts.")
+    if spec.id == "PM-105" and float(p["q"]) != 1.0:
+        e1, e2 = analytic.q_voter_transition_points(float(p["q"]))
+        lo, hi = min(e1, e2), max(e1, e2)
+        eps = float(p["epsilon"])
+        if float(p["q"]) > 1:
+            where = ("above both: disorder, no lasting agreement" if eps > hi else
+                     "below both: the network orders into agreement quickly" if eps < lo else
+                     "between them")
+            out.append(f"On a fully connected network (mean field; Castellano et al. 2009, Eqs. 22-23) "
+                       f"the state with both opinions balanced changes stability at ε = {e1:.3g} and "
+                       f"full agreement at ε = {e2:.3g}. ε = {eps:.3g} is {where}. On lattices the paper "
+                       "finds a single transition instead, at ε = 1/4 for q = 4 in two dimensions.")
+    if spec.id == "PM-105" and float(p["q"]) == 1.0:
+        out.append("With q = 1 this is the voter model: ε plays no role.")
+    if spec.id == "PM-174" and kind == "static":
+        out.append("On a finite connected network every run ends with everyone at +1; the paper's "
+                   "results are for an infinite lattice, where in three or more dimensions the "
+                   "zealot's influence stays local.")
     if spec.id == "PM-296" and kind == "static" and graph.n_nodes % 2 == 0:
         n_persons = graph.n_nodes // 2
         bound = analytic.auction_value_bound(n_persons, float(p["epsilon"]))
@@ -965,6 +1042,27 @@ def what_to_watch(spec: ModelSpec, variant: str | None = None) -> list[str]:
                 f"Vary the initial number of nodes holding {b}: the chance of ending with everyone {b} "
                 "grows faster than in proportion.",
                 "Across many runs from the same start the endings differ: look at how often each occurs."]
+    if isinstance(rule, ImitationRule):
+        lose, win = rule.states
+        out = [f"The number of nodes holding {win} and {lose} over time.",
+               "Active links: links that join two nodes of different opinion. Their number falls as "
+               "regions of one opinion grow; at zero the population has split into parts that each agree."]
+        if rule.noise:
+            out += [f"Whether the count of {win} hovers around one half (both opinions coexist) or "
+                    "stays near all or nothing for long stretches, with occasional switches.",
+                    "Across many runs, or over a long run, look at the distribution of that count: "
+                    "one hump in the middle, or two peaks at the ends."]
+        elif rule.bias_rate:
+            out += [f"How fast the share holding {win} grows: the favoured opinion spreads outwards "
+                    "from the listed nodes.",
+                    "The time at which the run ended (absorbed time) and the number of opinion changes."]
+        else:
+            out += [f"Whether the run ended with everyone at {win} or everyone at {lose}, and when "
+                    "(absorbed time).",
+                    f"Across many runs: the share that end with everyone at {win}, as a function of "
+                    "the number that start there, and how the time to agreement grows with the size "
+                    "of the network."]
+        return out
     if isinstance(rule, OdeRule) and rule.system == "kuramoto":
         return ["r, the order parameter, over time: near 0 the oscillators are out of step, "
                 "near 1 they move together.",
