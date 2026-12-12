@@ -1,4 +1,4 @@
-"""Computational engines: E1-E7 and E10.
+"""Computational engines: E1-E8, E10, E12 and E13.
 
 ``ENGINES`` holds the main implementation of each engine code.  A code can have
 further implementations for other kinds of rule (``RULE_ENGINES``); callers get
@@ -18,8 +18,10 @@ from .e4_temporal import TemporalOdeEngine
 from .e5_point import PointProcessEngine
 from .e6_branching import BranchingEngine
 from .e7_load import LoadEngine
+from .e8_flow import FlowEngine
 from .e10_structural import StructuralEngine
 from .e12_agent import AgentEngine
+from .e13_network_solver import NetworkSolverEngine
 
 ENGINES: dict[str, Engine] = {
     "E1": DiscreteStateEngine(),
@@ -29,8 +31,10 @@ ENGINES: dict[str, Engine] = {
     "E5": PointProcessEngine(),
     "E6": BranchingEngine(),
     "E7": LoadEngine(),
+    "E8": FlowEngine(),
     "E10": StructuralEngine(),
     "E12": AgentEngine(),
+    "E13": NetworkSolverEngine(),
 }
 
 #: further implementations of an engine code, by (engine code, rule kind)

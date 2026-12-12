@@ -10,6 +10,7 @@ from __future__ import annotations
 from ..spec import (
     ActivationRule,
     AgentRule,
+    AssignmentRule,
     BranchingRule,
     CompartmentalRule,
     Contact,
@@ -17,6 +18,7 @@ from ..spec import (
     LinearRule,
     LoadRule,
     ModelSpec,
+    NetworkSolveRule,
     OdeRule,
     ParamSpec,
     PointProcessRule,
@@ -873,6 +875,157 @@ HEGSELMANN_KRAUSE = ModelSpec(
     ),
 )
 
+DC_POWER_FLOW = ModelSpec(
+    id="PM-149", name="DC power flow", engine="E13",
+    summary="Power fed in and drawn at the nodes spreads over the lines in proportion to how "
+            "easily each line carries it.",
+    rule=NetworkSolveRule(problem="dc-power-flow"),
+    params=(
+        ParamSpec(name="injections", symbol="P", kind="vector",
+                  meaning="power fed in at each node, one value per node in node order: positive "
+                          "for supply, negative for demand, 0 for neither; they must sum to zero "
+                          "within every connected part of the network",
+                  source_symbol="P_i"),
+    ),
+    source=SourceRef(
+        registry_source="https://doi.org/10.1145/3199524.3199559",
+        implemented_from="Cetinay, Soltan, Kuipers, Zussman, Van Mieghem, 'Analyzing cascading failures in "
+                         "power grids under the AC and DC power flow models', ACM SIGMETRICS Perform. Eval. "
+                         "Rev. 45(3), 198-203 (2018), accepted author manuscript from the TU Delft repository",
+        url="https://repository.tudelft.nl/file/File_ed8a6bea-6338-4781-b54e-73366ff1d50d", read="full",
+        locations="Sec. 2.2: the three linearisation conditions and the DC power flow equations "
+                  "P_i = sum_k B_ik (theta_i - theta_k) (Eq. 4); Sec. 3.2: the flow on line {i, k} is "
+                  "|P_ik|, the flows do not depend on the slack node, and a solution exists for a "
+                  "connected network with balanced supply and demand; Sec. 3: each connected "
+                  "component operates on its own",
+        notes="The line susceptances B_ik are the edge weights (1 on an unweighted network, the library's "
+              "convention). Only the power flow equations are implemented, not the paper's cascade model "
+              "(line capacities, load shedding, outage rules) and not its AC equations. The paper prints "
+              "no worked DC example: its numbers are for IEEE test networks solved with MATPOWER, whose "
+              "data were not read. Supply and demand that do not balance are refused; the paper's "
+              "balancing rules belong to its cascade model. The reference node (angle 0) is the "
+              "lowest-numbered node of each connected part; the flows do not depend on it.",
+    ),
+    verification=(
+        "tests/verification/test_e13.py::test_dc_flow_matches_independent_dense_solve",
+        "tests/verification/test_e13.py::test_dc_flow_obeys_kirchhoff_laws",
+        "tests/verification/test_e13.py::test_dc_flow_on_hand_worked_networks",
+        "tests/verification/test_e13.py::test_dc_flow_is_slack_independent_and_linear",
+        "tests/verification/test_e13.py::test_dc_flow_large_networks_iterative_path",
+    ),
+)
+
+_FUSE_OPEN = (
+    "Points the paper leaves open and what is done here. (1) The paper says 'L x L' without saying "
+    "whether L counts nodes or bonds; here the network and the two bars are whatever you supply, and "
+    "the system length used to normalise the voltage is the smallest number of links between the "
+    "bars. (2) When several fuses are equally hot (always the case in an undiluted lattice) the "
+    "paper does not say which burns; here the first in link order (links sorted by their lower and "
+    "then their higher node number). (3) The paper solves the voltages by Gauss-Seidel relaxation on "
+    "the conducting backbone; here by a direct sparse solve on every part connected to a bar, which "
+    "gives the same voltages."
+)
+
+RANDOM_FUSE = ModelSpec(
+    id="PM-188", name="Random fuse network", engine="E13",
+    summary="A network of identical fuses between two bars: the fuse under the highest voltage burns "
+            "out, the current finds new routes, and this repeats until the network is cut in two.",
+    rule=NetworkSolveRule(problem="fuse", occupation="p"),
+    params=(
+        ParamSpec(name="p", symbol="p", lower=0.0, upper=1.0,
+                  meaning="probability that a link is a fuse to begin with; otherwise it is an insulator"),
+        ParamSpec(name="positive", symbol="", kind="vector", lower=0.0,
+                  meaning="node numbers that form the bar held at the applied voltage"),
+        ParamSpec(name="negative", symbol="", kind="vector", lower=0.0,
+                  meaning="node numbers that form the bar held at voltage zero"),
+    ),
+    source=SourceRef(
+        registry_source="https://doi.org/10.1051/jphyslet:019850046013058500",
+        implemented_from="de Arcangelis, Redner, Herrmann, 'A random fuse model for breaking processes', "
+                         "J. Physique Lett. 46, L-585 - L-590 (1985), the journal's pages as hosted by S. Redner",
+        url="https://sites.santafe.edu/~redner/pubs/pdf/jpl46-L585.pdf", read="full",
+        locations="p. L-586: the model (square lattice, a fuse with probability p, resistance 1 and "
+                  "critical voltage 1, irreversible burning) and the procedure (solve the node voltages, "
+                  "find the hottest bond, set the external voltage so that it just burns, divide that "
+                  "voltage by the system length, remove the bond, solve again, until the network is in "
+                  "two pieces); Fig. 2 caption (bars on two opposite sides, free sides); p. L-588: V_in, "
+                  "V_fin, G_in, G_fin and the statements about p = 1; Fig. 3 (values read off the plot)",
+        notes="The registry lists a 'threshold distribution' as a key parameter. The paper has none: all "
+              "fuses are identical (threshold 1) and the disorder is which links are fuses. A weighted "
+              "network is therefore refused. The registry's 'applied voltage' is not a free parameter "
+              "either: the paper adjusts it after every burning. The paper prints 'At p = 1, V_fin equals "
+              "unity' with a reason (equal drop across every bond) that applies to the intact network, "
+              "and says two sentences later that V_fin is considerably smaller than V_in near p = 1; "
+              "V_in = 1 is what is verified. The exponents z, x, t, v were not reproduced (no attempt). "
+              "The six voltages printed in the caption of Fig. 2 (about 0.1 on a 20 x 20 lattice at "
+              "p = 0.7) could not be reproduced with the normalisation the text defines and Fig. 3 uses "
+              "(which gives about 0.3 to 0.6 here); they are not asserted. " + _FUSE_OPEN,
+    ),
+    analytic=("uniform_lattice_conductance",),
+    verification=(
+        "tests/verification/test_e13.py::test_fuse_series_and_parallel_by_hand",
+        "tests/verification/test_e13.py::test_fuse_voltages_match_independent_dense_solve",
+        "tests/verification/test_e13.py::test_fuse_undiluted_lattice_statements",
+        "tests/verification/test_e13.py::test_fuse_last_fuse_carries_the_whole_current",
+        "tests/verification/test_e13.py::test_fuse_matches_independent_reference_implementation",
+        "tests/verification/test_e13.py::test_fuse_voltages_match_figure_3",
+    ),
+    notes=_FUSE_OPEN,
+)
+
+_AUCTION_OPEN = (
+    "Points the paper leaves open and what is done here. (1) Starting point: the paper allows any "
+    "prices with an empty assignment; here all prices start at 0, as in the paper's own example "
+    "(Fig. 6). (2) Ties: of equally good objects a person bids for the first in its list; of equal "
+    "highest bids the lowest-numbered person wins. (3) A person with a single admissible object has "
+    "no second-best value; the paper allows any bid from the current price plus epsilon upwards, and "
+    "here it bids exactly the price plus epsilon. (4) The paper assumes whole-number values; other "
+    "values are accepted, and then only the bound N x epsilon holds."
+)
+
+AUCTION = ModelSpec(
+    id="PM-296", name="Auction algorithm", engine="E8",
+    summary="Persons bid for objects. Each unassigned person bids for the object it values most at "
+            "current prices; the highest bidder takes the object and its price rises, until everyone has one.",
+    rule=AssignmentRule(method="auction", increment="epsilon"),
+    params=(
+        ParamSpec(name="epsilon", symbol="ε", lower=0.0,
+                  meaning="bid increment: the least amount by which a bid raises a price. The final "
+                          "assignment is within N × ε of the best total value, and is the best one when "
+                          "the values are whole numbers and ε < 1/N (N persons)",
+                  source_symbol="epsilon"),
+    ),
+    source=SourceRef(
+        registry_source="https://doi.org/10.1007/bf02186476",
+        implemented_from="Bertsekas, 'The auction algorithm: a distributed relaxation method for the "
+                         "assignment problem', Annals of Operations Research 14, 105-123 (1988), the "
+                         "journal's pages as hosted by the author",
+        url="https://web.mit.edu/dimitrib/www/TheAuctionAP.pdf", read="full",
+        locations="Sec. 2: the assignment problem, profit margin (Eq. 1), epsilon-complementary slackness "
+                  "(Eq. 4), bidding phase (Eqs. 5-7) and assignment phase (Eq. 8); Sec. 3: Proposition 1 "
+                  "(within N epsilon of optimal; optimal for integer values if epsilon < 1/N), Proposition 2 "
+                  "(termination if a complete assignment exists), facts a) and b), and the example of Fig. 6",
+        notes="Implemented: the synchronous (Jacobi) algorithm of Sec. 2 with a fixed epsilon. Not "
+              "implemented: epsilon-scaling (end of Sec. 3; its formula is not legible in the copy read), "
+              "the Gauss-Seidel and asynchronous variants, and the asymmetric problem. The computing times "
+              "of Sec. 5 (NETGEN problems on a VAX) were not reproduced. The network is read as persons "
+              "(nodes 0 to N-1) and objects (nodes N to 2N-1) with the value of a pair as the weight of "
+              "the link between them; a link of value exactly 0 cannot be stored as a link, so add the "
+              "same constant to every value, which does not change which assignment is best. "
+              + _AUCTION_OPEN,
+    ),
+    analytic=("auction_value_bound",),
+    verification=(
+        "tests/verification/test_e8.py::test_auction_is_optimal_for_integer_values",
+        "tests/verification/test_e8.py::test_auction_on_sparse_problems",
+        "tests/verification/test_e8.py::test_auction_within_n_epsilon_for_any_epsilon",
+        "tests/verification/test_e8.py::test_epsilon_complementary_slackness_every_round",
+        "tests/verification/test_e8.py::test_figure_6_rounds_grow_like_c_over_epsilon",
+        "tests/verification/test_e8.py::test_engine_run_matches_kernel_and_scipy",
+    ),
+    notes=_AUCTION_OPEN,
+)
+
 SPECS: tuple[ModelSpec, ...] = (
     SI, SIS, SIR, SIRS, SEIR, SEIRS,
     INDEPENDENT_CASCADE, LINEAR_THRESHOLD, WATTS,
@@ -882,6 +1035,7 @@ SPECS: tuple[ModelSpec, ...] = (
     ECHO_CHAMBERS,
     MAJORITY_RULE,
     VICSEK, HEGSELMANN_KRAUSE,
+    DC_POWER_FLOW, RANDOM_FUSE, AUCTION,
 )
 
 #: Registry rows that were attempted and could not be implemented, with the reason.

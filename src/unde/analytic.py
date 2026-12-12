@@ -459,3 +459,21 @@ def vicsek_order_upper_bound(eta: float, n: int) -> float:
     """
     s = 1.0 if eta == 0 else math.sin(eta / 2.0) / (eta / 2.0)
     return math.sqrt(s * s + (1.0 - s * s) / n)
+# ------------------------------------------------------- network solves
+def uniform_lattice_conductance(rows: int, cols: int) -> float:
+    """Conductance between the first and last row of a ``rows`` x ``cols``
+    square lattice of unit resistors with free sides: ``cols`` independent
+    chains of ``rows - 1`` resistors in series, because by symmetry no current
+    flows along the rows.  Exact; this is the undiluted (p = 1) network of the
+    random fuse model."""
+    if rows < 2 or cols < 1:
+        raise ValueError("needs at least two rows and one column")
+    return cols / (rows - 1)
+
+
+def auction_value_bound(n_persons: int, epsilon: float) -> float:
+    """Largest amount by which the total value of the assignment found by the
+    auction algorithm can fall short of the best possible: N x epsilon
+    (Bertsekas 1988, Proposition 1).  For whole-number values a shortfall
+    below 1 means the assignment is the best one."""
+    return n_persons * epsilon

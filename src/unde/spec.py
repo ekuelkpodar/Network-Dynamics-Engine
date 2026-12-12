@@ -311,9 +311,40 @@ class AgentRule(_Frozen):
     model: Literal["vicsek", "hegselmann-krause"]
 
 
+# ---------------------------------------------------------------- E8 rules
+class AssignmentRule(_Frozen):
+    """Assignment of persons to objects by bidding (engine E8).
+
+    * ``auction``  every unassigned person bids for the object that is worth most
+      to it at current prices; each object that receives bids goes to the highest
+      bidder at the price bid.  ``increment`` names the bid increment parameter.
+    """
+
+    kind: Literal["assignment"] = "assignment"
+    method: Literal["auction"]
+    increment: str
+
+
+# ---------------------------------------------------------------- E13 rules
+class NetworkSolveRule(_Frozen):
+    """Balance equations solved on the whole network at once (engine E13).
+
+    * ``dc-power-flow``  node angles from node injections and line susceptances
+      (the edge weights), then the flow on every line.
+    * ``fuse``           node voltages between two bars; the edge with the largest
+      voltage drop burns out and the voltages are solved again, until no
+      conducting path is left.  ``occupation`` names the probability that an edge
+      is a fuse to begin with.
+    """
+
+    kind: Literal["network-solve"] = "network-solve"
+    problem: Literal["dc-power-flow", "fuse"]
+    occupation: str | None = None
+
+
 AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProcessRule
            | BranchingRule | LoadRule | StructuralRule
-           | TemporalOdeRule | GroupUpdateRule | AgentRule)
+           | TemporalOdeRule | GroupUpdateRule | AgentRule | AssignmentRule | NetworkSolveRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 
@@ -322,7 +353,7 @@ class ModelSpec(_Frozen):
 
     id: str
     name: str
-    engine: Literal["E1", "E2", "E3", "E4", "E5", "E6", "E7", "E10", "E12"]
+    engine: Literal["E1", "E2", "E3", "E4", "E5", "E6", "E7", "E8", "E10", "E12", "E13"]
     summary: str
     rule: Rule
     variants: dict[str, Rule] = Field(default_factory=dict)
