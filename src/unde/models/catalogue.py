@@ -4261,3 +4261,7 @@ BLOCKED: dict[str, str] = {
               "was the working paper, which names two more authors. Nothing is implemented; see "
               "REGISTRY_ISSUES 11.D.3.",
 }
+
+from .catalogue_overload import OVERLOAD_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *OVERLOAD_SPECS)

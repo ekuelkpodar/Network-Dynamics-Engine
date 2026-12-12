@@ -32,10 +32,13 @@ from .e5_point import PointProcessEngine
 from .e6_branching import BranchingEngine
 from .e7_efficiency import EfficiencyCascadeEngine
 from .e7_fiber import FiberBundleEngine
+from .e7_growth import GrowthOverloadEngine
 from .e7_load import LoadEngine
 from .e8_flow import FlowEngine
 from .e9_queueing import QueueingEngine
+from .e9_routing import PacketRoutingEngine
 from .e9_transport import TransportEngine
+from .e10_choice import EdgeChoiceEngine
 from .e10_clusters import ClusterDemandEngine
 from .e10_extinction import ExtinctionEngine
 from .e10_growth import DirectedPercolationEngine, InvasionEngine
@@ -78,6 +81,9 @@ RULE_ENGINES: dict[tuple[str, str], Engine] = {
     ("E1", "urn-contagion"): UrnContagionEngine(),
     ("E1", "pair-exchange"): PairExchangeEngine(),
     ("E1", "vehicle-cells"): VehicleCellEngine(),
+    ("E10", "edge-choice"): EdgeChoiceEngine(),
+    ("E7", "growth-overload"): GrowthOverloadEngine(),
+    ("E9", "packet-routing"): PacketRoutingEngine(),
 }
 
 

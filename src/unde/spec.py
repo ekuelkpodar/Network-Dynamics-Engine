@@ -1063,6 +1063,87 @@ class VehicleCellRule(_Frozen):
         return self
 
 
+# ------------------------------------- E10 rules: links added by a choice rule
+class EdgeChoiceRule(_Frozen):
+    """A network built link by link, each link chosen among random candidates
+    by the sizes of the clusters it would join (engine E10, no input network).
+
+    The process starts from ``nodes`` isolated nodes.  For every link to be
+    added, ``candidates`` candidate links are drawn, each joining two
+    different nodes chosen uniformly at random; one of them is added and the
+    others are discarded.  The parameter ``selection`` names the choice:
+
+    * ``random``         the first candidate (links added uniformly at random);
+    * ``product``        the candidate with the smallest product of the sizes
+      of the two clusters its ends lie in;
+    * ``sum``            the same with the sum of the two sizes;
+    * ``max-product``, ``max-sum``  the candidate with the largest product, sum;
+    * ``bohman-frieze``  the first candidate if both its ends are isolated
+      nodes, otherwise the second.
+
+    Among equal candidates the first drawn is taken.  The run records the size
+    of the largest cluster, and the last link count at which it is below
+    ``nodes`` ** ``lower_exponent`` and the first at which it is above
+    ``upper_share`` * ``nodes``.  ``resolution`` is the number of recorded
+    points per ``nodes`` links added.
+    """
+
+    kind: Literal["edge-choice"] = "edge-choice"
+    nodes: str
+    selection: str
+    candidates: int = 2
+    lower_exponent: str
+    upper_share: str
+    resolution: str
+
+
+# --------------------------------- E7 rules: overload in a growing network
+class GrowthOverloadRule(_Frozen):
+    """A network that grows link by link while nodes that carry too much
+    shortest-path traffic lose all their links (engine E7, no input network).
+
+    The network starts with ``initial_nodes`` nodes and no links.  A new node
+    arrives every ``links_per_node`` time steps and attaches one link per time
+    step to an existing node it is not yet linked to, chosen with probability
+    proportional to that node's degree plus one (``attachment`` =
+    ``preferential``) or uniformly (``random``).  After every link the load of
+    each node is computed as its betweenness: the number of ordered pairs of
+    other nodes, each weighted by the share of the pair's shortest paths that
+    pass through the node.  Every node whose load exceeds
+    ``max_load`` + ``max_load_per_node`` x (number of nodes) loses all its
+    links at once but stays in the network; loads are recomputed and the
+    removal repeated until no node is overloaded.
+    """
+
+    kind: Literal["growth-overload"] = "growth-overload"
+    initial_nodes: str
+    links_per_node: str
+    attachment: str
+    max_load: str
+    max_load_per_node: str
+
+
+# ----------------------------------------- E9 rules: packets routed on a network
+class PacketRoutingRule(_Frozen):
+    """Packets created at a constant rate and passed from node to node, one
+    packet per node per time step (engine E9, undirected connected network).
+
+    At every time step ``rate`` packets are created, each at a node chosen
+    uniformly at random with a different node, also uniform, as destination.
+    Then every node that holds packets sends the one that has waited longest
+    to the neighbour i that minimises ``awareness`` x d_i +
+    (1 - ``awareness``) x c_i, where d_i is the number of hops from i to the
+    packet's destination and c_i the number of packets waiting at i.  All
+    nodes decide on the queue lengths as they are after the creation of the
+    step's packets, and all packets move together; among equal neighbours one
+    is drawn at random.  A packet that reaches its destination is removed.
+    """
+
+    kind: Literal["packet-routing"] = "packet-routing"
+    rate: str
+    awareness: str
+
+
 AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProcessRule
            | BranchingRule | LoadRule | StructuralRule
            | TemporalOdeRule | GroupUpdateRule | AgentRule | AssignmentRule | NetworkSolveRule
@@ -1072,7 +1153,8 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | FiberBundleRule | EfficiencyRule
            | FieldSweepRule | ThresholdUnitRule | TransportRule
            | UrnContagionRule | PairExchangeRule
-           | VehicleCellRule)
+           | VehicleCellRule
+           | EdgeChoiceRule | GrowthOverloadRule | PacketRoutingRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 
