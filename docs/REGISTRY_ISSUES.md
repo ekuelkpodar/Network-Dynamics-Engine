@@ -1702,3 +1702,169 @@ All three models are deterministic: an ensemble repeats one run. Initial
 values can be given; otherwise the run starts where the source's figures
 start (rest for PM-072; the given potential with channels at their steady
 state for PM-187; the resting state displaced by a shock for PM-069).
+
+## 11.A finance package
+
+Batch 8: PM-091 Elliott–Golub–Jackson, PM-135 Fire-sale clearing and PM-137
+Vulnerable banks. All three are implemented; none is blocked.
+
+### 11.A.1 PM-091 Elliott–Golub–Jackson: the failure cost printed for the simulations does not reproduce Fig. 2
+
+Source read: the published article (Am. Econ. Rev. 104(10), 3115–3153), as
+the publisher's PDF in the Caltech repository, and its online appendix.
+
+Sec. III.B describes the simulations behind Figs. 2 and 4: asset values 1,
+thresholds θ times the value before the shock, one asset set to 0, and "in
+case an organization fails, it loses its full value, so that β_i = v̲_i".
+Applied to every organisation, including the one whose asset was set to 0,
+that rule does **not reproduce** Fig. 2. For n = 100, c = 0.5, θ = 0.93 it
+gives about 86% failing at expected degree 3, 94% at 4.33, 78% at 6.33, 53%
+at 8.33 and 27% at 10.33 (300 networks each), where panel A shows a peak of
+about 72% near degree 2.7–3, about 45% at 4.3, about 12% at 6.3 and about 0
+from 10 on. The literal rule at θ = 0.93 resembles the figure's θ = 0.96
+curve.
+
+The figure is reproduced when the organisation whose asset is already
+worthless loses nothing more. Two rules do that and cannot be told apart from
+the figure: β_i = p_i, the rule of Sec. III.A ("a failing organization has
+its proprietary asset completely devalued"; with it the starting organisation
+has nothing left to lose), which gave 6.9, 44, 66, 72, 48, 15, 2.7 and 1.0%
+at degrees 1, 1.67, 2.33, 3, 4.33, 6.33, 8.33 and 10.33; and β_i = v̲_i with
+no cost for the starting organisation (41, 68, 65, 47, 10, 3, 1% from degree
+1.67 on, 150 networks). The curves for θ = 0.87, 0.90 and 0.96 of panel B
+agree with the first rule in the same way (peaks of about 13, 39 and 95%).
+
+Decision: the default failure cost is β_i = p_i (parameter
+`failure_cost_rule = share-of-asset`, `failure_cost = 1`), a rule the paper
+states and that reproduces its figure. The rule printed in Sec. III.B is
+available as `share-of-threshold`. The curve of Fig. 2A is asserted with the
+default (three degrees, bounds stated in the test). Values of the figure were
+read from the plot by eye.
+
+### 11.A.2 PM-091: Sec. V (European debt) reproduced only in part
+
+- The dependency matrix A printed in Sec. V is reproduced from the printed
+  claims matrix (one third of each country's debt held abroad) in 33 of 36
+  entries; three entries (Germany–Germany 0.71 against the printed 0.72,
+  Germany–Greece 0.13 against 0.12, Italy–Italy 0.69 against 0.70) differ by
+  one unit in the last place. The printed Greek column adds up to 0.99, so
+  the printed matrix is not exact to the last digit. Asserted with a bound of
+  0.011 and a count of 33 matching entries.
+- The printed values v = A p are **not reproduced** from the printed A and p:
+  for 2011 the paper prints (12.7, 14.9, 0.8, 9.4, 0.9, 5.4); the printed A
+  times the printed GDPs gives 0.87 for Greece (0.67 × 1.3) and the exact A
+  gives (12.7, 14.8, 0.93, 9.3, 0.98, 5.6). Not asserted.
+- Table 1 (who fails in which wave for θ = 0.9, 0.93, 0.935, 0.94) is **not
+  reproduced** exactly. With the exact A, thresholds θ × A p₂₀₀₈ and costs of
+  half the threshold (online appendix Sec. 10): θ = 0.9 gives Greece alone, as
+  printed; θ = 0.93 gives Greece and Portugal (printed: Greece alone);
+  θ = 0.935 gives Greece and Portugal, then Spain, then France, then Germany
+  and Italy (printed: the same order with Portugal in a wave of its own);
+  θ = 0.94 gives Greece and Portugal, then Spain, then France, Germany and
+  Italy (printed: Portugal and Spain second, France and Germany third, Italy
+  fourth). Portugal's 2011 value is 0.92 of its 2008 value with the printed
+  GDPs (to one decimal), so its failure at θ = 0.93 turns on the rounding of
+  the inputs; using the paper's rounded values instead moves the waves again.
+  The paper treats Greece as failed from the start. No test asserts Table 1.
+
+### 11.A.3 PM-091: registry and scope
+
+The registry row agrees with the source (continuous values, static,
+deterministic; cross-holdings, thresholds, failure costs). Implemented with
+one asset per organisation (D = I), which is what all the paper's simulations
+and Sec. V use; several assets per organisation (general D) are not
+implemented. The best-case equilibrium is computed; the worst-case one
+(footnote 38) is not. Sec. IV (core–periphery, segregation, power-law
+networks, a common asset) was not read closely and its figures were not
+attempted. The paper does not discuss rounding; an organisation fails when
+its value is below its threshold by more than 1e-12 of the threshold.
+
+### 11.A.4 PM-135 Fire-sale clearing: working paper read; Sec. 2 implemented, the simulations of Sec. 3 not
+
+Source read: Bank of England Working Paper 264 (2005), the copy listed as
+open for the DOI. The journal article (JEEA 3(2-3), 556–566) was not
+accessible; it is eleven pages against the working paper's thirty, so the
+two texts differ in length at least. Not marked as a substitute (same title,
+authors and year; D-038); the owner may want to decide otherwise.
+
+Implemented: the framework of Sec. 2 (clearing payments at a given price,
+the capital requirement of Eq. 4, the smallest sale, the price of Eq. 5 and
+the step adjustment of Sec. 2.3). Not implemented: the simulation algorithm
+of Sec. 3, which is described in words only. It adds deposits, starts from
+the "sudden death" of one bank with a given loss, hands a liquidated bank's
+interbank claims over to its creditors, liquidates a bank whose equity falls
+below r* times its interbank liabilities, and puts a floor on the price;
+the text does not fix these steps well enough to code them without guessing.
+Charts 2–6 are therefore **not reproduced and not attempted**. The only
+statement of Sec. 4 that is checked is that α = 0 is the Eisenberg–Noe case.
+
+So PM-135 has no check against a published number: its tests are exact small
+cases worked by hand, scalar equations solved independently, the definition
+of the equilibrium, and an independent plain iteration.
+
+Other points:
+
+- Deposits need no parameter in the Sec. 2 framework: they are obligations
+  to a node that owes and holds nothing, paid pro rata with interbank
+  claims (the paper: "the defaulting bank pays all claimants in proportion").
+- The source gives no numerical price impact: its simulations choose α so
+  that the price halves when every unit is sold, which depends on the
+  holdings. `price_impact` has no default. No default for the holdings
+  either; the balance sheet of Sec. 3.2 includes deposits.
+- The printed formula for s_i is typeset ambiguously in the PDF text layer;
+  it was re-derived from Eq. (4): s = (x − (1 − r*)(receipts + p e) − c) /
+  (r* p), which the tests check against Eq. (4) itself.
+- Not from the source: the stopping rule of the price iteration (relative
+  step below 1e-12) and treating a sale below 1e-12 of a holding as none.
+- The registry row agrees with the source.
+
+### 11.A.5 PM-137 Vulnerable banks: 2011 draft read; linear model only; no published number checked
+
+Source read: the draft of November 2011 (IDEI working paper 700), the copy
+listed as open for the DOI. The journal article appeared in 2015 and was not
+accessible; differences are not known. Not marked as a substitute (D-038).
+
+- The registry lists static and multilayer substrates. The source has no
+  network between banks: it has banks, assets and a matrix of holdings.
+  Implemented on a static directed network with two kinds of node (bank →
+  asset, weight = amount held). No multilayer version was invented.
+- Implemented: the linear model, Eqs. (1), (2), (4), (5), (6). Not
+  implemented: Eq. (3), which caps a bank's sales at what it holds (used in
+  the paper's European application; it is not linear, and the registry files
+  the model under the linear engine), and the liquidation rule of Sec. 4.5.
+- The paper studies the first round only; the default run is one iteration.
+  Further rounds repeat the same matrix and can grow without bound.
+- Leverage and price impact have no defaults: the paper takes leverage from
+  bank data and uses L = 10⁻¹³ per euro in Europe, which only has a meaning
+  with holdings in euros.
+- The paper's numerical results (Tables 1–8, AV of 285% for a GIIPS
+  write-down) rest on the EBA stress-test data, which are not in the paper;
+  they were **not attempted**. Checks are the paper's closed forms for two
+  banks and the merger (Sec. 3.3), its worked sentence on leverage targeting,
+  its own expansions Eqs. (8), (11), (14), (17), and dense-matrix formulas.
+- Eq. (6) is printed as R_t = (M L M′ B A_{t−1}) × S with S "the vector of
+  shocks to assets"; Eq. (7) and all later formulas apply the matrix to M S,
+  the banks' returns. The implementation follows Eq. (7).
+- Sec. 3.3.1 prints the two-bank results as "plugging into equation (6)" and
+  Eq. (18) with the labels "Same" and "Segregated" for what the text calls
+  identical and unrelated banks; Sec. 3.3.2 prints the leverage-weighted
+  forms. All were reproduced as formulas for 1′A R₂ (AV times equity).
+- The engine reports node values and their sum, minimum, maximum and
+  spread; AV, systemicness and vulnerability are returned by
+  `unde.analytic.fire_sale_measures`, not by the run. Showing them in the
+  web interface would need a front-end change.
+
+### 11.A.6 Engine changes (finance package)
+
+- `ClearingRule` gained two processes, `cross-holdings` and `fire-sale`,
+  with their parameter-name fields. The pass of the default algorithm was
+  moved out of the engine class into the function `default_round`, used by
+  the payment models and by the fire-sale model's clearing at each price; the
+  existing E11 tests pass unchanged.
+- `LinearRule` gained the operator `holdings` (a two-sided network, with
+  per-node `leverage` and `impact` parameters and a start transformation) and
+  `default_steps`, the number of iterations of a run that gives no step
+  limit. The runner reads `default_steps` in one place; the service's check
+  no longer refuses a holdings network for having nodes without outgoing
+  links, and reports a network that is not two-sided.
+- Explain text is in `explain_finance.py`, hooked into `explain.py`.

@@ -62,9 +62,17 @@ def check(model: str, graph: Any, params: dict[str, Any], variant: str | None,
     if isinstance(rule, LinearRule):
         if rule.mode == "flow" and max_time is None and rule.horizon is None:
             errors.append("This model runs in continuous time with no end state: set a time limit.")
-        if rule.mode != "flow" and np.any(graph.out_degree == 0) and rule.operator != "L-left":
+        if (rule.mode != "flow" and np.any(graph.out_degree == 0)
+                and rule.operator not in ("L-left", "holdings")):
             errors.append("Some nodes have no links, so a walk from them is undefined. "
                           "Use a connected network.")
+        if rule.operator == "holdings" and rule.leverage is not None and rule.impact is not None:
+            from ..engines.e3_linear import holdings_operator
+
+            try:
+                holdings_operator(graph, p[rule.leverage], p[rule.impact])
+            except ValueError as exc:
+                errors.append(str(exc).capitalize() + ".")
         if rule.simple_graph and (graph.directed or graph.weights is not None):
             errors.append(f"{spec.name} is defined for undirected networks without link weights.")
         elif rule.reweight != "none" and not graph.directed and not metrics.is_connected(graph):

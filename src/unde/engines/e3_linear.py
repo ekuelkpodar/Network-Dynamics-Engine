@@ -55,6 +55,40 @@ def build_operator(graph: StaticGraph, name: str) -> sp.csr_array:
     raise KeyError(f"unknown operator {name!r}")
 
 
+def holdings_operator(graph: StaticGraph, leverage: Any, impact: Any) -> tuple[sp.csr_array, sp.csr_array]:
+    """The matrices of the ``holdings`` operator (see :class:`~unde.spec.LinearRule`).
+
+    Returns ``(step, start)``.  With H the weighted adjacency matrix (H[i, k]
+    the amount holder i has of k), a the out-strengths and W = diag(1/a) H the
+    holders' portfolio weights, ``step = (I + W) diag(impact) H^T diag(leverage)``
+    and ``start = I + W``.  ``leverage`` is read at the holders and ``impact``
+    at the things held; each is one number or one number per node.
+    """
+    n = graph.n_nodes
+    if not graph.directed:
+        raise ValueError("a holdings network needs directed links, from each holder to what it holds")
+    h = sp.csr_array(graph.to_scipy().astype(np.float64))
+    if h.nnz and h.data.min() < 0:
+        raise ValueError("amounts held (link weights) must not be negative")
+    out = np.asarray(h.sum(axis=1), np.float64).ravel()
+    held = np.asarray(h.sum(axis=0), np.float64).ravel()
+    if np.any((out > 0) & (held > 0)):
+        raise ValueError("a node of a holdings network either holds or is held, not both")
+    vectors = []
+    for name, value in (("leverage", leverage), ("price impact", impact)):
+        arr = np.asarray(value, np.float64)
+        if arr.ndim == 0:
+            arr = np.full(n, float(arr))
+        elif arr.shape != (n,):
+            raise ValueError(f"{name} must be one number or one number per node ({n} nodes, got {arr.size})")
+        vectors.append(arr)
+    inv = np.zeros(n)
+    inv[out > 0] = 1.0 / out[out > 0]
+    start = sp.eye_array(n, format="csr") + sp.diags_array(inv) @ h
+    sold = sp.diags_array(vectors[1]) @ h.T @ sp.diags_array(vectors[0])
+    return sp.csr_array(start @ sold), sp.csr_array(start)
+
+
 def _coefficient(expr: str, params: dict[str, Any]) -> float:
     expr = expr.strip()
     if expr.startswith("1-"):
@@ -177,7 +211,12 @@ class LinearOperatorEngine:
             if op == "parameter":
                 assert rule.operator_param is not None
                 op = _CHOICE[str(params[rule.operator_param])]  # type: ignore[assignment]
-            data["M"] = build_operator(graph_used, op)
+            if op == "holdings":
+                assert rule.leverage is not None and rule.impact is not None
+                data["M"], data["start_map"] = holdings_operator(
+                    graph_used, params[rule.leverage], params[rule.impact])
+            else:
+                data["M"] = build_operator(graph_used, op)
             data["gain"] = _coefficient(rule.gain, params)
             data["source_gain"] = _coefficient(rule.source_gain, params)
             # a flow is dx/dt = -rate * M x; growth reverses the sign
@@ -246,6 +285,8 @@ class LinearOperatorEngine:
                          "path": [start]}
             return st
         x0 = self._vector(compiled, init, seed)
+        if "start_map" in compiled.data:
+            x0 = np.asarray(compiled.data["start_map"] @ x0, np.float64)
         return E3State(compiled, x0.copy(), x0)
 
     @staticmethod
