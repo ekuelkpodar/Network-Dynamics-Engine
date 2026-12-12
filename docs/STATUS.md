@@ -6,10 +6,10 @@ A model counts as implemented-and-verified only if every verification test liste
 
 | State | Models |
 |---|---|
-| implemented-and-verified | 53 |
+| implemented-and-verified | 67 |
 | implemented-unverified | 0 |
-| blocked | 4 |
-| not started | 266 |
+| blocked | 8 |
+| not started | 248 |
 | total | 323 |
 
 ## Implemented or blocked
@@ -30,8 +30,11 @@ A model counts as implemented-and-verified only if every verification test liste
 | PM-024 | Bass Diffusion | E4 | implemented-and-verified | `test_bass_matches_closed_form` (passed)<br>`test_bass_reproduces_table_2` (passed) | 2 verification test(s) passed. |
 | PM-027 | Random walk | E3 | implemented-and-verified | `test_random_walk_stationary_distribution` (passed)<br>`test_random_walk_distribution_converges` (passed) | 2 verification test(s) passed. |
 | PM-029 | Random Walk with Restart | E3 | implemented-and-verified | `test_restart_walk_matches_closed_form` (passed)<br>`test_restart_walk_matches_sampled_walker` (passed) | 2 verification test(s) passed. |
+| PM-030 | Lévy random walk | E3 | implemented-and-verified | `test_levy_walk_transition_matrix_and_limits` (passed)<br>`test_levy_walk_stationary_is_long_range_degree` (passed)<br>`test_levy_walk_reach_times` (passed)<br>`test_levy_walk_uniform_hops_global_time` (passed) | 4 verification test(s) passed. |
 | PM-031 | Graph Laplacian diffusion | E3 | implemented-and-verified | `test_laplacian_diffusion_ring_modes` (passed)<br>`test_laplacian_diffusion_reaches_uniform` (passed) | 2 verification test(s) passed. |
 | PM-038 | Jackson queueing network | E9 | blocked |  | Jackson queueing network: source (Jackson 1957, Operations Research 5(4), 518) is behind a paywall (HTTP 403 at pubsonline.informs.org) and OpenAlex lists no open copy; no substitute approved. |
+| PM-039 | Zero-range process | E9 | implemented-and-verified | `test_zrp_factorised_state_matches_master_equation` (passed)<br>`test_zrp_small_network_matches_master_equation` (passed)<br>`test_zrp_directed_ring_matches_recursion` (passed)<br>`test_zrp_occupation_follows_degree_on_a_network` (passed)<br>`test_zrp_critical_density_and_figure_4` (passed)<br>`test_zrp_condensate_forms_above_the_critical_density` (passed) | 6 verification test(s) passed. |
+| PM-040 | TASEP | E9 | implemented-and-verified | `test_tasep_matrix_product_matches_master_equation` (passed)<br>`test_tasep_open_chain_matches_master_equation` (passed)<br>`test_tasep_ring_velocity_and_uniform_measure` (passed)<br>`test_tasep_ring_diffusion_constant` (passed)<br>`test_tasep_phases_of_figure_2` (passed) | 5 verification test(s) passed. |
 | PM-045 | Voter | E1 | blocked |  | Voter: source (Holley & Liggett 1975) could not be retrieved; no substitute approved. |
 | PM-046 | DeGroot | E3 | blocked |  | DeGroot: source (DeGroot 1974) could not be retrieved; no substitute approved. |
 | PM-047 | Friedkin–Johnsen | E3 | implemented-and-verified | `test_friedkin_johnsen_fixed_point` (passed) | 1 verification test(s) passed. |
@@ -40,7 +43,9 @@ A model counts as implemented-and-verified only if every verification test liste
 | PM-053 | Replicator dynamics | E4 | implemented-and-verified | `test_replicator_matches_independent_integration` (passed)<br>`test_replicator_two_strategies_closed_form` (passed)<br>`test_replicator_taylor_jonker_equilibria` (passed)<br>`test_replicator_stable_below_alpha_3_unstable_above` (passed)<br>`test_replicator_spiral_rate_of_cyclic_game` (passed) | 5 verification test(s) passed. |
 | PM-058 | Kuramoto | E4 | implemented-and-verified | `test_kuramoto_matches_independent_integration` (passed)<br>`test_kuramoto_two_oscillators` (passed)<br>`test_kuramoto_order_parameter_lorentzian` (passed)<br>`test_kuramoto_order_parameter_gaussian` (passed)<br>`test_kuramoto_incoherent_below_threshold` (passed) | 5 verification test(s) passed. Substitute source. |
 | PM-064 | Vicsek | E12 | implemented-and-verified | `test_cell_list_neighbours_equal_brute_force` (passed)<br>`test_vicsek_trajectory_identical_with_brute_force_search` (passed)<br>`test_vicsek_matches_independent_implementation` (passed)<br>`test_vicsek_two_particles_by_hand` (passed)<br>`test_vicsek_zero_noise_aligns` (passed)<br>`test_vicsek_maximal_noise_is_random_headings` (passed)<br>`test_vicsek_noise_is_uniform_on_the_stated_interval` (passed)<br>`test_vicsek_order_falls_with_noise` (passed) | 8 verification test(s) passed. |
+| PM-069 | Hodgkin–Huxley network | E4 | implemented-and-verified | `test_hodgkin_huxley_matches_independent_integration` (passed)<br>`test_hodgkin_huxley_table_4_action_potentials` (passed)<br>`test_hodgkin_huxley_threshold_of_fig_12` (passed)<br>`test_hodgkin_huxley_resting_state` (passed)<br>`test_hodgkin_huxley_passive_membrane_closed_form` (passed)<br>`test_hodgkin_huxley_clamped_gates_closed_form` (passed)<br>`test_hodgkin_huxley_temperature_rule` (passed) | 7 verification test(s) passed. |
 | PM-070 | FitzHugh–Nagumo network | E4 | blocked |  | FitzHugh-Nagumo network: source (FitzHugh 1961, Biophysical Journal 1(6), 445-466) could not be read: the publisher's page refused automated access (HTTP 403 at cell.com) and PubMed Central (PMC1366333) offers page images only, behind an automated-access check; no text was obtained. Its abstract describes a model of one nerve membrane, so the network coupling the registry lists would in any case need another source. No substitute approved. |
+| PM-072 | Wilson–Cowan | E4 | implemented-and-verified | `test_wilson_cowan_matches_independent_integration` (passed)<br>`test_wilson_cowan_without_feedback_closed_form` (passed)<br>`test_wilson_cowan_steady_states_of_figs_4_and_8` (passed)<br>`test_wilson_cowan_hysteresis_of_figs_5_and_6` (passed)<br>`test_wilson_cowan_limit_cycle_of_figs_11_and_12` (passed)<br>`test_wilson_cowan_conditions_of_the_theorems` (passed) | 6 verification test(s) passed. |
 | PM-073 | Site percolation | E10 | implemented-and-verified | `test_percolation_components_match_scipy[site-percolation]` (passed)<br>`test_site_percolation_matches_generating_function` (passed) | 2 verification test(s) passed. |
 | PM-074 | Bond percolation | E10 | implemented-and-verified | `test_percolation_components_match_scipy[bond-percolation]` (passed)<br>`test_bond_percolation_matches_generating_function` (passed) | 2 verification test(s) passed. |
 | PM-075 | Directed percolation | E10 | implemented-and-verified | `test_cluster_is_what_open_arcs_reach[bond]` (passed)<br>`test_cluster_is_what_open_arcs_reach[site]` (passed)<br>`test_one_step_follows_the_domany_kinzel_probabilities[bond]` (passed)<br>`test_one_step_follows_the_domany_kinzel_probabilities[site]` (passed)<br>`test_survival_matches_exact_enumeration[bond-3]` (passed)<br>`test_survival_matches_exact_enumeration[site-4]` (passed)<br>`test_critical_point_and_exponents[bond]` (passed)<br>`test_critical_point_and_exponents[site]` (passed) | 8 verification test(s) passed. |
@@ -50,27 +55,40 @@ A model counts as implemented-and-verified only if every verification test liste
 | PM-079 | Fiber bundle | E7 | implemented-and-verified | `test_equal_sharing_follows_the_recursion_exactly` (passed)<br>`test_equal_sharing_fixed_point_uniform` (passed)<br>`test_equal_sharing_critical_stress` (passed)<br>`test_equal_sharing_weibull` (passed)<br>`test_local_sharing_on_a_ring_matches_eq_229` (passed)<br>`test_local_sharing_worked_by_hand` (passed)<br>`test_local_sharing_matches_reference_implementation` (passed)<br>`test_local_sharing_is_weaker_than_equal_sharing_on_a_ring` (passed) | 8 verification test(s) passed. |
 | PM-080 | Interdependent network failure | E10 | implemented-and-verified | `test_mutual_percolation_matches_brute_force` (passed)<br>`test_mutual_percolation_matches_er_theory` (passed)<br>`test_mutual_percolation_threshold` (passed) | 3 verification test(s) passed. |
 | PM-082 | Galton–Watson | E6 | implemented-and-verified | `test_extinction_iteration_reproduces_watson_binomial_table` (passed)<br>`test_extinction_iteration_against_watson_first_example` (passed)<br>`test_simulated_extinction_matches_iteration` (passed)<br>`test_simulated_generation_sizes_match_exact_distribution` (passed) | 4 verification test(s) passed. |
+| PM-083 | Multitype branching | E6 | blocked |  | Multitype branching: source (Kesten & Stigum 1966, Annals of Mathematical Statistics 37(5), 1211-1223) could not be read: Project Euclid, the only open copy OpenAlex lists, answered the request for the PDF with an automated-access check and no article; no other copy was found. No substitute approved. |
 | PM-086 | Bak–Tang–Wiesenfeld sandpile | E7 | implemented-and-verified | `test_small_piles_worked_by_hand` (passed)<br>`test_final_configuration_does_not_depend_on_toppling_order` (passed)<br>`test_units_are_conserved_except_at_the_edge` (passed)<br>`test_prepared_arrays_and_runs_are_reproducible` (passed)<br>`test_size_distribution_slope_matches_paper` (passed)<br>`test_unbounded_power_law_is_rejected_by_tail_fit` (passed) | 6 verification test(s) passed. |
 | PM-088 | Eisenberg–Noe | E11 | implemented-and-verified | `test_eisenberg_noe_appendix_example` (passed)<br>`test_eisenberg_noe_hand_worked_chain` (passed)<br>`test_eisenberg_noe_matches_linear_program` (passed)<br>`test_eisenberg_noe_satisfies_definition_and_lemma_3` (passed)<br>`test_eisenberg_noe_matches_picard_iteration` (passed) | 5 verification test(s) passed. |
 | PM-089 | DebtRank | E11 | implemented-and-verified | `test_debtrank_supplementary_worked_example` (passed)<br>`test_debtrank_impact_matrix_example` (passed)<br>`test_debtrank_hand_worked_cases` (passed)<br>`test_debtrank_matches_independent_reference` (passed)<br>`test_debtrank_on_a_tree_is_a_product_of_impacts` (passed) | 5 verification test(s) passed. |
 | PM-090 | Gai–Kapadia | E2 | implemented-and-verified | `test_defaults_on_hand_worked_networks` (passed)<br>`test_matches_balance_sheet_reference` (passed)<br>`test_benchmark_chart_3` (passed)<br>`test_capital_buffers_chart_5` (passed)<br>`test_contagion_window_condition` (passed) | 5 verification test(s) passed. |
 | PM-094 | Hawkes process | E5 | implemented-and-verified | `test_hawkes_mean_and_variance_of_counts` (passed)<br>`test_hawkes_time_rescaling` (passed)<br>`test_hawkes_background_fraction` (passed)<br>`test_hawkes_matches_thinning` (passed)<br>`test_hawkes_pair_pools_to_one_stream` (passed)<br>`test_hawkes_network_time_rescaling_and_rates` (passed) | 6 verification test(s) passed. Substitute source. |
+| PM-097 | Nonlinear Hawkes | E5 | blocked |  | Nonlinear Hawkes: source (Bremaud & Massoulie 1996, Annals of Probability 24(3), 1563-1588) could not be read: Project Euclid, the only open copy OpenAlex lists, answered the request for the PDF with an automated-access check and no article; no other copy was found. Only the abstract was seen. No substitute approved. |
 | PM-105 | q-voter | E1 | implemented-and-verified | `test_flip_probability_is_the_rule_of_drawing_q_neighbours` (passed)<br>`test_q_voter_small_network_matches_exact_markov_chain` (passed)<br>`test_q_voter_mean_field_formulas_match_the_paper` (passed)<br>`test_q_voter_exit_probability_formula_eq28` (passed)<br>`test_q_voter_on_complete_network_matches_exact_chain` (passed)<br>`test_q_voter_consensus_time_growth_of_fig3` (passed)<br>`test_q_equal_to_one_is_the_voter_model` (passed) | 7 verification test(s) passed. |
 | PM-106 | Sznajd | E1 | implemented-and-verified | `test_sznajd_updates_by_hand` (passed)<br>`test_sznajd_matches_exact_markov_chain[oppose]` (passed)<br>`test_sznajd_matches_exact_markov_chain[nothing]` (passed)<br>`test_sznajd_half_chains_are_voter_models` (passed)<br>`test_sznajd_random_start_ends_as_the_source_reports` (passed)<br>`test_sznajd_final_states_of_fig_5` (passed) | 6 verification test(s) passed. |
 | PM-107 | Majority rule | E1 | implemented-and-verified | `test_map_reproduces_printed_series` (passed)<br>`test_map_is_a_probability_and_symmetric_for_odd_groups` (passed)<br>`test_faith_points_match_table_and_text` (passed)<br>`test_unanimity_can_be_unstable` (passed)<br>`test_exact_small_case_matches_markov_chain` (passed)<br>`test_one_cycle_matches_eq4` (passed)<br>`test_large_population_follows_printed_series` (passed)<br>`test_faith_point_separates_outcomes` (passed) | 8 verification test(s) passed. |
 | PM-109 | Noisy voter | E1 | implemented-and-verified | `test_noisy_voter_small_network_matches_exact_markov_chain` (passed)<br>`test_noisy_voter_mean_follows_eq19` (passed)<br>`test_noisy_voter_stationary_distribution_formulas` (passed)<br>`test_noisy_voter_two_regimes_of_fig9` (passed) | 4 verification test(s) passed. |
 | PM-111 | Naming game | E12 | implemented-and-verified | `test_naming_game_two_agents_by_hand` (passed)<br>`test_naming_game_matches_exact_enumeration` (passed)<br>`test_naming_game_matches_independent_implementation` (passed)<br>`test_naming_game_half_the_agents_invent_a_word` (passed)<br>`test_naming_game_curves_of_fig_2` (passed)<br>`test_naming_game_scaling_of_fig_3` (passed) | 6 verification test(s) passed. |
 | PM-112 | Echo-chamber radicalization | E4 | implemented-and-verified | `test_activity_distribution_matches_source` (passed)<br>`test_time_averaged_network_matches_eq5` (passed)<br>`test_homophily_choice_follows_eq2` (passed)<br>`test_integration_matches_scipy_on_the_recorded_network` (passed)<br>`test_consensus_threshold_with_equal_activities_matches_eq3[1.0]` (passed)<br>`test_consensus_threshold_with_equal_activities_matches_eq3[2.0]` (passed)<br>`test_consensus_threshold_with_power_law_activities` (passed)<br>`test_figure_1_regimes` (passed)<br>`test_polarised_state_is_an_echo_chamber` (passed) | 9 verification test(s) passed. |
+| PM-116 | Minority game | E12 | implemented-and-verified | `test_minority_game_three_players_by_hand` (passed)<br>`test_minority_game_matches_independent_implementation` (passed)<br>`test_minority_game_first_round_is_binomial` (passed)<br>`test_minority_game_points_add_up` (passed)<br>`test_minority_game_fluctuations_of_fig_1` (passed)<br>`test_minority_game_histogram_of_fig_3` (passed)<br>`test_minority_game_success_rate_of_fig_5` (passed) | 7 verification test(s) passed. |
 | PM-117 | Second-order Kuramoto (swing equation) | E4 | implemented-and-verified | `test_swing_matches_independent_integration` (passed)<br>`test_swing_uncoupled_rotors_closed_form` (passed)<br>`test_swing_mean_frequency_closed_form` (passed)<br>`test_swing_locked_state_of_fig_3a` (passed)<br>`test_swing_fig_4_fault_outcomes` (passed)<br>`test_swing_fig_5a_thresholds` (passed) | 6 verification test(s) passed. |
+| PM-120 | Hopfield network | E1 | implemented-and-verified | `test_threshold_units_match_exact_markov_chain[False-0.0-1.0]` (passed)<br>`test_threshold_units_match_exact_markov_chain[False-0.2-2.5]` (passed)<br>`test_threshold_units_match_exact_markov_chain[True-0.0-1.0]` (passed)<br>`test_stored_states_are_stable_exactly_when_eq_1_says_so` (passed)<br>`test_energy_never_rises_with_symmetric_strengths` (passed)<br>`test_recall_of_stored_states_as_in_fig_2` (passed) | 6 verification test(s) passed. |
 | PM-122 | Kinouchi–Copelli excitable network | E1 | implemented-and-verified | `test_excitable_matches_exact_markov_chain` (passed)<br>`test_excitable_link_probabilities_are_fixed_and_symmetric` (passed)<br>`test_uncoupled_elements_follow_exact_response` (passed)<br>`test_mean_field_reproduces_printed_dynamic_range` (passed)<br>`test_response_follows_mean_field_curve` (passed)<br>`test_activity_survives_only_above_branching_ratio_one` (passed) | 6 verification test(s) passed. |
 | PM-125 | Crucitti–Latora–Marchiori | E7 | implemented-and-verified | `test_load_and_efficiency_match_networkx` (passed)<br>`test_cascade_worked_by_hand` (passed)<br>`test_matches_independent_reference_implementation` (passed)<br>`test_high_tolerance_leaves_the_network_unaffected` (passed)<br>`test_scale_free_network_figures` (passed) | 5 verification test(s) passed. |
 | PM-134 | Rogers–Veraart | E11 | implemented-and-verified | `test_rogers_veraart_example_3_3` (passed)<br>`test_rogers_veraart_circular_lemma_5_2` (passed)<br>`test_rogers_veraart_star_lemma_5_6` (passed)<br>`test_rogers_veraart_asymmetric_example_minimum_assets` (passed)<br>`test_rogers_veraart_loss_identity_lemma_4_8` (passed)<br>`test_rogers_veraart_is_greatest_clearing_vector` (passed)<br>`test_rogers_veraart_without_costs_is_eisenberg_noe` (passed) | 7 verification test(s) passed. |
 | PM-146 | HawkesN (SIR-Hawkes) | E5 | implemented-and-verified | `test_hawkesn_time_rescaling` (passed)<br>`test_hawkesn_pure_birth_mean` (passed)<br>`test_hawkesn_large_population_branching` (passed)<br>`test_hawkesn_matches_discretised_simulation` (passed) | 4 verification test(s) passed. |
 | PM-149 | DC power flow | E13 | implemented-and-verified | `test_dc_flow_matches_independent_dense_solve` (passed)<br>`test_dc_flow_obeys_kirchhoff_laws` (passed)<br>`test_dc_flow_on_hand_worked_networks` (passed)<br>`test_dc_flow_is_slack_independent_and_linear` (passed)<br>`test_dc_flow_large_networks_iterative_path` (passed) | 5 verification test(s) passed. |
+| PM-166 | Maximal entropy random walk | E3 | implemented-and-verified | `test_maximal_entropy_walk_transition_matrix` (passed)<br>`test_maximal_entropy_walk_entropy_rate` (passed)<br>`test_maximal_entropy_walk_localises_in_the_longest_well` (passed)<br>`test_maximal_entropy_walk_sampled_walker` (passed) | 4 verification test(s) passed. |
+| PM-169 | Communicability | E3 | implemented-and-verified | `test_communicability_is_the_weighted_walk_count` (passed)<br>`test_communicability_closed_forms` (passed)<br>`test_communicability_karate_club_published_values` (passed) | 3 verification test(s) passed. |
+| PM-173 | Continuous opinions and discrete actions (CODA) | E12 | implemented-and-verified | `test_coda_two_agents_by_hand` (passed)<br>`test_coda_matches_independent_implementation` (passed)<br>`test_coda_numbers_printed_in_the_source` (passed)<br>`test_coda_straight_wall_drift_of_sec_3` (passed)<br>`test_coda_extremists_of_fig_2` (passed)<br>`test_coda_sznajd_six_agents_and_faster_domains` (passed) | 6 verification test(s) passed. |
 | PM-174 | Zealot voter | E1 | implemented-and-verified | `test_zealot_small_network_matches_exact_markov_chain` (passed)<br>`test_zealot_local_magnetisation_follows_eq3` (passed)<br>`test_zealot_one_dimensional_asymptotics_eq9_eq11` (passed)<br>`test_zealot_three_dimensional_values_printed_in_the_paper` (passed) | 4 verification test(s) passed. |
+| PM-176 | Kinetic exchange opinion model | E12 | implemented-and-verified | `test_kinetic_exchange_two_agents_by_hand` (passed)<br>`test_kinetic_exchange_matches_independent_implementation` (passed)<br>`test_kinetic_exchange_matches_exact_markov_chain` (passed)<br>`test_kinetic_exchange_formulas_of_the_source` (passed)<br>`test_kinetic_exchange_steady_state_of_eqs_4_and_7` (passed)<br>`test_kinetic_exchange_dilution_of_eq_11` (passed)<br>`test_kinetic_exchange_continuous_transition` (passed) | 7 verification test(s) passed. |
+| PM-181 | Random-field Ising avalanches | E1 | implemented-and-verified | `test_field_sweep_matches_independent_reference_implementation[lattice-up-fields0]` (passed)<br>`test_field_sweep_matches_independent_reference_implementation[lattice-loop-fields1]` (passed)<br>`test_field_sweep_matches_independent_reference_implementation[lattice-path-fields2]` (passed)<br>`test_field_sweep_matches_independent_reference_implementation[weighted-up-fields0]` (passed)<br>`test_field_sweep_matches_independent_reference_implementation[weighted-loop-fields1]` (passed)<br>`test_field_sweep_matches_independent_reference_implementation[weighted-path-fields2]` (passed)<br>`test_field_sweep_worked_by_hand` (passed)<br>`test_return_point_memory` (passed)<br>`test_mean_field_magnetization_follows_eq_3` (passed)<br>`test_mean_field_avalanche_sizes_follow_eq_4` (passed)<br>`test_cubic_lattice_has_an_infinite_avalanche_below_the_critical_disorder` (passed) | 11 verification test(s) passed. |
+| PM-187 | Morris–Lecar network | E4 | implemented-and-verified | `test_morris_lecar_matches_independent_integration` (passed)<br>`test_morris_lecar_passive_membrane_closed_form` (passed)<br>`test_morris_lecar_fig_9_in_and_out_of_oscillation` (passed)<br>`test_morris_lecar_fig_2b_potassium_plateaus` (passed)<br>`test_morris_lecar_fig_10_parameter_changes` (passed)<br>`test_morris_lecar_fig_12b_bistability` (passed)<br>`test_morris_lecar_fig_6_full_system` (passed)<br>`test_morris_lecar_fast_calcium_limit` (passed)<br>`test_morris_lecar_singular_point_and_bounds` (passed) | 9 verification test(s) passed. |
 | PM-188 | Random fuse network | E13 | implemented-and-verified | `test_fuse_series_and_parallel_by_hand` (passed)<br>`test_fuse_voltages_match_independent_dense_solve` (passed)<br>`test_fuse_undiluted_lattice_statements` (passed)<br>`test_fuse_last_fuse_carries_the_whole_current` (passed)<br>`test_fuse_matches_independent_reference_implementation` (passed)<br>`test_fuse_voltages_match_figure_3` (passed) | 6 verification test(s) passed. |
+| PM-213 | Threshold model with spontaneous adoption | E2 | blocked |  | Threshold model with spontaneous adoption: the registry's source (Karsai, Iniguez, Kaski, Kertesz, J. R. Soc. Interface 11, 20140694 (2014); main text read in full) does not define the model the row describes. The row asks for fractional-threshold adoption with spontaneous adopters and a share of immune nodes on engine E2; the paper's model has no threshold and no immune nodes: a susceptible node adopts with probability p_a + p_p (1 - p_a) n_i, linear in the fraction n_i of adopting neighbours, and adopters stop temporarily (back to susceptible) or for good. The row's mechanism matches later papers by the same group (Ruan et al., Phys. Rev. Lett. 115, 218702 (2015); Karsai et al., Sci. Rep. 6, 27178 (2016)), which are different papers and not approved as sources. Nothing was implemented; see REGISTRY_ISSUES 10.F.1. |
 | PM-214 | Priority-queue burst model | E9 | implemented-and-verified | `test_priority_list_random_choice_is_geometric` (passed)<br>`test_priority_list_strict_priority_exact_transient` (passed)<br>`test_priority_list_matches_reference_implementation` (passed)<br>`test_priority_list_heavy_tail` (passed) | 4 verification test(s) passed. |
 | PM-243 | Core percolation | E10 | implemented-and-verified | `test_core_does_not_depend_on_removal_order[2.0]` (passed)<br>`test_core_does_not_depend_on_removal_order[3.2]` (passed)<br>`test_core_does_not_depend_on_removal_order[4.5]` (passed)<br>`test_trees_have_no_core_and_leafless_graphs_are_all_core` (passed)<br>`test_core_matches_theory_on_poisson_graphs[3.0]` (passed)<br>`test_core_matches_theory_on_poisson_graphs[4.0]` (passed)<br>`test_core_matches_theory_on_poisson_graphs[6.0]` (passed)<br>`test_core_appears_at_mean_degree_e` (passed) | 8 verification test(s) passed. |
+| PM-260 | Self-correcting point process | E5 | blocked |  | Self-correcting point process: source (Isham & Westcott 1979, Stochastic Processes and their Applications 8(3), 335-347) could not be read: the publisher's page refused automated access (HTTP 403 at sciencedirect.com) and no other copy was found. Not even the abstract was obtained from the publisher. No substitute approved. |
+| PM-282 | Loss network | E9 | implemented-and-verified | `test_loss_product_form_matches_master_equation` (passed)<br>`test_loss_single_link_is_erlang` (passed)<br>`test_loss_line_network_matches_product_form` (passed)<br>`test_loss_listed_routes_match_product_form` (passed)<br>`test_erlang_fixed_point` (passed) | 5 verification test(s) passed. |
 | PM-283 | Supermarket model (power of two choices) | E9 | implemented-and-verified | `test_supermarket_one_choice_is_mm1` (passed)<br>`test_supermarket_small_system_matches_markov_chain[with-replacement]` (passed)<br>`test_supermarket_small_system_matches_markov_chain[without-replacement]` (passed)<br>`test_supermarket_fixed_point_formulas` (passed)<br>`test_supermarket_reproduces_table_1[2]` (passed)<br>`test_supermarket_reproduces_table_1[3]` (passed)<br>`test_supermarket_reproduces_table_1[5]` (passed)<br>`test_supermarket_approaches_fixed_point_with_more_servers` (passed) | 8 verification test(s) passed. |
 | PM-296 | Auction algorithm | E8 | implemented-and-verified | `test_auction_is_optimal_for_integer_values` (passed)<br>`test_auction_on_sparse_problems` (passed)<br>`test_auction_within_n_epsilon_for_any_epsilon` (passed)<br>`test_epsilon_complementary_slackness_every_round` (passed)<br>`test_figure_6_rounds_grow_like_c_over_epsilon` (passed)<br>`test_engine_run_matches_kernel_and_scipy` (passed) | 6 verification test(s) passed. |
 
@@ -80,7 +98,7 @@ No model is left without a reason. A model is only built from a source that was 
 
 | Source access | Models |
 |---|---|
-| open copy listed, not yet read | 133 |
+| open copy listed, not yet read | 115 |
 | no open copy listed | 124 |
 | no DOI or not found | 9 |
 
@@ -101,12 +119,10 @@ No model is left without a reason. A model is only built from a source that was 
 | PM-101 | Traffic-driven epidemic | E1 | 88 | An open copy is listed in a repository (the published version); it has not been read yet. Needs a solver from a second engine inside its loop. |
 | PM-114 | Logit response dynamics | E1 | 88 | An open copy is listed at the publisher (open article) (the published version); it has not been read yet. |
 | PM-115 | Public goods game on networks | E1 | 88 | No open copy of the source is listed: unless one is found, building it needs the paper from the owner or an approved substitute. |
-| PM-120 | Hopfield network | E1 | 88 | An open copy is listed in a repository (the published version); it has not been read yet. |
 | PM-131 | Forest-fire model | E1 | 88 | No open copy of the source is listed: unless one is found, building it needs the paper from the owner or an approved substitute. |
 | PM-177 | Potts model | E1 | 88 | No open copy of the source is listed: unless one is found, building it needs the paper from the owner or an approved substitute. |
 | PM-178 | Sherrington–Kirkpatrick spin glass | E1 | 88 | No open copy of the source is listed: unless one is found, building it needs the paper from the owner or an approved substitute. |
 | PM-180 | Elementary cellular automata | E1 | 88 | No open copy of the source is listed: unless one is found, building it needs the paper from the owner or an approved substitute. |
-| PM-181 | Random-field Ising avalanches | E1 | 88 | An open copy is listed in a repository (a preprint); it has not been read yet. |
 | PM-211 | Bornholdt–Rohlf adaptive threshold network | E1 | 88 | An open copy is listed in a repository (a preprint); it has not been read yet. |
 | PM-212 | Polya urn contagion | E1 | 88 | An open copy is listed in a repository (a preprint); it has not been read yet. |
 | PM-219 | Balanced excitatory–inhibitory network | E1 | 88 | No open copy of the source is listed: unless one is found, building it needs the paper from the owner or an approved substitute. |
@@ -162,15 +178,12 @@ No model is left without a reason. A model is only built from a source that was 
 | PM-054 | Replicator–mutator | E4 | 72 | No open copy of the source is listed: unless one is found, building it needs the paper from the owner or an approved substitute. |
 | PM-061 | Stuart–Landau network | E4 | 72 | No open copy of the source is listed: unless one is found, building it needs the paper from the owner or an approved substitute. |
 | PM-068 | Hill-function regulatory network | E4 | 72 | No open copy of the source is listed: unless one is found, building it needs the paper from the owner or an approved substitute. |
-| PM-069 | Hodgkin–Huxley network | E4 | 72 | An open copy is listed in a repository (the published version); it has not been read yet. |
-| PM-072 | Wilson–Cowan | E4 | 72 | An open copy is listed at the publisher (free to read) (the published version); it has not been read yet. |
 | PM-123 | Neural field | E4 | 72 | No open copy of the source is listed: unless one is found, building it needs the paper from the owner or an approved substitute. |
 | PM-159 | Metapopulation reaction–diffusion | E4 | 72 | An open copy is listed in a repository (a preprint); it has not been read yet. Its engine assignment is questioned (REGISTRY_ISSUES 4.3) and awaits review. |
 | PM-160 | Levins patch occupancy | E4 | 72 | No open copy of the source is listed: unless one is found, building it needs the paper from the owner or an approved substitute. |
 | PM-163 | Ross–Macdonald vector-borne | E4 | 72 | An open copy is listed at the publisher (open-access journal) (the published version); it has not been read yet. |
 | PM-185 | Quadratic integrate-and-fire network | E4 | 72 | An open copy is listed at the publisher (open-access journal) (the published version); it has not been read yet. |
 | PM-186 | Hindmarsh–Rose network | E4 | 72 | No open copy of the source is listed: unless one is found, building it needs the paper from the owner or an approved substitute. |
-| PM-187 | Morris–Lecar network | E4 | 72 | An open copy is listed at the publisher (free to read) (the published version); it has not been read yet. |
 | PM-200 | Rate-control fluid model | E4 | 72 | No open copy of the source is listed: unless one is found, building it needs the paper from the owner or an approved substitute. |
 | PM-205 | Dragon-king coupled chaos | E4 | 72 | An open copy is listed in a repository (a preprint); it has not been read yet. |
 | PM-217 | Active rotators | E4 | 72 | An open copy is listed at the publisher (free to read) (the published version); it has not been read yet. |
@@ -196,7 +209,6 @@ No model is left without a reason. A model is only built from a source that was 
 | PM-110 | Signed consensus | E3 | 68 | No open copy of the source is listed: unless one is found, building it needs the paper from the owner or an approved substitute. |
 | PM-140 | Production-network shock model | E3 | 68 | An open copy is listed in a repository (a preprint); it has not been read yet. |
 | PM-147 | Insulated heat diffusion | E3 | 68 | No open copy of the source is listed: unless one is found, building it needs the paper from the owner or an approved substitute. |
-| PM-169 | Communicability | E3 | 68 | An open copy is listed in a repository (a preprint); it has not been read yet. |
 | PM-204 | Extreme events of random walkers | E3 | 68 | An open copy is listed in a repository (a preprint); it has not been read yet. |
 | PM-248 | Max-plus timetable delay propagation | E3 | 68 | No open copy of the source is listed: unless one is found, building it needs the paper from the owner or an approved substitute. Engine fit: needs max-plus algebra on the linear engine. |
 | PM-276 | Spreading activation | E3 | 68 | No open copy of the source is listed: unless one is found, building it needs the paper from the owner or an approved substitute. Engine fit: needs a firing threshold on the linear engine. |
@@ -205,7 +217,6 @@ No model is left without a reason. A model is only built from a source that was 
 | PM-304 | Network game with strategic complements | E3 | 68 | An open copy is listed in a repository (a preprint); it has not been read yet. |
 | PM-021 | Absolute-threshold contagion | E2 | 63 | No open copy of the source is listed: unless one is found, building it needs the paper from the owner or an approved substitute. |
 | PM-056 | Network coordination game | E2 | 63 | No open copy of the source is listed: unless one is found, building it needs the paper from the owner or an approved substitute. |
-| PM-213 | Threshold model with spontaneous adoption | E2 | 63 | An open copy is listed in a repository (the published version); it has not been read yet. |
 | PM-226 | Product-space diffusion | E2 | 63 | An open copy is listed in a repository (a preprint); it has not been read yet. |
 | PM-025 | Generalized Bass | E4 | 61 | No open copy of the source is listed: unless one is found, building it needs the paper from the owner or an approved substitute. |
 | PM-026 | Gompertz | E4 | 61 | An open copy is listed in a repository (a preprint); it has not been read yet. |
@@ -250,16 +261,13 @@ No model is left without a reason. A model is only built from a source that was 
 | PM-309 | Macroparasite burden model | E4 | 61 | No open copy of the source is listed: unless one is found, building it needs the paper from the owner or an approved substitute. |
 | PM-316 | Collective-attention competition | E4 | 61 | An open copy is listed at the publisher (open-access journal) (the published version); it has not been read yet. |
 | PM-071 | Leaky integrate-and-fire network | E5 | 58 | No open copy of the source is listed: unless one is found, building it needs the paper from the owner or an approved substitute. Engine fit: needs deterministic hybrid dynamics on the point-process engine. |
-| PM-083 | Multitype branching | E6 | 58 | An open copy is listed at the publisher (open-access journal) (the published version); it has not been read yet. |
 | PM-084 | Continuous-time branching | E6 | 58 | An open copy is listed in a repository (the published version); it has not been read yet. |
 | PM-096 | Spatiotemporal Hawkes | E5 | 58 | An open copy is listed at the publisher (free to read) (the published version); it has not been read yet. |
 | PM-259 | Yule-Simon process | E6 | 58 | No open copy of the source is listed: unless one is found, building it needs the paper from the owner or an approved substitute. Its engine assignment is questioned (REGISTRY_ISSUES 4.3) and awaits review. |
 | PM-028 | Continuous-Time Random Walk | E3 | 57 | No open copy of the source is listed: unless one is found, building it needs the paper from the owner or an approved substitute. |
-| PM-030 | Lévy random walk | E3 | 57 | An open copy is listed in a repository (a preprint); it has not been read yet. |
 | PM-033 | Fractional diffusion | E3 | 57 | An open copy is listed in a repository (a preprint); it has not been read yet. |
 | PM-137 | Vulnerable banks | E3 | 57 | An open copy is listed in a repository (a preprint); it has not been read yet. |
 | PM-148 | Continuous-time quantum walk | E3 | 57 | An open copy is listed in a repository (a preprint); it has not been read yet. Engine fit: needs complex amplitudes on the linear engine. |
-| PM-166 | Maximal entropy random walk | E3 | 57 | An open copy is listed in a repository (the published version); it has not been read yet. |
 | PM-167 | Non-backtracking random walk | E3 | 57 | An open copy is listed in a repository (a preprint); it has not been read yet. Engine fit: needs a state space of directed edges on the linear engine. |
 | PM-268 | Expressed-private opinion | E3 | 57 | An open copy is listed at the publisher (free to read) (the published version); it has not been read yet. |
 | PM-319 | Muskingum flood routing | E3 | 57 | No open copy of the source is listed: unless one is found, building it needs the paper from the owner or an approved substitute. |
@@ -282,20 +290,17 @@ No model is left without a reason. A model is only built from a source that was 
 | PM-062 | Pulse-coupled oscillators | E5 | 47 | No open copy of the source is listed: unless one is found, building it needs the paper from the owner or an approved substitute. Engine fit: needs deterministic hybrid dynamics on the point-process engine. |
 | PM-085 | Branching random walk | E6 | 47 | The source's DOI was not found in the access lookup. |
 | PM-095 | Marked Hawkes | E5 | 47 | The registry row names no source. |
-| PM-097 | Nonlinear Hawkes | E5 | 47 | An open copy is listed at the publisher (free to read) (the published version); it has not been read yet. |
 | PM-121 | Izhikevich network | E5 | 47 | No open copy of the source is listed: unless one is found, building it needs the paper from the owner or an approved substitute. Engine fit: needs deterministic hybrid dynamics on the point-process engine. |
 | PM-129 | Influence and interaction graphs | E6 | 47 | An open copy is listed at the publisher (open article) (the published version); it has not been read yet. |
 | PM-143 | Reinforced Poisson process | E5 | 47 | An open copy is listed at the publisher (open-access journal) (the published version); it has not been read yet. |
 | PM-164 | Renewal-equation epidemic | E5 | 47 | An open copy is listed at the publisher (open-access journal) (the published version); it has not been read yet. Its engine assignment is questioned (REGISTRY_ISSUES 4.3) and awaits review. |
 | PM-228 | Cascading Poisson activity model | E5 | 47 | An open copy is listed in a repository (the published version); it has not been read yet. |
-| PM-260 | Self-correcting point process | E5 | 47 | An open copy is listed at the publisher (free to read) (the published version); it has not been read yet. |
 | PM-293 | Log-Gaussian Cox process | E5 | 47 | No open copy of the source is listed: unless one is found, building it needs the paper from the owner or an approved substitute. |
 | PM-155 | Packet routing with queues | E9 | 45 | No open copy of the source is listed: unless one is found, building it needs the paper from the owner or an approved substitute. |
 | PM-156 | Congestion-aware routing | E9 | 45 | An open copy is listed at the publisher (free to read) (the published version); it has not been read yet. |
 | PM-157 | Backpressure routing | E9 | 45 | No open copy of the source is listed: unless one is found, building it needs the paper from the owner or an approved substitute. |
 | PM-250 | Exploration and preferential return | E9 | 45 | An open copy is listed in a repository (a preprint); it has not been read yet. |
 | PM-255 | Payment-system gridlock | E9 | 45 | An open copy is listed in a repository (a preprint); it has not been read yet. |
-| PM-282 | Loss network | E9 | 45 | An open copy is listed at the publisher (free to read) (the published version); it has not been read yet. |
 | PM-087 | Olami–Feder–Christensen | E7 | 43 | No open copy of the source is listed: unless one is found, building it needs the paper from the owner or an approved substitute. |
 | PM-224 | Production and inventory avalanches | E7 | 43 | No open copy of the source is listed: unless one is found, building it needs the paper from the owner or an approved substitute. |
 | PM-036 | Dynamic network flow | E8 | 41 | No open copy of the source is listed: unless one is found, building it needs the paper from the owner or an approved substitute. |
@@ -305,11 +310,8 @@ No model is left without a reason. A model is only built from a source that was 
 | PM-065 | Social force | E12 | 37 | An open copy is listed in a repository (a preprint); it has not been read yet. |
 | PM-066 | Ant colony stigmergy | E12 | 37 | No open copy of the source is listed: unless one is found, building it needs the paper from the owner or an approved substitute. |
 | PM-113 | Schelling segregation | E12 | 37 | No open copy of the source is listed: unless one is found, building it needs the paper from the owner or an approved substitute. |
-| PM-116 | Minority game | E12 | 37 | An open copy is listed in a repository (a preprint); it has not been read yet. |
 | PM-119 | Couzin zonal model | E12 | 37 | No open copy of the source is listed: unless one is found, building it needs the paper from the owner or an approved substitute. |
 | PM-142 | Firm-level supply-chain model | E12 | 37 | An open copy is listed in a repository (a preprint); it has not been read yet. |
-| PM-173 | Continuous opinions and discrete actions (CODA) | E12 | 37 | An open copy is listed in a repository (a preprint); it has not been read yet. |
-| PM-176 | Kinetic exchange opinion model | E12 | 37 | An open copy is listed in a repository (a preprint); it has not been read yet. |
 | PM-184 | Swarmalators | E12 | 37 | An open copy is listed at the publisher (open-access journal) (the published version); it has not been read yet. |
 | PM-208 | El Farol bar problem | E12 | 37 | The registry source is not a DOI; access was not checked. |
 | PM-210 | Jain–Krishna autocatalytic network | E12 | 37 | An open copy is listed in a repository (a preprint); it has not been read yet. |
@@ -325,8 +327,6 @@ No model is left without a reason. A model is only built from a source that was 
 | PM-195 | Novelty-decay attention model | E5 | 36 | An open copy is listed in a repository (the published version); it has not been read yet. Its engine assignment is questioned (REGISTRY_ISSUES 4.3) and awaits review. |
 | PM-196 | Long-term citation impact model | E5 | 36 | An open copy is listed in a repository (a preprint); it has not been read yet. |
 | PM-242 | Galves-Löcherbach neuron network | E5 | 36 | An open copy is listed in a repository (a preprint); it has not been read yet. |
-| PM-039 | Zero-range process | E9 | 34 | An open copy is listed in a repository (a preprint); it has not been read yet. |
-| PM-040 | TASEP | E9 | 34 | An open copy is listed at the publisher (free to read) (the published version); it has not been read yet. |
 | PM-223 | Zero-intelligence order book | E9 | 34 | The source's DOI was not found in the access lookup. |
 | PM-244 | Diffusion-limited aggregation | E9 | 34 | No open copy of the source is listed: unless one is found, building it needs the paper from the owner or an approved substitute. |
 | PM-285 | Diffusion-limited annihilation | E9 | 34 | No open copy of the source is listed: unless one is found, building it needs the paper from the owner or an approved substitute. |
@@ -386,7 +386,7 @@ No model is left without a reason. A model is only built from a source that was 
 | PM-027 | Random walk | D Random walks | E3 | implemented-and-verified |
 | PM-028 | Continuous-Time Random Walk | D Random walks | E3 | not started |
 | PM-029 | Random Walk with Restart | D Random walks | E3 | implemented-and-verified |
-| PM-030 | Lévy random walk | D Random walks | E3 | not started |
+| PM-030 | Lévy random walk | D Random walks | E3 | implemented-and-verified |
 | PM-031 | Graph Laplacian diffusion | E Diffusion | E3 | implemented-and-verified |
 | PM-032 | Reaction–diffusion | E Diffusion | E4 | not started |
 | PM-033 | Fractional diffusion | E Diffusion | E3 | not started |
@@ -395,8 +395,8 @@ No model is left without a reason. A model is only built from a source that was 
 | PM-036 | Dynamic network flow | F Flow and queueing | E8 | not started |
 | PM-037 | Multicommodity dynamic flow | F Flow and queueing | E8 | not started |
 | PM-038 | Jackson queueing network | F Flow and queueing | E9 | blocked |
-| PM-039 | Zero-range process | F Flow and queueing | E9 | not started |
-| PM-040 | TASEP | F Flow and queueing | E9 | not started |
+| PM-039 | Zero-range process | F Flow and queueing | E9 | implemented-and-verified |
+| PM-040 | TASEP | F Flow and queueing | E9 | implemented-and-verified |
 | PM-041 | Wave equation on graphs | G Waves and fronts | E4 | not started |
 | PM-042 | Telegraph equation | G Waves and fronts | E4 | not started |
 | PM-043 | Eikonal (first arrival) | G Waves and fronts | E10 | not started |
@@ -425,10 +425,10 @@ No model is left without a reason. A model is only built from a source that was 
 | PM-066 | Ant colony stigmergy | K Swarm and collective motion | E12 | not started |
 | PM-067 | Boolean regulatory network | L Biological and neural signalling | E1 | not started |
 | PM-068 | Hill-function regulatory network | L Biological and neural signalling | E4 | not started |
-| PM-069 | Hodgkin–Huxley network | L Biological and neural signalling | E4 | not started |
+| PM-069 | Hodgkin–Huxley network | L Biological and neural signalling | E4 | implemented-and-verified |
 | PM-070 | FitzHugh–Nagumo network | L Biological and neural signalling | E4 | blocked |
 | PM-071 | Leaky integrate-and-fire network | L Biological and neural signalling | E5 | not started |
-| PM-072 | Wilson–Cowan | L Biological and neural signalling | E4 | not started |
+| PM-072 | Wilson–Cowan | L Biological and neural signalling | E4 | implemented-and-verified |
 | PM-073 | Site percolation | M Percolation | E10 | implemented-and-verified |
 | PM-074 | Bond percolation | M Percolation | E10 | implemented-and-verified |
 | PM-075 | Directed percolation | M Percolation | E10 | implemented-and-verified |
@@ -439,7 +439,7 @@ No model is left without a reason. A model is only built from a source that was 
 | PM-080 | Interdependent network failure | N Cascading failure | E10 | implemented-and-verified |
 | PM-081 | OPA power grid | N Cascading failure | E7 | not started |
 | PM-082 | Galton–Watson | O Branching and avalanches | E6 | implemented-and-verified |
-| PM-083 | Multitype branching | O Branching and avalanches | E6 | not started |
+| PM-083 | Multitype branching | O Branching and avalanches | E6 | blocked |
 | PM-084 | Continuous-time branching | O Branching and avalanches | E6 | not started |
 | PM-085 | Branching random walk | O Branching and avalanches | E6 | not started |
 | PM-086 | Bak–Tang–Wiesenfeld sandpile | O Branching and avalanches | E7 | implemented-and-verified |
@@ -453,7 +453,7 @@ No model is left without a reason. A model is only built from a source that was 
 | PM-094 | Hawkes process | Q Self-exciting point processes | E5 | implemented-and-verified |
 | PM-095 | Marked Hawkes | Q Self-exciting point processes | E5 | not started |
 | PM-096 | Spatiotemporal Hawkes | Q Self-exciting point processes | E5 | not started |
-| PM-097 | Nonlinear Hawkes | Q Self-exciting point processes | E5 | not started |
+| PM-097 | Nonlinear Hawkes | Q Self-exciting point processes | E5 | blocked |
 | PM-098 | ETAS | Q Self-exciting point processes | E5 | not started |
 | PM-099 | Generalized contagion | A Compartmental contagion | E1 | not started |
 | PM-100 | Two-factor worm model | A Compartmental contagion | E4 | not started |
@@ -472,11 +472,11 @@ No model is left without a reason. A model is only built from a source that was 
 | PM-113 | Schelling segregation | H Opinion dynamics and social learning | E12 | not started |
 | PM-114 | Logit response dynamics | I Evolutionary games | E1 | not started |
 | PM-115 | Public goods game on networks | I Evolutionary games | E1 | not started |
-| PM-116 | Minority game | I Evolutionary games | E12 | not started |
+| PM-116 | Minority game | I Evolutionary games | E12 | implemented-and-verified |
 | PM-117 | Second-order Kuramoto (swing equation) | J Synchronization | E4 | implemented-and-verified |
 | PM-118 | Cucker–Smale flocking | K Swarm and collective motion | E12 | not started |
 | PM-119 | Couzin zonal model | K Swarm and collective motion | E12 | not started |
-| PM-120 | Hopfield network | L Biological and neural signalling | E1 | not started |
+| PM-120 | Hopfield network | L Biological and neural signalling | E1 | implemented-and-verified |
 | PM-121 | Izhikevich network | L Biological and neural signalling | E5 | not started |
 | PM-122 | Kinouchi–Copelli excitable network | L Biological and neural signalling | E1 | implemented-and-verified |
 | PM-123 | Neural field | L Biological and neural signalling | E4 | not started |
@@ -522,28 +522,28 @@ No model is left without a reason. A model is only built from a source that was 
 | PM-163 | Ross–Macdonald vector-borne | A Compartmental contagion | E4 | not started |
 | PM-164 | Renewal-equation epidemic | A Compartmental contagion | E5 | not started |
 | PM-165 | SEIZ rumor | A Compartmental contagion | E1 | not started |
-| PM-166 | Maximal entropy random walk | D Random walks | E3 | not started |
+| PM-166 | Maximal entropy random walk | D Random walks | E3 | implemented-and-verified |
 | PM-167 | Non-backtracking random walk | D Random walks | E3 | not started |
 | PM-168 | Self-avoiding walk | D Random walks | E1 | not started |
-| PM-169 | Communicability | D Random walks | E3 | not started |
+| PM-169 | Communicability | D Random walks | E3 | implemented-and-verified |
 | PM-170 | Discrete nonlinear Schrödinger | G Waves and fronts | E4 | not started |
 | PM-171 | Frenkel–Kontorova | G Waves and fronts | E4 | not started |
 | PM-172 | Social impact model | H Opinion dynamics and social learning | E1 | not started |
-| PM-173 | Continuous opinions and discrete actions (CODA) | H Opinion dynamics and social learning | E12 | not started |
+| PM-173 | Continuous opinions and discrete actions (CODA) | H Opinion dynamics and social learning | E12 | implemented-and-verified |
 | PM-174 | Zealot voter | H Opinion dynamics and social learning | E1 | implemented-and-verified |
 | PM-175 | Abrams–Strogatz language competition | H Opinion dynamics and social learning | E4 | not started |
-| PM-176 | Kinetic exchange opinion model | H Opinion dynamics and social learning | E12 | not started |
+| PM-176 | Kinetic exchange opinion model | H Opinion dynamics and social learning | E12 | implemented-and-verified |
 | PM-177 | Potts model | X Spin and cellular automaton models | E1 | not started |
 | PM-178 | Sherrington–Kirkpatrick spin glass | X Spin and cellular automaton models | E1 | not started |
 | PM-179 | Fredrickson–Andersen kinetically constrained model | X Spin and cellular automaton models | E1 | not started |
 | PM-180 | Elementary cellular automata | X Spin and cellular automaton models | E1 | not started |
-| PM-181 | Random-field Ising avalanches | O Branching and avalanches | E1 | not started |
+| PM-181 | Random-field Ising avalanches | O Branching and avalanches | E1 | implemented-and-verified |
 | PM-182 | Manna sandpile | O Branching and avalanches | E1 | not started |
 | PM-183 | Coupled chaotic oscillators | J Synchronization | E4 | not started |
 | PM-184 | Swarmalators | K Swarm and collective motion | E12 | not started |
 | PM-185 | Quadratic integrate-and-fire network | L Biological and neural signalling | E4 | not started |
 | PM-186 | Hindmarsh–Rose network | L Biological and neural signalling | E4 | not started |
-| PM-187 | Morris–Lecar network | L Biological and neural signalling | E4 | not started |
+| PM-187 | Morris–Lecar network | L Biological and neural signalling | E4 | implemented-and-verified |
 | PM-188 | Random fuse network | N Cascading failure | E13 | implemented-and-verified |
 | PM-189 | Overload breakdown in evolving networks | N Cascading failure | E7 | not started |
 | PM-190 | Flow-transient cascade | N Cascading failure | E4 | not started |
@@ -569,7 +569,7 @@ No model is left without a reason. A model is only built from a source that was 
 | PM-210 | Jain–Krishna autocatalytic network | Y Complex adaptive systems | E12 | not started |
 | PM-211 | Bornholdt–Rohlf adaptive threshold network | Y Complex adaptive systems | E1 | not started |
 | PM-212 | Polya urn contagion | A Compartmental contagion | E1 | not started |
-| PM-213 | Threshold model with spontaneous adoption | B Cascade and threshold | E2 | not started |
+| PM-213 | Threshold model with spontaneous adoption | B Cascade and threshold | E2 | blocked |
 | PM-214 | Priority-queue burst model | F Flow and queueing | E9 | implemented-and-verified |
 | PM-215 | Airport delay propagation | F Flow and queueing | E12 | not started |
 | PM-216 | Toda lattice | G Waves and fronts | E4 | not started |
@@ -616,7 +616,7 @@ No model is left without a reason. A model is only built from a source that was 
 | PM-257 | Kinetic wealth exchange | P Financial and economic contagion | E1 | not started |
 | PM-258 | Kesten multiplicative process | W Extreme events and tipping | E4 | not started |
 | PM-259 | Yule-Simon process | O Branching and avalanches | E6 | not started |
-| PM-260 | Self-correcting point process | Q Self-exciting point processes | E5 | not started |
+| PM-260 | Self-correcting point process | Q Self-exciting point processes | E5 | blocked |
 | PM-261 | Repeat-victimization crime model | Y Complex adaptive systems | E12 | not started |
 | PM-262 | Knowledge barter diffusion | Y Complex adaptive systems | E12 | not started |
 | PM-263 | Mutual learning (March) | Y Complex adaptive systems | E12 | not started |
@@ -638,7 +638,7 @@ No model is left without a reason. A model is only built from a source that was 
 | PM-279 | Bus bunching | S Vehicular traffic | E4 | not started |
 | PM-280 | Aw-Rascle-Zhang traffic | S Vehicular traffic | E4 | not started |
 | PM-281 | Slotted ALOHA | T Routing and congestion | E1 | not started |
-| PM-282 | Loss network | F Flow and queueing | E9 | not started |
+| PM-282 | Loss network | F Flow and queueing | E9 | implemented-and-verified |
 | PM-283 | Supermarket model (power of two choices) | F Flow and queueing | E9 | implemented-and-verified |
 | PM-284 | ZGB surface reaction | X Spin and cellular automaton models | E1 | not started |
 | PM-285 | Diffusion-limited annihilation | D Random walks | E9 | not started |

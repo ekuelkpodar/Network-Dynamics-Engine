@@ -130,3 +130,51 @@ was running on the same machine were 0.2 to 1.2 s for clearing with
 single-threaded linear algebra (but 1.4 to 35 s with the default threading,
 which is slower here), 33 s for linear-threshold influence maximization at
 10,000 nodes and 30 seeds, and 0.3 s for rumor centrality. Treat those as rough.
+
+
+## Models added after Phase 5 (batches 6 and 7)
+
+Measured 2026-12-12, same 4-core container with nothing else running, after
+a warm-up call (so JIT compilation is excluded); minimum of three repeats
+(two for the slower rows, one for PM-125). Single runs unless the row says
+otherwise. Run lengths are the settings given, not a statement about where
+each run ended.
+
+| What | Time |
+|---|---|
+| PM-117 swing equation, 100 × 100 lattice (10,000 machines), to time 50 | 1.56 s |
+| PM-053 replicator, the source's game, to time 100 | 0.074 s |
+| PM-243 core percolation, 100,000 nodes, mean degree 6 | 0.012 s |
+| PM-075 directed percolation, lattice 1,000 wide and 1,000 steps long, p = 0.6447, one seed | 0.026 s |
+| PM-077 invasion percolation, 100 × 200 lattice, to breakthrough | 0.016 s |
+| PM-048 Deffuant–Weisbuch, 100,000 agents, ε = 0.2, 100 steps | 0.34 s |
+| PM-111 naming game, 10,000 agents | 0.079 s |
+| PM-106 Sznajd, chain of 1,000, half and half at the start | 0.14 s |
+| PM-105 q-voter, 100 × 100 lattice, q = 4, ε = 0.2, 200 time units | 0.071 s |
+| PM-109 noisy voter, 100,000 nodes, noise 0.01, 100 time units | 0.96 s |
+| PM-174 zealot voter, 100 × 100 lattice, rate 2, 200 time units | 0.087 s |
+| PM-012 competitive SIR, 100,000 nodes | 0.027 s |
+| PM-013 cooperative epidemic, 10,000 nodes, β = 0.3, C = 4 | 0.032 s |
+| PM-122 Kinouchi–Copelli, 100,000 nodes, σ = 1.2, r = 0.01, 1,000 steps | 1.39 s |
+| PM-079 fiber bundle, local sharing, 100,000 nodes, stress 0.15 | 0.10 s |
+| PM-125 Crucitti–Latora–Marchiori, scale-free network of 2,000 nodes, α = 1.05, load-based removal | 4.1 s |
+| PM-090 Gai–Kapadia, 10,000 banks, average degree 3 | 0.006 s |
+| PM-090 Gai–Kapadia, 1,000 banks, ensemble of 1,000 | 0.016 s |
+| PM-169 communicability, scale-free network of 5,000 nodes | 0.13 s |
+| PM-166 maximal entropy walk, scale-free network of 5,000 nodes, 100,000 steps | 0.036 s |
+| PM-030 Lévy walk, scale-free network of 2,000 nodes, α = 1, 10,000 steps | 0.54 s |
+| PM-181 random-field Ising, 60³ lattice, R = 2.3, upward sweep | 0.23 s |
+| PM-120 Hopfield, 100 units, 10 memories, ensemble of 100 | 0.042 s |
+| PM-040 TASEP, 61 sites, open ends, to time 10,000 | 0.017 s |
+| PM-039 zero-range process, ring of 1,000, defaults, to time 2,000 | 0.25 s |
+| PM-282 loss network, scale-free network of 200 nodes (19,900 routes), to time 1,000 | 0.050 s |
+| PM-116 minority game, 1,001 players, M = 8, 1,000 rounds | 0.052 s |
+| PM-173 CODA, 50 × 50 lattice, 800 steps (2,000,000 updates) | 0.044 s |
+| PM-176 kinetic exchange, 4,096 agents, p = 0.1, 400 steps | 0.042 s |
+| PM-072 Wilson–Cowan, to 400 msec | 0.15 s |
+| PM-187 Morris–Lecar, to 600 msec | 0.19 s |
+| PM-069 Hodgkin–Huxley, to 25 msec | 0.26 s |
+
+The efficiency cascade (PM-125) recomputes all shortest paths every step, so
+it is practical up to a few thousand nodes. The Lévy walk (PM-030) stores a
+weight for every pair of nodes and refuses networks above 5,000 nodes.
