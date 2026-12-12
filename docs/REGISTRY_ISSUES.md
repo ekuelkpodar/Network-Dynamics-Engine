@@ -2111,3 +2111,111 @@ accessible; differences are not known. Not marked as a substitute (D-038).
   no longer refuses a holdings network for having nodes without outgoing
   links, and reports a network that is not two-sided.
 - Explain text is in `explain_finance.py`, hooked into `explain.py`.
+## 11.E exchange package
+
+Models PM-239, PM-257, PM-212 (all engine E1 in the registry).
+
+### 11.E.1 PM-239 Rock-paper-scissors cyclic competition: blocked, the rates cannot be fixed from the source
+
+Source read in full: Reichenbach, Mobilia, Frey, Nature 448, 1046 (2007), as
+arXiv:0709.0217v2 (Letter, Methods, figures, Supplementary Information).
+
+The reactions are clear: on a periodic square lattice each site holds A, B, C
+or nothing; A removes a neighbouring B, B a C, C an A (rate σ); an individual
+puts an offspring on an empty neighbouring site (rate μ); two neighbouring
+sites exchange their contents (rate ε). What the source does not say is how
+the rates are counted. Methods: "a random individual is chosen to interact
+with one of its four nearest neighbours, which is also randomly determined.
+Whether selection, reproduction or mobility occurs, as well as the
+corresponding waiting time, is computed according to the reaction rates using
+... Gillespie", and "we set one generation, i.e. when every individual has
+reacted on average once, as unit of time". The mobility is given as
+M = 2ε/N, to which the explored area is "proportional". Possible readings
+differ in whether a rate is per individual (shared over its four neighbours)
+or per pair of neighbours, in whether the unit of time comes from the rates
+or from counting events, and each can differ between ε and σ, μ.
+
+The most literal reading was implemented in a general engine (a node acts at
+rates σ, μ, ε on one neighbour drawn at random; time from the rates; an
+individual among others then moves at rate 2ε, a mean squared displacement
+of 2ε/N = M per unit time) and compared with Fig. 2b (extinction probability
+after a time t = N, σ = μ = 1; values read from the figure):
+
+| Lattice | M | Fig. 2b | simulated |
+|---|---|---|---|
+| 20 x 20 | → 0 | 0.26 | 0.33 (1000 runs), 0.38 (2000 runs, other start-up) |
+| 30 x 30 | → 0 | 0.12 | 0.13 |
+| 40 x 40 | → 0 | 0.012 | 0.018 |
+| 20 x 20 | 1e-4, 2e-4, 4e-4 | 0.62, 0.885, 0.99 | 0.40, 0.49, 0.59 |
+| 40 x 40 | 5e-5, 1e-4, 2e-4, 4e-4 | 0.23, 0.605, 0.91, 0.98 | 0.017, 0.06, 0.15, 0.47 |
+
+So the reading gives the low-mobility values of two of three lattices but
+puts the rise with M at a mobility several times too high. With the exchange
+rate multiplied by 4 (ε per pair of neighbours, σ and μ per individual) the
+simulated values are 0.49, 0.59, 0.77, 0.97 (20 x 20 at 5e-5 to 4e-4, figure:
+0.455, 0.62, 0.885, 0.99) and 0.15, 0.47, 0.87, 0.96 (40 x 40): closer, still
+outside the sampling error (600 runs per point), and not a reading the text
+supports over others. Halving the time (events counted per generation) gives
+0.09, 0.03, 0.005 at low mobility, which is worse.
+
+Because the meaning of ε, and with it the source's central number
+(M_c = 4.5 x 10^-4), cannot be fixed without choosing a convention by fit,
+nothing was implemented and PM-239 is in `BLOCKED`. The engine written for
+the trial is not in the repository. Other papers by the same authors on
+the same model may state the convention; they are different papers and were
+not consulted.
+
+### 11.E.2 PM-257 Kinetic wealth exchange: the registry's DOI is not the paper its key parameter comes from
+
+The registry cites doi:10.1007/s100510070114. That is Dragulescu and
+Yakovenko, "Statistical mechanics of money", Eur. Phys. J. B 17, 723 (2000).
+The row's key parameter is the saving propensity, which is the subject of
+Chakraborti and Chakrabarti, "Statistical mechanics of money: how saving
+propensity affects its distribution", Eur. Phys. J. B 17, 167 (2000),
+doi:10.1007/s100510070173, a different paper with a similar title.
+
+The cited paper (read in full as arXiv:cond-mat/0001432v4) does state the
+rule with saving, in Sec. VII, with the formula for both agents, and that
+its stationary distribution is not exponential for λ ≠ 0. The model is
+implemented from that statement. Consequences:
+
+- λ has no value in the cited paper; the default λ = 0 is the implementers'
+  choice (the case in which the cited paper's main result, the exponential
+  law, holds). N = 500 and M/N = 1000 are those of its Fig. 1.
+- The findings of Chakraborti and Chakrabarti (most probable money against λ,
+  relaxation times) are not used and not tested. Their paper was read
+  (arXiv:cond-mat/0004256v2) to identify the mismatch only.
+- The cited paper's own trading rules (a fixed amount, or a random fraction
+  of the pair's or the system's average money, from a random loser to a
+  random winner), debt, firms, the bank and taxes are not implemented.
+- The row claims a static network; the paper has none. The model runs
+  without a network and the number of agents is a parameter.
+
+Checks: one trade against the printed formula; conservation; for λ = 0 the
+exponential law (Gini 1/2, share below half the mean, variance, and a
+Kolmogorov–Smirnov test on 5000 agents); for λ > 0 the stationary variance
+(N − 1)(1 − λ)/(N(1 + 2λ) + 1 − λ) in units of the squared mean, an exact
+result derived for this package (`analytic.wealth_stationary_variance`, not
+in the source), for N = 2, 3, 50, 500.
+
+### 11.E.3 PM-212 Polya urn contagion: what was and was not reproduced
+
+Source read in full: Hayhoe, Alajaji, Gharesifard, IEEE Trans. Control Netw.
+Syst. 5, 1998 (2018), as arXiv:1705.02239v3.
+
+- Reproduced exactly (by enumerating every history with the engine's update,
+  no sampling): Lemma 4.1, Lemma 4.3 and both formulas of Remark 4.2. The
+  formulas hold as printed also when the urns start with unequal numbers of
+  balls. Theorem 4.5 (martingale on regular networks) holds to rounding, and
+  fails on a star as Eq. (11) implies.
+- Not reproduced: Figs. 2-4. The starting numbers of balls for them are
+  "randomly assigned" and listed only in an online folder (a link in the
+  captions), which is not part of the paper. The defaults R = B = 1 are the
+  implementers' choice; Δ_r = Δ_b = 2 are from Fig. 4.
+- Implemented with one Δ_r and one Δ_b for the whole run. The source allows
+  them to vary by node and time (used in Theorem 4.6); not implemented.
+- The registry row gives the state as binary: that is the draw (infected or
+  healthy at a step). The urn contents are the model's memory and are
+  reported per node.
+- Time 0 in the engine is before the first draw; nodes are then shown as
+  healthy, which is a display convention and not a statement of the source.
