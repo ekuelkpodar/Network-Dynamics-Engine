@@ -581,3 +581,21 @@ source is a scan that was not read); AC power flow; Jackson networks
 (blocked); Elliott–Golub–Jackson; Deffuant–Weisbuch; the 3-D sandpile;
 collective-influence dismantling; Problems in the web interface. 284 registry
 rows remain not started, each with a reason in STATUS.md.
+
+## 18. Added after Phase 5: imitation rules on E1
+
+`ImitationRule` (`spec.py`) is the third kind of rule filed under engine code
+E1, executed by `engines/e1_imitation.py` and found through `RULE_ENGINES`
+like the group update. One rule kind covers three registry rows, which differ
+only in the fields they set: PM-105 q-voter (random-sequential clock, `panel`
+and `flip_on_split`), PM-109 noisy voter (continuous clock, `copy_rate` and
+`noise`) and PM-174 zealot voter (continuous clock, `copy_rate`,
+`biased_nodes` and `bias_rate`). A node that consults its neighbours changes
+opinion with probability x^q + ε(1 − x^q − (1 − x)^q), x being the share of
+its neighbours that disagree; q = 1 is copying one random neighbour. The
+kernel is Numba code using the explicit-state generator of `engines/rng.py`;
+it keeps for every node the number of neighbours holding the second opinion,
+so an update that changes nothing costs no work, and the continuous clock is
+simulated exactly by merging the Poisson streams of the three kinds of event.
+A run is cut into steps of one unit of time. PM-045 Voter itself stays
+blocked: no spec uses the rule with only its defaults.

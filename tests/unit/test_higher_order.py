@@ -140,7 +140,7 @@ def test_engine_code_e1_has_two_implementations_chosen_by_rule() -> None:
     assert isinstance(group, GroupUpdateEngine) and group is RULE_ENGINES["E1", "group-update"]
     assert group.code == "E1"
     for spec in unde.models.implemented():
-        if spec.id != "PM-107":
+        if (spec.engine, spec.rule.kind) not in RULE_ENGINES:
             assert engine_for(spec.engine, spec.rule) is ENGINES[spec.engine]
 
 

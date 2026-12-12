@@ -11,6 +11,7 @@ from .base import STOP_REASONS, BatchOutput, Compiled, Engine
 from .dispatch import RuleDispatch
 from .e1_discrete import DiscreteStateEngine
 from .e1_group import GroupUpdateEngine
+from .e1_imitation import ImitationEngine
 from .e2_monotone import MonotoneActivationEngine
 from .e3_linear import LinearOperatorEngine
 from .e4_ode import OdeEngine
@@ -44,6 +45,7 @@ ENGINES: dict[str, Engine] = {
 #: further implementations of an engine code, by (engine code, rule kind)
 RULE_ENGINES: dict[tuple[str, str], Engine] = {
     ("E1", "group-update"): GroupUpdateEngine(),
+    ("E1", "imitation"): ImitationEngine(),
 }
 
 
