@@ -2128,3 +2128,68 @@ def hodgkin_huxley_leak_potential(g_Na: float = 120.0, g_K: float = 36.0, g_l: f
     With the constants of Table 3 this gives -10.599 mV; the table prints -10.613."""
     g = hodgkin_huxley_steady_gates(0.0)
     return float((g_K * g["n"] ** 4 * V_K + g_Na * g["m"] ** 3 * g["h"] * V_Na) / -g_l)
+
+
+# ------------------------------------------------- Gompertz's law of mortality
+def gompertz_living(age: Any, log_d: float = 3.9265, loglog_g: float = -0.88444,
+                    log_q: float = 0.011213) -> NDArray[np.float64]:
+    """Number living at an age, L_x = d g^(q^x), in the form Gompertz computes it:
+    log10 L_x = λ(d) - 10^(λ²(g) + x λ(q)) (Gompertz 1825, Arts. 5 and 12).
+    The defaults are his constants for the Northampton table."""
+    from .engines.e4_growth import gompertz_living as living
+
+    return living(age, log_d, loglog_g, log_q)
+
+
+def gompertz_mortality(age: Any, loglog_g: float = -0.88444, log_q: float = 0.011213) -> NDArray[np.float64]:
+    """Deaths per person per unit of age, a q^x with a = (-ln g)(ln q): the
+    'intensity of mortality' of Gompertz (1825), Art. 5, for L_x = d g^(q^x)."""
+    ln10 = math.log(10.0)
+    x = np.asarray(age, np.float64)
+    return np.asarray(10.0 ** loglog_g * ln10 * log_q * ln10 * 10.0 ** (x * log_q))
+
+
+def gompertz_log_differences(age: float, interval: float, count: int, loglog_g: float = -0.88444,
+                             log_q: float = 0.011213) -> NDArray[np.float64]:
+    """log10 L_a - log10 L_(a+r), log10 L_(a+r) - log10 L_(a+2r), ...: ``count``
+    successive differences at the interval r.  They form the geometric
+    progression m, m p, m p², ... with p = q^r and m = 10^(λ²(g) + a λ(q)) (p - 1)
+    (Gompertz 1825, Art. 6)."""
+    first = 10.0 ** (loglog_g + age * log_q) * (10.0 ** (interval * log_q) - 1.0)
+    return np.asarray(first * 10.0 ** (interval * log_q * np.arange(count)))
+
+
+# ------------------------------------------- Bouchaud-Mezard wealth model
+def wealth_tail_exponent(J: float, sigma: float) -> float:
+    """Pareto exponent of the stationary wealth shares when every pair of
+    agents exchanges at rate J/N: μ = 1 + J/σ² (Bouchaud and Mézard 2000, Eq. 7)."""
+    if sigma <= 0:
+        raise ValueError("the tail exponent needs sigma > 0")
+    return 1.0 + J / (sigma * sigma)
+
+
+def wealth_share_density(w: Any, mu: float) -> NDArray[np.float64]:
+    """Stationary density of the normalised wealth w = W / (average W) when all
+    pairs exchange: P(w) = Z exp(-(μ - 1)/w) / w^(1 + μ), Z = (μ - 1)^μ / Γ(μ)
+    (Bouchaud and Mézard 2000, Eq. 7): an inverse-gamma law with mean 1."""
+    x = np.asarray(w, np.float64)
+    log_z = mu * math.log(mu - 1.0) - math.lgamma(mu)
+    with np.errstate(divide="ignore", invalid="ignore"):
+        out = np.exp(log_z - (mu - 1.0) / x - (1.0 + mu) * np.log(x))
+    return np.asarray(np.where(x > 0, out, 0.0))
+
+
+def wealth_growth_rate(m: float, sigma: float) -> float:
+    """Growth rate of the average wealth, m + σ²: W(t) = W(0) exp((m + σ²) t)
+    (Bouchaud and Mézard 2000, Eq. 4).  The σ² comes from reading the equation
+    in the Stratonovich sense."""
+    return m + sigma * sigma
+
+
+def wealth_relaxation_time(J: float, sigma: float) -> float:
+    """Time over which the wealth shares forget their past when all pairs
+    exchange: 1/((μ - 1) σ²) for μ > 2 and 4/(μ² σ²) for μ < 2, the decay
+    times of the correlations in Eqs. (14) and (15) of Bouchaud and Mézard (2000)."""
+    mu = wealth_tail_exponent(J, sigma)
+    s2 = sigma * sigma
+    return 1.0 / ((mu - 1.0) * s2) if mu > 2.0 else 4.0 / (mu * mu * s2)

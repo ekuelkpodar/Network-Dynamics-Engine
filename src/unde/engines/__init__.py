@@ -7,6 +7,7 @@ the right one from :func:`engine_for`.
 
 from __future__ import annotations
 
+from . import e4_growth as _e4_growth  # noqa: F401  (registers its differential-equation systems)
 from . import e4_neural as _e4_neural  # noqa: F401  (registers its differential-equation systems)
 from . import e12_collective as _e12_collective  # noqa: F401  (registers its agent models)
 from . import e12_pairwise as _e12_pairwise  # noqa: F401  (registers its agent models)

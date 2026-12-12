@@ -1702,3 +1702,117 @@ All three models are deterministic: an ensemble repeats one run. Initial
 values can be given; otherwise the run starts where the source's figures
 start (rest for PM-072; the given potential with channels at their steady
 state for PM-187; the resting state displaced by a shock for PM-069).
+
+## 11.C ode2 package
+
+Models: PM-217 Active rotators (blocked), PM-256 Bouchaud–Mézard wealth
+model (implemented), PM-026 Gompertz (implemented).
+
+### 11.C.1 PM-217 Active rotators: blocked, the source could not be read
+
+The registry's source is Shinomoto and Kuramoto, Progress of Theoretical
+Physics 75(5), 1105 (1986), doi 10.1143/ptp.75.1105. The only open copy
+OpenAlex lists is the publisher's PDF at academic.oup.com, which answered
+with an automated-access check (HTTP 403) and no article. The repository
+record OpenAlex also lists (CiteSeerX) gave no response. No other route was
+tried: requests that imitate a browser or go through a web archive were not
+permitted in the build environment. Not even the abstract was obtained, so
+nothing is known here about the equation beyond the registry row. No
+substitute is approved. Nothing was implemented.
+
+For the owner: supply the paper, or approve a substitute. The row lists a
+noise strength, so the model is a stochastic differential equation; the
+fixed-step integrator added for PM-256 (11.C.4) would serve it.
+
+### 11.C.2 PM-026 Gompertz: the row describes growth, the source a law of mortality; misprints
+
+- **Registry and source disagree; the source is clear and was implemented.**
+  The row says "asymmetric saturating growth" with parameters a, b, c, in the
+  family of aggregate adoption curves. The 1825 paper defines the number
+  living at age x, L_x = d·g^(q^x), from a death rate per person a·q^x that
+  grows geometrically with age (Art. 5); its constants are d, g and q and its
+  curve falls. The growth curve y = a·exp(−b·exp(−c t)) of the row is the same
+  function with q < 1 (a = d, b = −ln g, c = −ln q); the model accepts that
+  (a negative `log_q`), but the source does not discuss it and gives no
+  constants for it. Parameters are the three common logarithms the paper
+  prints for each table, λ(d), λ²(g) and λ(q), because the published values
+  can only be reproduced from them at their printed precision.
+- **Copy read.** The scan of the published paper at the university library of
+  Frankfurt (listed in `source_access.json`). Its text layer is OCR and
+  garbles the formulas; pp. 518, 521, 525, 528 and 529 were read as page
+  images. Chapter I (pp. 513–529) was read; Chapter II (pp. 530–583, the
+  valuation of annuities) was not.
+- **Reproduced.** The table of Art. 12 (p. 529), column 2, 183 values in four
+  columns, from the printed constants: Deparcieux within 1.4 persons (40 of
+  41 within 1), Sweden within 1 except at age 50, Carlisle within 1.1,
+  Northampton within 4.7 (0.22 %; 34 of 46 within 1). Gompertz computed by
+  hand with logarithm tables.
+- **Misprints and inconsistencies in the source (not followed).**
+  (a) Sweden, age 50: the table prints 3660 with error 0; the formula gives
+  3665.9 and Art. 9 gives the Swedish table's own value as λ(L₅₀) = 3,564192,
+  i.e. 3666. Read as a misprint of 3666.
+  (b) Carlisle: the printed column follows the constants of the first method
+  of Art. 10 (λ(d) = 3,88631, λ²(g) = 2̄,75526, λ(q) = ,0126), not the
+  constants printed at the foot of the column, which are those of the second
+  method and give values up to 44 lower or higher.
+  (c) Art. 10 (p. 525): the displayed formula has 2̄,88126 where the
+  derivation two lines above gives 2̄,75526; the difference is exactly
+  a·λ(q) = ,126, which was not subtracted. The table follows 2̄,75526.
+  (d) Art. 7 (p. 521) prints λ(g) = −,130949 = 1̄,8695; the second number is
+  −0.1305 and λ²(g) = 1̄,11556 gives −0.130485. Probably ,130494 with two
+  digits exchanged.
+  (e) Art. 7 prints λ(d) = 3,9264; the table of Art. 12 prints 3,9265 for the
+  same constant. The table's value is the default.
+  These readings rest on page images of a scan; (a) and (b) are asserted in
+  the verification test as facts about the printed numbers.
+- **Chosen.** The Northampton constants as defaults, among the four tables
+  fitted. The equivalent constants for the "Equitable" experience (p. 528)
+  and for the Carlisle table from 60 to 100 are not covered by a test.
+
+### 11.C.3 PM-256 Bouchaud–Mézard: what was implemented, what the source leaves open, Fig. 3
+
+- **Version read.** arXiv:cond-mat/0002374v1 in full (11 pages), the authors'
+  preprint of the Physica A article the registry cites. The journal text was
+  not seen.
+- **Implemented:** Eq. (2) with symmetric J_ij on a static undirected
+  network: J/c per link with c the mean degree (p. 7, the default), J/N
+  (Eq. 3, meant for all pairs linked) or J times the link weight. **Not
+  implemented:** taxes (Eqs. 11–13), the discrete-time variants (Eqs. 8 and
+  16, the latter with partners redrawn at every step), asymmetric J_ij
+  (Eq. 18), lattices in d dimensions as a separate case.
+- **Left open by the source and chosen:** the initial wealths (equal, 1 each);
+  the mean return m (0; the source gives no number); the integration scheme
+  and step (the source says only "our numerical discretization of Eq. (2)").
+  Defaults J = 0.01 per year and σ = 10 % per √year are the source's (p. 6).
+- **Registry.** The row's "return variance" is 2σ² in the source's notation.
+  The row's substrate (static) and engine (E4) fit; the row does not say the
+  equation is stochastic in the Stratonovich sense, which decides the growth
+  rate of the average wealth (m + σ², not m).
+- **Fig. 3 not reproduced as numbers.** The figure gives tail exponents μ on
+  a random graph with c = 4 (read off the plot: about 0.5, 0.6, 0.7, 0.9 at
+  J/σ² = 0.01, 0.04, 0.1, 0.25) and the text says ⟨Y2⟩ agrees with 1 − μ.
+  Measured here with N = 4000, σ = 1, step 0.02, Y2 averaged over the second
+  half of runs to t = 600, six seeds: 0.379 ± 0.010, 0.255 ± 0.005,
+  0.153 ± 0.004, 0.062 ± 0.002 at those four ratios, against 1 − μ of about
+  0.5, 0.4, 0.3, 0.1 from the plot. The trend and the place where Y2
+  vanishes (near 0.3) agree; the values are lower by 0.04 to 0.15. The
+  source does not give its N, run length or how μ was fitted, and no
+  tail-exponent fit was attempted here. Only the qualitative statement
+  (condensation at small J/σ², none at large) is asserted in a test.
+- Eqs. (14)–(15) (relaxation of correlations) are used only for the hint
+  text; they are not tested.
+
+### 11.C.4 Engineering: a stochastic integrator for E4
+
+`OdeSystem` gained one optional field, `noise`: the amplitude b_i(t, y) of an
+independent white noise on each component. A system that sets it is
+integrated by the stochastic Heun scheme (`engines/sde.py`) with a fixed step
+taken from the model's parameters, instead of DOP853; the scheme converges to
+the Stratonovich solution. Verified against geometric Brownian motion, whose
+solution is known exactly: on the same Brownian paths the mean absolute error
+halves with the step (first order), and the Ito solution is excluded. Systems
+without `noise` run as before. Limits: one noise per component (no shared or
+correlated noises), no adaptive step, jumps (`breaks`) and `track` are not
+used on this path. A run of PM-256 refuses a step longer than 0.5 divided by
+the fastest rate of the model. Wealth is not rescaled during a run, so the
+average, which grows as exp((m + σ²)t), overflows in very long runs.

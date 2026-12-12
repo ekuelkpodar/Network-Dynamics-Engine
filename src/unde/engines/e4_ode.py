@@ -21,6 +21,10 @@ A system may need to see its solution between the recorded times: the height of
 a spike a millisecond wide, or the period of an oscillation, cannot be read off
 201 recorded rows.  Such a system gives a ``track`` function; it is handed the
 solution sampled ``TRACK_POINTS`` times inside every step the solver takes.
+
+A system whose equation has a white-noise term gives a ``noise`` function.  It
+is then not integrated by DOP853 but by the stochastic Heun scheme of
+:mod:`unde.engines.sde`, with a fixed step that is a parameter of the model.
 """
 
 from __future__ import annotations
@@ -41,6 +45,7 @@ from scipy.sparse.linalg import MatrixRankWarning, spsolve
 from ..run.config import InitSpec, StopSpec
 from ..spec import ModelSpec, OdeRule
 from .base import Compiled
+from .sde import heun_steps, heun_stratonovich
 from .stepped import SteppedEngine, SteppedState, generator
 
 OUTPUT_STEPS = 200
@@ -82,6 +87,12 @@ class OdeSystem:
     #: interval with (times, states at those times as columns, context) and keeps
     #: what it needs in the context of the realisation
     track: Callable[[Vec, NDArray[np.float64], dict[str, Any]], None] | None = None
+    #: amplitude b_i(t, y) of an independent white noise on every component, for
+    #: a stochastic equation dy_i/dt = rhs_i + b_i xi_i read in the Stratonovich
+    #: sense.  Such a system is integrated with the fixed-step scheme of
+    #: :mod:`unde.engines.sde`; its context must hold the step ``dt`` and the
+    #: realisation's generator ``rng``
+    noise: Callable[[float, Vec, dict[str, Any]], Vec] | None = None
 
 
 # ----------------------------------------------------------------- Bass
@@ -399,6 +410,11 @@ class OdeEngine(SteppedEngine):
         system = self._system(state.compiled)
         ctx, track = state.data["ctx"], system.track
         t0, t1 = state.time, float(stop.max_time) * (state.step + 1) / OUTPUT_STEPS
+        if system.noise is not None:
+            state.data["y"] = heun_stratonovich(system.rhs, system.noise, state.data["y"], t0, t1,
+                                                heun_steps(t0, t1, float(ctx["dt"])), ctx["rng"], ctx)
+            state.time = t1
+            return "time-limit" if state.step + 1 >= OUTPUT_STEPS else None
         cuts = sorted(b for b in system.breaks(ctx) if t0 < b < t1) if system.breaks else []
         for a, b in pairwise([t0, *cuts, t1]):
             part = system.piece(ctx, a, b) if system.piece else ctx

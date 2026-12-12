@@ -261,11 +261,19 @@ class OdeRule(_Frozen):
     * ``hodgkin-huxley``  no network; the potential V of one patch of membrane
       with a sodium, a potassium and a leak conductance and the variables m, h, n
       (Hodgkin and Huxley 1952, Eq. 26 and its subsidiary equations).
+    * ``gompertz``  no network; the number L of persons living at age x, with a
+      death rate per person that grows geometrically with age,
+      dL/dx = -a q^x L, whose solution is L = d g^(q^x) (Gompertz 1825, Art. 5).
+    * ``bouchaud-mezard``  one wealth W_i per node of a static graph,
+      dW_i/dt = eta_i(t) W_i + sum_j J_ij W_j - sum_j J_ji W_i, with eta_i a
+      Gaussian white noise of mean m and variance 2 sigma^2, in the Stratonovich
+      sense (Bouchaud and Mezard 2000, Eq. 2).  A stochastic equation: integrated
+      with a fixed step by the scheme of ``unde.engines.sde``.
     """
 
     kind: Literal["ode"] = "ode"
     system: Literal["bass", "kuramoto", "swing", "replicator", "wilson-cowan", "morris-lecar",
-                    "hodgkin-huxley"]
+                    "hodgkin-huxley", "gompertz", "bouchaud-mezard"]
     variables: tuple[str, ...]
 
 

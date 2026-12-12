@@ -3532,6 +3532,152 @@ SPECS: tuple[ModelSpec, ...] = (
     WILSON_COWAN, MORRIS_LECAR, HODGKIN_HUXLEY,
 )
 
+_GOMPERTZ_TABLE = ("Art. 12, foot of the Northampton column of the table on p. 529 (Art. 7 derives it)")
+
+GOMPERTZ = ModelSpec(
+    id="PM-026", name="Gompertz", engine="E4",
+    summary="How many of a group of people are still alive at each age, when the risk of dying "
+            "is multiplied by the same factor every year. The same curve run the other way is a "
+            "growth that slows down steadily as it nears a ceiling.",
+    rule=OdeRule(system="gompertz", variables=("L",)),
+    params=(
+        ParamSpec(name="log_d", symbol="λ(d)", default=3.9265, default_origin="source",
+                  default_reason=_GOMPERTZ_TABLE + ": λ(d) = 3,9265, the Northampton table between "
+                                 "ages 15 and 60. Art. 7 prints 3,9264 (d = 8441) for the same constant. "
+                                 "The choice of this table among the four fitted is ours",
+                  meaning="common (base-10) logarithm of d, the scale of the number living: the "
+                          "number living is d × g^(q^age)", source_symbol="λ(d)"),
+        ParamSpec(name="loglog_g", symbol="λ²(g)", default=-0.88444, default_origin="source",
+                  default_reason=_GOMPERTZ_TABLE + ": λ²(g) = 1̄,11556, i.e. -1 + 0.11556; the "
+                                 "logarithm of g itself is negative (g = 0.7404)",
+                  meaning="common logarithm of minus the common logarithm of g; g is below 1, and "
+                          "the closer to 1 the lower the death rate at age 0",
+                  source_symbol="λ²(g), 'the logarithm of the logarithm' of g"),
+        ParamSpec(name="log_q", symbol="λ(q)", default=0.011213, default_origin="source",
+                  default_reason=_GOMPERTZ_TABLE + ": λ(q) = ,011213 (q = 1.0261: the death rate "
+                                 "grows by 2.61% per year of age)",
+                  meaning="common logarithm of q, the factor by which the death rate per person is "
+                          "multiplied for each unit of age; negative (q < 1) turns the curve into "
+                          "a growth towards the ceiling d", unit="1/age", source_symbol="λ(q)"),
+        ParamSpec(name="start_age", symbol="x₀", default=15.0, default_origin="source",
+                  default_reason="Art. 7: 'taking a = 15'; the Northampton fit is offered for the "
+                                 "ages 15 to 60 (run for 45 years to cover them)",
+                  meaning="age at which the run starts; time in a run is age minus this", unit="age",
+                  source_symbol="a (the first age of the fitted range)"),
+    ),
+    substrates=("none",),
+    source=SourceRef(
+        registry_source="https://doi.org/10.1098/rstl.1825.0026",
+        implemented_from="Gompertz, 'On the nature of the function expressive of the law of human "
+                         "mortality, and on a new mode of determining the value of life contingencies', "
+                         "Phil. Trans. R. Soc. 115, 513-583 (1825)",
+        url="https://publikationen.ub.uni-frankfurt.de/files/11331/E001728041.pdf", read="sections",
+        locations="Art. 5 (p. 518): intensity of mortality a q^x, the fluxion of the deaths a L_x q^x, "
+                  "and L_x = d g^(q^x); Art. 6 (pp. 519-520): differences of log L_x at equal "
+                  "intervals r form a geometric progression of ratio p = q^r; Arts. 7-10 (pp. 520-526): "
+                  "the constants for the Northampton, Deparcieux, Swedish and Carlisle tables; "
+                  "Art. 12 (pp. 528-529): the table of the formula's values against the four tables",
+        notes="Read from the scan of the published paper held by the university library of Frankfurt "
+              "(the copy listed in source_access.json; its text layer is OCR and garbles formulas, so "
+              "pp. 518, 521, 525, 528 and 529 were read as page images). Chapter I (Arts. 1-12, "
+              "pp. 513-529) was read; Chapter II (pp. 530-583, the valuation of annuities and its "
+              "tables) was not. The paper defines a law of mortality: the number living falls with "
+              "age. The registry row describes 'asymmetric saturating growth' with parameters a, b, c, "
+              "the later use of the same function y = a exp(-b exp(-c t)); it is obtained here with "
+              "log_q < 0 (a = d, b = -ln g, c = -ln q) but the source does not discuss it. The paper "
+              "treats one aggregate, without a network. Gompertz applies the law only with log g "
+              "negative, which is what the parameter loglog_g can express.",
+    ),
+    analytic=("gompertz_living", "gompertz_mortality", "gompertz_log_differences"),
+    verification=(
+        "tests/verification/test_e4_gompertz.py::test_gompertz_reproduces_the_table_of_art_12",
+        "tests/verification/test_e4_gompertz.py::test_gompertz_matches_closed_form",
+        "tests/verification/test_e4_gompertz.py::test_gompertz_log_differences_are_geometric",
+        "tests/verification/test_e4_gompertz.py::test_gompertz_constants_of_art_7",
+    ),
+    notes="There is no network and no randomness. Initial values, if given, are the number living "
+          "at the starting age.",
+)
+
+BOUCHAUD_MEZARD = ModelSpec(
+    id="PM-256", name="Bouchaud–Mézard wealth model", engine="E4",
+    summary="Everyone's wealth is multiplied by a random return on investments and, at the same "
+            "time, flows between trading partners in proportion to what each owns. Little exchange "
+            "leaves wealth in very few hands; more exchange spreads it.",
+    rule=OdeRule(system="bouchaud-mezard", variables=("W",)),
+    params=(
+        ParamSpec(name="J", symbol="J", lower=0.0, default=0.01, default_origin="source",
+                  default_reason="p. 6: 'one therefore has to choose J ∼ 0.01 per year, i.e. 1% of the "
+                                 "total wealth of an individual is used in exchanges' (time in years)",
+                  meaning="exchange rate: the share of its wealth a node passes on to its trading "
+                          "partners per unit time (before normalisation)", unit="1/time",
+                  source_symbol="J (the registry's exchange rate)"),
+        ParamSpec(name="sigma", symbol="σ", lower=0.0, default=0.1, default_origin="source",
+                  default_reason="p. 6: 'A reasonable order of magnitude for σ is 10% per √year', "
+                                 "which with J = 0.01 gives the tail exponent μ = 2",
+                  meaning="spread of the random returns: the return rate of each node is a white "
+                          "noise of variance 2σ²", unit="1/√time",
+                  source_symbol="σ (the registry's return variance is 2σ²)"),
+        ParamSpec(name="m", symbol="m", default=0.0, default_origin="chosen",
+                  default_reason="the source gives no value; m only shifts the growth rate of the "
+                                 "average wealth (Eq. 4) and drops out of the shares (Eq. 5). Eq. 16 "
+                                 "uses mean zero",
+                  meaning="mean return rate (Stratonovich sense: the average wealth grows at rate m + σ²)",
+                  unit="1/time", source_symbol="m"),
+        ParamSpec(name="normalisation", symbol="norm", kind="choice",
+                  choices=("mean-degree", "size", "none"),
+                  meaning="what J is divided by to give the rate per link: the mean degree of the "
+                          "network, the number of nodes, or nothing (the link weight times J)",
+                  default="mean-degree", default_origin="source",
+                  default_reason="p. 7: on a random graph of mean connectivity c the rate per link is "
+                                 "J/c. 'size' is J/N of Eq. (3), all pairs linked; 'none' is a general "
+                                 "symmetric J_ij of Eq. (2)"),
+        ParamSpec(name="dt", symbol="Δt", lower=0.0, default=0.1, default_origin="chosen",
+                  default_reason="step of the numerical integration; not from the source, which only "
+                                 "mentions 'our numerical discretization of Eq. (2)'. 0.1 keeps the "
+                                 "random return per step at 4.5% with the default σ; a run refuses a "
+                                 "step longer than 0.5 divided by the fastest rate",
+                  meaning="time step of the integration (stochastic Heun scheme)", unit="time"),
+    ),
+    substrates=("static",),
+    source=SourceRef(
+        registry_source="https://doi.org/10.1016/s0378-4371(00)00205-3",
+        implemented_from="Bouchaud, Mézard, 'Wealth condensation in a simple model of economy', "
+                         "arXiv:cond-mat/0002374v1 (24 Feb 2000), the preprint of the Physica A article the "
+                         "registry cites",
+        url="https://arxiv.org/abs/cond-mat/0002374v1", read="full",
+        locations="Eq. (2): the model, Stratonovich sense, η of mean m and variance 2σ²; Eq. (3): all "
+                  "pairs linked, J_ij = J/N; Eq. (4): growth of the average wealth; Eqs. (5)-(7): "
+                  "stationary distribution of the shares and μ = 1 + J/σ²; Eq. (10): Y2; "
+                  "Eqs. (14)-(15): relaxation; p. 6: orders of magnitude of σ and J; p. 7: random "
+                  "graph, rate J/c per link, Fig. 3",
+        notes="The authors' arXiv version (v1) of the registry's paper was read in full; the journal "
+              "text was not seen. Implemented: Eq. (2) with a symmetric J_ij on a static undirected "
+              "network. Not implemented: the taxes of Eqs. (11)-(13), the discrete-time variants of "
+              "Eqs. (8) and (16), and asymmetric J_ij (Eq. 18). The equation is stochastic. It is "
+              "integrated with the stochastic Heun scheme at a fixed step dt, which converges to the "
+              "Stratonovich solution the source specifies (ref. [6] of the source); the source does "
+              "not say how its own simulations were discretised. The source gives no initial "
+              "condition: runs start from equal wealth 1 unless wealths are given (the stationary "
+              "shares do not depend on it). Fig. 3 (tail exponents on a random graph with c = 4) is "
+              "not reproduced as a test; see REGISTRY_ISSUES 11.C.",
+    ),
+    analytic=("wealth_tail_exponent", "wealth_share_density", "wealth_growth_rate",
+              "wealth_relaxation_time"),
+    verification=(
+        "tests/verification/test_e4_wealth.py::test_heun_scheme_on_geometric_brownian_motion",
+        "tests/verification/test_e4_wealth.py::test_wealth_without_exchange_is_lognormal",
+        "tests/verification/test_e4_wealth.py::test_wealth_average_grows_as_eq_4",
+        "tests/verification/test_e4_wealth.py::test_wealth_shares_follow_eq_7",
+        "tests/verification/test_e4_wealth.py::test_wealth_exchange_without_noise_matches_matrix_exponential",
+        "tests/verification/test_e4_wealth.py::test_wealth_condenses_when_exchange_is_weak",
+    ),
+    notes="Each realisation draws its own random returns. Wealth is not bounded: the average grows "
+          "as exp((m + σ²) t), so very long runs with large σ overflow.",
+)
+
+SPECS = (*SPECS, GOMPERTZ, BOUCHAUD_MEZARD)
+
 #: Registry rows that were attempted and could not be implemented, with the reason.
 BLOCKED: dict[str, str] = {
     "PM-045": "Voter: source (Holley & Liggett 1975) could not be retrieved; no substitute approved.",
@@ -3567,4 +3713,10 @@ BLOCKED: dict[str, str] = {
               "group (Ruan et al., Phys. Rev. Lett. 115, 218702 (2015); Karsai et al., Sci. Rep. 6, "
               "27178 (2016)), which are different papers and not approved as sources. Nothing was "
               "implemented; see REGISTRY_ISSUES 10.F.1.",
+    "PM-217": "Active rotators: source (Shinomoto & Kuramoto 1986, Progress of Theoretical Physics "
+              "75(5), 1105-1110) could not be read: the publisher's PDF, the only open copy OpenAlex "
+              "lists, answered with an automated-access check (HTTP 403 at academic.oup.com) and no "
+              "article; the repository record OpenAlex lists (CiteSeerX) did not answer. Not even "
+              "the abstract was obtained. No substitute approved. Nothing was implemented; see "
+              "REGISTRY_ISSUES 11.C.1.",
 }
