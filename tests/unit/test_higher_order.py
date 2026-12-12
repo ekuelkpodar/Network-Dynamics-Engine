@@ -139,9 +139,14 @@ def test_engine_code_e1_has_two_implementations_chosen_by_rule() -> None:
     group = engine_for("E1", majority.rule)
     assert isinstance(group, GroupUpdateEngine) and group is RULE_ENGINES["E1", "group-update"]
     assert group.code == "E1"
+    # models whose kind of rule has its own implementation behind the engine code
+    own = {"PM-107", "PM-075", "PM-077"}
     for spec in unde.models.implemented():
-        if spec.id != "PM-107":
+        if spec.id not in own:
             assert engine_for(spec.engine, spec.rule) is ENGINES[spec.engine]
+        else:
+            assert engine_for(spec.engine, spec.rule) is RULE_ENGINES[spec.engine, spec.rule.kind]
+            assert engine_for(spec.engine, spec.rule).code == spec.engine  # type: ignore[attr-defined]
 
 
 # -------------------------------------------------------------- engine

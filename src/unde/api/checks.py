@@ -50,6 +50,9 @@ def check(model: str, graph: Any, params: dict[str, Any], variant: str | None,
     if (graph.kind == "static" and graph.directed and isinstance(engine, SteppedEngine)
             and not engine.allow_directed):
         errors.append(f"{spec.name} is defined for undirected networks.")
+    if (graph.kind == "static" and not graph.directed and isinstance(engine, SteppedEngine)
+            and engine.needs_directed):
+        errors.append(f"{spec.name} is defined for directed networks.")
     if isinstance(engine, SteppedEngine):
         try:
             engine.check_params(spec, p, rule)

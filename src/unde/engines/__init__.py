@@ -20,6 +20,7 @@ from .e6_branching import BranchingEngine
 from .e7_load import LoadEngine
 from .e8_flow import FlowEngine
 from .e9_queueing import QueueingEngine
+from .e10_growth import DirectedPercolationEngine, InvasionEngine
 from .e10_structural import StructuralEngine
 from .e11_clearing import ClearingEngine
 from .e12_agent import AgentEngine
@@ -44,6 +45,8 @@ ENGINES: dict[str, Engine] = {
 #: further implementations of an engine code, by (engine code, rule kind)
 RULE_ENGINES: dict[tuple[str, str], Engine] = {
     ("E1", "group-update"): GroupUpdateEngine(),
+    ("E10", "directed-percolation"): DirectedPercolationEngine(),
+    ("E10", "invasion"): InvasionEngine(),
 }
 
 

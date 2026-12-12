@@ -52,6 +52,8 @@ class SteppedEngine:
     substrate_kinds: tuple[str, ...] = ("static",)
     #: whether the engine's models are defined on directed graphs as well
     allow_directed = False
+    #: whether the engine's models are defined on directed graphs only
+    needs_directed = False
 
     # ---- hooks -----------------------------------------------------------
     def check_params(self, spec: ModelSpec, params: dict[str, Any], rule: Any) -> None:
@@ -116,6 +118,8 @@ class SteppedEngine:
             raise ValueError(f"engine {self.code} does not run on {graph.kind} substrates")
         if graph.directed and not self.allow_directed:
             raise ValueError(f"{spec.id} {spec.name} is defined for undirected graphs")
+        if self.needs_directed and not graph.directed:
+            raise ValueError(f"{spec.id} {spec.name} is defined for directed graphs")
         rule = spec.rule_for(variant)
         self.check_params(spec, params, rule)
         data = self._check(spec, graph, params, rule)

@@ -107,6 +107,12 @@ GENERATOR_INFO: list[dict[str, Any]] = [
                    "List of side lengths, e.g. [100, 100] for a square grid."),
                 _f("periodic", "Wrap around edges", "bool", True,
                    "Join opposite edges so that no node is on a boundary.")]},
+    {"name": "directed_lattice", "label": "Directed lattice (space and time)", "seeded": False,
+     "summary": "For directed percolation. Rows of sites; every site has two arrows to its two "
+                "nearest sites in the next row, so the rows are successive time steps. Row 0 is "
+                "nodes 0 to width − 1. The rows are closed into rings.",
+     "fields": [_f("width", "Sites per row", "int", 201, "Number of sites in each row.", min=2),
+                _f("steps", "Time steps", "int", 100, "Number of rows after the first.", min=1)]},
     {"name": "ring", "label": "Ring", "seeded": False, "summary": "A single cycle.",
      "fields": [_f("n", "Nodes", "int", 200, "Number of nodes.", min=3, max=MAX_NODES)]},
     {"name": "path", "label": "Path", "seeded": False, "summary": "A line of nodes.",
@@ -151,6 +157,8 @@ def build(generator: str, args: dict[str, Any], seed: int | None) -> Any:
         n = int(np.sum(args["sizes"]))
     elif generator == "lattice":
         n = int(np.prod(args["shape"]))
+    elif generator == "directed_lattice":
+        n = (int(args["steps"]) + 1) * int(args["width"])
     if n is None or n < 1 or n > MAX_NODES:
         raise ValueError(f"number of nodes must be between 1 and {MAX_NODES:,}")
     if generator == "complete" and n > 5000:

@@ -15,7 +15,9 @@ from ..spec import (
     ClearingRule,
     CompartmentalRule,
     Contact,
+    DirectedPercolationRule,
     GroupUpdateRule,
+    InvasionRule,
     LinearRule,
     LoadRule,
     ModelSpec,
@@ -1607,6 +1609,149 @@ REPLICATOR = ModelSpec(
     ),
 )
 
+CORE_PERCOLATION = ModelSpec(
+    id="PM-243", name="Core percolation", engine="E10",
+    summary="A node with a single neighbour is removed together with that neighbour, again and again; "
+            "what is left when no such node remains is the core.",
+    rule=StructuralRule(process="leaf-removal"),
+    params=(),
+    source=SourceRef(
+        registry_source="https://doi.org/10.1103/physrevlett.109.205703",
+        implemented_from="Liu, Csóka, Zhou, Pósfai, 'Core percolation on complex networks', "
+                         "Phys. Rev. Lett. 109, 205703 (2012) (arXiv:1206.2550v2)",
+        url="https://arxiv.org/abs/1206.2550", read="full",
+        locations="greedy leaf removal: second paragraph of the introduction; Eqs. (1)-(5): alpha, beta, "
+                  "core size n_core and core edges l_core; Sec. II: Erdős–Rényi case, f(x) = "
+                  "exp(-c exp(-c x)) - x and threshold c* = e; Fig. 5 caption: N = 10^5, 20 realisations",
+        notes="Read as the arXiv v2 preprint, not the journal text. The model has no parameter: the "
+              "network is the only input. The paper states that the core does not depend on the order in "
+              "which leaves are removed; the order used here (leaves in order of node number, one pass "
+              "per stage) is one such order, so the node states 'leaf or isolated' and 'neighbour of a "
+              "leaf' say how a node went in this order and are not the paper's alpha- and beta-removable "
+              "categories. The paper's core of a directed network (leaf removal on the bipartite graph "
+              "of out-copies and in-copies, Eqs. 6-10) is not implemented as a mode; it can be computed "
+              "by building that bipartite graph and running this model on it.",
+    ),
+    analytic=("core_percolation", "core_percolation_poisson"),
+    verification=(
+        "tests/verification/test_e10_core.py::test_core_does_not_depend_on_removal_order[2.0]",
+        "tests/verification/test_e10_core.py::test_core_does_not_depend_on_removal_order[3.2]",
+        "tests/verification/test_e10_core.py::test_core_does_not_depend_on_removal_order[4.5]",
+        "tests/verification/test_e10_core.py::test_trees_have_no_core_and_leafless_graphs_are_all_core",
+        "tests/verification/test_e10_core.py::test_core_matches_theory_on_poisson_graphs[3.0]",
+        "tests/verification/test_e10_core.py::test_core_matches_theory_on_poisson_graphs[4.0]",
+        "tests/verification/test_e10_core.py::test_core_matches_theory_on_poisson_graphs[6.0]",
+        "tests/verification/test_e10_core.py::test_core_appears_at_mean_degree_e",
+    ),
+)
+
+_HINRICHSEN = ("Hinrichsen, 'Non-equilibrium critical phenomena and phase transitions into absorbing "
+               "states', Adv. Phys. 49, 815 (2000) (arXiv:cond-mat/0001070v2)")
+
+DIRECTED_PERCOLATION = ModelSpec(
+    id="PM-075", name="Directed percolation", engine="E10",
+    summary="Every arrow of a directed network is open with a fixed probability; what matters is how far "
+            "one can get from the starting nodes by following open arrows.",
+    rule=DirectedPercolationRule(element="bond", occupation="p"),
+    variants={"site": DirectedPercolationRule(element="site", occupation="p")},
+    params=(ParamSpec(name="p", symbol="p", meaning="probability that an arrow is open (variant 'site': "
+                      "that a node is open)", lower=0.0, upper=1.0),),
+    source=SourceRef(
+        registry_source="https://doi.org/10.1080/00018730050198152",
+        implemented_from=_HINRICHSEN, url="https://arxiv.org/abs/cond-mat/0001070", read="sections",
+        locations="Sec. 3.1: geometric definition, the dynamic interpretation and the update rule Eq. (80) "
+                  "of directed bond percolation on the diagonal square lattice, Figs. 10-12; Sec. 3.2 up "
+                  "to the contact process: Domany–Kinzel automaton Eqs. (82)-(84), bond and site "
+                  "directed percolation as its special cases, Table 1 (critical points); Sec. 3.3: "
+                  "Eqs. (93)-(94) and (118)-(120); Sec. 3.4: seed simulations Eqs. (125)-(128), Table 2 "
+                  "(exponents, d = 1 column)",
+        notes="Read as the arXiv v2 preprint of the review the registry cites; of its 153 pages only the "
+              "sections listed were read. The review defines the model on the diagonal square lattice "
+              "(build it with the 'directed_lattice' generator: one row per time step); here the same "
+              "rule runs on any directed graph. On a graph with directed cycles a node that has been "
+              "reached stays in the cluster and is not activated again (the geometric definition: the "
+              "cluster is the set of nodes joined to the start by an open directed path). In the site "
+              "variant the starting nodes are active whatever their own state. The other lattice models "
+              "of the review (contact process, Ziff–Gulari–Barshad, the general Domany–Kinzel "
+              "automaton with two free probabilities) are not implemented.",
+    ),
+    analytic=("directed_percolation_critical_points", "directed_percolation_exponents",
+              "domany_kinzel_probabilities"),
+    verification=(
+        "tests/verification/test_e10_directed.py::test_cluster_is_what_open_arcs_reach[bond]",
+        "tests/verification/test_e10_directed.py::test_cluster_is_what_open_arcs_reach[site]",
+        "tests/verification/test_e10_directed.py::test_one_step_follows_the_domany_kinzel_probabilities[bond]",
+        "tests/verification/test_e10_directed.py::test_one_step_follows_the_domany_kinzel_probabilities[site]",
+        "tests/verification/test_e10_directed.py::test_survival_matches_exact_enumeration[bond-3]",
+        "tests/verification/test_e10_directed.py::test_survival_matches_exact_enumeration[site-4]",
+        "tests/verification/test_e10_directed.py::test_critical_point_and_exponents[bond]",
+        "tests/verification/test_e10_directed.py::test_critical_point_and_exponents[site]",
+    ),
+)
+
+_INVASION_NOTE = (
+    "The sink is the set of nodes through which the displaced defender leaves (the paper's exit face); "
+    "the paper leaves its choice to the problem at hand, so it has no default. 'Breakthrough' is the "
+    "first move that takes a sink node (the paper's point where 'the invader first percolates'). With "
+    "stop_at = 'end' the invader goes on, sink nodes included, until nothing on its boundary can be "
+    "taken: the paper does not say whether exit-face sites are themselves invaded, and that they are "
+    "is a choice made here. With trapping, a defender node is trapped once no path of defender nodes "
+    "joins it to a sink node that is still defender. The paper's measurements over the central part of "
+    "an L x 2L lattice are not built in: a run reports the whole network, and the per-node output "
+    "(order of invasion, random number) allows any region to be measured. Variant 'bond' puts the "
+    "random numbers on the edges and takes the boundary edge with the smallest one, the node at its far "
+    "end becoming invaded (the paper's second version, described in its introduction); the paper says "
+    "trapping is then a correlated site-bond problem and gives no rule for it, so the bond variant "
+    "runs without trapping only. Random numbers are drawn afresh in every realisation; resistances "
+    "supplied by the user are not supported."
+)
+
+INVASION_PERCOLATION = ModelSpec(
+    id="PM-077", name="Invasion percolation", engine="E10",
+    summary="An invader grows from its starting nodes one node at a time, always taking the node on its "
+            "boundary that offers the least resistance.",
+    rule=InvasionRule(element="site", sink="sink", stop_at="stop_at", trapping="trapping"),
+    variants={"bond": InvasionRule(element="bond", sink="sink", stop_at="stop_at", trapping="trapping")},
+    params=(
+        ParamSpec(name="sink", symbol="sink", kind="vector", lower=0.0,
+                  meaning="numbers of the nodes through which the defender escapes (the exit face)"),
+        ParamSpec(name="stop_at", symbol="stop", kind="choice", choices=("breakthrough", "end"),
+                  meaning="where the run ends: when the invader first reaches the sink, or when it can "
+                          "take nothing more",
+                  default="breakthrough", default_origin="chosen",
+                  default_reason="the configuration the paper studies first (Sec. 2: 'the point in time "
+                                 "when the invader first percolates'); the paper also studies the end "
+                                 "point, with trapping"),
+        ParamSpec(name="trapping", symbol="trapping", kind="choice", choices=("off", "on"),
+                  meaning="whether defender nodes cut off from the sink can no longer be invaded",
+                  default="off", default_origin="chosen",
+                  default_reason="the paper treats both; without trapping is the case it presents first "
+                                 "and relates to ordinary percolation"),
+    ),
+    source=SourceRef(
+        registry_source="https://doi.org/10.1088/0305-4470/16/14/028",
+        implemented_from="Wilkinson, Willemsen, 'Invasion percolation: a new form of percolation theory', "
+                         "J. Phys. A: Math. Gen. 16, 3365 (1983)",
+        url="https://www.physics.purdue.edu/flow/MMproject/Wilkinson1983.pdf", read="full",
+        locations="Sec. 1: site and bond versions, trapping; Sec. 2: the rule (uniform random numbers, "
+                  "smallest number on the interface), the L x 2L geometry with periodic sides, "
+                  "Eqs. (2.1)-(2.2) and (2.9), Table 1 (thresholds), Table 2 (exponents); Sec. 3: relation to "
+                  "ordinary percolation (the cluster of numbers up to p*)",
+        notes="Read as a copy of the published article hosted on a university course page (the "
+              "publisher's page refused automated access); the text layer of the scan is OCR and the "
+              "curves of Figs. 1-5 could not be read as numbers. " + _INVASION_NOTE,
+    ),
+    analytic=("invasion_percolation_reported",),
+    verification=(
+        "tests/verification/test_e10_invasion.py::test_matches_reference_implementation[off]",
+        "tests/verification/test_e10_invasion.py::test_matches_reference_implementation[on]",
+        "tests/verification/test_e10_invasion.py::test_breakthrough_is_at_the_spanning_threshold",
+        "tests/verification/test_e10_invasion.py::test_bond_version_grows_the_minimum_spanning_tree",
+        "tests/verification/test_e10_invasion.py::test_invader_fraction_exponent_without_trapping",
+        "tests/verification/test_e10_invasion.py::test_invader_fraction_exponent_with_trapping",
+    ),
+)
+
 SPECS: tuple[ModelSpec, ...] = (
     SI, SIS, SIR, SIRS, SEIR, SEIRS,
     INDEPENDENT_CASCADE, LINEAR_THRESHOLD, WATTS,
@@ -1620,6 +1765,7 @@ SPECS: tuple[ModelSpec, ...] = (
     EISENBERG_NOE, DEBTRANK, ROGERS_VERAART,
     SUPERMARKET, PRIORITY_LIST,
     SWING, REPLICATOR,
+    CORE_PERCOLATION, DIRECTED_PERCOLATION, INVASION_PERCOLATION,
 )
 
 #: Registry rows that were attempted and could not be implemented, with the reason.
