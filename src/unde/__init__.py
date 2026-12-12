@@ -26,10 +26,12 @@ from .run import (
 )
 from .substrates import StaticGraph
 
+from . import problems  # isort: skip  (imports the engines, which need .run loaded first)
+
 __version__ = "0.1.0"
 
 __all__ = [
     "EnsembleResult", "InitSpec", "LiveEnsemble", "LiveRun", "RunConfig", "RunResult", "StaticGraph", "StopSpec",
-    "analytic", "ensemble", "explain", "extremes", "graphs", "load_registry", "models", "observables", "rerun",
-    "simulate", "to_json", "to_python",
+    "analytic", "ensemble", "explain", "extremes", "graphs", "load_registry", "models", "observables", "problems",
+    "rerun", "simulate", "to_json", "to_python",
 ]

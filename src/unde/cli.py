@@ -245,6 +245,56 @@ def rare(
 
 
 @app.command()
+def influence(
+    model: str, graph: GraphOpt,
+    k: Annotated[int, typer.Option("-k", help="Number of seed nodes to choose.")],
+    n: Annotated[int, typer.Option("-n", help="Sampled realisations used to compare candidates.")],
+    param: ParamOpt = None,
+    seed: Annotated[int, typer.Option()] = 0,
+    graph_seed: Annotated[int | None, typer.Option()] = None,
+) -> None:
+    """Influence maximization: greedy seed selection (Independent Cascade, Linear Threshold)."""
+    from unde import problems
+
+    g = _graph(graph, graph_seed)
+    res = problems.influence_maximization(model, g, k, _pairs(param), n_realisations=n, seed=seed)
+    typer.echo("seeds, in the order chosen: " + ", ".join(str(v) for v in res.seeds))
+    typer.echo(f"expected spread: {res.expected_spread:.5g} nodes  (standard error "
+               f"{res.standard_error:.2g}, from {n:,} realisations not used for the selection)")
+    fresh = problems.SpreadSample(model, g, _pairs(param), n_realisations=n, seed=seed, first=n)
+    for label, nodes in (("highest-degree", problems.heuristic_seeds(g, k, "degree")),
+                         ("random", problems.heuristic_seeds(g, k, "random", seed=seed))):
+        est = fresh.spread(nodes)
+        typer.echo(f"for comparison, {k} {label} nodes: {est.mean:.5g}  "
+                   f"(standard error {est.standard_error:.2g})")
+
+
+@app.command()
+def immunize(
+    graph: GraphOpt,
+    p: Annotated[float, typer.Option("-p", help="Fraction of nodes asked to name an acquaintance "
+                                                "(may exceed 1).")],
+    seed: Annotated[int, typer.Option()] = 0,
+    graph_seed: Annotated[int | None, typer.Option()] = None,
+) -> None:
+    """Acquaintance immunization, compared with random immunization of as many nodes."""
+    from unde import problems
+
+    g = _graph(graph, graph_seed)
+    acq = problems.acquaintance_immunization(g, p, seed=seed)
+    rnd = problems.random_immunization(g, acq.fraction, seed=seed)
+    typer.echo(f"{acq.n_requests:,} nodes asked; {acq.immunized.size:,} of {g.n_nodes:,} nodes immunized "
+               f"({acq.fraction:.2%})")
+    for label, res in (("acquaintance", acq), ("random", rnd)):
+        top = int(problems.component_sizes(g, res)[0]) if res.immunized.size < g.n_nodes else 0
+        typer.echo(f"largest group of connected unprotected nodes, {label} immunization: {top:,} "
+                   f"({top / g.n_nodes:.2%} of all nodes)")
+    p_c, f_c = problems.acquaintance_immunization_threshold(g)
+    typer.echo(f"analytic threshold for a network with these degrees and no degree correlations: "
+               f"p = {p_c:.3g}, immunized fraction {f_c:.2%}")
+
+
+@app.command()
 def bench(
     nodes: Annotated[int, typer.Option()] = 100_000,
     mean_degree: Annotated[float, typer.Option()] = 10.0,
