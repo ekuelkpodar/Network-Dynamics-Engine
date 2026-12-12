@@ -737,3 +737,31 @@ Fourteen models were added in six packages (D-053), laid out as in batch 9.
 - **E9**: `e9_mobility.py` (PM-250: one walker that builds its own set of
   locations) and `e9_payments.py` (PM-255: exact event-driven payments, with
   a binary indexed tree to pick a bank in proportion to its deposits).
+
+## 24. Batch 11 additions
+
+Sixteen models were added in seven packages (D-055), laid out as before.
+
+- **E1**: `e1_rotor.py` (PM-321: a walker that turns the arrow of each node
+  it leaves; ends on the Euler circuit, or runs with sinks), `e1_layers.py`
+  (PM-320: loads passed down a layered lattice, one layer per step) and
+  `e1_traps.py` (PM-286: hops among traps with fixed random lifetimes).
+- **E2**: `e2_portfolio.py` (PM-136: banks and assets as the two sides of a
+  directed network) and an `edge-weight-cutoff` mechanism of the activation
+  rule (PM-226).
+- **E3**: the linear engine gained `coherent` (PM-148: complex amplitudes
+  under exp(-i gamma L t), reported as probabilities) and `no_return`
+  (PM-167: walks and distributions on directed edges, in `e3_arcs.py`).
+- **E4**: `e4_metapop.py` (PM-159: particles followed one by one, reaction
+  in every node and then diffusion, behind the E4 code with its own rule
+  kind), `e4_spatial.py` (PM-311) and `e4_markets.py` (PM-192) as systems
+  of the ODE engine, which gained an optional `check` hook.
+- **E5**: `e5_popularity.py` (PM-164 and PM-144: each event draws a Poisson
+  number of successors at random delays, exact in continuous time; PM-196:
+  a counting process sampled exactly on a transformed clock).
+- **E12**: `e12_evolution.py` (PM-210: the attractor is computed from
+  strongly connected components, not integrated; PM-209: couplings are a
+  hashed function of the two genomes) and `e12_medium.py` (PM-315: agents
+  and one shared medium).
+- Every engine whose work per step can grow caps it and ends the run with
+  "size-limit".

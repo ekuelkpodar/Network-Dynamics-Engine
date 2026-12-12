@@ -750,6 +750,75 @@ Each is also recorded in the model's spec.
 - **O-33** PM-315 may be built with a three-group start given as parameters
   marked "chosen". It is built with batch 11.
 
+## D-055 Batch 11: eighteen more models attempted, and PM-315
+
+- Fifteen of the eighteen were implemented and verified and three were
+  blocked. Implemented: PM-148, PM-167, PM-321; PM-320; PM-164, PM-144,
+  PM-196; PM-209, PM-210, PM-286; PM-136, PM-226, PM-192; PM-159, PM-311.
+  Blocked: PM-065, PM-247, PM-215. PM-315, blocked in batch 10, was built
+  after the owner's answer to O-33 (D-054).
+- PM-315: the three-group start (15% of agents at 0 and at 1, the rest at
+  0.5) is chosen; 15% was picked partly because the relaxation time of
+  regime II then depends only weakly on the population size, as the source
+  says. The three regimes come out as the source describes; the exponential
+  growth of the regime I relaxation time could not be measured (14.G.1).
+- Blocked under the line of D-050 after trials: PM-065 (the force law is
+  stated in full, but entry rule, start and time step are open and lanes do
+  not form under the literal reading; 14.B.2), PM-247 (room, crowd, door
+  and static field are not stated; a trial gives evacuation times about 1.8
+  times the paper's and no optimal decay; the second variant lacks a
+  preference matrix; 14.B.3). PM-215 is blocked because the model is a
+  replay of a day of real flight schedules that are not in the paper
+  (14.F.1).
+- Models kept with a part removed or a result not reproduced (none
+  asserted): PM-286 (the hopping process is kept; the magnetisation law of
+  Eqs. 9-12 does not follow from the literal per-hop rule and was removed;
+  O-34), PM-321 (Fig. 3: about 9,300 to 10,300 sites against 12,500),
+  PM-136 (Figs. 2, 3 and 4-left reproduce with market impact 1, not the
+  stated 1.0536, which stays the default; O-35), PM-226 (rule only: the
+  trade data are not available and no result of the paper is checked;
+  O-36), PM-210 (time scales agree in order of magnitude; Fig. 4 not run),
+  PM-209 (Fig. 5 exponents not checked; asexual reproduction only), PM-159
+  (the mean-field levels are not followed, in the source's figures as
+  here).
+- Chosen readings and defaults: PM-144 (the source leaves the
+  infectiousness process and the follower distribution to the data; the
+  simulation uses a constant infectiousness and equal follower counts; the
+  estimator and predictor reproduce the paper's error percentiles on the
+  authors' published data in `scripts/seismic_twitter_check.py`, which is
+  not a test because the data are 299 MB; O-37), PM-196 (built from the
+  main text; the supplement could not be fetched; the rate that Eq. 3
+  implies is used where Eq. 2 prints it without m; O-38), PM-159 (mu = 0.5
+  and beta = 0.25 are a fit to figure heights; the source gives only their
+  ratio; O-39), PM-192 (phase -2.0 where the caption prints 2.0, and
+  exponent 0.33 from the caption, because only these give the drawn
+  curve), PM-209 (per-gene couplings), PM-311 (the `contacts` parameter for
+  the boundary and the dividing line between low and high Notch), PM-320
+  (the power family follows the paper's transform, not its misprinted
+  density).
+- Misprints found: PM-148 (star-graph return probability, ring averages),
+  PM-320 (two), PM-144 (the printed kernel constant does not normalise the
+  kernel), PM-286 (Eq. 8), PM-192 (above), PM-210 (range of m).
+- Two existing tests were edited by the packages and checked here:
+  `test_core.py::test_model_lookup_and_search` (PM-136 and PM-226 added to
+  the listed E2 models) and
+  `test_e12_unit.py::test_every_agent_rule_has_rule_functions` (skips the
+  two E12 rule kinds that are not agent rules; unchanged for agent rules).
+- Sources: authors' arXiv versions of the registry's own papers for all but
+  PM-164 and PM-215 (published open-access articles), PM-286 (the journal
+  pages at HAL) and PM-311 (the journal article at the Oxford archive).
+  PM-148 was read in sections.
+- Models that run without an input network because their sources define
+  none: PM-320, PM-164, PM-144, PM-196, PM-209, PM-210, PM-286, PM-192,
+  PM-315. PM-136 needs a directed bank-to-asset network (new generator
+  `bank_asset_random`); PM-226 needs link weights.
+- New rule kinds: rotor-walk, load-propagation, trap-hopping (E1),
+  portfolio-contagion (E2), reaction-diffusion (E4), delayed-offspring and
+  ageing-attachment (E5), catalytic-network and tangled-nature (E12). The
+  linear rule gained `coherent` and `no_return`; the activation rule gained
+  the mechanism `edge-weight-cutoff`. New ODE systems: lateral-inhibition,
+  log-periodic. New agent rule set: shared-medium.
+
 ## Open, needs the owner's decision
 
 - **O-1** Resolved, see D-020.
@@ -799,3 +868,17 @@ Each is also recorded in the model's spec.
   paper's numbers.
 - **O-25** PM-191 and PM-124 were read from copies on an author's own pages.
   Accept these copies or supply the articles.
+- **O-34** PM-286: keep the trap model without the magnetisation law, or
+  block it because that law is the paper's central result.
+- **O-35** PM-136: keep the stated market impact 1.0536 as the default
+  although the figures reproduce with 1, or change the default.
+- **O-36** PM-226: keep the diffusion rule with no result of the paper
+  checked, or block it until the trade data are supplied.
+- **O-37** PM-144: accept the simulation with constant infectiousness and
+  equal follower counts, or keep only the estimator and predictor.
+- **O-38** PM-196: accept the main text as the source, or block the model
+  until the supplement is supplied.
+- **O-39** PM-159: accept mu = 0.5, beta = 0.25 (fitted to figure heights).
+- **O-40** PM-065 and PM-247: allow them with chosen entry rules and room
+  settings marked "chosen" (PM-247 would then have no published number to
+  check against), or leave them blocked.
