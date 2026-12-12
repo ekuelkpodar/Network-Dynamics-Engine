@@ -25,6 +25,7 @@ from . import (
 )
 from . import explain_activity as explain_activity
 from . import explain_biology as explain_biology
+from . import explain_bistable as explain_bistable
 from . import explain_contagion as explain_contagion
 from . import explain_epidemic2 as explain_epidemic2
 from . import explain_exchange as explain_exchange
@@ -102,6 +103,8 @@ def how_it_works(spec: ModelSpec, variant: str | None = None) -> list[str]:
     rule = spec.rule_for(variant)
     if (activity := explain_activity.how(spec, rule)) is not None:
         return activity
+    if (bistable := explain_bistable.how(spec, rule)) is not None:
+        return bistable
     if (oscillators := explain_oscillators.how(spec, rule)) is not None:
         return oscillators
     walks2 = explain_walks2.how(spec, rule)
@@ -1330,6 +1333,8 @@ def threshold_hints(spec: ModelSpec, graph: Any, p: dict[str, Any]) -> list[dict
         hint(text)
     for text in explain_social2.hints(spec, graph, p):
         hint(text)
+    for text in explain_bistable.hints(spec, graph, p):
+        hint(text)
     for text in explain_walks2.hints(spec, graph, p):
         hint(text)
     for text in explain_activity.hints(spec, graph, p):
@@ -1381,6 +1386,8 @@ def what_to_watch(spec: ModelSpec, variant: str | None = None) -> list[str]:
     rule = spec.rule_for(variant)
     if (activity := explain_activity.watch(spec, rule)) is not None:
         return activity
+    if (bistable := explain_bistable.watch(spec, rule)) is not None:
+        return bistable
     if (oscillators := explain_oscillators.watch(spec, rule)) is not None:
         return oscillators
     walks2 = explain_walks2.watch(spec, rule)

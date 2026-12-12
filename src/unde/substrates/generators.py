@@ -240,3 +240,43 @@ def from_spec(spec: GraphSpec | dict[str, Any]) -> Any:
     if spec.seed is not None:
         kwargs["seed"] = spec.seed
     return fn(**kwargs)
+
+
+@_register
+def reaction_network(metabolites: int, reactions: int, reversible: float = 0.3,
+                     seed: int | None = None) -> StaticGraph:
+    """A random two-sided network of metabolites and reactions for the flux
+    cascade (PM-278).  Nodes 0..metabolites-1 are metabolites, the rest are
+    reaction nodes; an arrow metabolite -> reaction means the reaction consumes
+    the metabolite, reaction -> metabolite that it produces it.
+
+    Every reaction consumes one or two metabolites and produces one or two
+    others, all drawn uniformly without repetition.  With probability
+    ``reversible`` a reaction is reversible: it then takes two consecutive
+    reaction nodes, a forward half and a reverse half with every arrow turned
+    round.  The layout and the random recipe are conveniences of this library,
+    not taken from a source.
+    """
+    if metabolites < 4 or reactions < 1 or not 0.0 <= reversible <= 1.0:
+        raise ValueError("needs at least 4 metabolites, at least 1 reaction and a share of reversible "
+                         "reactions between 0 and 1")
+    rng = np.random.default_rng(seed)
+    src: list[int] = []
+    dst: list[int] = []
+    node = metabolites
+    for _ in range(reactions):
+        n_in, n_out = int(rng.integers(1, 3)), int(rng.integers(1, 3))
+        chosen = rng.choice(metabolites, size=n_in + n_out, replace=False)
+        consumed, produced = chosen[:n_in], chosen[n_in:]
+        halves = [(consumed, produced)]
+        if rng.random() < reversible:
+            halves.append((produced, consumed))
+        for used, made in halves:
+            src.extend(int(m) for m in used)
+            dst.extend([node] * len(used))
+            src.extend([node] * len(made))
+            dst.extend(int(m) for m in made)
+            node += 1
+    spec = GraphSpec("reaction_network", {"metabolites": metabolites, "reactions": reactions,
+                                          "reversible": reversible}, seed)
+    return StaticGraph.from_edges(node, src, dst, directed=True, spec=spec)

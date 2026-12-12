@@ -4244,3 +4244,173 @@ kernel, mutation rate") agree with the source.
   shows the five series but has no picture of the infectious share per strain
   over time (the source's Fig. 2); a single run returns the final shares per
   strain only.
+## 13.F bistable package
+
+Models: PM-316 Collective-attention competition (engine E4), PM-278 Metabolic
+flux cascade (engine E8), PM-291 Self-organized bistability (engine E1). All
+three are implemented. Each entry is also in the notes of the model's spec
+(`src/unde/models/catalogue_bistable.py`). Downloaded sources, trial scripts
+and their outputs are kept outside the repository.
+
+### 13.F.1 PM-316 Collective-attention competition: copy read; no network; misprint in Eq. 13
+
+Source read: Lorenz-Spreen, Mønsted, Hövel, Lehmann, "Accelerating dynamics
+of collective attention", Nature Communications 10, 1759 (2019), the
+published open-access article (the registry's DOI). Read in full: the model
+section of the Results (Eq. 1), the caption of Fig. 3, and the Methods
+sections "Reducing dimensionality" (Eqs. 2-3, parameter values, initial
+condition, transient) and "Analytic solutions for a single topic"
+(Eqs. 4-14). The empirical sections were not read closely. The
+Supplementary Information was not read.
+
+- **Registry against source.** The row claims a static network (confidence
+  low). The model has no network: every topic competes with every other with
+  the same strength c ("a well-mixed modeling approach"). Implemented
+  without an input network; the number of topics N is a parameter.
+- **Misprint.** Eq. (13) prints the largest volume of a single topic as
+  2 K r_p / r_c. Eq. (12), from which it is derived and which satisfies the
+  differential equation, has its maximum at K r_p / (2 r_c), a quarter of
+  that. The implementation and the tests use the value that follows from
+  Eq. (12); a numerical integration of Eq. (1) for one topic agrees with it.
+- **Default of r.** The source varies r_p = r_c = r over {9, 10, 11, 12} and
+  singles none out; the default is 12.
+- **Form integrated.** Eqs. (2)-(3) with ln L_i as the state instead of L_i:
+  between two peaks a volume falls below the smallest positive double.
+- **Not reproduced, not tested.** The distributions of Fig. 3e-h (averages
+  over 100 realisations of 300 topics, fitted to data; the time resolution at
+  which the relative gains are measured is not stated in the parts read).
+  Supplementary Table 11 and Supplementary Figs. 8-12 were not used.
+
+### 13.F.2 PM-278 Metabolic flux cascade: copy read; engine code; conventions
+
+Source read: Smart, Amaral, Ottino, "Cascading failure and robustness in
+metabolic networks", PNAS 105, 13223 (2008), as the published article
+deposited in PubMed Central (PMC2533172): text in full, Fig. 1, Table 1 and
+the images of Eqs. (1)-(15). The publisher's PDF and the supporting
+information (one figure) were answered with an automated-access check and
+were not fetched; the supporting information was not read.
+
+- **Registry against source.** The row files the model under E8 (flow
+  optimization). Nothing is optimized: the rule is a removal cascade on the
+  topology of a directed metabolite-reaction graph. It is kept under code E8
+  with a rule kind and engine of its own (`flux-cascade`).
+- **Conventions of this library, not of the source.** Metabolites are the
+  first N_m nodes of the directed network and all other nodes are reactions;
+  N_m has no default and must be given. The two halves of a reversible
+  reaction are recognised as two reaction nodes whose arrows are exact mirror
+  images. External metabolites, which the source takes from the compartments
+  of each reconstruction, have to be listed as reservoirs; metabolites that
+  nothing produces or nothing consumes in the intact network are always
+  treated as reservoirs.
+- **Open point.** The source says that before any deletion all metabolites
+  meet the criterion, and does not say when the directions of reversible
+  reactions are first fixed. Here the two stages of the algorithm are applied
+  once to the intact network before the removal, so that the damage counts
+  only what the removal causes.
+- **Damage.** d counts reactions, the removed one included, a reversible
+  reaction once; a reversible reaction that loses only one half is not
+  counted.
+- **Not implemented.** The degree-preserving rewiring of the null model and
+  the supernode decomposition (Eqs. 4, 11-15). Eqs. (1)-(3) and the
+  metabolite classes are in `analytic_bistable`.
+
+### 13.F.3 PM-278: Fig. 1 of the source does not follow its written algorithm
+
+Step 3 of the algorithm deletes "any reaction node that shares an edge with
+a nonoperational metabolite", and the criterion says a reaction is viable
+"if and only if each of its reactants and products are viable". In Fig. 1,
+panels C-E, reaction 2 survives the deletion of its product f. Applied to
+the network of Fig. 1A the written algorithm gives, for the removal of
+reactions 1, 2, 3, 4, 5, 6 (forward half), 7, 8, 9, damages of 1, 9, 1, 4,
+9, 4, 9, 9, 4 reactions (computed by hand and asserted in a test); the
+figure shows three reactions lost for its example. Panel A also does not
+show reaction 6 as fixed in direction although metabolite k has only the
+forward half of 6 as a producer. The caption swaps metabolites i and j in
+places. The text is followed: it states the rule twice and the section on
+branched metabolites relies on it.
+
+Plausibility check outside the tests, on the reconstructions as distributed
+by the BiGG database in 2026 (iAF692, iSB619, iND750, iAF1260; not the 2008
+files; extracellular and dead-end metabolites as reservoirs, exchange and
+biomass reactions dropped): with the written rule the share of cascades with
+d ≤ 10 was 0.80, 0.83, 0.895 and 0.923 and the largest cascades 105, 233, 68
+and 158 reactions (source: "about 90%", largest 50 to 80). A rule shaped
+like the figure (a reaction survives the loss of a product) gave largest
+cascades of 4 to 5 reactions and was rejected. The metabolite classes of
+Table 1 were matched only roughly (S. aureus: 214 / 72 / 97 here against
+223 / 70 / 113 in the table). None of these numbers is asserted in a test:
+the input files are not those of the source.
+
+### 13.F.4 PM-291 Self-organized bistability: copy read; which of the source's three models; points left open
+
+Source read: di Santo, Burioni, Vezzani, Muñoz, "Self-organized bistability
+associated with first-order phase transitions", as the authors' arXiv
+version 1605.05161 (same paper as the registry's Phys. Rev. Lett. 116,
+240601; LaTeX source and the three figures, in full). The journal text was
+not read. The integration scheme the source names was read in Dornic, Chaté,
+Muñoz, arXiv cond-mat/0404105v2, Eqs. (2)-(6); it is used for the scheme
+only.
+
+- **Registry against source.** The row claims a static network and names "a
+  driving rate, a dissipation rate" as key parameters. The source presents a
+  sandpile with facilitation (Fig. 1), a mean-field equation with rates h
+  and ε (Fig. 2) and a pair of Langevin equations on a lattice (Eq. 2,
+  Fig. 3). The Langevin equations are implemented: they are the theory the
+  source proposes and the only one whose parameters it prints. They have no
+  driving or dissipation rate (driving is infinitely slow, loss happens at
+  the open edges) and no input network; the engine builds the L × L lattice.
+- **Not implemented.** The facilitated sandpile (its rule is given by
+  examples only) and the mean-field equations as a model of their own
+  (integrated literally they leave the quiet state late, at an energy well
+  above the one drawn in Fig. 2B, because nothing restarts the activity).
+  The mean-field stationary activity and its bistable range are in
+  `analytic_bistable` and are used in a test.
+- **Points the source leaves open, and the reading made.** (1) The step Δt:
+  default 0.01, marked chosen (13.F.5). (2) The scheme for the nonlinear
+  terms: the cited scheme integrates its own −bρ² exactly; here −bρ² − cρ³
+  takes one Runge-Kutta step of order 4 and the energy an Euler step. (3)
+  Which site is driven ("a given point"): a site chosen uniformly at random
+  each time. (4) The open boundary: no activity beyond the edge, so what
+  diffuses out is lost, energy included. (5) The size of an avalanche, not
+  defined for the Langevin equations: activity summed over sites and
+  integrated over time; duration: time until no activity is left. (6) The
+  starting energy and, in the fixed-energy ensemble, the starting activity
+  (defaults 0.5 and 1.5, marked chosen).
+
+### 13.F.5 PM-291: what reproduces, what does not, and the dependence on the step
+
+- **Step.** The scheme is of first order. At b = −2 and mean energy 0.6 on
+  64 × 64 sites the stationary activity of the fixed-energy ensemble was
+  1.485, 1.383, 1.306, 1.276 and 1.260 for Δt = 0.1, 0.05, 0.02, 0.01 and
+  0.005 (about 1.25 read from Fig. 3). A symmetric (Strang) splitting did
+  not help (1.44 and 1.36 at 0.1 and 0.05).
+- **Reproduced in trial runs** (64 × 64 sites, Δt = 0.02, 100 000
+  avalanches). b = −2: regular avalanches up to a size of about 10³ and five
+  system-wide ones above 10⁵, with empty bins between; mean energy between
+  0.457 and 0.723, average 0.587 (source: about 0.45 to 0.82, coexistence
+  about 0.6). b = −0.1: sizes in every bin up to 3 × 10⁴, no gap; mean
+  energy between 1.348 and 1.397 (source: about 1.39 to 1.42). The tests
+  repeat both cases on 32 × 32 sites at the default step 0.01.
+- **Not reproduced, not asserted.** The exponents τ and τ_t: a rough
+  estimate at b = −0.1 on 64 × 64 sites gave τ about 1.4 where the source
+  reports 1.26 (the size is not defined by the source and the lattice is
+  small). The size distributions for larger lattices were not run.
+
+### 13.F.6 Engineering
+
+- `OdeRule.system` gained `attention-competition`
+  (`engines/e4_attention.py`). New rule kinds `flux-cascade` (engine code
+  E8, `engines/e8_cascade.py`) and `activity-energy` (engine code E1,
+  `engines/e1_bistable.py`), both stepped engines found through
+  `RULE_ENGINES`. `engines/variates.py` holds normal, gamma and Poisson
+  variates drawn from the library's explicit generator state.
+- New generator `reaction_network` (metabolites first, then reactions, a
+  share of them reversible as mirror pairs), used by the tests and offered
+  by the service.
+- The service's check of an experiment does not build the network, so a
+  wrong number of metabolites for PM-278 is caught when the run starts, not
+  by the check; the hints warn when the arrows do not all join a metabolite
+  and a reaction.
+- The web interface needs no change to run the three models. PM-278 needs
+  the number of metabolites typed in and reservoirs as a list of node
+  numbers; it has no display that tells metabolites from reactions.

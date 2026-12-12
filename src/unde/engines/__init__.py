@@ -7,6 +7,7 @@ the right one from :func:`engine_for`.
 
 from __future__ import annotations
 
+from . import e4_attention as _e4_attention  # noqa: F401  (registers its differential-equation system)
 from . import e4_biology as _e4_biology  # noqa: F401  (registers its differential-equation systems)
 from . import e4_growth as _e4_growth  # noqa: F401  (registers its differential-equation systems)
 from . import e4_neural as _e4_neural  # noqa: F401  (registers its differential-equation systems)
@@ -22,6 +23,7 @@ from .base import STOP_REASONS, BatchOutput, Compiled, Engine
 from .dispatch import RuleDispatch
 from .e1_avoid import SelfAvoidingWalkEngine
 from .e1_awareness import AwarenessEpidemicEngine
+from .e1_bistable import ActivityEnergyEngine
 from .e1_discrete import DiscreteStateEngine
 from .e1_exchange import PairExchangeEngine
 from .e1_field import FieldSweepEngine, ThresholdUnitEngine
@@ -49,6 +51,7 @@ from .e7_efficiency import EfficiencyCascadeEngine
 from .e7_fiber import FiberBundleEngine
 from .e7_growth import GrowthOverloadEngine
 from .e7_load import LoadEngine
+from .e8_cascade import FluxCascadeEngine
 from .e8_flow import FlowEngine
 from .e9_queueing import QueueingEngine
 from .e9_routing import PacketRoutingEngine
@@ -111,6 +114,8 @@ RULE_ENGINES: dict[tuple[str, str], Engine] = {
     ("E1", "popularity-market"): PopularityMarketEngine(),
     ("E1", "renewal-contagion"): RenewalContagionEngine(),
     ("E1", "traffic-epidemic"): TrafficEpidemicEngine(),
+    ("E8", "flux-cascade"): FluxCascadeEngine(),
+    ("E1", "activity-energy"): ActivityEnergyEngine(),
 }
 
 
