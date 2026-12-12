@@ -54,6 +54,9 @@ class SteppedEngine:
     allow_directed = False
     #: whether the engine's models are defined on directed graphs only
     needs_directed = False
+    #: whether a run starts from exactly one node (an interface then asks for one
+    #: node and no count)
+    single_start = False
 
     # ---- hooks -----------------------------------------------------------
     def check_params(self, spec: ModelSpec, params: dict[str, Any], rule: Any) -> None:

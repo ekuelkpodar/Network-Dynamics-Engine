@@ -66,6 +66,7 @@ class TippingCascadeEngine(SteppedEngine):
     substrate_kinds = ("static",)
     allow_directed = True
     init_modes = ("random", "nodes")
+    single_start = True
 
     def check_params(self, spec: ModelSpec, params: dict[str, Any], rule: Any) -> None:
         assert isinstance(rule, TippingCascadeRule)

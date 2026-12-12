@@ -123,6 +123,7 @@ class SelfAvoidingWalkEngine(SteppedEngine):
     time_label = "Step"
     substrate_kinds = ("static",)
     init_modes = ("random", "nodes")
+    single_start = True
 
     def _check(self, spec: ModelSpec, graph: Any, params: dict[str, Any], rule: Any) -> dict[str, Any]:
         assert isinstance(rule, SelfAvoidingWalkRule)

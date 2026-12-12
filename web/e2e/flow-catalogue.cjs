@@ -22,6 +22,14 @@ const NO_NETWORK = [
   ['Intelligent driver', '100', null, []],
   ['Bayesian information cascade', null, null, [[/Number of agents/, '200']]],
   ['Minority game', null, '200', [[/Number of agents/, '101']], '6'],
+  ['Attraction-repulsion', null, '200', []],
+  ['Argument-exchange', null, '200', [[/Number of agents/, '50']]],
+  ['Ross–Macdonald', '365', null, []],
+  ['Vaccination game', '500', null, []],
+  ['Kinase signalling', '1000', null, []],
+  ['Swarmalators', null, '100', [[/Number of agents/, '100']]],
+  ['Explosive percolation', null, null, [[/nodes/i, '20000']]],
+  ['Overload breakdown', '300', null, []],
 ];
 const ON_NETWORK = [
   ['Polya urn', null, '100', []],
@@ -30,6 +38,10 @@ const ON_NETWORK = [
   ['Bouchaud', '20', null, []],
   ['Limited-attention', '10', null, []],
   ['Core percolation', null, null, []],
+  ['Spontaneous recovery', null, '300', []],
+  ['Extreme events', null, '200', []],
+  ['Self-avoiding walk', null, null, []],
+  ['Weighted-median', null, null, []],
 ];
 
 (async () => {
@@ -38,6 +50,7 @@ const ON_NETWORK = [
   const errors = [];
   page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
   page.on('pageerror', e => errors.push('PAGEERROR at ' + page.url() + ': ' + e.message));
+  page.on('response', async r => { if (r.status() >= 400 && r.url().includes('/api/runs')) console.log('note: run refused:', (await r.text()).slice(0, 300)); });
   const panel = '#main [role=tabpanel]:visible ';
   const pick = async (name) => {
     await page.locator(panel + '.select-btn').first().click();
