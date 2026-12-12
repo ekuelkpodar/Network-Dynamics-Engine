@@ -315,7 +315,8 @@ class OdeRule(_Frozen):
     system: Literal["bass", "kuramoto", "swing", "replicator", "wilson-cowan", "morris-lecar",
                     "hodgkin-huxley", "gompertz", "bouchaud-mezard", "car-following",
                     "qif-network", "qif-rate",
-                    "ross-macdonald", "vaccination-sir", "kinase-cascade"]
+                    "ross-macdonald", "vaccination-sir", "kinase-cascade",
+                    "multi-strain"]
     variables: tuple[str, ...]
 
 
@@ -1455,6 +1456,49 @@ class PopularityMarketRule(_Frozen):
     quality: str
     availability: str
     condition: str
+# ------------------------- E1 rules: contagion with non-exponential waiting times
+class RenewalContagionRule(_Frozen):
+    """Susceptible-infected-susceptible contagion in continuous time in which
+    the times between infection attempts are not exponential (engine E1,
+    undirected unweighted network; Van Mieghem and van de Bovenkamp 2013).
+
+    An infected node is cured after an exponential time with rate
+    ``recovery_rate``.  From the moment it is infected it makes, on each of its
+    links separately, infection attempts at times that form a renewal process:
+    the waiting times are independent draws from the ``waiting_time``
+    distribution with shape parameter ``shape`` and mean 1 / ``infection_rate``.
+    An attempt infects the neighbour if it is susceptible.  When the last
+    infected node is cured it is infected again at once, so the infection never
+    leaves the network.
+    """
+
+    kind: Literal["renewal-contagion"] = "renewal-contagion"
+    states: tuple[str, str] = ("S", "I")
+    infection_rate: str
+    shape: str
+    recovery_rate: str
+    waiting_time: Literal["weibull"] = "weibull"
+
+
+# ------------------------------ E1 rules: infection carried by routed packets
+class TrafficEpidemicRule(_Frozen):
+    """Susceptible-infected-susceptible contagion that travels only with
+    routed packets (engine E1, undirected connected network, discrete time;
+    Meloni, Arenas, Moreno 2009, unbounded delivery).
+
+    At every time step ``flow`` x N packets are created with random origins and
+    destinations; every packet in the network moves one hop along a shortest
+    path to its destination and is removed on arrival.  A packet sent by an
+    infected node infects the receiving node with probability ``infection``;
+    an infected node recovers with probability ``recovery`` per step.
+    """
+
+    kind: Literal["traffic-epidemic"] = "traffic-epidemic"
+    states: tuple[str, str] = ("S", "I")
+    flow: str
+    infection: str
+    recovery: str
+    routing: Literal["shortest-path"] = "shortest-path"
 
 
 AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProcessRule
@@ -1473,7 +1517,8 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | OpinionUpdateRule
            | WalkerLoadRule | SelfAvoidingWalkRule
            | DiscountedGrowthRule | CascadingPoissonRule | SpikeChainRule
-           | PopularityMarketRule)
+           | PopularityMarketRule
+           | RenewalContagionRule | TrafficEpidemicRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 

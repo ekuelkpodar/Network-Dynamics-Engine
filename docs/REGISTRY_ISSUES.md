@@ -4056,3 +4056,191 @@ Source: Ugander, Backstrom, Marlow, Kleinberg, PNAS 109(16), 5962–5966
   A model would need a rule from elsewhere, which would be a substitute.
 
 Nothing is implemented and PM-269 is in `BLOCKED`.
+## 13.A epidemic2 package
+
+Models PM-010 (engine E1), PM-101 (engine E1) and PM-266 (engine E4). All
+three are implemented; none is blocked.
+
+### 13.A.1 PM-010 Non-Markovian contagion: version read; what the source leaves open
+
+Source read in full: Van Mieghem and van de Bovenkamp, Phys. Rev. Lett. 110,
+108701 (2013), the five published pages as deposited in the repository of
+Delft University of Technology (the copy `source_access.json` lists as a
+"submitted version" is the journal's typeset article).
+
+The source defines its process in words and refers to two earlier papers
+(its refs. 4 and 8) for the simulator; those were not read. Two points are
+left open, and this is what was done:
+
+1. How the Weibull time enters. The source says the infection process "at
+   each node infects direct neighbors in a time T that is Weibullean", that
+   "many short infection attempts are fired to neighboring nodes, interchanged
+   with a relatively long inactive time", and that an infection time "is only
+   logged if it ... is smaller than the current curing time of the infected
+   node". Implemented: on every link of an infected node, a renewal process of
+   attempts that starts when the node becomes infected, with independent
+   Weibull waiting times, until the node is cured. For α = 1 this is the
+   Markovian process of the source's first page.
+2. The restart ("At the precise moment that the last infected node is cured,
+   that same node is reinfected"): the node begins a new infectious period.
+
+With these readings the published numbers are reproduced on the source's grid
+(22 x 22 nodes, 924 links), and are asserted in the tests: the thresholds
+τ_c(0.5) ≈ 0.11, τ_c(1) ≈ 0.41, τ_c(1.5) ≈ 0.56 (the steady infected share is
+below 0.03 at 0.85 τ_c and above 0.10 at 1.25 τ_c; measured in prototype runs:
+0.025-0.028 at τ = 0.11, 0.023-0.026 at 0.41 and 0.027-0.031 at 0.56, rising
+steeply just above), and values read from Fig. 3 (0.70 at α = 1, τ = 1;
+0.65 at α = 1.5, τ = 1; 0.61 at α = 0.5, τ = 0.4; measured 0.70, 0.66, 0.62).
+
+Not checked: the thresholds of the random and scale-free graphs (Figs. 1, 2,
+5, 6) and the scaling law Eq. (4). The source's procedure for deciding that
+the steady state is reached (two runs compared after 100 000 events) is not
+built in; a run reports the time average over its second half.
+
+Registry against source: the row lists a temporal network as substrate; the
+source has static networks only. The row's key parameters are "infection and
+recovery waiting-time distributions"; in the source only the infection time
+is non-exponential (Weibull) and recovery stays exponential.
+
+### 13.A.2 PM-101 Traffic-driven epidemic: version read; what the source leaves open; what is not implemented
+
+Source read in full: Meloni, Arenas, Moreno, Proc. Natl. Acad. Sci. USA 106,
+16897 (2009), as the authors' arXiv version 0909.4279v1 (nine pages; the only
+arXiv version). The journal text was not compared.
+
+Implemented: unbounded delivery with shortest-path routing. The routing step
+is the kernel of PM-156 (engine E9) with distance alone; the registry's
+finding 4.1 ("needs two engines in one loop") is met in that way.
+
+The simulation is stated in a few sentences. Points left open, and what was
+done:
+
+1. Order of recovery and infection within a time step. The text says "if at
+   time t node i is infected and a packet is traveling from node i to one of
+   its neighbors node j, then at the next time step, node j will be infected
+   with probability β" and sets the recovery rate µ = 1; the Methods say "a
+   susceptible node has a probability β of becoming infected every time it
+   receives a packet from an infected neighbor". With µ = 1 every infected
+   node recovers in every step. Implemented: a node that receives an
+   infecting packet is infected at the next step whatever its state was (a
+   node can recover and be infected again in one step). The other order,
+   where only a node that is susceptible at the start of the step can be
+   infected, limits the infected share to one half when µ = 1 (a trial on a
+   Barabási-Albert network of 1000 nodes at λ = 4, β = 1 gave 0.50 against
+   0.996), while Figs. 1 and 3 of the source show up to 0.9. This choice is
+   made from the source's figures, not from its words alone.
+2. A packet moves one hop per step from the step of its creation; origin and
+   destination are different uniform nodes; among next hops on shortest paths
+   one is drawn at random; the hop into the destination can infect; each
+   packet infects independently.
+3. λN must be a whole number (the source does not say what happens
+   otherwise). The service's check before a run cannot test this without the
+   network; the run request itself is refused with the reason.
+4. The betweenness b of Eqs. (6) and (8) has no formula in the source ("the
+   fraction of paths traversing a node"). Here b is the expected number of
+   arrivals of one packet at the node, the destination included. Leaving out
+   arrivals at the destination changes the constant of Eq. (8) by about 12%
+   on the network below (0.040 against 0.045).
+
+Central result (Eq. 8, β_c = <b>/(<b²> λN)), measured on a random scale-free
+network built for the purpose (configuration model, degree exponent 2.7,
+degrees 2 to 31, largest connected part: 1000 nodes, 1719 links; 8 runs of
+2000 steps from all nodes infected):
+
+| λ | Eq. (8) | all runs die out up to β = | all runs persist from β = | Fig. 6 of the source (read, η = 1.7) |
+|---|---|---|---|---|
+| 1 | 0.0452 | 0.050 | 0.060 (4 of 8 at 0.055) | about 0.045 |
+| 4 | 0.0113 | 0.0125 | 0.015 (6 of 8 at 0.01375) | about 0.011 |
+
+The threshold falls as 1/λ, as the source says, and lies 10 to 20% above its
+mean-field formula. The test asserts extinction at 0.6 of Eq. (8) and
+persistence at twice Eq. (8) for both flows. On a Barabási-Albert network
+(1000 nodes, 2 links per new node) the formula is further off: Eq. (8) gives
+0.024/λ and the infection persisted from about 0.045/λ (prototype runs, not
+among the tests).
+
+Not implemented, and why:
+- Greedy routing in a hidden metric space (Figs. 1 and 2, including the
+  constant 0.154 of Fig. 2): the network model of the source's refs. 19-20
+  is not in this library.
+- Bounded delivery (Sec. II.B, Figs. 4-6: nodes deliver at most
+  ⌈1 + k^η⌉ packets per step): the source does not say which packets a node
+  delivers first, and its statement that the model is then "equivalent to
+  assume a finite length for the queues" was not understood well enough to
+  build it without guessing. The onset λ_c ≈ 0.150 of Fig. 6 is therefore not
+  checked.
+
+Registry against source: the row's key parameters include a "routing rule";
+the source has two (shortest path, greedy) and one is implemented. The row
+gives no network restriction; the source's results are for scale-free
+networks, and the model runs on any connected undirected network.
+
+Possible slips in the source (preprint): the caption of Fig. 6 says "the
+onset of congestion determines the value of β above which congestion starts",
+where λ is meant; the text before Eq. (9) refers to Eq. (8) and then
+substitutes "(9) in (6)", which is the same formula with the other
+betweenness.
+
+### 13.A.3 PM-266 Multi-strain cross-immunity: how the source was read; Fig. 2a not reproduced
+
+Source: Gog and Grenfell, Proc. Natl. Acad. Sci. USA 99, 17209 (2002), the
+published article at PubMed Central (PMC139294).
+
+How it was read. A plain download of the article page, of its PDF and of the
+publisher's page was answered with an automated-access check, and PubMed
+Central does not release the article's text as XML. The eight displayed
+equations and the four figures are separate image files, which were fetched
+and read directly. The running text was read only through a fetch tool that
+passes the page to a language model and returns that model's restatement
+with short quotations: the sections "Derivation of the Model" and "Wave
+Speeds" and the captions of Figs. 2-4 were gone through sentence by sentence
+in that way; the rest was seen in summary. The spec records this as
+`read="sections"`. The equations implemented are those of the images
+(Eqs. 1-2 and the appendix's Eqs. 3-8) and σ_ij = exp(-((i - j)/d)²) is
+printed inside Fig. 1. **For the owner to accept or reject:** whether a text
+read through such a tool counts as read.
+
+Left open by the source, and what was done: the ends of the line of strains
+(a strain at an end mutates only to its one neighbour) and the start of the
+runs of Fig. 2 (everybody susceptible, one host in a million infectious with
+strain 1; both are parameters marked as chosen).
+
+Reproduced and asserted: the curve of Fig. 3a (C_min: 23.3, 38.5 and 46.6
+strains per year at m = 0.1, 1, 2 for ν = 52, β = 3ν, μ = 1/80, against 23,
+38.5 and 46 read from the figure); the measured drift speed without
+cross-immunity lies 0.5 to 0.7% below C_min (23.21 against 23.31; 46.26
+against 46.59); Fig. 2b with the caption's values: one cluster at a time, a
+new one every 0.73 years and about 17 strains further on (the figure: about
+0.75 years and 18 strains).
+
+Not reproduced: Fig. 2a. Its caption gives "μ = 1, ν = 0.5, m = 0.02" with
+"d = 10, β = 3ν" for both panels, so β = 1.5 = ν + μ: one case causes exactly
+one further case in a fully susceptible population and nothing can grow (a
+run with these values keeps the infectious share at its starting value and
+below), while the panel shows infectious shares up to 0.6 and clusters that
+persist. Either a value in the caption is misprinted or β is meant as
+3(ν + μ) (a guess; for panel b the two differ by 0.03%). A run with
+β = 4.5 did spread along the line (linear wave speed 1.0 strains per year)
+but showed the first strain persisting at 0.25 and a broad low level over
+the other strains after 100 years, not the panel's five separate clusters.
+No test asserts anything about panel a, and the defaults are those of panel b.
+
+Not implemented: the two-dimensional strain space of Fig. 4 (50 x 15 strains,
+β varying across it); strains with different β_i, ν_i; other cross-immunity
+matrices. Fig. 3b (time between clusters against d and m) was not checked
+beyond the one point of Fig. 2b.
+
+Registry against source: the row lists a static network as substrate; the
+source has a well-mixed host population and strains in a line, so the model
+runs without a network. The row's engine (E4) and parameters ("cross-immunity
+kernel, mutation rate") agree with the source.
+
+### 13.A.4 Other notes
+
+- `docs/STATUS.md`, `docs/models.md` and `verification.json` were not
+  regenerated; `triage.py` still lists PM-101 among the rows that need two
+  engines in one loop.
+- The web interface needs no change to run the three models. For PM-266 it
+  shows the five series but has no picture of the infectious share per strain
+  over time (the source's Fig. 2); a single run returns the final shares per
+  strain only.
