@@ -50,6 +50,8 @@ class SteppedEngine:
     threaded = False
     #: substrate kinds this engine can run on
     substrate_kinds: tuple[str, ...] = ("static",)
+    #: whether the engine's models are defined on directed graphs as well
+    allow_directed = False
 
     # ---- hooks -----------------------------------------------------------
     def check_params(self, spec: ModelSpec, params: dict[str, Any], rule: Any) -> None:
@@ -80,6 +82,10 @@ class SteppedEngine:
     init_modes: tuple[str, ...] = ()
     needs_max_time = False
 
+    def init_modes_for(self, rule: Any) -> tuple[str, ...]:
+        """Initial-condition modes of one rule (engines whose models differ override this)."""
+        return self.init_modes
+
     def series_names(self, compiled: Compiled) -> tuple[str, ...]:
         raise NotImplementedError
 
@@ -104,7 +110,7 @@ class SteppedEngine:
                 variant: str | None = None) -> Compiled:
         if graph.kind not in self.substrate_kinds:
             raise ValueError(f"engine {self.code} does not run on {graph.kind} substrates")
-        if graph.directed:
+        if graph.directed and not self.allow_directed:
             raise ValueError(f"{spec.id} {spec.name} is defined for undirected graphs")
         rule = spec.rule_for(variant)
         self.check_params(spec, params, rule)

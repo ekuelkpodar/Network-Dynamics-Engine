@@ -253,8 +253,47 @@ class StructuralRule(_Frozen):
     k: str | None = None
 
 
+# ---------------------------------------------------------------- E11 rules
+class ClearingRule(_Frozen):
+    """Iteration to a consistent set of payments or of distress levels (engine E11).
+
+    The graph is a network of obligations: an edge u -> v of weight w means
+    that u owes v the amount w.
+
+    * ``payments``  every node pays what it owes if it can; a node that cannot
+      pays out a share ``recovery_external`` of its outside assets
+      (``external``) and a share ``recovery_interbank`` of what it receives
+      from other nodes, split among its creditors in proportion to what they
+      are owed.  A recovery share that is not named is 1 (no default costs).
+      The engine iterates from "everybody pays in full" to the greatest
+      consistent payment vector.
+    * ``debtrank``  a node in distress passes to each creditor a share of its
+      own distress equal to the amount it owes that creditor divided by the
+      creditor's ``equity`` (at most 1), once.  ``shock`` is the initial
+      distress of the starting nodes; ``value`` chooses the weights with which
+      the distress of the nodes is added up.
+    """
+
+    kind: Literal["clearing"] = "clearing"
+    process: Literal["payments", "debtrank"]
+    external: str | None = None
+    recovery_external: str | None = None
+    recovery_interbank: str | None = None
+    equity: str | None = None
+    shock: str | None = None
+    value: str | None = None
+
+    @model_validator(mode="after")
+    def _check(self) -> ClearingRule:
+        if self.process == "payments" and self.external is None:
+            raise ValueError("payment clearing needs the parameter of outside assets")
+        if self.process == "debtrank" and None in (self.equity, self.shock, self.value):
+            raise ValueError("debtrank needs equity, shock and value parameters")
+        return self
+
+
 AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProcessRule
-           | BranchingRule | LoadRule | StructuralRule)
+           | BranchingRule | LoadRule | StructuralRule | ClearingRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 
@@ -263,7 +302,7 @@ class ModelSpec(_Frozen):
 
     id: str
     name: str
-    engine: Literal["E1", "E2", "E3", "E4", "E5", "E6", "E7", "E10"]
+    engine: Literal["E1", "E2", "E3", "E4", "E5", "E6", "E7", "E10", "E11"]
     summary: str
     rule: Rule
     variants: dict[str, Rule] = Field(default_factory=dict)

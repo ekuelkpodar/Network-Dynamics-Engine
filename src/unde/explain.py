@@ -18,6 +18,7 @@ from .registry import load_registry
 from .spec import (
     ActivationRule,
     BranchingRule,
+    ClearingRule,
     CompartmentalRule,
     Contact,
     LinearRule,
@@ -98,7 +99,8 @@ def how_it_works(spec: ModelSpec, variant: str | None = None) -> list[str]:
             out.append(f"An inactive node becomes active as soon as {infl} is at least {thr}.")
         out.append("Time advances in rounds: all nodes that can activate in a round do so together. "
                    "The run ends in the first round in which nothing changes.")
-    elif isinstance(rule, OdeRule | PointProcessRule | BranchingRule | LoadRule | StructuralRule):
+    elif isinstance(rule, OdeRule | PointProcessRule | BranchingRule | LoadRule | StructuralRule
+                    | ClearingRule):
         out.extend(_how_phase4(spec, rule))
     else:
         assert isinstance(rule, LinearRule)
@@ -180,6 +182,8 @@ def _how_phase4(spec: ModelSpec, rule: Any) -> list[str]:
             "This repeats until no node is overloaded. The damage is measured by G: the size of "
             "the largest connected part afterwards divided by its size before.",
         ]
+    if isinstance(rule, ClearingRule):
+        return _how_clearing(spec, rule)
     assert isinstance(rule, StructuralRule)
     q = _sym(spec, rule.occupation)
     if rule.process == "site-percolation":
@@ -207,6 +211,58 @@ def _how_phase4(spec: ModelSpec, rule: Any) -> list[str]:
     ]
 
 
+def _how_clearing(spec: ModelSpec, rule: ClearingRule) -> list[str]:
+    """Sentences for the rules of engine E11."""
+    owes = ("The network records who owes what: a link from u to v with weight w means that u "
+            "owes v the amount w. A link without a weight is a debt of 1; a link without a "
+            "direction is a pair of equal debts, one each way.")
+    if rule.process == "payments":
+        e = _sym(spec, rule.external)
+        costly = rule.recovery_external is not None
+        if costly:
+            a, b = _sym(spec, rule.recovery_external), _sym(spec, rule.recovery_interbank)
+            pays = (f"A node that cannot pay everything is in default. It recovers only a share {a} of "
+                    f"its outside assets and a share {b} of what it receives from other nodes, and "
+                    "pays out all of that; the rest is lost.")
+        else:
+            pays = ("A node that cannot pay everything is in default and pays out all it has: its "
+                    "outside cash plus what it receives. Nothing is lost on the way.")
+        return [
+            owes,
+            f"Each node also has {e}, money from outside the network. What a node has is {e} plus "
+            "what the other nodes actually pay it.",
+            "A node that has at least as much as it owes pays in full. " + pays + " A node in default "
+            "pays its creditors in proportion to what it owes each of them.",
+            "What one node can pay depends on what it receives, so the payments have to be found "
+            "together. The run starts by assuming that everybody pays in full. In each round it marks "
+            "the nodes that could not pay if the others paid as in the round before, then recomputes "
+            "what all the marked nodes pay, assuming every other node pays in full (one set of linear "
+            "equations).",
+            "The run ends in the first round that marks no new node. The payments are then consistent: "
+            "every node pays the smaller of what it owes and what it"
+            + (" recovers." if costly else " has.") + " A node marked in a later round failed only "
+            "because others failed first.",
+            "There is no randomness.",
+        ]
+    eq, psi = _sym(spec, rule.equity), _sym(spec, rule.shock)
+    return [
+        owes + " The node that is owed the money (the lender) is the one exposed to a loss.",
+        f"Every node has a level of distress between 0 (none) and 1 (default), and a capital buffer {eq}.",
+        f"The starting nodes are given distress {psi}; all others start at 0.",
+        "In each round, every node that became distressed in the round before passes distress to "
+        "each of its lenders: its own distress multiplied by the amount it owes that lender divided "
+        f"by the lender's {eq} (the multiplier is at most 1). A lender's distress is the sum of what "
+        "it has received, capped at 1.",
+        "A node passes distress on only once, in the round after it first became distressed; after "
+        "that it is inactive. It can still receive distress later, but does not pass that on. This "
+        "stops losses from being counted again and again around a loop.",
+        "The run ends when no node became newly distressed. DebtRank is the distress of all nodes "
+        "at the end, each weighted by its economic value, minus the same sum at the start: the "
+        "share of the system's value affected beyond the initial shock.",
+        "There is no randomness once the starting nodes are chosen.",
+    ]
+
+
 def _phase4_hints(spec: ModelSpec, graph: Any, p: dict[str, Any]) -> list[str]:
     out: list[str] = []
     kind = getattr(graph, "kind", "none")
@@ -231,6 +287,16 @@ def _phase4_hints(spec: ModelSpec, graph: Any, p: dict[str, Any]) -> list[str]:
                            f"p_c = 2.4554/⟨k⟩ = {pc:.3g}, which holds for two random (Erdős–Rényi) "
                            "networks of equal mean degree. Below it the system fragments completely; "
                            "the change at the threshold is abrupt.")
+    if spec.id in {"PM-088", "PM-134"} and kind == "static":
+        need = analytic.minimum_outside_assets(graph)
+        have = np.asarray(p["external_assets"], float)
+        if have.ndim == 0 or have.shape == need.shape:
+            short = int(np.count_nonzero(have < need))
+            out.append(f"{short} of {graph.n_nodes} nodes could not pay what they owe even if every "
+                       "other node paid in full (their outside assets are below what they owe minus "
+                       "what they are owed)"
+                       + (": nobody defaults." if short == 0 else "; they default in the first round "
+                          "and may bring others down."))
     if spec.id == "PM-082":
         t = np.asarray(p["offspring"], float)
         mean = float(np.arange(t.size) @ t)
@@ -343,6 +409,18 @@ def what_to_watch(spec: ModelSpec, variant: str | None = None) -> list[str]:
                 "How many nodes failed from overload, and in how many rounds.",
                 "Compare the three ways of choosing the first node: on networks with hubs, "
                 "removing one high-load node does far more damage than removing a random one."]
+    if isinstance(rule, ClearingRule):
+        if rule.process == "payments":
+            return ["How many nodes end in default, and in which round each one failed: round 1 "
+                    "failures cannot pay even if everyone else does; later ones were brought down by others.",
+                    "Total payments compared with total obligations (the shortfall).",
+                    "The value left in each node after clearing, and the value destroyed by default "
+                    "costs (zero when a defaulting node recovers all its assets).",
+                    "Lower the outside assets step by step: defaults appear one wave at a time."]
+        return ["DebtRank: the share of the system's economic value affected beyond the initial shock.",
+                "How many other nodes received any distress, and how many reached 1 (default).",
+                "Run it once from every node to rank the nodes by the damage their default would cause.",
+                "Smaller capital buffers make every link carry more distress."]
     if isinstance(rule, StructuralRule):
         if rule.process == "k-core":
             return ["The size of the k-core as a fraction of all nodes.",

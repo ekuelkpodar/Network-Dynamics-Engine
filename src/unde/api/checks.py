@@ -43,7 +43,8 @@ def check(model: str, graph: Any, params: dict[str, Any], variant: str | None,
     engine = ENGINES[spec.engine]
     if getattr(engine, "needs_max_time", False) and max_time is None:
         errors.append("This model has no natural end: set a time limit.")
-    if graph.kind == "static" and graph.directed and isinstance(engine, SteppedEngine):
+    if (graph.kind == "static" and graph.directed and isinstance(engine, SteppedEngine)
+            and not engine.allow_directed):
         errors.append(f"{spec.name} is defined for undirected networks.")
     if isinstance(engine, SteppedEngine):
         try:

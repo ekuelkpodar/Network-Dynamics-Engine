@@ -290,3 +290,62 @@ def hawkesn_pure_birth_mean(mu: float, population: int, t: Any) -> NDArray[np.fl
     (kappa = 0) and no seed events: then N_t is a pure birth process with rate
     mu (1 - n/N), whose mean obeys dE/dt = mu (1 - E/N)."""
     return np.asarray(population * (1.0 - np.exp(-mu * np.asarray(t, np.float64) / population)))
+
+
+# ------------------------------------------------------ payment clearing
+def minimum_outside_assets(graph: StaticGraph) -> NDArray[np.float64]:
+    """The outside assets each node needs to meet its obligations when every
+    other node pays in full: max(0, owed - owing to it) (Rogers & Veraart 2013,
+    Sec. 5, the vector they call xi).  A node with less is insolvent in the
+    first round.  Edge u -> v of weight w: u owes v the amount w."""
+    a = graph.to_scipy()
+    owed = np.asarray(a.sum(axis=1), np.float64).ravel()
+    due = np.asarray(a.sum(axis=0), np.float64).ravel()
+    return np.asarray(np.maximum(0.0, owed - due), np.float64)
+
+
+def rogers_veraart_circular(a: float, eps: float, gamma: float, alpha: float,
+                            beta: float) -> tuple[tuple[float, float], bool]:
+    """Greatest clearing payments of the two-bank circular system of Rogers &
+    Veraart (2013, Sec. 5.1): bank 1 owes ``a`` to bank 2, bank 2 owes
+    ``a + eps`` to bank 1, outside assets ``gamma (1 - eps, 1 + eps)``, valid
+    for ``0 < gamma < eps / (1 + eps)`` (their condition 12: bank 2 defaults).
+
+    Returns the payments and whether bank 1 defaults too, which by Lemma 5.2
+    happens exactly when ``gamma < a (1 - beta) / (alpha (1 + eps) + 1 - eps)``.
+    If it does, the payments are Eq. (15).  If not, bank 1 pays ``a`` and bank 2
+    pays ``beta a + alpha gamma (1 + eps)``, as its Definition 2.6 and the proof
+    of the lemma give; the working paper's Eq. (14) prints ``a`` in place of
+    ``beta a``, which agrees only for beta = 1.
+    """
+    if not 0.0 < gamma < eps / (1.0 + eps):
+        raise ValueError("the formulas hold for 0 < gamma < eps / (1 + eps)")
+    contagion = gamma < a * (1.0 - beta) / (alpha * (1.0 + eps) + 1.0 - eps)
+    if contagion:
+        c = alpha * gamma / (1.0 - beta * beta)
+        return (c * (beta * (1.0 + eps) + 1.0 - eps), c * (1.0 + eps + beta * (1.0 - eps))), True
+    return (a, beta * a + alpha * gamma * (1.0 + eps)), False
+
+
+def rogers_veraart_star(n_pairs: int, a: float, gamma: float, alpha: float,
+                        beta: float) -> tuple[tuple[float, float, float], bool]:
+    """Greatest clearing payments of the star system of Rogers & Veraart (2013,
+    Sec. 5.2) with 2 ``n_pairs`` + 1 banks: the centre owes ``a`` to each of
+    ``n_pairs`` banks that owe nothing, and ``n_pairs`` other banks owe ``a``
+    each to the centre; outside assets are ``gamma`` times 1 (centre), 1 - a
+    (creditors of the centre) and 1 + a (debtors of the centre); valid for
+    ``0 < gamma < a / (1 + a)`` (their condition 16: the debtors default).
+
+    Returns the total payments of (centre, a creditor, a debtor) and whether
+    the centre defaults, which by Lemma 5.6 happens exactly when
+    ``alpha < (a N - gamma) / (N gamma (1 + a))``; then the payments are
+    Eq. (20).  Otherwise the centre pays all it owes, ``N a`` (Eq. 18 prints
+    ``a``, the amount for the three-bank case N = 1 the lemma is written for).
+    """
+    if not 0.0 < gamma < a / (1.0 + a):
+        raise ValueError("the formulas hold for 0 < gamma < a / (1 + a)")
+    debtor = alpha * gamma * (1.0 + a)
+    contagion = alpha < (a * n_pairs - gamma) / (n_pairs * gamma * (1.0 + a))
+    if contagion:
+        return (n_pairs * beta * debtor + alpha * gamma, 0.0, debtor), True
+    return (n_pairs * a, 0.0, debtor), False
