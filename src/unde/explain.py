@@ -23,6 +23,7 @@ from . import (
     explain_transport,
     models,
 )
+from . import explain_biology as explain_biology
 from . import explain_exchange as explain_exchange
 from . import explain_finance as explain_finance
 from . import explain_growth as explain_growth
@@ -118,6 +119,9 @@ def how_it_works(spec: ModelSpec, variant: str | None = None) -> list[str]:
     traffic = _traffic_how(spec, rule)
     if traffic is not None:
         return traffic
+    biology = explain_biology.how(spec, rule)
+    if biology is not None:
+        return biology
     social = explain_social.how(spec, rule)
     if social is not None:
         return social
@@ -1282,6 +1286,8 @@ def threshold_hints(spec: ModelSpec, graph: Any, p: dict[str, Any]) -> list[dict
         hint(text)
     for text in _traffic_hints(spec, graph, p):
         hint(text)
+    for text in explain_biology.hints(spec, graph, p):
+        hint(text)
     for text in explain_social.hints(spec, graph, p):
         hint(text)
     if getattr(graph, "kind", "none") != "static":
@@ -1356,6 +1362,9 @@ def what_to_watch(spec: ModelSpec, variant: str | None = None) -> list[str]:
     traffic = _traffic_watch(spec, rule)
     if traffic is not None:
         return traffic
+    biology = explain_biology.watch(spec, rule)
+    if biology is not None:
+        return biology
     social = explain_social.watch(spec, rule)
     if social is not None:
         return social

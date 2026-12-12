@@ -25,6 +25,11 @@ solution sampled ``TRACK_POINTS`` times inside every step the solver takes.
 A system whose equation has a white-noise term gives a ``noise`` function.  It
 is then not integrated by DOP853 but by the stochastic Heun scheme of
 :mod:`unde.engines.sde`, with a fixed step that is a parameter of the model.
+
+A system whose rates differ by orders of magnitude names another method of
+SciPy's ``solve_ivp`` in ``method`` (``kinase-cascade``: Radau, an implicit
+Runge-Kutta scheme of order 5 for stiff equations) and may give the matrix of
+derivatives of its right-hand side in ``jac``.  The tolerances are the same.
 """
 
 from __future__ import annotations
@@ -34,7 +39,7 @@ import warnings
 from collections.abc import Callable
 from dataclasses import dataclass
 from itertools import pairwise
-from typing import Any
+from typing import Any, Literal
 
 import numpy as np
 from numpy.typing import NDArray
@@ -96,6 +101,12 @@ class OdeSystem:
     #: results of a single run that are not per node (for a system without a
     #: network: one entry per unit), from (state, context, elapsed time)
     events: Callable[[Vec, dict[str, Any], float], dict[str, NDArray[Any]]] | None = None
+    #: method of ``scipy.integrate.solve_ivp`` that integrates the system.  A
+    #: system whose rates differ by orders of magnitude (a stiff one) names an
+    #: implicit method here, e.g. ``Radau``
+    method: Literal["DOP853", "Radau", "BDF", "LSODA"] = "DOP853"
+    #: matrix of derivatives of ``rhs`` with respect to the state, for an implicit method
+    jac: Callable[[float, Vec, dict[str, Any]], NDArray[np.float64]] | None = None
 
 
 # ----------------------------------------------------------------- Bass
@@ -430,8 +441,9 @@ class OdeEngine(SteppedEngine):
         cuts = sorted(b for b in system.breaks(ctx) if t0 < b < t1) if system.breaks else []
         for a, b in pairwise([t0, *cuts, t1]):
             part = system.piece(ctx, a, b) if system.piece else ctx
-            sol = solve_ivp(system.rhs, (a, b), state.data["y"], method="DOP853", rtol=RTOL,
-                            atol=ATOL, args=(part,), dense_output=track is not None)
+            extra: dict[str, Any] = {} if system.jac is None else {"jac": system.jac}
+            sol = solve_ivp(system.rhs, (a, b), state.data["y"], method=system.method, rtol=RTOL,
+                            atol=ATOL, args=(part,), dense_output=track is not None, **extra)
             if not sol.success:
                 raise RuntimeError(f"integration failed: {sol.message}")
             state.data["y"] = sol.y[:, -1]

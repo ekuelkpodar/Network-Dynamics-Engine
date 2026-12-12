@@ -288,11 +288,20 @@ class OdeRule(_Frozen):
       is the gap to the vehicle in front and s* = s0 + s1 sqrt(v/v0) + T v
       + v dv / (2 sqrt(a b)) the gap the driver wants, dv being the rate of
       approach (Treiber, Hennecke, Helbing 2000, Eqs. 6-7).
+    * ``ross-macdonald``  no network; the share x of humans infected and the share
+      z of mosquitoes infectious, dx/dt = m a b z (1 - x) - r x with one of three
+      mosquito equations (Smith et al. 2012, Box 7).
+    * ``vaccination-sir``  no network; susceptible and infectious shares with a
+      share p of newborns vaccinated, dS/dt = f (1 - p) - R0 (1 + f) S I - f S,
+      dI/dt = R0 (1 + f) S I - (1 + f) I (Bauch and Earn 2004, Eqs. 10-11).
+    * ``kinase-cascade``  no network; the 22 species of a three-tier kinase
+      cascade with mass-action enzyme reactions (Huang and Ferrell 1996, Eqs. 1-28).
     """
 
     kind: Literal["ode"] = "ode"
     system: Literal["bass", "kuramoto", "swing", "replicator", "wilson-cowan", "morris-lecar",
-                    "hodgkin-huxley", "gompertz", "bouchaud-mezard", "car-following"]
+                    "hodgkin-huxley", "gompertz", "bouchaud-mezard", "car-following",
+                    "ross-macdonald", "vaccination-sir", "kinase-cascade"]
     variables: tuple[str, ...]
 
 
