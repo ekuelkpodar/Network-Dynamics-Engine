@@ -819,6 +819,25 @@ Each is also recorded in the model's spec.
   the mechanism `edge-weight-cutoff`. New ODE systems: lateral-inhibition,
   log-periodic. New agent rule set: shared-medium.
 
+## D-056 Owner's answer after batch 11 (2026-12-12): keep them all as built
+
+The owner answered the open questions O-22 to O-25 and O-34 to O-40 with
+"keep them all as built". Read as: every model stays in the state it has.
+
+- **O-22** PM-099 stays blocked.
+- **O-23** PM-163 keeps its three forms and the chosen default.
+- **O-24** PM-189 keeps simultaneous removal.
+- **O-25** The author-page copies of PM-191 and PM-124 are accepted.
+- **O-34** PM-286 stays without the magnetisation law.
+- **O-35** PM-136 keeps the stated market impact 1.0536 as its default.
+- **O-36** PM-226 stays with the rule verified and no paper result checked.
+- **O-37** PM-144 keeps its simulation with constant infectiousness.
+- **O-38** PM-196 stays, built from the main text.
+- **O-39** PM-159 keeps mu = 0.5 and beta = 0.25.
+- **O-40** PM-065 and PM-247 stay blocked. (This is the reading of "as
+  built" for two models that were not built; if the owner meant to allow
+  them with chosen settings, they can be built in a later batch.)
+
 ## Open, needs the owner's decision
 
 - **O-1** Resolved, see D-020.
@@ -856,29 +875,3 @@ Each is also recorded in the model's spec.
   threshold model, or change the row to the cited paper's model.
 - **O-16** PM-097, PM-260, PM-083 are blocked on unreadable sources: supply
   the papers or approve substitutes.
-- **O-22** PM-099 Generalized contagion is blocked. Reading "everyone
-  receives doses" matches the paper's Eq. 3 to three decimals; approve that
-  reading and a rule for the starting individuals' dose memory, or leave
-  blocked.
-- **O-23** PM-163: the source says no canonical Ross-Macdonald model exists.
-  Keep the three forms with the chosen default, name the form wanted, or
-  block the row as ambiguous.
-- **O-24** PM-189: keep simultaneous removal of overloaded nodes, as the
-  text reads, or switch to one at a time, which reproduces more of the
-  paper's numbers.
-- **O-25** PM-191 and PM-124 were read from copies on an author's own pages.
-  Accept these copies or supply the articles.
-- **O-34** PM-286: keep the trap model without the magnetisation law, or
-  block it because that law is the paper's central result.
-- **O-35** PM-136: keep the stated market impact 1.0536 as the default
-  although the figures reproduce with 1, or change the default.
-- **O-36** PM-226: keep the diffusion rule with no result of the paper
-  checked, or block it until the trade data are supplied.
-- **O-37** PM-144: accept the simulation with constant infectiousness and
-  equal follower counts, or keep only the estimator and predictor.
-- **O-38** PM-196: accept the main text as the source, or block the model
-  until the supplement is supplied.
-- **O-39** PM-159: accept mu = 0.5, beta = 0.25 (fitted to figure heights).
-- **O-40** PM-065 and PM-247: allow them with chosen entry rules and room
-  settings marked "chosen" (PM-247 would then have no published number to
-  check against), or leave them blocked.
