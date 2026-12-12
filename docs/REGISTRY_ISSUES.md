@@ -2610,3 +2610,146 @@ network is not available, so Figs. 6 and 7 were not attempted.
   record at once (reposting that feeds on itself).
 - Front end: PM-104 on a directed network needs a directed network built or
   uploaded.
+
+## 12.E oscillators package
+
+Models PM-206 (engine E4), PM-185 (engine E4) and PM-184 (engine E12). All
+three are implemented, each from the authors' arXiv preprint of the paper the
+registry cites, read in full. Nothing is blocked.
+
+### 12.E.1 PM-206 Tipping-element network: the source contradicts itself in three places
+
+Source: Krönke et al., Phys. Rev. E 101, 042311 (2020), read as
+arXiv:1905.05476v2.
+
+1. **Direction of a link.** Eq. 3 defines a_ij = 1 "if there is a directed
+   link from element i to j". With Eq. 2 (dx_i/dt = ... + d Σ_j a_ij x_j) that
+   would make a node feel the nodes it points *to*. The text after Fig. 1 says
+   the opposite: "a_21 = 1 and a_12 = 0 which means that element 1 has an
+   effect on element 2", written X1 → X2. The engine follows Eq. 2 and the
+   text: a link from j to i adds d x_j to the equation of x_i. The wording of
+   Eq. 3 is taken to be a slip.
+2. **r_crit = 0.183.** Sec. II C: "The parameters of the equation are chosen
+   such that r_crit = 0.183 ... The resulting parameters are a = 4, b = 1 and
+   x0 = 0.5." For a = 4, b = 1 the fold of Eq. 1 is at
+   r_crit = (2b/3) sqrt(b/(3a)) = 0.19245, not 0.183. The engine uses a = 4,
+   b = 1 (with which the resting states at r = 0 are 0 and 1, as the source
+   says). The number 0.183 is reproduced as something else: the critical
+   coupling of two elements under the source's own procedure. The start node
+   tips when its control parameter reaches 0.20 and then rests at x = 1.0799;
+   the second element is declared at rest unless it moves faster than
+   ε = 0.005, so it follows only if 1.0799 d − 0.19245 > 0.005, d > 0.18284.
+   Bisection on the engine gives 0.1828. The source's "d_c ≈ r_crit = 0.183"
+   (Fig. 3 caption) therefore holds for d_c and not for r_crit. This is our
+   explanation, not a statement of the source.
+3. **Mean degree.** Sec. II B defines ⟨k⟩ = ⟨k_in + k_out⟩ and in the next
+   paragraph says the random network with link probability p has
+   ⟨k⟩ ≈ p(N − 1), which is the mean in-degree alone (half of the first
+   definition). Measured on 100 random networks with N = 100, one cascade
+   each, mean cascade size ⟨L⟩:
+
+   | d | Fig. 6 caption: cascades occur in ... of runs | p = 5/(N−1) | p = 2.5/(N−1) |
+   |---|---|---|---|
+   | 0.14 | almost none | 0.010 | 0.000 |
+   | 0.16 | about half | 0.446 | 0.008 |
+   | 0.18 | almost all | 0.929 | 0.311 |
+
+   So the figures use p = ⟨k⟩/(N − 1). This concerns the network, not the
+   model; the verification test builds its networks that way.
+
+Further notes.
+
+- **Misprint.** The third panel of the first row of Fig. 6 is labelled
+  d = 0.14 like the first; the other rows step evenly, so it is read as 0.18.
+  The text of Sec. III A says Fig. 3 uses ⟨k⟩ ≈ 10, its caption ⟨k⟩ ≈ 5.
+- **Open details, and what was done.** (a) The source does not say how often
+  its integration tests the rest condition. The engine tests every 0.5 time
+  units (a parameter); mean cascade sizes for 0.1, 0.5 and 2 were 0.446, 0.446
+  and 0.456 on the same 100 networks at d = 0.16. (b) It does not say when an
+  element counts as tipped. The engine uses x > x0; at rest no state can lie
+  between x0 ± sqrt(b/(3a)), so the count does not depend on the threshold.
+  (c) "ẋ_i < ε" is applied to |ẋ_i|. (d) The cascade size is undefined when no
+  node can be reached from the start node; the engine reports 0.
+- **A consequence of the procedure taken literally.** A node whose effective
+  control parameter exceeds r_crit by less than ε passes the bottleneck slower
+  than ε, is taken to be at rest, and the run ends with that node untipped.
+  The engine keeps this, because it is what the source describes and because
+  it is what reproduces 0.183 and Fig. 6. A test documents it.
+- **Not implemented**: the source's directed small-world and scale-free
+  generators, networks of tunable reciprocity or clustering, the directed
+  configuration and block models, and the Amazon moisture-recycling network
+  (data not in the paper). The library's `directed_random` is the source's ER
+  model. Figs. 3-5 and 7-12 were not reproduced.
+- **Registry.** The row lists a multilayer substrate as well; the source has a
+  single network. Engine E4 fits, but a run is not an integration to a given
+  end time: it is a ramp-and-settle experiment with its own end, so the model
+  has its own rule kind and engine module under code E4.
+
+### 12.E.2 PM-185 Quadratic integrate-and-fire network: no network in the source; a misprint in the preprint
+
+Source: Montbrió, Pazó, Roxin, Phys. Rev. X 5, 021028 (2015), read as
+arXiv:1506.06581v1 (main text and Appendices A-E).
+
+- **Substrate.** The registry lists a static network. The source's population
+  is coupled all-to-all through its mean synaptic activation (Eqs. 2-3); there
+  are no links. The model runs without a network.
+- **Misprint in Appendix A of the preprint.** The inputs are printed as
+  η_j = η̄ + Δ arctan[π/2 (2j − N − 1)/(N + 1)]. The sentence says they
+  generate the Lorentzian of Eq. 11 deterministically; its quantiles are
+  η̄ + Δ tan[...]. With arctan all inputs would lie within 1.57 Δ of η̄. The
+  engine uses tan. The journal version was not available to compare.
+- **What 'exact' means at N = 10^4.** The rate equations (Eq. 12) are exact
+  for N → ∞. With the source's N = 10^4 and its Appendix A scheme the network
+  differs measurably: low-activity rate 0.0784 against 0.0811 (−3.3%; −1.7%
+  at N = 4 × 10^4), plateau during the step of Fig. 2 1.366 against 1.373, and
+  the bursts after the step arrive about 0.05 time units late. The
+  root-mean-square distance between the two firing-rate curves over the
+  protocol of Fig. 2 is 0.19, 0.10 and 0.06 for N = 2500, 10^4 and 4 × 10^4.
+  The verification test asserts the convergence and the plateaus, not
+  pointwise equality. The source's Fig. 2 shows the two curves as
+  indistinguishable at the scale of the figure; our differences would be
+  visible only around the first burst.
+- **Chosen, not from the source**: the state the population starts from (all
+  cells at V0 = −2, which corresponds exactly to r = 0, v = V0 in Eq. 12), and
+  the start time of the stimulus (10).
+- **Not implemented**: Appendices C (other input distributions), D (noise) and
+  E (distributed weights, excitatory-inhibitory pair). The chaos of Fig. 3 was
+  not checked (its Lyapunov exponent 0.183 is not asserted).
+- **Engine.** The differential-equation engine gained an `advance` hook for a
+  system that integrates itself with a fixed-step scheme and resets.
+
+### 12.E.3 PM-184 Swarmalators: implemented scope and what was compared
+
+Source: O'Keeffe, Hong, Strogatz, Nat. Commun. 8, 1504 (2017), read as
+arXiv:1701.05670v2 (main text and Methods; the Supplementary Notes are a
+separate file and were not read).
+
+- **Registry.** The row claims no substrate; the model indeed has none.
+- **Scope.** Implemented: Eqs. 3-4 with A = B = 1, identical units, two
+  dimensions, no noise; and the linear attraction kernel of Fig. 3. Not
+  implemented: Eqs. 19-20 (noise, distributed frequencies), 21-22 (three
+  dimensions), 25-27 (alignment), and the order parameter γ, whose counting
+  rule ("executed at least one full cycle in phase and position, after
+  transients have been discarded") is not specified further.
+- **Integrator.** The source used an adaptive solver for Figs. 2-5 and Heun's
+  method for Figs. 6 and 8-10. The engine uses Heun's method with a fixed
+  step throughout (default 0.1, the 'stepsize' of Figs. 2-5).
+- **Box.** "A box of length 2" is centred on the origin by the engine. The
+  centre of mass is conserved and the order parameter of Eq. 12 measures
+  angles about the origin, so any other placement would make S meaningless.
+- **Compared with the source and reproduced** (in the verification tests):
+  radii of the static sync and async discs (Eqs. 7-8) and of the static phase
+  wave annulus (Eqs. 10-11) with 800 units, to the spacing between units; the
+  three stationary states of Fig. 2.
+- **Compared outside the tests** (too slow for a test; one realisation each,
+  J = 0.5, Heun step 0.05, 1000 time units, S averaged over the second half):
+  N = 400: S = 0.999, 0.980, 0.898, 0.590, 0.002, 0.003, 0.003 at
+  K = 0, −0.1, −0.3, −0.45, −0.55, −0.65, −0.8; N = 800: S = 0.636 and 0.002 at
+  K = −0.45 and −0.6. The source's Fig. 6 (N = 800, step 0.01, 100 realisations) has S
+  leave zero at K ≈ −0.53. Consistent; not asserted. The dip of S in the
+  splintered phase wave and the red γ curve of Fig. 6 were not examined.
+- **A doubt about Eq. 49.** With g2(r) = 1 − Γ_J/r and the radii of
+  Eqs. 10-11, ∫ g2(r) r dr over the annulus is 1/2 (checked numerically for
+  J = 0.5), while a density over the plane should integrate to 1 (as the
+  uniform disc densities of the sync and async states do). Only the normalisation is affected; the radii and the
+  shape 1 − Γ_J/r agree with simulation (mean radius to 1%).

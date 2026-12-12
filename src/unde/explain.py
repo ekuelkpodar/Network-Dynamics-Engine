@@ -26,6 +26,7 @@ from . import (
 from . import explain_exchange as explain_exchange
 from . import explain_finance as explain_finance
 from . import explain_growth as explain_growth
+from . import explain_oscillators as explain_oscillators
 from . import explain_social as explain_social
 from .explain_traffic import hints as _traffic_hints
 from .explain_traffic import how as _traffic_how
@@ -91,6 +92,8 @@ def _a(word: str) -> str:
 def how_it_works(spec: ModelSpec, variant: str | None = None) -> list[str]:
     """The model's rule as a list of plain sentences."""
     rule = spec.rule_for(variant)
+    if (oscillators := explain_oscillators.how(spec, rule)) is not None:
+        return oscillators
     structure = explain_structure.how(spec, rule)
     if structure is not None:
         return structure
@@ -1284,6 +1287,8 @@ def threshold_hints(spec: ModelSpec, graph: Any, p: dict[str, Any]) -> list[dict
         hint(text)
     for text in explain_social.hints(spec, graph, p):
         hint(text)
+    for text in explain_oscillators.hints(spec, graph, p):
+        hint(text)
     if getattr(graph, "kind", "none") != "static":
         return hints
     k1, k2 = metrics.degree_moments(graph)
@@ -1329,6 +1334,8 @@ def threshold_hints(spec: ModelSpec, graph: Any, p: dict[str, Any]) -> list[dict
 def what_to_watch(spec: ModelSpec, variant: str | None = None) -> list[str]:
     """The quantities a run reports, in words."""
     rule = spec.rule_for(variant)
+    if (oscillators := explain_oscillators.watch(spec, rule)) is not None:
+        return oscillators
     structure = explain_structure.watch(spec, rule)
     if structure is not None:
         return structure
