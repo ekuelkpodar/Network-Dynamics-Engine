@@ -203,3 +203,34 @@ lengths are the settings given, not a statement about where each run ended.
 | PM-199 intelligent driver model, ring of 100 vehicles, 600 s of traffic | 0.49 s |
 | PM-052 information cascade, 100,000 individuals | 0.009 s |
 | PM-104 meme competition, 10,000 agents, mean degree 30, 100 time units | 0.43 s |
+
+## Models added in batch 9
+
+Measured 2026-12-12, same 4-core container with nothing else running, after
+a warm-up call (so JIT compilation is excluded); minimum of three repeats
+(two for the slower rows, one for PM-189). Single runs. Run lengths are the
+settings given, not a statement about where each run ended.
+
+| What | Time |
+|---|---|
+| PM-014 awareness–epidemic, two layers of 10,000 nodes, β = 0.5, 1,000 steps | 0.71 s |
+| PM-191 spontaneous recovery, 10,000 nodes, mean degree 10, 6,000 steps | 2.0 s |
+| PM-204 extreme events of walkers, scale-free network of 5,000 nodes, 1,000 steps | 0.53 s |
+| PM-033 fractional diffusion, scale-free network of 1,000 nodes, γ = 0.5, to time 5 | 5.5 s |
+| PM-168 self-avoiding walk, 100,000 nodes, one walk | 0.22 s |
+| PM-313 attraction–repulsion, 100 agents, 10,000 steps (10^6 turns) | 0.19 s |
+| PM-314 weighted median, 100 × 100 lattice, to equilibrium | 0.11 s |
+| PM-236 argument exchange, 100 agents, 1,000 steps | 0.093 s |
+| PM-163 Ross–Macdonald, defaults, 5 years | 0.051 s |
+| PM-265 vaccination game, defaults, 20,000 infectious periods | 0.067 s |
+| PM-312 kinase cascade, defaults, 100,000 time units | 0.87 s |
+| PM-206 tipping elements, directed random network of 100 nodes, one cascade | 0.15 s |
+| PM-185 quadratic integrate-and-fire network, 10,000 neurons, to time 90 | 7.0 s |
+| PM-184 swarmalators, 800 units, 1,000 steps | 3.8 s |
+| PM-124 explosive percolation, 512,000 nodes, product rule | 0.29 s |
+| PM-189 overload breakdown, defaults, 7,000 links | 4.6 s |
+| PM-156 congestion-aware routing, scale-free network of 5,000 nodes, p = 13, h = 0.85, 2,000 steps | 0.82 s |
+
+PM-033 costs a full eigendecomposition (order N³) and is limited to 5,000
+nodes. PM-185 takes 900,000 Euler steps for this run, as its source's
+scheme prescribes.
