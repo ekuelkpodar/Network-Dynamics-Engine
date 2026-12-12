@@ -27,6 +27,8 @@ from ..spec import (
     SandpileRule,
     SourceRef,
     Spontaneous,
+    StepContagion,
+    StepContagionRule,
     StructuralRule,
     TemporalOdeRule,
 )
@@ -1479,6 +1481,226 @@ PRIORITY_LIST = ModelSpec(
     ),
 )
 
+_CO_A = ("A", "AB", "Ab")  # states that pass on disease A
+_CO_B = ("B", "AB", "aB")  # states that pass on disease B
+
+COOPERATIVE_EPIDEMIC = ModelSpec(
+    id="PM-013", name="Cooperative epidemic", engine="E1",
+    summary="Two diseases spread at once; having or having had one makes a node catch the other "
+            "more easily (or less), which can turn a gradual outbreak into an abrupt one.",
+    rule=CompartmentalRule(
+        states=("S", "A", "B", "AB", "a", "b", "aB", "Ab", "ab"),
+        transitions=(
+            *(Contact(src="S", dst="A", by=by, rate="beta") for by in _CO_A),
+            *(Contact(src="S", dst="B", by=by, rate="beta") for by in _CO_B),
+            *(Contact(src="B", dst="AB", by=by, rate="beta*cooperativity") for by in _CO_A),
+            *(Contact(src="b", dst="Ab", by=by, rate="beta*cooperativity") for by in _CO_A),
+            *(Contact(src="A", dst="AB", by=by, rate="beta*cooperativity") for by in _CO_B),
+            *(Contact(src="a", dst="aB", by=by, rate="beta*cooperativity") for by in _CO_B),
+            Spontaneous(src="A", dst="a", rate="gamma"),
+            Spontaneous(src="B", dst="b", rate="gamma"),
+            Spontaneous(src="AB", dst="aB", rate="gamma"),
+            Spontaneous(src="AB", dst="Ab", rate="gamma"),
+            Spontaneous(src="aB", dst="ab", rate="gamma"),
+            Spontaneous(src="Ab", dst="ab", rate="gamma"),
+        ),
+        seed_state="A", seed_states=("A", "B"), activation_state="AB",
+    ),
+    params=(
+        ParamSpec(name="beta", symbol="β", unit="1/time", lower=0.0, source_symbol="α",
+                  meaning="rate at which a node that has had neither disease catches a disease from "
+                          "each neighbour that carries it"),
+        ParamSpec(name="cooperativity", symbol="C", lower=0.0, source_symbol="C = β/α",
+                  meaning="factor by which that rate is multiplied for a node that has, or has had, "
+                          "the other disease (1: the diseases do not interact)"),
+        ParamSpec(name="gamma", symbol="γ", unit="1/time", lower=0.0, default=1.0,
+                  default_origin="source", source_symbol="1",
+                  default_reason="assumption (2) of the Model section: 'All infected states have the "
+                                 "same recovery rate, which we set equal to one'",
+                  meaning="rate at which a node recovers from each disease it carries"),
+    ),
+    source=SourceRef(
+        registry_source="https://doi.org/10.1209/0295-5075/104/50001",
+        implemented_from="Chen, Ghanbarnejad, Cai, Grassberger, 'Outbreaks of coinfections: the critical "
+                         "role of cooperativity', EPL 104, 50001 (2013); read as the authors' preprint "
+                         "arXiv:1307.2404v2 (same paper)",
+        url="https://arxiv.org/abs/1307.2404", read="full",
+        locations="Model section: the nine states, assumptions (1)-(3), Fig. 1 (flow chart with the "
+                  "rates), Eqs. (2)-(4); Numerical Results (a)-(f) and Fig. 2",
+        notes="The paper treats a well-mixed population by rate equations only (its Eq. 4) and reports "
+              "no stochastic simulation. What is run here is the individual-level Markov process with "
+              "the paper's nine states and rates, with infection passing along the links of a network "
+              "at the stated rate per infectious neighbour: the same reading as for the other "
+              "compartmental models of this engine, and the registry row's (stochastic, on a network). "
+              "On a complete graph of N nodes with beta = alpha/N it tends to the paper's Eq. 4 as N "
+              "grows, which is tested. Read from Fig. 1 and Eq. 4, not stated in words: a node with "
+              "both diseases recovers from each at rate 1, so it leaves state AB at total rate 2. "
+              "Eq. (1) as printed is schematic (its loss and gain terms are not a balance equation); "
+              "Fig. 1 and Eq. (4) were followed. Only the symmetric case the paper analyses is "
+              "implemented (equal rates for A and B; the same factor for present and past infection); "
+              "the general case of its Fig. 4 is not. The registry's 'β' is the paper's α, and the "
+              "paper's β is beta times cooperativity here.",
+    ),
+    analytic=("coinfection_final_size",),
+    verification=(
+        "tests/verification/test_e1_coinfection.py::test_matches_exact_markov_chain",
+        "tests/verification/test_e1_coinfection.py::test_without_cooperation_each_disease_is_an_sir",
+        "tests/verification/test_e1_coinfection.py::test_rate_equations_reproduce_the_papers_statements",
+        "tests/verification/test_e1_coinfection.py::test_complete_graph_follows_rate_equations",
+    ),
+    notes="The initial nodes carry A and B in turn (first A, second B, third A, ...); with a single "
+          "initial node only disease A is present and the model is an SIR epidemic. Capital letters "
+          "are current infections, lower-case letters past ones. The paper's order parameter, the "
+          "share that has had at least one disease, is 1 - final_S / N; 'cascade size' counts the "
+          "nodes that ever carried both diseases at the same time. On weighted graphs the edge "
+          "weight multiplies both infection rates.",
+)
+
+_KN_OPEN = (
+    "Left open by the paper and chosen here: which disease a susceptible node takes when both reach "
+    "it at the same instant (possible whenever a multiple of alpha is a whole number, as for every "
+    "value used in the paper's figures). The parameter 'tie' decides: a fair draw between the two "
+    "(default), or always red, or always blue. "
+)
+
+COMPETITIVE_SIR = ModelSpec(
+    id="PM-012", name="Competitive SIR", engine="E1",
+    summary="Two diseases spread over the same network at the same time; a node that has had either "
+            "is immune to both, so the faster-growing disease can shut the other out.",
+    rule=StepContagionRule(
+        susceptible="susceptible",
+        contagions=(
+            StepContagion(name="red", after="recovered from red", strength="T_red", period="alpha"),
+            StepContagion(name="blue", after="recovered from blue", strength="T_blue"),
+        ),
+        tie="tie",
+    ),
+    params=(
+        ParamSpec(name="T_red", symbol="T_r", lower=0.0, upper=1.0,
+                  meaning="transmissibility of the red disease: the probability that a red node "
+                          "infects a given susceptible neighbour during its one time step"),
+        ParamSpec(name="T_blue", symbol="T_b", lower=0.0, upper=1.0,
+                  meaning="transmissibility of the blue disease"),
+        ParamSpec(name="alpha", symbol="α", unit="time", lower=0.0, upper=1.0,
+                  meaning="length of the red disease's time step; the blue disease's time step is 1, "
+                          "so red moves 1/α times as often"),
+        ParamSpec(name="tie", symbol="tie", kind="choice", choices=("random", "red", "blue"),
+                  default="random", default_origin="chosen",
+                  default_reason="the paper does not say which disease wins a simultaneous infection; "
+                                 "a fair draw favours neither",
+                  meaning="which disease a susceptible node takes when both reach it at the same instant"),
+    ),
+    source=SourceRef(
+        registry_source="https://doi.org/10.1103/physreve.84.036106",
+        implemented_from="Karrer, Newman, 'Competing epidemics on complex networks', Phys. Rev. E 84, "
+                         "036106 (2011); read as the authors' preprint arXiv:1105.3424v1 (same paper)",
+        url="https://arxiv.org/abs/1105.3424", read="full",
+        locations="Sec. I (two-disease Reed-Frost model: transmissibilities T_r, T_b, time steps α and "
+                  "1, one initial carrier each, started at the same instant); Sec. III Eqs. (5)-(10); "
+                  "Sec. IV Eqs. (11)-(26); Sec. V and Figs. 2-4; Sec. VI Eq. (29) and Fig. 5",
+        notes="The registry row describes a continuous-time model with rates β1, β2, γ1, γ2. The paper "
+              "does not use one: it sets aside the continuous-time (Kermack-McKendrick) dynamics and "
+              "uses a two-disease Reed-Frost model in discrete time with the three parameters T_r, "
+              "T_b and α. The paper was implemented. " + _KN_OPEN +
+              "The paper's simulations start each disease in the giant percolation cluster and "
+              "discard runs in which a disease dies out (its note 24); that is a way of collecting "
+              "statistics, not part of the model, and is left to the user (give the initial nodes, or "
+              "select runs by size). Not reproduced here: the finite-size scaling exponents of Fig. 2 "
+              "and the scatter plots of Fig. 5 (networks of up to 10^6 nodes, 1000 networks per point).",
+    ),
+    analytic=("competing_growth_ratio", "competing_sizes_poisson", "competing_size_relation_poisson",
+              "competing_coexistence_threshold_poisson", "competing_alpha_max_poisson"),
+    verification=(
+        "tests/verification/test_e1_step.py::test_competing_matches_exact_enumeration[random-0.5]",
+        "tests/verification/test_e1_step.py::test_competing_matches_exact_enumeration[red-1.0]",
+        "tests/verification/test_e1_step.py::test_competing_matches_exact_enumeration[blue-1.0]",
+        "tests/verification/test_e1_step.py::test_competing_matches_exact_enumeration[random-1.0]",
+        "tests/verification/test_e1_step.py::test_competing_matches_exact_enumeration[random-0.7]",
+        "tests/verification/test_e1_step.py::test_tie_rule_matters_only_when_ticks_coincide",
+        "tests/verification/test_e1_step.py::test_single_disease_is_bond_percolation",
+        "tests/verification/test_e1_step.py::test_growth_ratio_reproduces_printed_slopes",
+        "tests/verification/test_e1_step.py::test_coexistence_formulas_of_the_paper",
+        "tests/verification/test_e1_step.py::test_final_sizes_obey_the_papers_relation",
+        "tests/verification/test_e1_step.py::test_faster_disease_takes_its_single_disease_share",
+    ),
+    notes="The initial nodes carry red and blue in turn (first red, second blue, ...): start with two "
+          "nodes for the paper's setting of one carrier each. A node infected at one of its disease's "
+          "ticks infects at the next tick and then recovers. Edge weights are ignored. The run ends "
+          "when nobody is infected.",
+)
+
+_KC_OPEN = (
+    "Left open by the paper and chosen here: how a run without stimulus is started (the initial "
+    "nodes are excited at time 0, all others resting), and the mean degree used for p_max on a "
+    "given network (the network's own mean degree, which is the paper's K for its random graph)."
+)
+
+KINOUCHI_COPELLI = ModelSpec(
+    id="PM-122", name="Kinouchi–Copelli excitable network", engine="E1",
+    summary="Excitable elements fire when stimulated from outside or by a firing neighbour, then "
+            "rest for a fixed time; the network distinguishes the widest range of stimulus "
+            "strengths when each firing causes one further firing on average.",
+    rule=StepContagionRule(
+        susceptible="resting",
+        contagions=(StepContagion(name="excited", after="refractory", strength="sigma"),),
+        strength_is="branching-ratio", links="link_probabilities", cycle="n_states", drive="r",
+    ),
+    params=(
+        ParamSpec(name="sigma", symbol="σ", lower=0.0,
+                  meaning="branching ratio: the average number of neighbours an excited element "
+                          "would excite if all of them were resting"),
+        ParamSpec(name="n_states", symbol="n", lower=2.0, default=5.0, default_origin="source",
+                  default_reason="Fig. 2 caption: 'n = 5 states' (Fig. 1 uses n = 10)",
+                  meaning="number of states of an element: resting, excited, and n − 2 refractory "
+                          "states passed through one per time step"),
+        ParamSpec(name="r", symbol="r", unit="1/time step", lower=0.0, default=0.0,
+                  default_origin="source",
+                  default_reason="'in the absence of stimulus (r = 0)', Fig. 1B; Fig. 2 scans r from "
+                                 "10^-5 to 10 per ms",
+                  meaning="rate of the external stimulus: a resting element is excited from outside "
+                          "with probability 1 − exp(−r) per time step"),
+        ParamSpec(name="link_probabilities", symbol="p_ij", kind="choice",
+                  choices=("uniform-random", "equal"), default="uniform-random",
+                  default_origin="source",
+                  default_reason="'p_ij, a random variable with uniform distribution in the interval "
+                                 "[0, p_max]', p_max = 2σ/K, symmetric and fixed during a run",
+                  meaning="probability that an excited element excites a given resting neighbour: "
+                          "drawn once per link between 0 and 2σ/K, or σ/K on every link (the paper's "
+                          "mean-field simplification)"),
+    ),
+    source=SourceRef(
+        registry_source="https://doi.org/10.1038/nphys289",
+        implemented_from="Kinouchi, Copelli, 'Optimal dynamical range of excitable networks at "
+                         "criticality', Nature Physics 2, 348 (2006); read as the authors' preprint "
+                         "arXiv:q-bio/0601037v2 (same paper)",
+        url="https://arxiv.org/abs/q-bio/0601037", read="full",
+        locations="model definition (the two paragraphs starting 'In the present model'); definitions "
+                  "of σ, ρ_t, F and the dynamic range Δ; Eqs. (1)-(3) and the critical behaviour that "
+                  "follows them; Fig. 1 and Fig. 2 with captions",
+        notes="The registry's 'number of refractory states' is n − 2 in the paper's notation; the "
+              "paper's n is used. One time step is the paper's Δt = 1 ms, so rates are per time step. "
+              + _KC_OPEN + " The preprint was read, not the Nature Physics text. Not reproduced: the "
+              "collective oscillations of Fig. 1C-D and the avalanche-size exponent 3/2, which the "
+              "paper mentions without showing.",
+    ),
+    analytic=("excitable_response", "excitable_stimulus", "excitable_dynamic_range",
+              "excitable_critical_constant"),
+    verification=(
+        "tests/verification/test_e1_step.py::test_excitable_matches_exact_markov_chain",
+        "tests/verification/test_e1_step.py::test_excitable_link_probabilities_are_fixed_and_symmetric",
+        "tests/verification/test_e1_step.py::test_uncoupled_elements_follow_exact_response",
+        "tests/verification/test_e1_step.py::test_mean_field_reproduces_printed_dynamic_range",
+        "tests/verification/test_e1_step.py::test_response_follows_mean_field_curve",
+        "tests/verification/test_e1_step.py::test_activity_survives_only_above_branching_ratio_one",
+    ),
+    notes="The initial nodes are excited at time 0. Without stimulus the run ends when every element "
+          "is resting; with a stimulus it has no end and stops at the step limit (10 000 steps unless "
+          "you set one; the paper averages over 1000). 'mean_activity' is the paper's F: the "
+          "fraction of excited elements averaged over the steps of the run. σ may not exceed half "
+          "the network's mean degree (the largest link probability 2σ/K cannot exceed 1). Edge "
+          "weights are ignored.",
+)
+
 SPECS: tuple[ModelSpec, ...] = (
     SI, SIS, SIR, SIRS, SEIR, SEIRS,
     INDEPENDENT_CASCADE, LINEAR_THRESHOLD, WATTS,
@@ -1491,6 +1713,7 @@ SPECS: tuple[ModelSpec, ...] = (
     DC_POWER_FLOW, RANDOM_FUSE, AUCTION,
     EISENBERG_NOE, DEBTRANK, ROGERS_VERAART,
     SUPERMARKET, PRIORITY_LIST,
+    COMPETITIVE_SIR, COOPERATIVE_EPIDEMIC, KINOUCHI_COPELLI,
 )
 
 #: Registry rows that were attempted and could not be implemented, with the reason.

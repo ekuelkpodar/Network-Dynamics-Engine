@@ -365,3 +365,133 @@ build their networks by stub pairing instead. Not fixed.
 8.26 The pre-run check does not see the graph for the sandpile, so a
 wrap-around lattice (the builder's default) is refused only when the run
 starts.
+
+## 9. Found while implementing batch 6
+
+Entries are numbered by model so that packages built in parallel do not
+collide. The source version and the choices are also stated in each spec.
+
+### 9.12 PM-012 Competitive SIR: the row describes a different model from its source
+
+Source read in full: Karrer and Newman, "Competing epidemics on complex
+networks", as the authors' preprint arXiv:1105.3424v1 (same paper as the
+row's DOI).
+
+- **Registry and source disagree; the source was implemented.** The row says
+  continuous time with parameters β1, β2, γ1, γ2. The paper says explicitly
+  that it does not use the continuous-time (Kermack–McKendrick) dynamics. Its
+  model is a two-disease Reed–Frost model in discrete time: each disease has
+  a transmissibility (T_r, T_b), an infected node infects during exactly one
+  time step of its disease, and the two diseases have time steps α and 1. The
+  three parameters are T_r, T_b and α. The row's four rates do not exist in
+  the paper. The row also claims the multilayer substrate; the paper has one
+  network and only the static substrate is implemented.
+- **Left open by the source, chosen here.** Which disease a susceptible node
+  takes when both reach it at the same instant. This happens whenever a
+  multiple of α is a whole number, which is true of every α in the paper's
+  figures. A choice parameter `tie` decides (fair draw by default, or always
+  red, or always blue); the exact tests cover all three.
+- **Engine choice.** Tick times that differ by less than one part in 10^9
+  count as the same instant, so that rounding (25 × 0.28 = 7.000000000000001)
+  does not decide a tie.
+- **Not asserted in any test.** Fig. 3 above the growth-rate boundary: at
+  α = 1, T_r = 0.6, T_b = 0.8 on 10^5 nodes the dominant blue disease reached
+  0.848 ± 0.007 on average against the large-network value 0.879; the paper
+  reports slow convergence there and plots networks up to 10^6. Only the
+  reversal (blue ahead of red) is tested. With T_b = 1, T_r = 0.37, α = 0.3
+  the dominant share was 0.9374 ± 0.0011 against 0.9405, three standard
+  errors low, with the slower disease holding 0.3 %. Not attempted: the
+  finite-size scaling of Fig. 2 and the scatter plots and box plots of Fig. 5
+  (10^6 nodes, 1000 networks per point); the paper's protocol of starting
+  both diseases in the giant percolation cluster and discarding runs in which
+  one dies out.
+- **Reading the figure.** Fig. 2 (top) prints four exponents below 1 for five
+  data sets; Eq. 9 gives 0.81 for the unlabelled one (T_r = 0.50). All nine
+  printed exponents are reproduced by Eq. 9 to the two digits shown.
+
+### 9.13 PM-013 Cooperative epidemic: the source is a well-mixed rate-equation model
+
+Source read in full: Chen, Ghanbarnejad, Cai and Grassberger, "Outbreaks of
+coinfections: the critical role of cooperativity", as the authors' preprint
+arXiv:1307.2404v2 (same paper as the row's DOI).
+
+- **Registry and source disagree.** The row says stochastic, on a static (and
+  multilayer) network. The paper treats a well-mixed population by
+  deterministic rate equations only (its Eq. 4); it mentions a stochastic
+  version on lattices and random graphs as work "to be published" and does
+  not define it. What is implemented is the individual-level Markov process
+  with the paper's nine states and rates, with infection passing along
+  network links at the stated rate per infectious neighbour. That is the same
+  reading as for PM-001 to PM-006 and it is what the row describes; it is not
+  a process the paper itself simulates. It is tied to the paper in two ways:
+  the transition rates are those of the paper's Fig. 1, and on a complete
+  graph the simulation agrees with the paper's Eq. 4 (tested). **For the
+  owner:** the same situation led to an approved substitute for PM-003 (SIR);
+  if the per-link reading is not acceptable here, the alternative is the
+  rate-equation model alone, on the ODE engine and without a network.
+- **Read from the figure, not stated in words.** A node with both diseases
+  recovers from each at rate 1, so it leaves state AB at total rate 2. This
+  follows from Fig. 1 and is required by Eq. 4.
+- **Inside the source.** Eq. (1) as printed, dx_i/dt = Σ μ_ij (x_j − x_i) + …,
+  is not a balance equation for the rates it defines; Fig. 1 and Eq. (4) are
+  consistent with each other and were followed.
+- **Parameter names.** The registry's "β" is the paper's α (infection rate
+  of a node that has had neither disease); the paper's β is that rate times
+  the cooperativity C. The recovery rate is 1 in the paper and is the
+  default of `gamma`. Only the symmetric case the paper analyses is
+  implemented, not the general rates of its Fig. 4. Only the static substrate
+  is implemented.
+- **Engine additions** (general, in the compartmental rule): the initial
+  nodes can take several states in turn (here A, B, A, …), and a rate can be
+  a product of two parameters. A fixed-seed test shows that existing models
+  give the same numbers as before.
+- **Reproduced.** Statements (a), (b), (c), (e) and Eq. 5 of the paper's
+  Numerical Results, from Eq. 4. Not checked: statement (d) on the end points
+  of the jumps, and the limit curve of Eq. 6.
+
+### 9.122 PM-122 Kinouchi–Copelli excitable network
+
+Source read in full: Kinouchi and Copelli, "Optimal dynamical range of
+excitable networks at criticality", as the authors' preprint
+arXiv:q-bio/0601037v2 (same paper as the row's DOI; the Nature Physics text
+was not read).
+
+- **Registry and source.** No disagreement on the model. The row's "number of
+  refractory states" is n − 2 in the paper, whose parameter n counts all
+  states; n is used. The row's time is discrete, which the continuous-time
+  compartmental engine of E1 does not do, so the model runs on a second E1
+  implementation (below).
+- **Left open by the source, chosen here.** How a run without stimulus is
+  started (the chosen nodes are excited at time 0); the mean degree used for
+  the largest link probability 2σ/K on a network that is not the paper's
+  random graph (the network's own mean degree). The engine's step limit when
+  none is given is 10 000 steps; the paper averages over 1000.
+- **Approximate statements, tested with a stated allowance rather than a
+  statistical one.** The paper's mean-field response (Eq. 3) is called "a
+  very good fit". With the paper's parameters (10^5 elements, K = 10, n = 5,
+  1000 steps) the simulated response differed from Eq. 3 by at most 4 % over
+  twelve points (largest at σ = 1, r = 10^-3: 0.01391 against 0.01449); the
+  test allows 10 %. Without stimulus the self-sustained activity was below
+  the formula by 3 % at σ = 1.5, 4 % at σ = 1.2 and 10 % at σ = 1.05, so the
+  formula is least accurate just above the critical point. The weak-stimulus
+  exponents measured over one decade were 0.48 at σ = 1 and 0.95 at σ = 0.4
+  (paper: 1/2 and 1, asymptotically).
+- **Not attempted.** The simulated dynamic range of Fig. 2D (about 25.6 dB at
+  σ = 1): only the mean-field curve is reproduced (16.7 dB at σ = 0, 21.9 dB
+  at σ = 1.2 where the figure prints 22 dB, maximum 26.4 dB at σ = 1). The
+  collective oscillations of Fig. 1C–D, and the avalanche-size exponent 3/2
+  that the paper mentions without showing.
+
+### 9.E1 One-step contagion: a third implementation under engine code E1
+
+PM-012 and PM-122 are both parameterisations of one new rule,
+`StepContagionRule` (a node passes on what it carries for exactly one time
+step), executed by `engines/e1_step.py` through the existing
+`RULE_ENGINES` lookup. With one contagion, no refractory cycle and no drive
+it is the Reed–Frost epidemic, whose outbreak is a bond-percolation cluster
+(tested exactly). The refractory cycle and the external drive are defined
+for a single contagion only; several contagions with different time steps
+are defined only without them. Edge weights are ignored and directed graphs
+are refused. The web interface runs all three models without change; its
+default of one starting node gives only the first disease for PM-012 and
+PM-013, which need two or more starting nodes to show both.

@@ -32,12 +32,19 @@ from .spec import (
     PointProcessRule,
     QueueRule,
     SandpileRule,
+    StepContagionRule,
     StructuralRule,
     TemporalOdeRule,
 )
 from .substrates import metrics
 
 STATE_NAMES = {"S": "susceptible", "I": "infected", "R": "removed", "E": "exposed"}
+#: states of the two-disease model PM-013: capital letters are current infections, lower case past ones
+STATE_NAMES.update({
+    "A": "A-infected", "B": "B-infected", "AB": "doubly infected",
+    "a": "A-recovered", "b": "B-recovered", "aB": "A-recovered and B-infected",
+    "Ab": "A-infected and B-recovered", "ab": "doubly recovered",
+})
 
 
 def _state(code: str) -> str:
@@ -49,6 +56,8 @@ def _sym(spec: ModelSpec, name: str | None) -> str:
         return ""
     if name.startswith("1-"):
         return f"1 − {_sym(spec, name[2:])}"
+    if "*" in name:
+        return " × ".join(_sym(spec, part.strip()) for part in name.split("*"))
     try:
         return spec.param(name).symbol or name
     except KeyError:
@@ -56,7 +65,7 @@ def _sym(spec: ModelSpec, name: str | None) -> str:
 
 
 def _a(word: str) -> str:
-    return ("An " if word[0] in "aeiou" else "A ") + word
+    return ("An " if word[0].lower() in "aeiou" else "A ") + word
 
 
 def how_it_works(spec: ModelSpec, variant: str | None = None) -> list[str]:
@@ -66,8 +75,21 @@ def how_it_works(spec: ModelSpec, variant: str | None = None) -> list[str]:
     if isinstance(rule, CompartmentalRule):
         names = ", ".join(f"{_state(s)} ({s})" for s in rule.states)
         out.append(f"Every node is in one of {len(rule.states)} states: {names}.")
+        told: set[tuple[str, str, str]] = set()
         for t in rule.transitions:
             if isinstance(t, Contact):
+                key = (t.src, t.dst, t.rate)
+                by = [_state(c.by) for c in rule.transitions
+                      if isinstance(c, Contact) and (c.src, c.dst, c.rate) == key]
+                if len(by) > 1:  # one sentence for all neighbour states with the same effect
+                    if key not in told:
+                        told.add(key)
+                        out.append(
+                            f"{_a(_state(t.src))} node becomes {_state(t.dst)} at rate "
+                            f"{_sym(spec, t.rate)} for each neighbour it has that is "
+                            f"{', '.join(by[:-1])} or {by[-1]} (times the link weight, on a "
+                            "weighted network).")
+                    continue
                 out.append(
                     f"{_a(_state(t.src))} node becomes {_state(t.dst)} at rate {_sym(spec, t.rate)} "
                     f"for each {_state(t.by)} neighbour it has (times the link weight, on a "
@@ -77,7 +99,12 @@ def how_it_works(spec: ModelSpec, variant: str | None = None) -> list[str]:
                            f"{_sym(spec, t.rate)}, whatever its neighbours are doing.")
         out.append("Time is continuous. A rate r means the waiting time is random with mean 1/r "
                    "(exponentially distributed), so events happen one at a time, in random order.")
-        out.append(f"The run starts with the chosen nodes {_state(rule.seed_state)} and all "
+        if len(rule.seed_states) > 1:
+            turn = ", ".join(_state(s) for s in rule.seed_states)
+            start = f"the chosen nodes taking these states in turn: {turn}; all"
+        else:
+            start = f"the chosen nodes {_state(rule.seed_state)} and all"
+        out.append(f"The run starts with {start} "
                    f"others {_state(rule.states[0])}. It ends when no further change is possible "
                    "or a limit is reached.")
     elif isinstance(rule, ActivationRule):
@@ -112,6 +139,8 @@ def how_it_works(spec: ModelSpec, variant: str | None = None) -> list[str]:
         out.extend(_how_phase4(spec, rule))
     elif isinstance(rule, AgentRule):
         out.extend(_how_agents(spec, rule))
+    elif isinstance(rule, StepContagionRule):
+        out.extend(_how_step_contagion(spec, rule))
     else:
         assert isinstance(rule, LinearRule)
         op = {
@@ -146,6 +175,54 @@ def how_it_works(spec: ModelSpec, variant: str | None = None) -> list[str]:
                        "(to within numerical precision) or at the iteration limit.")
         if rule.conserves_sum:
             out.append("The total over all nodes stays constant.")
+    return out
+
+
+def _how_step_contagion(spec: ModelSpec, rule: StepContagionRule) -> list[str]:
+    """Sentences for one-step contagion (Reed-Frost epidemics, excitable networks)."""
+    sus = rule.susceptible
+    cons = rule.contagions
+    names = [sus] + [x for c in cons for x in (c.name, c.after)]
+    out = [f"Every node is in one of {len(names)} states: {', '.join(names)}.",
+           "Time advances in steps. Everything that happens at a step is decided from the states "
+           "just before it, for all nodes at once."]
+    for c in cons:
+        step = "one time step" if c.period is None else f"a time step of length {_sym(spec, c.period)}"
+        if rule.strength_is == "link-probability":
+            chance = f"with probability {_sym(spec, c.strength)}, independently for each neighbour"
+        else:
+            chance = (f"independently for each neighbour, with a probability attached to the link; the "
+                      f"link probabilities average {_sym(spec, c.strength)} divided by the network's mean "
+                      f"degree, so that {_a(c.name).lower()} node surrounded by {sus} nodes reaches "
+                      f"{_sym(spec, c.strength)} of them on average")
+        out.append(f"{_a(c.name)} node stays {c.name} for exactly {step}. At the end of it, "
+                   f"it makes each {sus} neighbour {c.name} {chance}; then it becomes {c.after}.")
+    if rule.links is not None:
+        out.append(f"The link probabilities are set by '{rule.links}': either the same on every link, or "
+                   "drawn once at the start of the run, one per link and the same in both directions, "
+                   "uniformly between zero and twice the average.")
+    if rule.drive is not None:
+        out.append(f"At every step each {sus} node also becomes {cons[0].name} on its own, with "
+                   f"probability 1 − exp(−{_sym(spec, rule.drive)}): the outside stimulus, independent "
+                   "for every node.")
+    if rule.cycle is not None:
+        out.append(f"A node cycles through {_sym(spec, rule.cycle)} states, one per step: {sus}, "
+                   f"{cons[0].name}, then {_sym(spec, rule.cycle)} − 2 steps {cons[0].after}, during which "
+                   f"nothing can make it {cons[0].name}, then {sus} again.")
+    else:
+        after = " or ".join(c.after for c in cons)
+        out.append(f"A node that is {after} never changes again"
+                   + (": having had one makes it immune to all." if len(cons) > 1 else "."))
+    if len(cons) > 1:
+        out.append("The steps of the different kinds need not have the same length, so one can move "
+                   "more often than another. When several reach the same node at the same instant, "
+                   f"'{rule.tie}' decides which it takes: a fair draw, or always the one named.")
+    turn = (cons[0].name if len(cons) == 1
+            else "taking these states in turn: " + ", ".join(c.name for c in cons))
+    end = (f"With no outside stimulus the run ends when every node is {sus}; with one it has no end and "
+           "stops at the step limit." if rule.cycle is not None or rule.drive is not None
+           else "The run ends when no node can pass anything on.")
+    out.append(f"The run starts with the chosen nodes {turn}, and all others {sus}. {end}")
     return out
 
 
@@ -653,6 +730,68 @@ def _phase4_hints(spec: ModelSpec, graph: Any, p: dict[str, Any]) -> list[str]:
         out.append(f"Each event triggers κ = {kappa:.3g} further events on average at the start. "
                    + ("That is above 1, so a cascade can grow until the population limits it."
                       if kappa > 1 else "That is at most 1, so cascades stay small."))
+    out.extend(_epidemic_batch_hints(spec, graph, p))
+    return out
+
+
+def _epidemic_batch_hints(spec: ModelSpec, graph: Any, p: dict[str, Any]) -> list[str]:
+    """Statements for PM-012, PM-013 and PM-122 on a static network."""
+    out: list[str] = []
+    if getattr(graph, "kind", "none") != "static" or graph.n_nodes == 0 or graph.n_edges == 0:
+        return out
+    k1, k2 = metrics.degree_moments(graph)
+    if spec.id == "PM-012" and k2 > k1:
+        phi = analytic.bond_percolation_threshold(graph)
+        tr, tb, al = float(p["T_red"]), float(p["T_blue"]), float(p["alpha"])
+        base = ("for a large random network with this one's degrees, without short loops "
+                "(Karrer and Newman 2011)")
+        if min(tr, tb) <= phi or al <= 0:
+            low = [name for name, t in (("red", tr), ("blue", tb)) if t <= phi]
+            if low:
+                out.append(f"The epidemic threshold is {phi:.3g} ({base}). "
+                           f"{' and '.join(low).capitalize()} {'is' if len(low) == 1 else 'are'} at or "
+                           "below it and expected to reach only a few nodes.")
+        else:
+            ratio = analytic.competing_growth_ratio(tr, tb, al, phi)
+            fast, slow = ("red", "blue") if ratio > 1 else ("blue", "red")
+            share = analytic.percolation_giant_fraction(graph, tr if ratio > 1 else tb)
+            out.append(f"Both diseases are above the epidemic threshold {phi:.3g}. Red grows "
+                       f"{ratio:.3g} times as fast as blue (ratio of early growth rates, "
+                       f"ln(T_r/φc) / (α ln(T_b/φc))), so {fast} is expected to dominate and reach "
+                       f"about {100 * share:.0f}% of the nodes if it takes off, {base}. "
+                       + (f"The ratio is close to 1: on a network of {graph.n_nodes:,} nodes chance "
+                          f"in the first steps can hand the lead to {slow}."
+                          if 0.5 < ratio < 2 else
+                          f"Whether {slow} also reaches a finite share depends on what {fast} leaves "
+                          "over; it cannot when the two transmissibilities are equal."))
+    if spec.id == "PM-013" and float(p["gamma"]) > 0:
+        lam = float(p["beta"]) * k1 / float(p["gamma"])
+        c = float(p["cooperativity"])
+        out.append(f"β times the mean degree, divided by γ, is {lam:.3g}. In the source's well-mixed "
+                   "model (every node in contact with every other; the mean degree stands in for "
+                   "that here, which is a rough guide on a sparse network) this number decides the "
+                   "outcome for a small initial share of carriers: "
+                   + ("a single disease already spreads, because it is above 1."
+                      if lam > 1 else
+                      "below 1/2 no outbreak is possible whatever the cooperativity."
+                      if lam < 0.5 else
+                      ("between 1/2 and 1 a single disease dies out, but with cooperativity above 2 "
+                       f"(here {c:.3g}) the two together can break out abruptly, the more easily the "
+                       "larger the initial share." if c > 2 else
+                       f"between 1/2 and 1 nothing spreads at cooperativity {c:.3g}; abrupt joint "
+                       "outbreaks need cooperativity above 2.")))
+    if spec.id == "PM-122":
+        sigma, n, r = float(p["sigma"]), int(p["n_states"]), float(p["r"])
+        f = analytic.excitable_response(sigma, r, k1, n)
+        out.append(f"σ = {sigma:.3g} is {'above' if sigma > 1 else 'at' if sigma == 1 else 'below'} the "
+                   "critical branching ratio 1: without stimulus, activity "
+                   + ("keeps itself going." if sigma > 1 else "dies out.")
+                   + f" The source's mean-field formula (its Eq. 3, every element given this network's "
+                   f"mean degree {k1:.3g}) puts the mean activity at {f:.3g} for r = {r:.3g}; the "
+                   f"largest possible is 1/n = {1 / n:.3g}.")
+        if 2 * sigma <= k1:
+            out.append(f"Dynamic range by the same formula: {analytic.excitable_dynamic_range(sigma, k1, n):.1f} dB "
+                       f"(largest at σ = 1: {analytic.excitable_dynamic_range(1.0, k1, n):.1f} dB).")
     return out
 
 
@@ -728,6 +867,28 @@ def what_to_watch(spec: ModelSpec, variant: str | None = None) -> list[str]:
             "Across many runs cascade sizes are often split between small ones and ones that "
             "take over most of the network; the average describes neither.",
         ]
+    if isinstance(rule, StepContagionRule):
+        if rule.cycle is not None or rule.drive is not None:
+            name = rule.contagions[0].name
+            return [f"Mean activity: the fraction of nodes {name}, averaged over the steps of the run. "
+                    "This is the network's response to the stimulus.",
+                    f"The number of nodes {name} over time: without stimulus it dies out when each "
+                    f"{name} node triggers fewer than one other on average, and keeps going above that.",
+                    "Vary the stimulus rate over several orders of magnitude at a fixed branching "
+                    "ratio: the range of rates over which the response still changes is widest when "
+                    "the branching ratio is 1.",
+                    "With a strong stimulus switched on at the start, the activity oscillates with a "
+                    "period close to the length of the cycle before it settles."]
+        names = [c.name for c in rule.contagions]
+        return ["How many nodes each of " + " and ".join(names) + " reached by the end, as a number "
+                "and as a fraction of the network.",
+                "The number of nodes carrying each over time, and when the last one stopped.",
+                "Which one ends up with most of the network is decided early, while both are still "
+                "small: the one that grows faster per unit of time usually wins, not the one that "
+                "transmits more easily.",
+                "Across many runs with parameters close to equal growth rates, the outcome differs "
+                "from run to run, even on very large networks. Often one of the two dies out at "
+                "the start by chance; look at the distribution, not the average."]
     if isinstance(rule, GroupUpdateRule):
         lose, win = rule.states
         return [f"The number of nodes {win} after each cycle, and the final share (support).",
