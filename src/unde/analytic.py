@@ -1488,3 +1488,100 @@ def fiber_bundle_critical_stress(thresholds: str = "uniform", scale: float = 1.0
     if thresholds == "weibull":
         return float(scale * (index * math.e) ** (-1.0 / index))
     raise ValueError(f"unknown threshold distribution {thresholds!r}")
+
+
+# ------------------------------------------------- walks on derived weights
+def communicability(graph: StaticGraph, beta: float = 1.0) -> NDArray[np.float64]:
+    """Communicability matrix G(beta) = exp(beta A) of an undirected graph,
+    from the spectrum of A: G_pq = sum_j phi_j(p) phi_j(q) exp(beta lambda_j)
+    (Estrada & Hatano 2008, Eqs. 2, 3 and 10).  Dense: O(N^3)."""
+    if graph.directed:
+        raise ValueError("the spectral form holds for undirected graphs only")
+    vals, vecs = np.linalg.eigh(graph.to_scipy().toarray())
+    return np.asarray((vecs * np.exp(beta * vals)) @ vecs.T)
+
+
+def communicability_without_leading_mode(graph: StaticGraph, beta: float = 1.0) -> NDArray[np.float64]:
+    """G(beta) with the term of the largest eigenvalue removed (Estrada &
+    Hatano 2008, Eq. 12).  In the source a positive entry puts two nodes in the
+    same community and a negative one in different communities."""
+    if graph.directed:
+        raise ValueError("the spectral form holds for undirected graphs only")
+    vals, vecs = np.linalg.eigh(graph.to_scipy().toarray())
+    return np.asarray((vecs[:, :-1] * np.exp(beta * vals[:-1])) @ vecs[:, :-1].T)
+
+
+def maximal_entropy_walk_stationary(graph: StaticGraph) -> NDArray[np.float64]:
+    """Stationary density of the maximal entropy random walk on a connected
+    undirected unweighted graph: the squared entries of the normalised leading
+    eigenvector of A (Burda et al. 2009, Eq. 9)."""
+    from .engines.walk_weights import leading_eigenvector
+
+    _, psi = leading_eigenvector(graph)
+    return np.asarray(psi * psi)
+
+
+def maximal_entropy_walk_entropy_rate(graph: StaticGraph) -> float:
+    """Entropy produced per step by the maximal entropy random walk: ln lambda,
+    with lambda the largest eigenvalue of A (Burda et al. 2009, text after
+    Eq. 12 and Eq. 13).  No walk on the graph produces more."""
+    from .engines.walk_weights import leading_eigenvector
+
+    return math.log(leading_eigenvector(graph)[0])
+
+
+def generic_walk_entropy_rate(graph: StaticGraph) -> float:
+    """Entropy produced per step by the ordinary random walk on an undirected
+    unweighted graph: sum_i k_i ln k_i / sum_i k_i (Burda et al. 2009, Eq. 12)."""
+    if graph.directed or graph.weights is not None:
+        raise ValueError("closed form holds for undirected unweighted graphs only")
+    k = graph.out_degree.astype(np.float64)
+    k = k[k > 0]
+    return float((k * np.log(k)).sum() / k.sum())
+
+
+def _distance_power(d: NDArray[np.float64], alpha: float) -> NDArray[np.float64]:
+    """d_ij^-alpha off the diagonal and 0 on it (also for alpha = 0)."""
+    out = np.zeros_like(d)
+    off = ~np.eye(d.shape[0], dtype=bool)
+    out[off] = np.power(d[off], -float(alpha))
+    return out
+
+
+def long_range_degree(graph: StaticGraph, alpha: float) -> NDArray[np.float64]:
+    """D_i = sum over j != i of d_ij^-alpha, with d_ij the shortest-path
+    distance (Riascos & Mateos 2012, Eq. 6).  The stationary density of the
+    Levy random walk is D_i / sum_l D_l (their Eq. 5)."""
+    from .engines.walk_weights import distances
+
+    return np.asarray(_distance_power(distances(graph), alpha).sum(axis=1))
+
+
+def levy_walk_stationary(graph: StaticGraph, alpha: float) -> NDArray[np.float64]:
+    """Stationary density of the Levy random walk (Riascos & Mateos 2012, Eq. 5)."""
+    deg = long_range_degree(graph, alpha)
+    return np.asarray(deg / deg.sum())
+
+
+def levy_walk_reach_times(graph: StaticGraph, alpha: float) -> NDArray[np.float64]:
+    """tau_i of Riascos & Mateos 2012, Eq. 16: the mean number of steps a Levy
+    walker needs to reach node i for the first time when it starts from a node
+    drawn from the stationary density (a start at i itself counting as zero
+    steps).  Computed from the spectrum of the transition matrix, which
+    detailed balance makes similar to a symmetric matrix.  Dense: O(N^3)."""
+    from .engines.walk_weights import distances
+
+    s = _distance_power(distances(graph), alpha)
+    deg = s.sum(axis=1)
+    sym = s / np.sqrt(np.outer(deg, deg))
+    vals, vecs = np.linalg.eigh(sym)
+    lead = vecs[:, -1] ** 2
+    rest = (vecs[:, :-1] ** 2 / (1.0 - vals[:-1])[None, :]).sum(axis=1)
+    return np.asarray(rest / lead)
+
+
+def levy_walk_uniform_global_time(n: int) -> float:
+    """Average of tau_i over the nodes when alpha = 0, where every other node is
+    equally likely at each step: (N - 1)^2 / N (Riascos & Mateos 2012, end of
+    Sec. II)."""
+    return (n - 1) ** 2 / n

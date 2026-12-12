@@ -147,7 +147,7 @@ def _rule_info(spec: ModelSpec, r: Any) -> dict[str, Any]:
     else:
         states, label = [], {"walker": "Step", "flow": "Time", "iterate": "Iteration"}[r.mode]
     return {"kind": r.kind, "mode": mode,
-            "needs_max_time": mode == "flow",
+            "needs_max_time": mode == "flow" and getattr(r, "horizon", None) is None,
             "single_start": mode == "walker",
             "init_modes": (["random", "nodes"] if mode == "walker" or not isinstance(r, LinearRule)
                            else ["random", "nodes", "random-values"]),

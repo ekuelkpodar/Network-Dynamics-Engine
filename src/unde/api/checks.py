@@ -15,6 +15,7 @@ from ..engines import engine_for
 from ..engines.stepped import SteppedEngine
 from ..explain import threshold_hints
 from ..spec import LinearRule
+from ..substrates import metrics
 
 
 def check(model: str, graph: Any, params: dict[str, Any], variant: str | None,
@@ -59,11 +60,16 @@ def check(model: str, graph: Any, params: dict[str, Any], variant: str | None,
         except ValueError as exc:
             errors.append(str(exc).removeprefix(f"{spec.id}: ").capitalize() + ".")
     if isinstance(rule, LinearRule):
-        if rule.mode == "flow" and max_time is None:
+        if rule.mode == "flow" and max_time is None and rule.horizon is None:
             errors.append("This model runs in continuous time with no end state: set a time limit.")
         if rule.mode != "flow" and np.any(graph.out_degree == 0) and rule.operator != "L-left":
             errors.append("Some nodes have no links, so a walk from them is undefined. "
                           "Use a connected network.")
+        if rule.simple_graph and (graph.directed or graph.weights is not None):
+            errors.append(f"{spec.name} is defined for undirected networks without link weights.")
+        elif rule.reweight != "none" and not graph.directed and not metrics.is_connected(graph):
+            errors.append(f"{spec.name} needs a connected network: every node must be reachable "
+                          "from every other.")
     recurrent = spec.id in {"PM-002", "PM-004", "PM-006"}
     if recurrent and max_time is None and max_steps is None:
         hint("warn", "This model can stay active indefinitely. Without a time limit it runs until "

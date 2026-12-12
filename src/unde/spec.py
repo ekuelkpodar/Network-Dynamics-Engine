@@ -184,8 +184,9 @@ class LinearRule(_Frozen):
     * ``W-row``       x <- W x, with W = D^-1 A (row-stochastic).
     * ``W-sym``       x <- W x, with W = D^-1/2 A D^-1/2.
     * ``L-left``      x <- x L, with L = D - A; stored as M = L^T.
-    * ``parameter``   one of the above, selected by the choice parameter
-      ``operator_param`` (``random-walk`` = T-left, ``row`` = W-row,
+    * ``A-left``      x <- x A; stored as M = A^T (the adjacency matrix itself).
+    * ``parameter``   one of T-left, W-row and W-sym, selected by the choice
+      parameter ``operator_param`` (``random-walk`` = T-left, ``row`` = W-row,
       ``symmetric`` = W-sym).
 
     ``mode``:
@@ -197,10 +198,25 @@ class LinearRule(_Frozen):
 
     ``gain`` and ``source_gain`` are a number, a parameter name, or
     ``"1-<parameter>"``.
+
+    ``growth`` reverses the sign of a flow: dx/dt = +rate * M x.  ``horizon`` is
+    the time at which a flow ends when the run gives no ``max_time`` (a flow
+    without a horizon has no natural end).
+
+    ``reweight`` replaces the graph by a derived weighted graph before the
+    operator is built or the walker sampled:
+
+    * ``leading-eigenvector``  each edge i-j gets weight psi_i psi_j, with psi
+      the eigenvector of the largest eigenvalue of A; the walk with T = D^-1 A
+      on these weights has T_ij = A_ij psi_j / (lambda psi_i).
+    * ``distance-power``  every pair i != j gets weight d_ij^-a, with d_ij the
+      shortest-path distance and a the parameter named by ``reweight_param``.
+
+    ``simple_graph`` restricts the rule to undirected, unweighted graphs.
     """
 
     kind: Literal["linear"] = "linear"
-    operator: Literal["T-left", "W-row", "W-sym", "L-left", "parameter"]
+    operator: Literal["T-left", "W-row", "W-sym", "L-left", "A-left", "parameter"]
     operator_param: str | None = None
     mode: Literal["iterate", "flow", "walker"]
     gain: str = "1"
@@ -208,6 +224,11 @@ class LinearRule(_Frozen):
     rate: str | None = None
     restart: str | None = None
     conserves_sum: bool = False
+    growth: bool = False
+    horizon: float | None = None
+    reweight: Literal["none", "leading-eigenvector", "distance-power"] = "none"
+    reweight_param: str | None = None
+    simple_graph: bool = False
 
 
 # ---------------------------------------------------------------- E4 rules

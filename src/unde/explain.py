@@ -164,7 +164,21 @@ def how_it_works(spec: ModelSpec, variant: str | None = None) -> list[str]:
                       "its two ends",
             "parameter": f"mixes values between neighbours, normalised as selected by "
                          f"'{rule.operator_param}'",
+            "A-left": "adds to each node the content of its neighbours (the adjacency matrix "
+                      "applied to the node values), so that content multiplies along walks",
         }[rule.operator]
+        if rule.reweight == "leading-eigenvector":
+            out.append("The links are first given weights: the link between i and j gets "
+                       "ψ_i ψ_j, where ψ is the eigenvector of the largest eigenvalue λ of the "
+                       "adjacency matrix. A step from i to a neighbour j then has probability "
+                       "ψ_j / (λ ψ_i), which makes all walks of the same length between the same "
+                       "two nodes equally likely.")
+        elif rule.reweight == "distance-power":
+            out.append("Steps are not limited to links: from node i any other node j can be "
+                       "reached in one step, with probability proportional to d_ij to the power "
+                       f"−{_sym(spec, rule.reweight_param)}, where d_ij is the number of links on "
+                       "the shortest path between them. In what follows these distance weights "
+                       "play the role of link weights.")
         if rule.mode == "walker":
             out.append(f"A single walker sits on one node and at every step {op.split(' (')[0]}.")
             if rule.restart:
@@ -174,6 +188,13 @@ def how_it_works(spec: ModelSpec, variant: str | None = None) -> list[str]:
         elif rule.mode == "flow":
             out.append("Every node holds a number. In continuous time the dynamics "
                        f"{op}, at rate {_sym(spec, rule.rate)}.")
+            if rule.horizon is not None:
+                out.append(f"The run ends at time {rule.horizon:g} unless another time limit is "
+                           "given.")
+            if rule.growth and rule.operator == "A-left":
+                out.append("Started from one unit on a single node, the values at the end of the "
+                           "run count the walks from that node to every node, a walk of k links "
+                           f"with weight {_sym(spec, rule.rate)}^k / k!.")
             out.append("There is no randomness: the same start always gives the same result. "
                        "The solution is computed exactly at the requested times, not by small "
                        "time steps.")
@@ -1413,9 +1434,20 @@ def what_to_watch(spec: ModelSpec, variant: str | None = None) -> list[str]:
                 "before the last fuse burnt."]
     assert isinstance(rule, LinearRule)
     if rule.mode == "walker":
+        often = {"none": "its degree (strength, on a weighted network) on an undirected connected "
+                         "network.",
+                 "leading-eigenvector": "the square of its entry in the leading eigenvector of "
+                                        "the adjacency matrix, which can be concentrated on a "
+                                        "small well-connected region.",
+                 "distance-power": "the sum over all other nodes of their distance to it raised "
+                                   "to minus the exponent (its long-range degree)."}[rule.reweight]
         return ["Nodes visited at least once.", "Where the walker ended.",
-                "How often each node was visited: in the long run proportional to its degree "
-                "(strength, on a weighted network) on an undirected connected network."]
+                "How often each node was visited: in the long run proportional to " + often]
+    if rule.growth:
+        return ["The value at each node at the end: how strongly it is reached from the start "
+                "node(s) through walks of all lengths.",
+                "Smallest, largest and spread (standard deviation) of the node values over time.",
+                "The total over all nodes, which grows with time."]
     return ["Smallest, largest and spread (standard deviation) of the node values over time.",
             "The total over all nodes" + (", which should stay constant." if rule.conserves_sum
                                            else ".")]
