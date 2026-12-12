@@ -9,7 +9,7 @@ import numpy as np
 from numpy.typing import NDArray
 
 from .. import models
-from ..engines import ENGINES, STOP_REASONS
+from ..engines import STOP_REASONS, engine_for
 from ..engines.e3_linear import LinearOperatorEngine
 from ..engines.rng import derive_seeds
 from ..engines.stepped import SteppedEngine
@@ -54,7 +54,7 @@ def _prepare(
         raise ValueError(f"parameter(s) given twice: {sorted(overlap)}")
     given.update(extra)
     resolved = spec.resolve_params(given)
-    engine = ENGINES[spec.engine]
+    engine = engine_for(spec.engine, spec.rule_for(variant))
     compiled = engine.compile(spec, graph, resolved, variant)
     stop = StopSpec(max_time=max_time,
                     max_steps=engine.default_max_steps if max_steps is None else max_steps)

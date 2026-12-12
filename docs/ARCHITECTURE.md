@@ -483,6 +483,7 @@ networks and says which layer is drawn.
 
 Not built in Phase 4: any model on the temporal substrate; Hawkes (PM-094)
 and Kuramoto (PM-058), blocked on their sources; the BTW sandpile (PM-086),
-whose source is readable but which belongs to E8; degree-targeted percolation
+whose source is readable and whose engine is E7 (an earlier version of this line said E8,
+which was wrong); degree-targeted percolation
 (Callaway Eq. 13); a flow solve.
 

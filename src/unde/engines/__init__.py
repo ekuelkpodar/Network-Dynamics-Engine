@@ -1,10 +1,16 @@
-"""Computational engines: E1-E7 and E10."""
+"""Computational engines: E1-E7 and E10.
+
+``ENGINES`` holds the main implementation of each engine code.  A code can have
+further implementations for other kinds of rule (``RULE_ENGINES``); callers get
+the right one from :func:`engine_for`.
+"""
 
 from __future__ import annotations
 
 from .base import STOP_REASONS, BatchOutput, Compiled, Engine
 from .dispatch import RuleDispatch
 from .e1_discrete import DiscreteStateEngine
+from .e1_group import GroupUpdateEngine
 from .e2_monotone import MonotoneActivationEngine
 from .e3_linear import LinearOperatorEngine
 from .e4_ode import OdeEngine
@@ -25,4 +31,16 @@ ENGINES: dict[str, Engine] = {
     "E10": StructuralEngine(),
 }
 
-__all__ = ["ENGINES", "STOP_REASONS", "BatchOutput", "Compiled", "Engine"]
+#: further implementations of an engine code, by (engine code, rule kind)
+RULE_ENGINES: dict[tuple[str, str], Engine] = {
+    ("E1", "group-update"): GroupUpdateEngine(),
+}
+
+
+def engine_for(code: str, rule: object) -> Engine:
+    """The implementation of engine ``code`` that executes ``rule``."""
+    return RULE_ENGINES.get((code, getattr(rule, "kind", "")), ENGINES[code])
+
+
+__all__ = ["ENGINES", "RULE_ENGINES", "STOP_REASONS", "BatchOutput", "Compiled", "Engine",
+           "engine_for"]

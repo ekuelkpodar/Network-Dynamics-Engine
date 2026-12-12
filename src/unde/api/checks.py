@@ -11,7 +11,7 @@ from typing import Any
 import numpy as np
 
 from .. import models
-from ..engines import ENGINES
+from ..engines import engine_for
 from ..engines.stepped import SteppedEngine
 from ..explain import threshold_hints
 from ..spec import LinearRule
@@ -38,10 +38,11 @@ def check(model: str, graph: Any, params: dict[str, Any], variant: str | None,
     if graph.kind not in spec.substrates:
         need = {"none": "no network", "static": "an ordinary (single-layer) network",
                 "multilayer": "a network with two layers (build 'Two interdependent random graphs')",
-                "adaptive": "a network that changes during the run (build 'Activity-driven network')"}
+                "adaptive": "a network that changes during the run (build 'Activity-driven network')",
+                "higher-order": "a network of groups (build 'Gatherings' or 'Groups of equal size')"}
         wanted = " or ".join(need.get(k, k) for k in spec.substrates)
         return {"ok": False, "errors": [f"{spec.name} runs on {wanted}."], "hints": []}
-    engine = ENGINES[spec.engine]
+    engine = engine_for(spec.engine, rule)
     if getattr(engine, "needs_max_time", False) and max_time is None:
         errors.append("This model has no natural end: set a time limit.")
     if graph.kind == "static" and graph.directed and isinstance(engine, SteppedEngine):

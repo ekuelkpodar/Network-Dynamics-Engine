@@ -210,8 +210,11 @@ case. Only uniform occupation is implemented; degree-dependent occupation
 
 7.9 **PM-086 BTW sandpile.** The source (Bak, Tang, Wiesenfeld 1987) was read
 from a scan and is clear (a site with z > K loses 4 and each neighbour gains
-1; open boundaries). It was not implemented in this phase because its engine
-(E8) is scheduled for Phase 5.
+1; open boundaries). It was not implemented in Phase 4. Correction: an earlier
+version of this entry gave its engine as E8; the registry assigns it to E7
+(E8 is flow optimization). The Phase 4 load engine handles one overload
+cascade after a removal, not repeated grain additions, so the sandpile needed
+its own work, done in Phase 5.
 
 7.10 **Temporal substrate.** Built and unit-tested as a data structure, but
 no registry model was verified on it in this phase, so nothing in STATUS.md

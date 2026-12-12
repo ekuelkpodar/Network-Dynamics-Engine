@@ -75,6 +75,24 @@ GENERATOR_INFO: list[dict[str, Any]] = [
                    min=0, max=10),
                 _f("epsilon", "Smallest activity ε", "float", 0.01,
                    "Activities lie between this value and 1.", min=1e-6, max=0.999999)]},
+    {"name": "gatherings", "label": "Gatherings (groups of mixed sizes)", "seeded": True,
+     "summary": "A network of groups: every node sits in exactly one group. Links are drawn "
+                "between nodes of the same group.",
+     "fields": [_f("n", "Nodes", "int", 12_000, "Number of nodes.", min=2, max=MAX_NODES),
+                _f("shares", "Share of nodes by group size", "json", [0.2, 0.2, 0.2, 0.2, 0.1, 0.1],
+                   "List: the fraction of nodes in groups of 1, of 2, of 3, ... members. Must sum "
+                   "to 1. The starting values are the first example of Galam (2002), Fig. 1.")]},
+    {"name": "equal_groups", "label": "Groups of equal size", "seeded": True,
+     "summary": "A network of groups: every node sits in exactly one group and all groups have "
+                "the same number of members.",
+     "fields": [_f("n", "Nodes", "int", 12_000, "Number of nodes (a multiple of the group size).",
+                   min=2, max=MAX_NODES),
+                _f("size", "Group size", "int", 3, "Members per group.", min=1)]},
+    {"name": "random_groups", "label": "Random overlapping groups", "seeded": True,
+     "summary": "Groups of a fixed size whose members are picked at random, so a node can be in "
+                "several groups or in none.",
+     "fields": [_N, _f("n_groups", "Groups", "int", 5000, "Number of groups.", min=0),
+                _f("size", "Group size", "int", 3, "Members per group.", min=1)]},
     {"name": "stochastic_block_model", "label": "Communities (block model)", "seeded": True,
      "summary": "Groups of nodes with dense links inside groups and sparse links between them.",
      "fields": [_f("sizes", "Group sizes", "json", [2500, 2500, 2500, 2500],
@@ -136,6 +154,15 @@ def build(generator: str, args: dict[str, Any], seed: int | None) -> Any:
         raise ValueError("an activity-driven network is limited to 5,000 nodes here")
     if generator == "erdos_renyi" and n * float(args["mean_degree"]) / 2 > MAX_EDGES:
         raise ValueError(f"too many edges (limit {MAX_EDGES:,})")
+    pairs = 0.0  # links drawn between nodes that share a group
+    if generator == "gatherings":
+        pairs = n * (len(args["shares"]) - 1) / 2
+    elif generator == "equal_groups":
+        pairs = n * (int(args["size"]) - 1) / 2
+    elif generator == "random_groups":
+        pairs = int(args["n_groups"]) * int(args["size"]) * (int(args["size"]) - 1) / 2
+    if pairs > MAX_EDGES:
+        raise ValueError(f"too many pairs of nodes sharing a group (limit {MAX_EDGES:,})")
     kwargs = dict(args)
     if info["seeded"]:
         kwargs["seed"] = 0 if seed is None else seed

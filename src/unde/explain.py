@@ -20,6 +20,7 @@ from .spec import (
     BranchingRule,
     CompartmentalRule,
     Contact,
+    GroupUpdateRule,
     LinearRule,
     LoadRule,
     ModelSpec,
@@ -100,7 +101,7 @@ def how_it_works(spec: ModelSpec, variant: str | None = None) -> list[str]:
         out.append("Time advances in rounds: all nodes that can activate in a round do so together. "
                    "The run ends in the first round in which nothing changes.")
     elif isinstance(rule, OdeRule | PointProcessRule | BranchingRule | LoadRule | StructuralRule
-                    | TemporalOdeRule):
+                    | TemporalOdeRule | GroupUpdateRule):
         out.extend(_how_phase4(spec, rule))
     else:
         assert isinstance(rule, LinearRule)
@@ -140,7 +141,22 @@ def how_it_works(spec: ModelSpec, variant: str | None = None) -> list[str]:
 
 
 def _how_phase4(spec: ModelSpec, rule: Any) -> list[str]:
-    """Sentences for the rules of engines E4-E7 and E10."""
+    """Sentences for the rules of engines E4-E7 and E10, and for group updates."""
+    if isinstance(rule, GroupUpdateRule):
+        lose, win = rule.states
+        return [
+            f"Every node is a seat in a meeting place and holds one of two opinions: {lose} or {win}. "
+            "The network is a set of groups (meeting places); every seat belongs to exactly one group.",
+            "One cycle: first everyone moves. The opinions are dealt out again over all seats "
+            "completely at random, so each cycle people meet different people in groups of the same sizes.",
+            "Then every group discusses, all groups at the same time. Each group counts its members: "
+            "if more than half hold one opinion, every member of the group adopts it.",
+            f"A group split exactly in half (possible only in groups of even size) turns entirely {rule.tie}. "
+            "This is the only asymmetry between the two opinions.",
+            "Groups of one member never change. The run ends when everyone holds the same opinion, "
+            "or at the cycle limit.",
+            f"The run starts with the chosen nodes {win} and all others {lose}.",
+        ]
     if isinstance(rule, OdeRule):
         return [
             "There is no network: the model follows one number, the fraction F of eventual "
@@ -273,6 +289,20 @@ def _phase4_hints(spec: ModelSpec, graph: Any, p: dict[str, Any]) -> list[str]:
                            f"α = {al:.3g} is {side} it: "
                            + ("opinions are expected to grow away from zero."
                               if al > own else "all opinions are expected to decay to zero."))
+    if spec.id == "PM-107" and kind == "higher-order" and graph.is_partition() and graph.sizes.max() > 1:
+        shares = graph.size_shares()
+        pf = analytic.majority_rule_faith_point(shares)
+        base = "for a very large population (Galam 2002, Eq. 4, with this network's group sizes)"
+        if pf >= 1:
+            out.append("With these group sizes any support short of everyone ends with everyone "
+                       f"against, {base}.")
+        else:
+            up = ("grows until everyone is in favour"
+                  if analytic.majority_rule_unanimity_is_stable(shares)
+                  else "grows but stalls just short of everyone, because pairs and single seats dominate")
+            out.append(f"The tipping point is {100 * pf:.1f}% in favour at the start, {base}: below it "
+                       f"support collapses to nobody, above it support {up}. In a population of "
+                       f"{graph.n_nodes:,} chance can decide runs that start close to the tipping point.")
     if spec.id == "PM-082":
         t = np.asarray(p["offspring"], float)
         mean = float(np.arange(t.size) @ t)
@@ -365,6 +395,13 @@ def what_to_watch(spec: ModelSpec, variant: str | None = None) -> list[str]:
             "Across many runs cascade sizes are often split between small ones and ones that "
             "take over most of the network; the average describes neither.",
         ]
+    if isinstance(rule, GroupUpdateRule):
+        lose, win = rule.states
+        return [f"The number of nodes {win} after each cycle, and the final share (support).",
+                f"Whether the run ended with everyone {win} or everyone {lose}, and after how many cycles.",
+                f"Vary the initial number {win}: there is a tipping point. With groups of even size "
+                "it lies above one half, so an initial majority can lose.",
+                "Across many runs that start near the tipping point, some end one way and some the other."]
     if isinstance(rule, OdeRule):
         return ["F: the fraction of eventual buyers who have bought so far.",
                 "Sales over time: they rise to a peak and fall when imitation outweighs "
