@@ -73,6 +73,9 @@ def check(model: str, graph: Any, params: dict[str, Any], variant: str | None,
                 holdings_operator(graph, p[rule.leverage], p[rule.impact])
             except ValueError as exc:
                 errors.append(str(exc).capitalize() + ".")
+        if (rule.no_return and not graph.directed and graph.n_nodes
+                and 0 < int(graph.out_degree.min()) < 2):
+            errors.append(f"{spec.name} needs every node to have at least two neighbours.")
         if rule.simple_graph and (graph.directed or graph.weights is not None):
             errors.append(f"{spec.name} is defined for undirected networks without link weights.")
         elif rule.reweight != "none" and not graph.directed and not metrics.is_connected(graph):

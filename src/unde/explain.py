@@ -42,6 +42,7 @@ from . import explain_social2 as explain_social2
 from . import explain_spatial as explain_spatial
 from . import explain_transients as explain_transients
 from . import explain_walks2 as explain_walks2
+from . import explain_walks3 as explain_walks3
 from .explain_traffic import hints as _traffic_hints
 from .explain_traffic import how as _traffic_how
 from .explain_traffic import watch as _traffic_watch
@@ -108,6 +109,8 @@ def how_it_works(spec: ModelSpec, variant: str | None = None) -> list[str]:
     rule = spec.rule_for(variant)
     if (spatial := explain_spatial.how(spec, rule)) is not None:
         return spatial
+    if (walks3 := explain_walks3.how(spec, rule)) is not None:
+        return walks3
     if (activity := explain_activity.how(spec, rule)) is not None:
         return activity
     if (bistable := explain_bistable.how(spec, rule)) is not None:
@@ -1361,6 +1364,8 @@ def threshold_hints(spec: ModelSpec, graph: Any, p: dict[str, Any]) -> list[dict
         hint(text)
     for text in explain_walks2.hints(spec, graph, p):
         hint(text)
+    for text in explain_walks3.hints(spec, graph, p):
+        hint(text)
     for text in explain_activity.hints(spec, graph, p):
         hint(text)
     for text in explain_spatial.hints(spec, graph, p):
@@ -1412,6 +1417,8 @@ def what_to_watch(spec: ModelSpec, variant: str | None = None) -> list[str]:
     rule = spec.rule_for(variant)
     if (spatial := explain_spatial.watch(spec, rule)) is not None:
         return spatial
+    if (walks3 := explain_walks3.watch(spec, rule)) is not None:
+        return walks3
     if (activity := explain_activity.watch(spec, rule)) is not None:
         return activity
     if (bistable := explain_bistable.watch(spec, rule)) is not None:

@@ -3004,3 +3004,4 @@ from .analytic_popularity import *  # noqa: E402, F403  (results for PM-164, PM-
 from .analytic_social2 import *  # noqa: E402, F403  (exact results for PM-270)
 from .analytic_spatial import *  # noqa: E402, F403  (results for PM-159 and PM-311)
 from .analytic_walks2 import *  # noqa: E402, F403  (results for PM-204, PM-033 and PM-168)
+from .analytic_walks3 import *  # noqa: E402, F403  (results for PM-148, PM-167 and PM-321)

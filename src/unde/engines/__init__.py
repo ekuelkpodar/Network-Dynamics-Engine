@@ -39,6 +39,7 @@ from .e1_pair import PairInfluenceEngine
 from .e1_recovery import FailureRecoveryEngine
 from .e1_renewal import RenewalContagionEngine
 from .e1_rewire import ActivityRewiringEngine
+from .e1_rotor import RotorWalkEngine
 from .e1_step import StepContagionEngine
 from .e1_traffic import VehicleCellEngine
 from .e1_urn import UrnContagionEngine
@@ -130,6 +131,7 @@ RULE_ENGINES: dict[tuple[str, str], Engine] = {
     ("E9", "exploration-return"): ExplorationReturnEngine(),
     ("E9", "payment-queue"): PaymentQueueEngine(),
     ("E4", "reaction-diffusion"): ReactionDiffusionEngine(),
+    ("E1", "rotor-walk"): RotorWalkEngine(),
 }
 
 

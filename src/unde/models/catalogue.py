@@ -4314,3 +4314,6 @@ from .catalogue_spatial import BLOCKED_SPATIAL, SPATIAL_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *SPATIAL_SPECS)
 BLOCKED.update(BLOCKED_SPATIAL)
+from .catalogue_walks3 import WALKS3_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *WALKS3_SPECS)
