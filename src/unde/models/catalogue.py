@@ -4310,3 +4310,7 @@ BLOCKED.update(BLOCKED_TRANSIENTS)
 from .catalogue_editwar import EDITWAR_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *EDITWAR_SPECS)
+from .catalogue_spatial import BLOCKED_SPATIAL, SPATIAL_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *SPATIAL_SPECS)
+BLOCKED.update(BLOCKED_SPATIAL)

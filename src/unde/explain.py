@@ -39,6 +39,7 @@ from . import explain_overload as explain_overload
 from . import explain_popularity as explain_popularity
 from . import explain_social as explain_social
 from . import explain_social2 as explain_social2
+from . import explain_spatial as explain_spatial
 from . import explain_transients as explain_transients
 from . import explain_walks2 as explain_walks2
 from .explain_traffic import hints as _traffic_hints
@@ -105,6 +106,8 @@ def _a(word: str) -> str:
 def how_it_works(spec: ModelSpec, variant: str | None = None) -> list[str]:
     """The model's rule as a list of plain sentences."""
     rule = spec.rule_for(variant)
+    if (spatial := explain_spatial.how(spec, rule)) is not None:
+        return spatial
     if (activity := explain_activity.how(spec, rule)) is not None:
         return activity
     if (bistable := explain_bistable.how(spec, rule)) is not None:
@@ -1360,6 +1363,8 @@ def threshold_hints(spec: ModelSpec, graph: Any, p: dict[str, Any]) -> list[dict
         hint(text)
     for text in explain_activity.hints(spec, graph, p):
         hint(text)
+    for text in explain_spatial.hints(spec, graph, p):
+        hint(text)
     if getattr(graph, "kind", "none") != "static":
         return hints
     k1, k2 = metrics.degree_moments(graph)
@@ -1405,6 +1410,8 @@ def threshold_hints(spec: ModelSpec, graph: Any, p: dict[str, Any]) -> list[dict
 def what_to_watch(spec: ModelSpec, variant: str | None = None) -> list[str]:
     """The quantities a run reports, in words."""
     rule = spec.rule_for(variant)
+    if (spatial := explain_spatial.watch(spec, rule)) is not None:
+        return spatial
     if (activity := explain_activity.watch(spec, rule)) is not None:
         return activity
     if (bistable := explain_bistable.watch(spec, rule)) is not None:

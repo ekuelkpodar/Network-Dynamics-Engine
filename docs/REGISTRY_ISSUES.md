@@ -5158,3 +5158,175 @@ was not implemented), the prediction envelopes and the model comparison
   an observed cascade, so the SEISMIC estimator can be applied to real data
   from Python only (`analytic.seismic_infectiousness`,
   `analytic.seismic_final_size`).
+## 14.F spatial package
+
+Models: PM-159 Metapopulation reaction–diffusion (engine E4, implemented),
+PM-311 Lateral inhibition (Delta-Notch) (engine E4, implemented), PM-215
+Airport delay propagation (engine E12, blocked). Each entry is also in the
+notes of the model's spec or in its blocking reason. Trial scripts and the
+downloaded papers are kept outside the repository.
+
+### 14.F.1 PM-215 Airport delay propagation: blocked, the model is a replay of flight data that are not available
+
+Source read: Fleurquin, Ramasco, Eguiluz, "Systemic delay propagation in the
+US airport network", Scientific Reports 3, 1159 (2013), the publisher's
+open-access PDF (9 pages, all read) and its Supplementary Information
+(23 pages: Sections 1 and 2 read in full, Section 3 read as text without its
+tables and figures).
+
+- **What the model is.** An agent-based replay of one day of US flight
+  operations, minute by minute. Aircraft follow the day's schedule (rotation);
+  a flight waits for connecting flights of the same airline that were
+  scheduled to arrive within the three hours before its departure, each
+  chosen with probability α times the airport's share of connecting
+  passengers; arriving aircraft queue at an airport whose hourly capacity is
+  β times the number of arrivals scheduled in that hour, and are then served
+  for 30 minutes. The measured quantity is the largest connected cluster of
+  airports whose mean departure delay exceeds 29 minutes.
+- **Why nothing was implemented.** (1) Every input is data that the paper
+  does not contain: the schedule of all flights of a day in 2010 with tail
+  numbers and airlines (6 450 129 flights of the Bureau of Transportation
+  Statistics on-time database), the connecting-passenger share of each of 305
+  airports (derived from two further data sets, T100 and DB1B; the supplement
+  prints ten of them, Table S3), and the primary delays of the day. Without a
+  schedule the model defines nothing: rotations, connections and capacities
+  all come from it. A made-up schedule would be invented data. (2) The
+  library has no substrate for a timetable (flights with aircraft, airline
+  and scheduled times); the registry's "static, temporal" does not describe
+  one. (3) The supplement leaves the airport queue open: how an hourly
+  capacity decides which aircraft of a first-in-first-served queue may start
+  service (the flowchart tests "the aircraft position at the airport queue is
+  less than airport capacity"), what happens in an hour with no scheduled
+  arrival, and how the initial delay of a rotation is read from the data
+  ("replicate exactly the situation of the first flights").
+  (4) Every published result is for named days of 2010 (largest cluster hour
+  by hour on March 12, April 19 and others; fitted α = 0.19, 0.02, 0.265,
+  0.075, 0.263; β = 1) and can only be checked with those data. No download
+  of the data was attempted: it is a third-party data set of several million
+  records, not the source paper.
+- **Registry against source.** The row's "connection probability, airport
+  capacity" are the source's α and β; "schedule" is the data input. The row
+  says continuous state and discrete time, which matches (delays in minutes,
+  one-minute steps).
+- **What would unblock it.** The owner supplying the flight records of a day
+  and the airport connectivity table, a decision on a timetable substrate,
+  and answers to the three open points of the queue.
+
+### 14.F.2 PM-159 Metapopulation reaction–diffusion: preprint read; rule stated in full; µ and β not given separately
+
+Source read: Colizza, Pastor-Satorras, Vespignani, "Reaction-diffusion
+processes and meta-population models in heterogeneous networks", Nature
+Physics 3, 276 (2007), as the authors' arXiv version cond-mat/0703129v1
+(22 pages, all read; the open copy `source_access.json` lists). The online
+supplementary information (solution of the stationary equations) is not in
+the arXiv file and was not read; nothing implemented depends on it.
+
+- **Engine.** The registry files the model under E4 (differential
+  equations), but the process is stochastic with whole numbers of particles
+  per node (already noted in section 4). It is implemented as its own stepped
+  engine behind code E4, chosen by rule kind (`reaction-diffusion`), with
+  every particle followed individually as in the source's Methods. The
+  source's rate equations (7)-(10) are a mean-field description; only their
+  thresholds are used, in the hints.
+- **Registry against source.** The row lists static, temporal and multilayer
+  substrates; the source has static networks only, and only those are
+  offered. "Reaction rates, mobility rates": the source fixes the hopping
+  rate of B at 1 and that of A at 1 or 0; other rates "will be reported
+  elsewhere" and are not offered.
+- **Not stated in the source.** (1) The probabilities µτ and βτ: only the
+  ratio µ/β = 2 (caption of Fig. 2). The defaults µ = 0.5, β = 0.25 are
+  marked as chosen. They were chosen because they reproduce the heights of
+  the published curves; this is a fit to the figures and is said so in the
+  spec. (2) The initial ratio of B to A (the source says it does not matter):
+  a parameter, default one half. (3) The length of the runs and the
+  averaging: a run reports the mean share of B over its second half. (4) A
+  particle on a node without links: it stays.
+- **Reproduced.** Exact: the distribution of the number of B particles after
+  five steps for three particles on a four-node graph, against the full
+  Markov chain of 512 states computed independently (chi-square over 20 000
+  runs, all four combinations of reaction type and A moving or not); the
+  degree-proportional occupation without reactions. From the source: type I
+  with A at rest is absorbed at ρ = 1.2 and 1.5 and active at ρ = 3
+  (threshold µ/β = 2); with A moving it is active at ρ = 1.2 and 1.5 on a
+  Barabási-Albert network with <k>²/<k²> = 0.43 and absorbed at half the
+  threshold of Eq. (6); type II is absorbed at β/µ = 0.8 and active at 1.5
+  for both settings of A, at ρ = 20 and 80; A per node is flat in the degree
+  with A at rest near the threshold (level 2.2, the figure shows about 2.3)
+  and both kinds are proportional to the degree otherwise. Heights read from
+  Figs. 2 and 3 (to about ±0.02): 0.22 and 0.37 at ρ = 3 and 4 (measured 0.23
+  and 0.37), 0.23 and 0.35 at β/µ = 1.5 and 1.9 (measured 0.22 and 0.35),
+  with the chosen µ = 0.5.
+- **Mean-field statements that the simulation does not follow exactly**
+  (recorded, not asserted). (a) The stationary shares 1 − µ/(βρ) and 1 − µ/β
+  lie well above the simulated ones (0.33 against 0.23 at ρ = 3), in the
+  source's figures as here: the simulation converts an A particle with
+  probability 1 − (1 − β)^b, less than βb. (b) "ρA,k = µ/β" for A at rest
+  holds only near the threshold; at ρ = 3 the hubs hold 3.7 A particles
+  against 2.2 on nodes of degree 2. (c) The type II threshold "is not
+  affected by changes in the total density": measured on 2000 nodes it is
+  below β/µ = 1.1 at ρ = 80, near 1.1 at ρ = 20 and between 1.2 and 1.5 at
+  ρ = 5. (d) Eq. (6) is a mean-field value: the source's own Fig. 2 shows
+  first activity near ρ = 0.5 for V = 10⁴ against 0.64 from Eq. (6); the
+  tests bracket the threshold and do not assert its value.
+- **Not implemented.** The data-driven metapopulation model of 500 US urban
+  areas (Fig. 4): it needs air-travel and census data. The source's networks
+  (uncorrelated configuration model with a degree cut-off at sqrt(V)): the
+  library's `power_law_configuration` generator was not used, so the curves
+  for diffusing A in Fig. 2, which depend on the network, were not compared
+  point by point.
+
+### 14.F.3 PM-311 Lateral inhibition (Delta-Notch): journal pages read; implemented as written
+
+Source read: Collier, Monk, Maini, Lewis, "Pattern formation by lateral
+inhibition with feedback: a mathematical model of Delta-Notch intercellular
+signalling", J. theor. Biol. 183, 429-446 (1996): the journal's 18 pages as
+deposited in the Oxford University Research Archive (the open copy
+`source_access.json` lists; it calls it a submitted version, the file is the
+typeset article), all read, appendices included.
+
+- **Registry against source.** The row's key parameters "feedback strength,
+  activation thresholds" are not parameters of the source. Its parameters are
+  a, b, k, h (the shapes of f and g) and v (ratio of decay rates); the
+  feedback strength f'(d*) g'(n*) follows from them and is given in the
+  hints. Engine E4, continuous state and time, deterministic: all match.
+- **Network.** The source has lines and hexagonal arrays of cells. The model
+  is defined through "the mean of the levels of Delta activity in the cells
+  adjacent to cell P", which is taken over the neighbours of a node on any
+  undirected, unweighted network. The source's zero boundary condition (no
+  Delta outside the array) is the parameter `contacts`: with a fixed number
+  of contacts per cell, a cell with fewer neighbours averages over missing
+  ones with zero Delta. The default, 0, is the plain mean (the periodic
+  case); the default is marked as chosen.
+- **Choice of this library.** The source ties fate to "low" or "high" Notch
+  without a number. The reported counts of low-Notch cells use the Notch
+  level of the homogeneous steady state as the dividing line (with
+  `contacts` set, still that of cells whose every contact is a neighbour).
+- **Reproduced.** The right-hand side written out by hand; the steady states
+  of two cells (Appendix A) by independent root finding, to 8 digits; the
+  growth rates of Appendix B on a ring (v = 0.3, 1, 4) and on a hexagonal
+  array to 4 digits; stability for −2 < f'g' < −1 on the hexagonal array and
+  instability on the ring; Fig. 3 (cell 1 ends low, levels 0.0029 and 0.9615,
+  the cells staying as close as at the start until the mean is within 0.03
+  of the homogeneous level); no two adjacent low-Notch cells in ten lines of
+  70 cells, with adjacent high-Notch pairs occurring; the period-three
+  pattern on a 6 × 6 periodic hexagonal array from five random starts.
+- **Not compared.** Fig. 4 cell by cell (its initial values are given only
+  as a plot); Fig. 6(a), 8 × 8 with zero boundary, and Fig. 6(b), 7 × 7
+  periodic, whose final patterns depend on the random start; on the 7 × 7
+  periodic array the run had not settled by time 100. The limits of very
+  small and very large v (Fig. A2).
+- **Own derivation, marked as such.** The hint for a general network (the
+  homogeneous state is unstable when the smallest eigenvalue of the
+  neighbour-averaging matrix times f'g' exceeds 1) is Appendix B applied to
+  a general network; it reduces to the source's two conditions.
+
+### 14.F.4 Engineering
+
+- `OdeSystem` gained an optional `check` (parameter checks of a system on a
+  graph that need no graph), so that the service's check before the run can
+  refuse them; used by `lateral-inhibition`.
+- The reaction-diffusion engine does a fixed amount of work per step,
+  proportional to the number of particles, which is limited to 20 million
+  and checked before any array is made.
+- The web front end needs no change for either model. The hexagonal arrays
+  of the source are not among the network generators; the tests build them.

@@ -111,6 +111,9 @@ class OdeSystem:
     method: Literal["DOP853", "Radau", "BDF", "LSODA"] = "DOP853"
     #: matrix of derivatives of ``rhs`` with respect to the state, for an implicit method
     jac: Callable[[float, Vec, dict[str, Any]], NDArray[np.float64]] | None = None
+    #: for a system on a graph: raises ``ValueError`` for parameter values that
+    #: are wrong on any graph (cheap; an interface calls it before the run)
+    check: Callable[[ModelSpec, dict[str, Any]], None] | None = None
 
 
 # ----------------------------------------------------------------- Bass
@@ -409,6 +412,8 @@ class OdeEngine(SteppedEngine):
         system = SYSTEMS[rule.system]
         if system.substrate == "none":
             system.prepare(spec, None, params)
+        if system.check is not None:
+            system.check(spec, params)
 
     def _check(self, spec: ModelSpec, graph: Any, params: dict[str, Any], rule: Any) -> dict[str, Any]:
         assert isinstance(rule, OdeRule)
