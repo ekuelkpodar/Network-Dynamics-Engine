@@ -2727,3 +2727,93 @@ def spontaneous_recovery_mean_field(external: float, share: float, degrees: Any,
         roots.append(float(brentq(lambda a: float(excess(a)[0]), xs[i], xs[i + 1], xtol=1e-14)))
     return sorted(roots)
 from .analytic_oscillators import *  # noqa: E402, F403  (closed forms for PM-184, PM-185, PM-206)
+
+
+def random_links_largest_share(links_per_node: float) -> float:
+    """Share S of the nodes in the largest cluster when r n links have been
+    placed uniformly at random on n nodes, for very large n (Erdős and Rényi):
+    the largest solution of S = 1 - exp(-2 r S), which is 0 up to r = 1/2.
+    Just above 1/2 it is S ≈ 4r - 2, the form quoted by Achlioptas, D'Souza and
+    Spencer (2009); S = 1/2 is reached at r = ln 2, so that their window from a
+    vanishing share to one half is (ln 2 - 1/2) n = 0.193 n links."""
+    r = float(links_per_node)
+    if r <= 0.5:
+        return 0.0
+    s = 1.0
+    for _ in range(100_000):
+        new = 1.0 - math.exp(-2.0 * r * s)
+        if abs(new - s) < 1e-15:
+            break
+        s = new
+    return s
+
+
+def explosive_percolation_reported() -> dict[str, float]:
+    """Numbers Achlioptas, D'Souza and Spencer (2009) report from simulations
+    of the product rule, not derived: the links per node at which the giant
+    cluster appears (``threshold``, 0.888...), the bound Δ < ``window_bound`` x
+    n^(2/3) on the number of links between a largest cluster below n^(1/2) and
+    one above n/2 (with Δ / n^(2/3) expected to tend to 1), and for links
+    placed at random the corresponding Δ > ``random_window_per_node`` x n."""
+    return {"threshold": 0.888, "window_bound": 2.0, "window_exponent": 2.0 / 3.0,
+            "random_window_per_node": 0.193}
+
+
+def routing_sending_shares(graph: StaticGraph) -> NDArray[np.float64]:
+    """Share of all created packets that each node has to send, as creator or
+    as relay, when packets are routed by distance alone (h = 1 in the model of
+    Echenique, Gómez-Gardeñes and Moreno 2005) between uniformly random pairs
+    of different nodes; a packet with several next hops on shortest paths takes
+    each with the same probability.  Exact for a connected undirected network;
+    own remark, not in the source."""
+    from .engines.e9_routing import hop_distances, sending_load
+
+    indptr = np.asarray(graph.indptr, np.int64)
+    indices = np.asarray(graph.indices, np.int64)
+    dist = hop_distances(indptr, indices)
+    if int(dist.max()) == 255:
+        raise ValueError("the network must be connected")
+    n = graph.n_nodes
+    return np.asarray(sending_load(indptr, indices, dist), np.float64) / (n * (n - 1.0))
+
+
+def routing_distance_only_threshold(graph: StaticGraph) -> float:
+    """Packets per time step above which routing by distance alone (h = 1)
+    congests: a node sends one packet per step, so its queue grows without
+    bound once it has to send more than one per step, p x (its sending share)
+    > 1.  The threshold is 1 / (largest sending share).  Own remark (a queueing
+    argument), not in the source; on the source's network it gives 3.07 where
+    the source reports p_c = 3."""
+    return float(1.0 / routing_sending_shares(graph).max())
+
+
+def routing_distance_only_order_parameter(graph: StaticGraph, rate: float) -> float:
+    """The order parameter ρ of Echenique et al. (2005, Eq. 2) for routing by
+    distance alone (h = 1) while only the busiest node is congested: packets
+    pile up there at the rate p b - 1 (b its sending share), so ρ = b - 1/p,
+    and 0 below the threshold.  Returns NaN when a second node would be
+    congested as well (the formula then no longer holds).  Own remark."""
+    shares = np.sort(routing_sending_shares(graph))
+    p = float(rate)
+    if p * shares[-1] <= 1.0:
+        return 0.0
+    if shares.size > 1 and p * shares[-2] > 1.0:
+        return float("nan")
+    return float(shares[-1] - 1.0 / p)
+
+
+def overload_star_load(links_per_node: float) -> float:
+    """Load (betweenness over ordered pairs) of a new node that has linked to m
+    nodes with no other links: m (m - 1).  Holme and Kim (2002, Sec. III): if the
+    load limit is about this value, a new node breaks when it attaches its last
+    link (their Fig. 4, m = 27 for a limit of 700)."""
+    m = float(links_per_node)
+    return m * (m - 1.0)
+
+
+def overload_minimum_largest_load(n_nodes: float, mean_distance: float) -> float:
+    """Lower bound on the largest load in a connected network of N nodes with
+    mean distance l: the loads add up to N (N - 1)(l - 1), so their mean, and
+    hence the largest, is at least (N - 1)(l - 1) (Holme and Kim 2002, Eqs. 8
+    and 9)."""
+    return (float(n_nodes) - 1.0) * (float(mean_distance) - 1.0)

@@ -28,6 +28,7 @@ from . import explain_exchange as explain_exchange
 from . import explain_finance as explain_finance
 from . import explain_growth as explain_growth
 from . import explain_oscillators as explain_oscillators
+from . import explain_overload as explain_overload
 from . import explain_social as explain_social
 from .explain_traffic import hints as _traffic_hints
 from .explain_traffic import how as _traffic_how
@@ -125,6 +126,9 @@ def how_it_works(spec: ModelSpec, variant: str | None = None) -> list[str]:
     traffic = _traffic_how(spec, rule)
     if traffic is not None:
         return traffic
+    overload = explain_overload.how(spec, rule)
+    if overload is not None:
+        return overload
     social = explain_social.how(spec, rule)
     if social is not None:
         return social
@@ -1291,6 +1295,8 @@ def threshold_hints(spec: ModelSpec, graph: Any, p: dict[str, Any]) -> list[dict
         hint(text)
     for text in _traffic_hints(spec, graph, p):
         hint(text)
+    for text in explain_overload.hints(spec, graph, p):
+        hint(text)
     for text in explain_social.hints(spec, graph, p):
         hint(text)
     for text in explain_oscillators.hints(spec, graph, p):
@@ -1372,6 +1378,9 @@ def what_to_watch(spec: ModelSpec, variant: str | None = None) -> list[str]:
     traffic = _traffic_watch(spec, rule)
     if traffic is not None:
         return traffic
+    overload = explain_overload.watch(spec, rule)
+    if overload is not None:
+        return overload
     social = explain_social.watch(spec, rule)
     if social is not None:
         return social
