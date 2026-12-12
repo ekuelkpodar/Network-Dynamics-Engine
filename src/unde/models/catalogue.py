@@ -4199,6 +4199,10 @@ KINETIC_WEALTH = ModelSpec(
 
 SPECS = (*SPECS, POLYA_CONTAGION, KINETIC_WEALTH)
 
+from .catalogue_oscillators import QIF_NETWORK, SWARMALATORS, TIPPING_NETWORK  # noqa: E402
+
+SPECS = (*SPECS, TIPPING_NETWORK, QIF_NETWORK, SWARMALATORS)
+
 #: Registry rows that were attempted and could not be implemented, with the reason.
 BLOCKED: dict[str, str] = {
     "PM-045": "Voter: source (Holley & Liggett 1975) could not be retrieved; no substitute approved.",

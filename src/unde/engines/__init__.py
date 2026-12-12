@@ -9,10 +9,12 @@ from __future__ import annotations
 
 from . import e4_growth as _e4_growth  # noqa: F401  (registers its differential-equation systems)
 from . import e4_neural as _e4_neural  # noqa: F401  (registers its differential-equation systems)
+from . import e4_spiking as _e4_spiking  # noqa: F401  (registers its differential-equation systems)
 from . import e4_traffic as _e4_traffic  # noqa: F401  (registers its differential-equation system)
 from . import e12_collective as _e12_collective  # noqa: F401  (registers its agent models)
 from . import e12_pairwise as _e12_pairwise  # noqa: F401  (registers its agent models)
 from . import e12_social as _e12_social  # noqa: F401  (registers its agent models)
+from . import e12_swarm as _e12_swarm  # noqa: F401  (registers its agent model)
 from .base import STOP_REASONS, BatchOutput, Compiled, Engine
 from .dispatch import RuleDispatch
 from .e1_awareness import AwarenessEpidemicEngine
@@ -30,6 +32,7 @@ from .e2_monotone import MonotoneActivationEngine
 from .e3_linear import LinearOperatorEngine
 from .e4_ode import OdeEngine
 from .e4_temporal import TemporalOdeEngine
+from .e4_tipping import TippingCascadeEngine
 from .e5_point import PointProcessEngine
 from .e6_branching import BranchingEngine
 from .e7_efficiency import EfficiencyCascadeEngine
@@ -82,6 +85,7 @@ RULE_ENGINES: dict[tuple[str, str], Engine] = {
     ("E1", "vehicle-cells"): VehicleCellEngine(),
     ("E1", "awareness-epidemic"): AwarenessEpidemicEngine(),
     ("E1", "failure-recovery"): FailureRecoveryEngine(),
+    ("E4", "tipping-cascade"): TippingCascadeEngine(),
 }
 
 

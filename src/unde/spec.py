@@ -288,11 +288,21 @@ class OdeRule(_Frozen):
       is the gap to the vehicle in front and s* = s0 + s1 sqrt(v/v0) + T v
       + v dv / (2 sqrt(a b)) the gap the driver wants, dv being the rate of
       approach (Treiber, Hennecke, Helbing 2000, Eqs. 6-7).
+    * ``qif-network``  no network of links: N quadratic integrate-and-fire neurons,
+      dV_j/dt = V_j^2 + eta_j + J s(t) + I(t), each reset from +infinity to
+      -infinity when it fires, all driven by the mean synaptic activation s
+      (Montbrio, Pazo, Roxin 2015, Eqs. 1-3), integrated with the fixed-step
+      scheme of their Appendix A.
+    * ``qif-rate``  no network; the firing rate r and mean membrane potential v of
+      that population in the limit of infinitely many neurons,
+      dr/dt = Delta/pi + 2 r v, dv/dt = v^2 + eta + J r + I(t) - pi^2 r^2
+      (their Eq. 12).
     """
 
     kind: Literal["ode"] = "ode"
     system: Literal["bass", "kuramoto", "swing", "replicator", "wilson-cowan", "morris-lecar",
-                    "hodgkin-huxley", "gompertz", "bouchaud-mezard", "car-following"]
+                    "hodgkin-huxley", "gompertz", "bouchaud-mezard", "car-following",
+                    "qif-network", "qif-rate"]
     variables: tuple[str, ...]
 
 
@@ -618,12 +628,16 @@ class AgentRule(_Frozen):
       each from a private binary signal and the decisions of all before it.
     * ``meme-competition``  agents on a follower network post new memes, repost
       from their screen or post again from memory; both forget after a fixed time.
+    * ``swarmalators``  oscillators that move in the plane: each is pulled towards
+      every other, more strongly towards those of similar phase, pushed away at
+      short range, and its phase is drawn towards (or away from) the phases of
+      those nearby.
     """
 
     kind: Literal["agent"] = "agent"
     model: Literal["vicsek", "hegselmann-krause", "deffuant-weisbuch", "naming-game",
                    "minority-game", "coda", "kinetic-exchange",
-                   "information-cascade", "meme-competition"]
+                   "information-cascade", "meme-competition", "swarmalators"]
 
 
 # ---------------------------------------------------------------- E8 rules
@@ -1120,6 +1134,29 @@ class FailureRecoveryRule(_Frozen):
     external: str
     threshold: str
     recovery: str
+# ------------------------------------------------- E4 rule: tipping cascade
+class TippingCascadeRule(_Frozen):
+    """Bistable elements on the nodes of a network, pushed one at a time over
+    their tipping point (engine E4, :mod:`unde.engines.e4_tipping`).
+
+    Every node i carries a real state x_i with
+    dx_i/dt = -a (x_i - x0)^3 + b (x_i - x0) + r_i + d sum_j A_ij x_j, the sum
+    running over the nodes j that have a link to i (Kroenke et al. 2020, Eq. 2).
+    A run is one cascade experiment (their Sec. II C): all states start on the
+    lower branch with every r_i = 0; the control parameter of one start node is
+    raised in steps of ``ramp_step``, the system being left to come to rest
+    after each step (largest |dx_i/dt| below ``rest_speed``), until at rest at
+    least one element has tipped (x_i > x0).  The fields name the parameters.
+    """
+
+    kind: Literal["tipping-cascade"] = "tipping-cascade"
+    cubic: str
+    linear: str
+    midpoint: str
+    coupling: str
+    ramp_step: str
+    rest_speed: str
+    check_interval: str
 
 
 AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProcessRule
@@ -1132,7 +1169,8 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | FieldSweepRule | ThresholdUnitRule | TransportRule
            | UrnContagionRule | PairExchangeRule
            | VehicleCellRule
-           | AwarenessEpidemicRule | FailureRecoveryRule)
+           | AwarenessEpidemicRule | FailureRecoveryRule
+           | TippingCascadeRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 

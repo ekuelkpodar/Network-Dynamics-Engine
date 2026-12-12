@@ -96,6 +96,10 @@ class OdeSystem:
     #: results of a single run that are not per node (for a system without a
     #: network: one entry per unit), from (state, context, elapsed time)
     events: Callable[[Vec, dict[str, Any], float], dict[str, NDArray[Any]]] | None = None
+    #: a system that integrates itself (a fixed-step scheme with resets): called
+    #: with (state, start and end of the interval, context), returns the state at
+    #: the end; DOP853 is then not used
+    advance: Callable[[Vec, float, float, dict[str, Any]], Vec] | None = None
 
 
 # ----------------------------------------------------------------- Bass
@@ -422,6 +426,10 @@ class OdeEngine(SteppedEngine):
         system = self._system(state.compiled)
         ctx, track = state.data["ctx"], system.track
         t0, t1 = state.time, float(stop.max_time) * (state.step + 1) / OUTPUT_STEPS
+        if system.advance is not None:
+            state.data["y"] = system.advance(state.data["y"], t0, t1, ctx)
+            state.time = t1
+            return "time-limit" if state.step + 1 >= OUTPUT_STEPS else None
         if system.noise is not None:
             state.data["y"] = heun_stratonovich(system.rhs, system.noise, state.data["y"], t0, t1,
                                                 heun_steps(t0, t1, float(ctx["dt"])), ctx["rng"], ctx)
