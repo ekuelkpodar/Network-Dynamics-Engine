@@ -31,6 +31,7 @@ from . import explain_epidemic2 as explain_epidemic2
 from . import explain_exchange as explain_exchange
 from . import explain_finance as explain_finance
 from . import explain_growth as explain_growth
+from . import explain_mobility as explain_mobility
 from . import explain_opinion2 as explain_opinion2
 from . import explain_oscillators as explain_oscillators
 from . import explain_overload as explain_overload
@@ -145,6 +146,9 @@ def how_it_works(spec: ModelSpec, variant: str | None = None) -> list[str]:
         return overload
     if (epidemic2 := explain_epidemic2.how(spec, rule)) is not None:
         return epidemic2
+    mobility = explain_mobility.how(spec, rule)
+    if mobility is not None:
+        return mobility
     biology = explain_biology.how(spec, rule)
     if biology is not None:
         return biology
@@ -1323,6 +1327,8 @@ def threshold_hints(spec: ModelSpec, graph: Any, p: dict[str, Any]) -> list[dict
         hint(text)
     for text in explain_epidemic2.hints(spec, graph, p):
         hint(text)
+    for text in explain_mobility.hints(spec, graph, p):
+        hint(text)
     for text in explain_biology.hints(spec, graph, p):
         hint(text)
     for text in explain_social.hints(spec, graph, p):
@@ -1428,6 +1434,9 @@ def what_to_watch(spec: ModelSpec, variant: str | None = None) -> list[str]:
         return overload
     if (epidemic2 := explain_epidemic2.watch(spec, rule)) is not None:
         return epidemic2
+    mobility = explain_mobility.watch(spec, rule)
+    if mobility is not None:
+        return mobility
     biology = explain_biology.watch(spec, rule)
     if biology is not None:
         return biology

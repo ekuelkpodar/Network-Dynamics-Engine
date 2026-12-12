@@ -35,6 +35,7 @@ from .e1_packets import TrafficEpidemicEngine
 from .e1_pair import PairInfluenceEngine
 from .e1_recovery import FailureRecoveryEngine
 from .e1_renewal import RenewalContagionEngine
+from .e1_rewire import ActivityRewiringEngine
 from .e1_step import StepContagionEngine
 from .e1_traffic import VehicleCellEngine
 from .e1_urn import UrnContagionEngine
@@ -53,6 +54,8 @@ from .e7_growth import GrowthOverloadEngine
 from .e7_load import LoadEngine
 from .e8_cascade import FluxCascadeEngine
 from .e8_flow import FlowEngine
+from .e9_mobility import ExplorationReturnEngine
+from .e9_payments import PaymentQueueEngine
 from .e9_queueing import QueueingEngine
 from .e9_routing import PacketRoutingEngine
 from .e9_transport import TransportEngine
@@ -116,6 +119,9 @@ RULE_ENGINES: dict[tuple[str, str], Engine] = {
     ("E1", "traffic-epidemic"): TrafficEpidemicEngine(),
     ("E8", "flux-cascade"): FluxCascadeEngine(),
     ("E1", "activity-energy"): ActivityEnergyEngine(),
+    ("E1", "activity-rewiring"): ActivityRewiringEngine(),
+    ("E9", "exploration-return"): ExplorationReturnEngine(),
+    ("E9", "payment-queue"): PaymentQueueEngine(),
 }
 
 

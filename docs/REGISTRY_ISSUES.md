@@ -4414,3 +4414,150 @@ only.
 - The web interface needs no change to run the three models. PM-278 needs
   the number of metabolites typed in and reservoirs as a list of node
   numbers; it has no display that tells metabolites from reactions.
+## 13.E mobility package
+
+Models: PM-250 Exploration and preferential return (engine E9), PM-255
+Payment-system gridlock (engine E9), PM-211 Bornholdt–Rohlf adaptive
+threshold network (engine E1). All three are implemented. Each entry is also
+in the notes of the model's spec. Trial scripts and their outputs are kept
+outside the repository.
+
+### 13.E.1 PM-250 Exploration and preferential return: copy read; no network; points left open
+
+Source read: Song, Koren, Wang, Barabási, "Modelling the scaling properties
+of human mobility", Nature Physics 6, 818 (2010), as the authors' arXiv
+version 1010.0436v1 (15 pages, all read; the open copy `source_access.json`
+lists). The Supplementary Material the text cites (S1, S3, S4, S6, S7) is not
+in the arXiv file and was not read.
+
+- **Registry against source.** The row claims static and temporal networks
+  and files the model under E9. The source's model is one individual moving
+  in the plane; it has no network. Implemented without an input network (one
+  run is one individual); nothing network-based was invented. The row's key
+  parameters ("exploration exponents, waiting-time and jump distributions")
+  are ρ, γ and the two exponents α and β.
+- **Points the main text leaves open, and the reading made.** (1) The
+  waiting-time and jump-length laws are given by their tail exponents only.
+  Pure power laws above 1 are used, with no upper cut-off. (2) A returning
+  move may choose the location where the individual already is (Eq. 4 is
+  applied to all S locations). (3) The first location counts as one visit.
+  Results (5) and (6) of the source do not depend on (1).
+- **Reproduced.** S after n moves follows the exact chain of Eq. (3)
+  (chi-square over 6000 individuals) and S ≈ ((1 + γ) ρ n)^(1/(1+γ)).
+  Eq. (5), μ = β/(1+γ): measured from the medians of 120 individuals at two
+  times, 0.494 ± 0.012 for β = 0.6 (predicted 0.5). Eq. (6): rank exponent
+  of the visits 1.16 ± 0.015 over ranks 30 to 1000 for γ = 0.2, ρ = 0.1
+  (predicted 1.2; see the next point), and 1 - ρ for γ = 0.
+- **Slow approach to Eq. (6), and to Eq. (5) for β near 1.** The source's
+  argument for ζ = 1 + γ drops the factor 1 - ρ S^-γ. Keeping it gives a
+  local slope -(1 + γ)(1 - ρ k^-γ) at rank k (own remark); this is what the
+  runs show, and the test compares with it. With the measured ρ = 0.6 of the
+  source's Fig. 3(c) and 10^6 moves the rank exponent was 0.9 to 1.0 rather
+  than 1.2; the source's own simulations use ρ = 0.1, which is the default
+  here. For β = 0.8 the exponent of S(t) between t = 10^4 and 10^7 was
+  0.645 ± 0.009 against 0.667 from Eq. (5), 2.3 standard errors low; this
+  case is not among the tests (β = 0.6 and 0.4 are).
+- **Symbol.** The exponent of Eq. (2) is called δ in the text and ζ in
+  Eq. (6) and the Fig. 1 caption of the preprint.
+- **Not implemented.** The mean square displacement of Eq. (7) (derived in
+  the supplement), the 'democratic' model of Fig. 1(e), periodic modulation.
+
+### 13.E.2 PM-255 Payment-system gridlock: copy read; what is implemented; numbers on another network
+
+Source read: Beyeler, Glass, Bech, Soramäki, "Congestion and cascades in
+payment systems", Physica A 384, 693 (2007), as the authors' working-paper
+version, Federal Reserve Bank of New York Staff Report no. 259 (September
+2006; 39 pages, all read). The open copy `source_access.json` lists
+(econstor.eu, the same staff report) answered with an automated-access check
+instead of the file; the report was fetched from the Federal Reserve Bank of
+New York's own site. The journal text was not obtained, so differences
+between the two versions are not known.
+
+- **Registry against source.** The row gives time as continuous and the
+  state as continuous; in the source balances, deposits and queues are whole
+  numbers of unit payments in the model without a market. The row's
+  "payment arrival rate" is not a free parameter in the source: it is set by
+  the deposits (p_e d0 = 1). The parameters are l and d0.
+- **Implemented:** the primitive payment system (Secs. 2.1, 2.3, Appendix B
+  steps 2a, 2b, 2d, 2e), simulated exactly. **Not implemented:** the
+  diffusive liquidity market (Sec. 2.2; Appendix B outlines its
+  semi-implicit time stepping without the step control), and the source's
+  network generator (Appendix B step 1 samples a "number of initial
+  connections" from a distribution it does not give).
+- **Inconsistency in the source.** Eq. (16) gives the mean cascade length
+  1/P(E) - 1; Eq. (18), a geometric law on lengths h > 0, has mean 1/P(E).
+  Eq. (16), which is the balance of queued and released instructions, is
+  used: the mean is over all instructions paid on arrival, those releasing
+  nothing included.
+- **Appendix A.** Eq. (A.1) gives Poisson deposits (variance D_i(0)). With
+  no queueing the units of deposit move independently, so the exact law is
+  multinomial, variance D_i(0)(1 - k_i/2M) (own remark, tested); for the
+  two-bank example of Fig. A.1 that is half the Poisson variance. Eq. (A.1)
+  is the limit of a bank holding a small share of the links.
+- **Numbers on a different network (not asserted).** Barabási–Albert network,
+  200 banks, 594 links, d0 = 10 000, second half of 40 000 time units, one
+  run per value. Mean cascade length 220, 66, 46, 10.6, 4.8, 1.96, 0.81,
+  0.26 for l = 0.1, 0.5, 1, 5, 10, 25, 50, 100; each within 2 % of
+  1/P(E) - 1 with P(E) from Eq. (14) (the source: "conforms closely").
+  Log-log slope against l: -0.90 for l up to 50 (the source: "approximately
+  -5/6" below l = 100). Share of deposits queued: 1.4 % at l = 0.1 and
+  0.67 % at l = 5 (the source: 2.7 % at its lowest liquidity, "nearly 1 %"
+  at l = 5); the instruction rate falls by the same share, as the source
+  says. Correlation of instructions and payments per unit of time: 0.04 at
+  l = 0.1, 0.81 at l = 100, 0.998 at l = 250 (the source uses intervals of
+  10 time units). The source's network (200 banks, 580 links, degree
+  exponent about 2.5) could not be rebuilt, so the differences in level
+  cannot be attributed.
+
+### 13.E.3 PM-211 Bornholdt–Rohlf: copy read; no input network; the sign of a zero sum
+
+Source read: Bornholdt and Rohlf, "Topological evolution of dynamical
+networks: global criticality from local dynamics", Phys. Rev. Lett. 84, 6114
+(2000), as the authors' arXiv version cond-mat/0003215v2 (four pages, all
+read).
+
+- **Registry against source.** The row claims static and adaptive networks
+  and gives randomness as deterministic. The model starts from its own
+  random network and rewires it; the update of the states is deterministic,
+  the initial states, the node chosen and the links added or removed are
+  random. Implemented without an input network; N and K_ini are parameters.
+  The row's "observation window" is T_max.
+- **The sign of a zero sum is not stated.** Eq. (1) is σ_i(t+1) = sgn(f_i)
+  with h = 0, and f_i = 0 for every node without incoming links and for
+  balanced inputs. Two readings were run. sgn(0) = +1 (by symmetry the same
+  as -1): the frozen component of random networks follows the source's fit
+  (Eqs. 5-7) at N = 64 and 256 for K from 1 to 4 (for instance 0.516 ± 0.017
+  against 0.501 at N = 256, K = 2.5), and the evolved connectivity is
+  4.23 ± 0.02, 3.65 ± 0.02, 3.20 ± 0.01, 2.887 ± 0.007 at N = 32, 64, 128,
+  256 (Eq. 4 with its stated errors: 4.26 to 4.62, 3.62 to 3.90, 3.16 to
+  3.39, 2.83 to 3.01) and 2.53 and 2.56 in two runs at N = 1024 (the source:
+  2.55 ± 0.04). A node left unchanged at f_i = 0: more than 10 links per
+  node at N = 64 after 20 000 steps, against 3.76. The first reading is
+  implemented.
+- **Small networks sit at the lower edge of Eq. (4).** The values at N = 32
+  and 64 are 0.2 and 0.1 below the centre of the fit, and N = 32 is just
+  below its error range; from N = 64 to 256 the exponent measured here is
+  0.45 against 0.47 ± 0.01. The tests assert N = 64 and 256 within the
+  range of the fit. Details the source does not state and that matter at
+  order 1/N (whether a new link may come from the node itself or repeat an
+  existing link; how the start network is drawn) may account for it; this
+  was not explored.
+- **Other readings.** New links come from a uniformly drawn other node not
+  yet linked to the receiver; the start network has round(K_ini N) links on
+  distinct ordered pairs; when no attractor is found the last T_max/2
+  updates are used (as stated).
+- **Not implemented.** The variants the source mentions without detail.
+
+### 13.E.4 Engineering
+
+- New rule kinds `exploration-return` (`engines/e9_mobility.py`),
+  `payment-queue` (`engines/e9_payments.py`) and `activity-rewiring`
+  (`engines/e1_rewire.py`), stepped engines found through `RULE_ENGINES`.
+  No existing rule kind covers them: the queueing and routing rules of E9
+  move work, not funds, and no E1 rule changes the network by node activity.
+- Specs in `models/catalogue_mobility.py`, explain text in
+  `explain_mobility.py`, closed forms in `analytic_mobility.py`.
+- The web interface needs no change to run the three models. It has no
+  display for the locations of PM-250 (they are in the events of a single
+  run) or for the evolving network of PM-211 (only the incoming links per
+  node at the end are reported).

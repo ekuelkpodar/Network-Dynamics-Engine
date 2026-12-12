@@ -1544,6 +1544,79 @@ class ActivityEnergyRule(_Frozen):
 
     kind: Literal["activity-energy"] = "activity-energy"
     ensemble: str
+# --------------------------- E1 rule: a threshold network rewired by node activity
+class ActivityRewiringRule(_Frozen):
+    """A directed network of threshold units that rewires itself: quiet nodes
+    gain a link, active nodes lose one (engine E1, no input network).
+
+    The model starts from ``nodes`` nodes with ``connectivity`` x ``nodes``
+    links placed at random, each with a weight +1 or -1.  Node states are +1
+    or -1 and all nodes are updated together: a node takes the sign of the
+    sum, over the links it receives, of weight x state of the sender.  A sum
+    of exactly zero gives +1 (``zero_sum`` = ``plus``) or leaves the node as
+    it is (``keep``).  One step: draw the states at random
+    and update until a state of the whole network comes back, at most
+    ``max_updates`` times; draw one node; if it kept one state over the
+    attractor (over the last half of the updates if none was found) it
+    receives a link of random sign from a random node it has no link from,
+    otherwise it loses one of the links it receives.  With ``sign_noise`` one
+    random link of the network then changes sign.
+    """
+
+    kind: Literal["activity-rewiring"] = "activity-rewiring"
+    nodes: str
+    connectivity: str
+    max_updates: str
+    zero_sum: Literal["plus", "keep"] = "plus"
+    sign_noise: bool = True
+
+
+# ------------------------------ E9 rule: one walker that explores and returns
+class ExplorationReturnRule(_Frozen):
+    """One individual moving between locations in the plane: it either
+    explores a new location or returns to an old one in proportion to its
+    earlier visits (engine E9, no network).
+
+    The individual starts at one location, counted as visited once.  It waits
+    a time drawn from a density falling as (waiting time)^-(1 + ``wait_exponent``)
+    and then moves.  With S locations visited so far, it goes with probability
+    ``rho`` x S^-``gamma`` to a new location, at a distance drawn from a
+    density falling as (distance)^-(1 + ``jump_exponent``) in a uniformly
+    random direction from where it is; otherwise it goes to one of the S
+    known locations, each with probability equal to its share of all visits
+    so far.  Both densities are pure power laws above 1, which sets the units
+    of time and length.
+    """
+
+    kind: Literal["exploration-return"] = "exploration-return"
+    rho: str
+    gamma: str
+    jump_exponent: str
+    wait_exponent: str
+
+
+# ------------------------ E9 rule: payments queued until funds arrive (banks)
+class PaymentQueueRule(_Frozen):
+    """Banks on a network pass unit payments to their neighbours and queue
+    the instructions they have no funds for (engine E9, undirected network).
+
+    A bank with k neighbours starts with deposits ``deposits_per_link`` x k
+    and a balance ``liquidity`` x sqrt(k), a fractional part being one more
+    unit with that probability.  Every unit of deposit turns into a payment
+    instruction at the rate 1 / ``deposits_per_link``, so a bank at its
+    initial deposits receives one instruction per neighbour per unit of time;
+    the instruction takes one unit from the bank's deposits and names one of
+    its neighbours, each equally likely.  A bank with a balance of at least
+    one pays at once: one unit moves from its balance to the neighbour's
+    balance and deposits.  Otherwise the instruction waits in the bank's
+    queue.  A bank that receives a payment while it has instructions waiting
+    pays one of them at once, which can let the receiver pay one of its own,
+    and so on: a settlement cascade.
+    """
+
+    kind: Literal["payment-queue"] = "payment-queue"
+    liquidity: str
+    deposits_per_link: str
 
 
 AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProcessRule
@@ -1564,7 +1637,8 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | DiscountedGrowthRule | CascadingPoissonRule | SpikeChainRule
            | PopularityMarketRule
            | RenewalContagionRule | TrafficEpidemicRule
-           | FluxCascadeRule | ActivityEnergyRule)
+           | FluxCascadeRule | ActivityEnergyRule
+           | ActivityRewiringRule | ExplorationReturnRule | PaymentQueueRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 

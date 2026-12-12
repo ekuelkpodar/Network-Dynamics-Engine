@@ -4297,3 +4297,6 @@ from .catalogue_bistable import BISTABLE_SPECS, BLOCKED_BISTABLE  # noqa: E402
 
 SPECS = (*SPECS, *BISTABLE_SPECS)
 BLOCKED.update(BLOCKED_BISTABLE)
+from .catalogue_mobility import MOBILITY_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *MOBILITY_SPECS)
