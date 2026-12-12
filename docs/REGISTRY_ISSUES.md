@@ -3681,6 +3681,10 @@ the separation along its walk).
   self-avoiding walk through node states (unvisited, visited, walker) and the
   walker loads as two node states; it has no display of the load itself.
 
+## 13. Found while extending the catalogue (batch 10)
+
+Entries are numbered by package: 13.A epidemic, 13.B transients, 13.C activity, 13.D social, 13.E mobility, 13.F bistable. The sections appear in the order the packages were merged.
+
 ## 13.C activity package
 
 Three rows filed under engine E5: PM-195, PM-228 and PM-242. All three were
