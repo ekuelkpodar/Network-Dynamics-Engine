@@ -234,6 +234,24 @@ class LoadRule(_Frozen):
     tolerance: str
 
 
+class SandpileRule(_Frozen):
+    """A threshold toppling automaton on an open square lattice (engine E7).
+
+    A site whose integer variable exceeds ``threshold`` loses 4 units and each of
+    its nearest neighbours gains one; units sent over the edge of the lattice are
+    lost.  A run prepares an array (random values up to ``initial_excess`` above
+    the threshold, relaxed), adds one unit at one site and relaxes again.
+    ``piles`` is the number of prepared arrays a run can draw and ``pile_seed``
+    fixes them.  Each field names a parameter.
+    """
+
+    kind: Literal["sandpile"] = "sandpile"
+    threshold: str
+    initial_excess: str
+    piles: str
+    pile_seed: str
+
+
 # ---------------------------------------------------------------- E10 rules
 class StructuralRule(_Frozen):
     """A structural process: what remains connected after removals (engine E10).
@@ -254,7 +272,7 @@ class StructuralRule(_Frozen):
 
 
 AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProcessRule
-           | BranchingRule | LoadRule | StructuralRule)
+           | BranchingRule | LoadRule | StructuralRule | SandpileRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 

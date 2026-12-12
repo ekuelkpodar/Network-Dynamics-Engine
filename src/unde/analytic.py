@@ -290,3 +290,18 @@ def hawkesn_pure_birth_mean(mu: float, population: int, t: Any) -> NDArray[np.fl
     (kappa = 0) and no seed events: then N_t is a pure birth process with rate
     mu (1 - n/N), whose mean obeys dE/dt = mu (1 - E/N)."""
     return np.asarray(population * (1.0 - np.exp(-mu * np.asarray(t, np.float64) / population)))
+
+
+# ------------------------------------------------------------- sandpile
+def btw_reported_exponents() -> dict[str, float]:
+    """Exponents printed by Bak, Tang and Wiesenfeld (1987, p. 383) for their
+    two-dimensional array (50 x 50, 200 samples).  These are slopes read from
+    log-log plots of simulation results, not derived values:
+
+    * ``size``: D(s) ~ s^-0.98 for the number s of sites an avalanche reaches;
+    * ``lifetime``: D(t) ~ t^-0.42 for the lifetime t, each avalanche weighted by s/t.
+
+    The size slope is reproduced in ``tests/verification/test_e7_sandpile.py``;
+    the lifetime slope is not (this implementation gives about 0.5).
+    """
+    return {"size": 0.98, "lifetime": 0.42}

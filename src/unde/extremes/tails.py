@@ -207,11 +207,16 @@ def sample_power_law(alpha: float, xmin: float, size: int, rng: np.random.Genera
         lo[need] = hi[need]
         hi[need] *= 2.0
     # largest x with P(X >= x) >= u
-    while np.any(hi - lo > 1):
+    # Above 2**53 neighbouring floats are more than 1 apart, so "hi - lo > 1" would never
+    # become false; stop as soon as no midpoint lies strictly between the two ends.
+    while True:
         mid = np.floor((lo + hi) / 2)
+        between = (mid > lo) & (mid < hi)
+        if not between.any():
+            break
         ge = special.zeta(alpha, mid) / z0 >= u
-        lo = np.where(ge, mid, lo)
-        hi = np.where(ge, hi, mid)
+        lo = np.where(between & ge, mid, lo)
+        hi = np.where(between & ~ge, mid, hi)
     return lo
 
 
