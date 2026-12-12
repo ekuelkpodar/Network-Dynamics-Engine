@@ -4282,3 +4282,7 @@ BLOCKED.update(BLOCKED_CONTAGION)
 from .catalogue_overload import OVERLOAD_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *OVERLOAD_SPECS)
+from .catalogue_epidemic2 import BLOCKED_EPIDEMIC2, EPIDEMIC2_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *EPIDEMIC2_SPECS)
+BLOCKED.update(BLOCKED_EPIDEMIC2)
