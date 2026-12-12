@@ -2610,3 +2610,220 @@ network is not available, so Figs. 6 and 7 were not attempted.
   record at once (reposting that feeds on itself).
 - Front end: PM-104 on a directed network needs a directed network built or
   uploaded.
+
+## 12.F overload package
+
+Models: PM-124 Explosive percolation (engine E10), PM-189 Overload breakdown
+in evolving networks (engine E7), PM-156 Congestion-aware routing (engine
+E9). All three are implemented. Each entry is also in the notes of the
+model's spec. Trial scripts and their outputs are kept outside the
+repository.
+
+### 12.F.1 PM-124 Explosive percolation: copy read; no input network; points left open
+
+Source read: Achlioptas, D'Souza, Spencer, "Explosive percolation in random
+networks", Science 323, 1453 (2009). The registry's DOI is closed at the
+publisher and no open copy is listed in `source_access.json`. The published
+article (three pages) is on the second author's university page
+(mae.engr.ucdavis.edu/dsouza/Pubs/EPScience.pdf) and the galley proof on the
+third author's page; both were read in full, text, captions and figures. The
+supporting online material was not obtained.
+
+- **Registry against source.** The row claims a static network. The source
+  has no input network: the process starts from n isolated nodes and builds
+  the network. Implemented without an input network; n is a parameter.
+- **Points the report leaves open, and the reading made.** (1) A candidate
+  link joins two different nodes chosen uniformly at random; pairs can
+  repeat, and a link inside a cluster is added like any other. (2) For a
+  candidate with both ends in the same cluster the product (sum) is taken of
+  that cluster's size with itself. (3) "Breaking ties arbitrarily": the first
+  candidate drawn is kept. (4) A run ends when one cluster holds every node.
+- **Reproduced** (trial runs; n up to 4 million; the tests repeat the first
+  three at n = 64 000 and 512 000 with 50 runs, the report's ensemble size).
+  Product rule: t1/n = 0.8885 at n = 512 000 (report: 0.888…, and its fit in
+  Fig. 2C gives 0.8887 at this n); t0/n = 0.8725 (fit: 0.8734); Δ / n^(2/3) =
+  1.36, 1.28, 1.20 at n = 64 000, 512 000, 4 096 000 (report: below 2, and
+  1.2 to 1.45 at these sizes in Fig. 2B). Random links: Δ/n = 0.225 ± 0.003
+  at n = 10^6 and 0.213 ± 0.001 at 4 × 10^6 (Fig. 2A: 0.2235 and 0.2147),
+  above the report's bound 0.193. Fig. 1C: the Bohman–Frieze curve leaves
+  zero near r = 0.59 and passes one half near r = 0.74, as here.
+- **Not confirmed.** The report expects Δ / n^(2/3) → 1; at four million
+  nodes it is still 1.20 and falling slowly. The scaling relation
+  γ + 1.2 β = 1.3 (Fig. 2D) was not tested.
+
+### 12.F.2 PM-124: the Bohman–Frieze points of Fig. 2A do not reproduce
+
+The rule is stated in full ("If e1 connects two components of size 1, it is
+selected; otherwise, e2 is selected") and is implemented as stated. For it,
+Δ/n measured here is 0.182 ± 0.003 at n = 10^6, 0.177 ± 0.002 at 4 × 10^6 and
+0.173 ± 0.001 at 1.6 × 10^7 (12 runs each); Fig. 2A shows about 0.204, 0.196
+and 0.190 at these sizes, about 0.02 higher throughout. t1/n is 0.7429 here
+at all three sizes and t0/n rises from 0.561 to 0.570, towards the known
+threshold of this rule near 0.588. The random-link points of the same panel
+do agree (12.F.1), and Fig. 1C agrees for Bohman–Frieze, so the difference is
+confined to this curve; its cause was not found. The number is not asserted
+in any test. The rule is kept because it is stated in full and its exact
+small-case distribution is verified.
+
+### 12.F.3 PM-189 Overload breakdown: what the paper leaves open; what reproduces and what does not
+
+Source read: Holme and Kim, "Vertex overload breakdown in evolving
+networks", as arXiv cond-mat/0204120v1 (the only arXiv version; the registry
+cites Phys. Rev. E 65, 066109), all of it, figures included.
+
+- **Registry against source.** The row claims static and adaptive networks;
+  the paper's model grows its own network from m0 unlinked nodes. Implemented
+  without an input network. The row's "capacity rule, growth rule" are the
+  load limit (fixed, or proportional to the number of nodes) and the
+  attachment rule (preferential or random).
+- **Readings.** (1) Loads are checked after every added link. The paper does
+  not say when; it counts time in links and speaks of a node overloaded "when
+  it attaches its last edge". Checked both ways for Fig. 1 (limit 700,
+  m0/2 = m = 12): checking after every link gives S_max = 164 ± 11 and
+  L_max = 1156 ± 75 over 40 runs (paper's typical run: 159 and 1133);
+  checking only after each node's last link gives 206, 207 and 1335, 1437 in
+  two runs. Counting each pair once in the betweenness (limit effectively
+  1400) gives 287 and 1983. (2) Betweenness over ordered pairs, as the
+  paper's own examples m(m − 1) and s²/2 require. (3) "Exceeds" is strict.
+  (4) All nodes above the limit lose their links together, then loads are
+  recalculated; see below. (5) A new node chooses among nodes it is not
+  linked to, itself excluded; a node that broke keeps attaching its remaining
+  links. (6) ICA limit c (m0 + t/m) with the paper's N(t), not rounded.
+- **Reproduced.** Fig. 1 (40 runs to t = 7000): first breakdown at 937 ± 99
+  (paper: ≈ 840), the largest component peaks at t = 2071 ± 237 (paper:
+  break-up around 2200), late largest component 18 ± 7 (figure: 11 to 32).
+  Fig. 3, random attachment (16 runs): S_max = 196 ± 11, L_max = 1932 ± 108
+  (paper: 207 and 2030); the decay of S from 0.8 to 0.2 of its maximum takes
+  350 to 450 steps against 9 to 120 with preferential attachment (paper:
+  ≈ 550 and ≈ 190). Fig. 9, share of ICA runs (c = 5, m0 = 2m) that form a
+  giant component by Eq. (10), 200 runs each: 0.875 at m = 6 and 0.945 at
+  m = 8 (figure: 0.90 and 0.94); 0 at m = 14 (figure: 0). With random
+  attachment 0.295 at m = 6 (figure: 0.29), and far fewer giant components
+  than with preferential attachment at every m, as the paper says.
+- **Not reproduced.** (a) After the break-up, Fig. 1 shows the number of
+  links rising smoothly from about 110 at t = 2500 to about 290 at t = 7000,
+  and the text gives a mean time of 5.8 between breakdowns for
+  6000 ≤ t ≤ 7000. Here the links at t = 7000 are 76 to 147 in six runs (mean
+  111), and the mean time between broken nodes is 6.3 to 7.5 (between steps
+  with a breakdown: 11 to 22). (b) Fig. 9 at m = 10, 11, 12: 0.65, 0.40,
+  0.135 here against about 0.80, 0.55, 0.20 (with the interval of the Fig. 7
+  caption instead of Eq. (10): 0.715, 0.435, 0.145); with random attachment
+  0.505, 0.09, 0.005 at m = 5, 7, 8 against about 0.40, 0.18, 0.06. The
+  standard error of each share here is at most 0.035. (c) The printed maxima
+  of the mean inverse distance, 0.2914 (Fig. 1) and 0.2929 (Fig. 3): Eq. (7)
+  as printed gives 0.592 ± 0.016 and 0.6236 ± 0.0008; half of these, 0.296
+  and 0.312, is close to the first printed value but not to the second.
+  None of these numbers is asserted in a test.
+- **A different reading of the removal that fits (a) better; not
+  implemented.** If only the most loaded node above the limit loses its
+  links and loads are recalculated before the next removal, three runs give
+  S_max = 166, 164, 150, L_max = 1149, 1191, 1284, links at t = 7000 of 229,
+  252, 248 and a mean time between breakdowns of 5.75, 5.49, 5.59; Fig. 9 is
+  unchanged within error (0.71 at m = 10, 0.435 at m = 11, 0.165 at m = 12).
+  The paper's wording ("remove edges of newly overloaded vertices") describes
+  removal in rounds, which is what is implemented; "most loaded first" is not
+  in the paper, so it was not added. **Decision for the owner:** keep the
+  rounds as implemented, or add the one-at-a-time removal as an option
+  marked as chosen here.
+- **Inconsistencies in the paper.** Eq. (10) with N(t) = m0 + t/m gives, for
+  m = 12, the interval 576 ≤ t ≤ 1440; the caption of Fig. 7 gives
+  864 ≤ t ≤ 1728 for the same criterion. "Limiting S to m − 1" (Sec. III): a
+  node with m − 1 links to unlinked nodes is in a component of m nodes.
+- **Defaults.** m0 = 24, m = 12, limit 700, preferential attachment: Fig. 1.
+  The per-node part of the limit defaults to 0 (the ECA case of Fig. 1); the
+  ICA case of Figs. 5 to 9 is limit 0 and per-node limit 5.
+- **Cost.** The load of every node is recomputed after every link and every
+  round of removals. The Fig. 1 run (7000 links, about 600 nodes) takes about
+  6 seconds; the ICA run of Fig. 6 (30 000 links, 2500 nodes) was not
+  attempted.
+
+### 12.F.4 PM-156 Congestion-aware routing: version read; points left open
+
+Source read: Echenique, Gómez-Gardeñes, Moreno, "Dynamics of jamming
+transitions in complex networks", as arXiv cond-mat/0412053v1 (the only
+arXiv version; the registry cites Europhys. Lett. 71, 325 (2005), whose page
+at the publisher was not tried), all five pages, figures included.
+
+- **Registry against source.** Consistent: a static network, the
+  traffic-awareness parameter h and the packet creation rate p.
+- **Points the paper leaves open, and the reading made.** (1) Source and
+  destination are two different nodes, each uniform. (2) Which packet a node
+  sends: the one that has waited longest. (3) Order of events: the step's
+  packets are created, then all nodes choose from the same queue lengths, then
+  all packets move. (4) Equal neighbours: one at random. (5) Eq. (1) is
+  applied to the destination as to any other neighbour (d = 0), so a packet
+  can pass by a congested destination when h < 1. (6) A packet is removed on
+  arrival. (7) p is a whole number. (8) The order parameter is Eq. (2) over
+  the second half of the run; the paper gives no observation time.
+- **Own remark, used in the tests.** For h = 1 the node that has to send the
+  largest share b of all packets (as creator or relay) congests when p b > 1,
+  and just above that ρ = b − 1/p. The shares are computed exactly for this
+  rule (`analytic.routing_sending_shares`).
+- **Defaults.** p = 13 and h = 0.85 are the paper's congested example
+  (Figs. 1, 3, 4) on its network of 11 174 nodes; on another network the same
+  p can be far above or below the critical rate. The explanation gives the
+  h = 1 threshold of the network at hand (up to 2000 nodes).
+
+### 12.F.5 PM-156: runs on the paper's network (not part of the tests)
+
+The paper uses the autonomous-system map of the Oregon route server of
+25 May 2001 (11 174 nodes). The SNAP collection has the map of 26 May 2001
+with the same number of nodes (oregon1_010526: 11 174 nodes, 23 409 links).
+It is not part of this library, so the runs below were made once, by hand,
+and no test depends on them. One run per entry, seed 1.
+
+| h | p | steps | ρ over the second half | paper |
+|---|---|---|---|---|
+| 1 | 3 | 6000 | 0.001 (stationary, about 20 packets) | p_c = 3 |
+| 1 | 4 | 6000 | 0.072 | Fig. 1(b): about 1000 packets at t = 4000; here 1000 at t = 3000 |
+| 1 | 5 | 6000 | 0.117 | Fig. 2: about 0.10 |
+| 1 | 10 | 6000 | 0.269 | about 0.26 |
+| 1 | 20 | 6000 | 0.459 | about 0.45 |
+| 1 | 30 | 6000 | 0.592 | about 0.60 |
+| 0.85 | 8 | 40 000 | 0.000 (stationary, about 70 packets) | below p_c ≈ 9 |
+| 0.85 | 9 | 40 000 | 0.054, rising (0.095 over the last quarter) | p_c ≈ 9 |
+| 0.85 | 10 | 40 000 | 0.746 | jump to about 0.6 at p_c |
+| 0.85 | 13 | 40 000 | 0.792 | Fig. 2 (h = 0.75, 0.95): about 0.7 |
+| 0.85 | 20 | 10 000 | 0.875 | about 0.8 |
+| 0.85 | 30 | 10 000 | 0.918 | about 0.88 |
+| 0.5 | 7 | 40 000 | 0.000 | below p_c |
+| 0.5 | 8 | 20 000 | 0.660 (congestion sets in near t = 10 000) | p_c ≈ 9 |
+| 0.95 | 8 | 20 000 | 0.000 | below p_c |
+| 0.95 | 9 | 40 000 | 0.013 (packets grow steadily, 1150 to 4900) | p_c ≈ 9 |
+| 0.95 | 10 | 20 000 | 0.109, rising | above p_c |
+| 0.95 | 20 | 20 000 | 0.861 | about 0.8 |
+
+- The h = 1 threshold computed for this network is 3.11 packets per step
+  (the busiest node sends a share 0.322 of all packets); 0.322 − 1/4 = 0.072
+  is the measured ρ at p = 4.
+- **Agreement.** p_c = 3 for h = 1 and the whole h = 1 curve of Fig. 2; a
+  critical rate between 8 and 10 with an abrupt rise for h = 0.85 and 0.95.
+- **Differences.** For h = 0.5 congestion appears at p = 8 here (not at 7),
+  where the paper states p_c ≈ 9 for every h ≠ 1; its Fig. 2 shows the jumps
+  between about 8 and 9. Above the jump ρ is 0.05 to 0.1 higher here than in
+  Fig. 2. Near the critical rate congestion sets in only after thousands of
+  steps, so the rate found depends on the length of the run, which the paper
+  does not give.
+- **Misprints or inconsistencies in the paper.** Fig. 1(c) labels its axis
+  A × 10^5 and reaches 3 at t = 6000 with p = 13, but only 78 000 packets
+  have been created by then; here A(6000) = 35 100, which matches the panel
+  if the factor is 10^4, and matches Fig. 1(d). Fig. 4 (stated for h = 0.85
+  and p = 13) shows A turning steep near t = 25 000; Fig. 1(c), for the same
+  parameters, near t = 3000. Here p = 13 turns steep near t = 2000 and p = 9
+  after t = 30 000.
+
+### 12.F.6 Engineering
+
+- Three rule kinds and three stepped engines, found through `RULE_ENGINES`:
+  `EdgeChoiceRule` / `engines/e10_choice.py` (union-find; one step adds a
+  block of links), `GrowthOverloadRule` / `engines/e7_growth.py` (its own
+  serial load kernel, which also returns the sum of inverse distances and the
+  largest component from the same searches; checked against the shared
+  parallel kernel's convention in the tests through networkx),
+  `PacketRoutingRule` / `engines/e9_routing.py` (a table of hop distances
+  between all pairs, one byte each, so at most 20 000 nodes; queues as linked
+  lists in arrays).
+- Specs in `models/catalogue_overload.py`, explanations in
+  `explain_overload.py`, analytic functions appended to `analytic.py`.
+- Front end: nothing was changed. PM-124 and PM-189 run without a network
+  and PM-189 and PM-156 need a time limit, which the existing form supports.

@@ -84,7 +84,9 @@ EXPLOSIVE_PERCOLATION = ModelSpec(
               "t1/n = 0.888 and Δ / n^(2/3) between 1.2 and 1.4 (below 2, falling with n) for the "
               "product rule, and Δ/n above 0.193, falling towards it with n, for random links. Δ / "
               "n^(2/3) is still 1.20 at four million nodes, so the limit 1 the report expects was "
-              "not confirmed or refuted. The scaling relation γ + 1.2 β = 1.3 was not tested. The "
+              "not confirmed or refuted. The scaling relation γ + 1.2 β = 1.3 was not tested. For the "
+              "Bohman-Frieze rule, implemented as stated, Δ/n is 0.182 at a million nodes where "
+              "Fig. 2A shows about 0.204 (REGISTRY_ISSUES 12.F.2); this is not asserted. The "
               "'max' rules are the report's remark that the same criterion can be used to "
               "accelerate percolation.",
     ),
@@ -176,16 +178,21 @@ GROWTH_OVERLOAD = ModelSpec(
               "Fig. 1 shows the number of links rising steadily to about 290 at t = 7000 and a mean "
               "time of 5.8 between breakdowns; here the links stay near 110 at t = 7000 (six runs: "
               "76 to 147) and the mean time between broken nodes is 6.9 (6.3 to 7.5). Fig. 9 at "
-              "m = 10 (0.8) is not matched either (0.65 to 0.72 here). These numbers are not "
-              "asserted in the tests.",
+              "m = 10, 11, 12 (about 0.80, 0.55, 0.20) is not matched either (0.65, 0.40, 0.135 "
+              "here), nor are the printed maxima of the mean inverse distance. These numbers are "
+              "not asserted in the tests. Removing only the most loaded node at a time, which the "
+              "paper does not describe, would fit the late stage of Fig. 1 better (12.F.3); it is "
+              "not implemented.",
     ),
     analytic=("overload_star_load", "overload_minimum_largest_load"),
     verification=(
         _T + "test_load_is_betweenness_over_ordered_pairs",
         _T + "test_attachment_follows_eq_1",
         _T + "test_growth_without_overload_and_an_exact_breakdown_cycle",
-        _T + "test_fig_1_maxima_and_times_lie_within_the_spread_of_runs",
-        _T + "test_giant_component_share_of_fig_9",
+        _T + "test_fig_1_maxima_and_times_lie_within_the_spread_of_runs[preferential]",
+        _T + "test_fig_1_maxima_and_times_lie_within_the_spread_of_runs[random]",
+        _T + "test_giant_component_share_of_fig_9[m=6]",
+        _T + "test_giant_component_share_of_fig_9[m=8]",
     ),
 )
 

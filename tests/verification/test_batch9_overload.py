@@ -248,6 +248,56 @@ def test_growth_without_overload_and_an_exact_breakdown_cycle() -> None:
     assert r.series["links"][1:].tolist() == [1, 2, 0, 1, 2, 3]
 
 
+@pytest.mark.parametrize(("attachment", "largest", "links", "first_breakdown"),
+                         [("preferential", 159, 1133, 840), ("random", 207, 2030, None)],
+                         ids=["preferential", "random"])
+def test_fig_1_maxima_and_times_lie_within_the_spread_of_runs(
+        attachment: str, largest: int, links: int, first_breakdown: int | None) -> None:
+    """Figs. 1 and 3 of the source show one 'typical run' each (C_B^max = 700,
+    m0/2 = m = 12) and print the largest values reached: S_max = 159 and
+    L_max = 1133 with preferential attachment (first overload at t ≈ 840), S_max =
+    207 and L_max = 2030 with random attachment.  Eight runs of 3000 links here:
+    each printed value must lie within two standard deviations of the runs (where
+    a single run of the same process lies 19 times in 20), and every run must have
+    broken up by the end, as in both figures."""
+    e = ensemble("PM-189", n=8, seed=21, max_time=3000, attachment=attachment)
+
+    def consistent(name: str, printed: float) -> bool:
+        x = e.scalars[name].astype(float)
+        return bool(abs(printed - x.mean()) < 2.0 * x.std(ddof=1))
+
+    assert consistent("largest_component_max", largest)
+    assert consistent("links_max", links)
+    if first_breakdown is not None:
+        assert consistent("first_breakdown_time", first_breakdown)
+    # the network has broken up by the end: the largest component is far below its maximum
+    assert np.all(e.scalars["largest_component"] < 0.5 * e.scalars["largest_component_max"])
+
+
+def _forms_giant_component(m: int, seed: int) -> bool:
+    """Eq. (10) of the source for one run of the ICA case with c_B^max = 5 and
+    m0 = 2m: S > N/2 at every time with 3 m0 <= N(t) <= 6 m0, N(t) = m0 + t/m."""
+    m0 = 2 * m
+    r = simulate("PM-189", seed=seed, max_time=5 * m0 * m, initial_nodes=m0, links_per_node=m,
+                 max_load=0.0, max_load_per_node=5.0)
+    t = r.t
+    n_t = m0 + t / m
+    inside = (n_t >= 3 * m0) & (n_t <= 6 * m0)
+    return bool(np.all(r.series["largest connected component"][inside] > n_t[inside] / 2.0))
+
+
+@pytest.mark.parametrize(("m", "printed"), [(6, 0.90), (8, 0.94)], ids=["m=6", "m=8"])
+def test_giant_component_share_of_fig_9(m: int, printed: float) -> None:
+    """Fig. 9 of the source: the share of runs of the ICA case (c_B^max = 5, m0 = 2m,
+    preferential attachment) that form a giant component by the criterion of
+    Eq. (10), read off the figure as 0.90 for m = 6 and 0.94 for m = 8.  100 runs
+    each; the count must be compatible with the printed share (two-sided binomial
+    test at the 1 % level; the reading of the figure is good to about 0.02)."""
+    runs = 100
+    formed = sum(_forms_giant_component(m, seed) for seed in range(runs))
+    assert stats.binomtest(formed, runs, printed).pvalue > 0.01
+
+
 # ---------------------------------------------------------------- PM-156
 def _graph(g: nx.Graph) -> StaticGraph:
     edges = np.asarray(list(g.edges()), np.int64)
