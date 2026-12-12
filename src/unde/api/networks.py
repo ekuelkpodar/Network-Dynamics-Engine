@@ -139,6 +139,18 @@ GENERATOR_INFO: list[dict[str, Any]] = [
                 _f("mean_degree", "Mean degree", "float", 3.0,
                    "Average number of links leaving a node (and, equally, arriving at one).", min=0)]},
 ]
+GENERATOR_INFO.append(
+    {"name": "reaction_network", "label": "Reaction network (metabolites and reactions)", "seeded": True,
+     "summary": "For the flux cascade. The first nodes are metabolites, the rest reactions; an arrow "
+                "from a metabolite to a reaction means the reaction consumes it, an arrow from a "
+                "reaction to a metabolite that it produces it. Every reaction consumes one or two "
+                "random metabolites and produces one or two others. A reversible reaction takes two "
+                "nodes, one per direction.",
+     "fields": [_f("metabolites", "Metabolites", "int", 150, "Number of metabolite nodes (numbered "
+                   "from 0).", min=4, max=20000),
+                _f("reactions", "Reactions", "int", 200, "Number of reactions.", min=1, max=20000),
+                _f("reversible", "Share reversible", "float", 0.3,
+                   "Probability that a reaction is reversible.", min=0, max=1)]})
 _INFO = {g["name"]: g for g in GENERATOR_INFO}
 assert set(_INFO) == set(GENERATORS)
 
@@ -167,6 +179,8 @@ def build(generator: str, args: dict[str, Any], seed: int | None) -> Any:
         n = int(np.prod(args["shape"]))
     elif generator == "directed_lattice":
         n = (int(args["steps"]) + 1) * int(args["width"])
+    elif generator == "reaction_network":
+        n = int(args["metabolites"]) + 2 * int(args["reactions"])
     if n is None or n < 1 or n > MAX_NODES:
         raise ValueError(f"number of nodes must be between 1 and {MAX_NODES:,}")
     if generator == "complete" and n > 5000:

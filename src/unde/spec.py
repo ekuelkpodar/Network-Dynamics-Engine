@@ -309,13 +309,17 @@ class OdeRule(_Frozen):
       dI/dt = R0 (1 + f) S I - (1 + f) I (Bauch and Earn 2004, Eqs. 10-11).
     * ``kinase-cascade``  no network; the 22 species of a three-tier kinase
       cascade with mass-action enzyme reactions (Huang and Ferrell 1996, Eqs. 1-28).
+    * ``attention-competition``  no network; N topics with content volume L_i and
+      memory Y_i, dL_i/dt = r_p L_i (1 - (r_c/K) Y_i - c sum_{j != i} L_j),
+      dY_i/dt = L_i - alpha Y_i (Lorenz-Spreen et al. 2019, Eqs. 1-3).
     """
 
     kind: Literal["ode"] = "ode"
     system: Literal["bass", "kuramoto", "swing", "replicator", "wilson-cowan", "morris-lecar",
                     "hodgkin-huxley", "gompertz", "bouchaud-mezard", "car-following",
                     "qif-network", "qif-rate",
-                    "ross-macdonald", "vaccination-sir", "kinase-cascade"]
+                    "ross-macdonald", "vaccination-sir", "kinase-cascade",
+                    "attention-competition"]
     variables: tuple[str, ...]
 
 
@@ -1352,6 +1356,49 @@ class OpinionUpdateRule(_Frozen):
         return self
 
 
+class FluxCascadeRule(_Frozen):
+    """Loss of reactions that can no longer carry a steady flux (engine E8, on a
+    directed two-sided network of metabolites and reactions).
+
+    Nodes 0 .. ``metabolites`` - 1 are metabolites, the others reaction nodes;
+    an arc metabolite -> reaction means the reaction consumes the metabolite,
+    an arc reaction -> metabolite that it produces it.  After the removal of
+    one or more reactions, every metabolite left without a producer or without
+    a consumer is deleted, then every reaction linked to a deleted metabolite,
+    and so on until nothing changes.  Metabolites without a producer or a
+    consumer in the intact network, and those listed in ``reservoirs``, are
+    exempt.  ``reversible`` names the choice parameter that says whether two
+    reaction nodes whose arcs are mirror images are the two halves of one
+    reversible reaction; if so, a half is deleted when the other half is the
+    only producer or the only consumer of a metabolite.
+    """
+
+    kind: Literal["flux-cascade"] = "flux-cascade"
+    metabolites: str
+    reservoirs: str
+    reversible: str
+
+
+class ActivityEnergyRule(_Frozen):
+    """An activity field coupled to a conserved energy field on a square lattice
+    (engine E1, no input network): the Langevin equations
+
+        d rho/dt = (a + omega E) rho - b rho^2 - c rho^3 + D lap(rho) + sigma sqrt(rho) xi,
+        d E/dt   = D lap(rho)
+
+    (di Santo, Burioni, Vezzani, Muñoz 2016, Eq. 2).  ``ensemble`` names the
+    choice parameter that selects ``self-organized`` (open boundaries; a random
+    site is given a little activity and energy whenever all activity has died,
+    and one step is the avalanche that follows) or ``fixed-energy`` (periodic
+    boundaries, no driving; one step is one unit of time).  The other
+    parameters have fixed names: a, b, c, omega, diffusion, noise, side, kick,
+    dt, initial_energy and initial_density.
+    """
+
+    kind: Literal["activity-energy"] = "activity-energy"
+    ensemble: str
+
+
 AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProcessRule
            | BranchingRule | LoadRule | StructuralRule
            | TemporalOdeRule | GroupUpdateRule | AgentRule | AssignmentRule | NetworkSolveRule
@@ -1366,7 +1413,8 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | TippingCascadeRule
            | EdgeChoiceRule | GrowthOverloadRule | PacketRoutingRule
            | OpinionUpdateRule
-           | WalkerLoadRule | SelfAvoidingWalkRule)
+           | WalkerLoadRule | SelfAvoidingWalkRule
+           | FluxCascadeRule | ActivityEnergyRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 

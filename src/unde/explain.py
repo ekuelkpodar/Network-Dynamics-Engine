@@ -24,6 +24,7 @@ from . import (
     models,
 )
 from . import explain_biology as explain_biology
+from . import explain_bistable as explain_bistable
 from . import explain_contagion as explain_contagion
 from . import explain_exchange as explain_exchange
 from . import explain_finance as explain_finance
@@ -97,6 +98,8 @@ def _a(word: str) -> str:
 def how_it_works(spec: ModelSpec, variant: str | None = None) -> list[str]:
     """The model's rule as a list of plain sentences."""
     rule = spec.rule_for(variant)
+    if (bistable := explain_bistable.how(spec, rule)) is not None:
+        return bistable
     if (oscillators := explain_oscillators.how(spec, rule)) is not None:
         return oscillators
     walks2 = explain_walks2.how(spec, rule)
@@ -1317,6 +1320,8 @@ def threshold_hints(spec: ModelSpec, graph: Any, p: dict[str, Any]) -> list[dict
         hint(text)
     for text in explain_opinion2.hints(spec, graph, p):
         hint(text)
+    for text in explain_bistable.hints(spec, graph, p):
+        hint(text)
     for text in explain_walks2.hints(spec, graph, p):
         hint(text)
     if getattr(graph, "kind", "none") != "static":
@@ -1364,6 +1369,8 @@ def threshold_hints(spec: ModelSpec, graph: Any, p: dict[str, Any]) -> list[dict
 def what_to_watch(spec: ModelSpec, variant: str | None = None) -> list[str]:
     """The quantities a run reports, in words."""
     rule = spec.rule_for(variant)
+    if (bistable := explain_bistable.watch(spec, rule)) is not None:
+        return bistable
     if (oscillators := explain_oscillators.watch(spec, rule)) is not None:
         return oscillators
     walks2 = explain_walks2.watch(spec, rule)

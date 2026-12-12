@@ -4282,3 +4282,7 @@ BLOCKED.update(BLOCKED_CONTAGION)
 from .catalogue_overload import OVERLOAD_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *OVERLOAD_SPECS)
+from .catalogue_bistable import BISTABLE_SPECS, BLOCKED_BISTABLE  # noqa: E402
+
+SPECS = (*SPECS, *BISTABLE_SPECS)
+BLOCKED.update(BLOCKED_BISTABLE)
