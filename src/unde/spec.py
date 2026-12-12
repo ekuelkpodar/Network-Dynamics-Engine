@@ -1942,6 +1942,97 @@ class TangledNatureRule(_Frozen):
     initial_population: str
 
 
+# ------------------------------------------------ E1 rules: learning in games
+class MatrixGameRule(_Frozen):
+    """Every node plays the same two-person matrix game with each of its
+    neighbours and changes its strategy by a learning procedure (engine E1,
+    on an undirected static graph without link weights).
+
+    ``payoffs`` names a vector parameter: the K x K payoff matrix G written
+    row by row, G[v][w] being what a player using strategy v gets from one
+    neighbour using strategy w.  A node uses one strategy against all its
+    neighbours and its payoff is the sum over them.  ``states`` are the names
+    of the strategies of the default matrix (with another K the strategies
+    are numbered).  ``start`` names a choice parameter: ``seeded`` starts the
+    initially chosen nodes on strategy 1 and all others on strategy 0;
+    ``uniform`` gives every node a strategy drawn uniformly at random.
+
+    ``procedure`` is how strategies change:
+
+    * ``log-linear``  Continuous time.  Every node revises at the moments of
+      its own Poisson stream of rate 1.  A revising node picks strategy v with
+      probability proportional to exp(beta x its payoff from v against its
+      neighbours' current strategies); ``sensitivity`` names beta.  One step
+      of the engine is one unit of time.  There is no end state.
+    * ``regret-matching``  Discrete periods, all nodes at once.  After t
+      periods a node that last played j switches to k with probability
+      max(D(j, k), 0) / mu, D(j, k) being the gain in its average payoff over
+      the t periods had it played k in every period in which it played j;
+      otherwise it repeats j.  mu is the parameter named by ``inertia`` times
+      (K - 1) x (largest number of neighbours) x (largest payoff difference
+      between two strategies against the same strategy), the smallest value
+      for which the probabilities are always valid.  One step is one period.
+      A run ends when play has reached a state that can never change again.
+
+    ``default_steps`` is the number of steps of a run that gives no limit.
+    """
+
+    kind: Literal["matrix-game"] = "matrix-game"
+    procedure: Literal["log-linear", "regret-matching"]
+    states: tuple[str, ...]
+    payoffs: str
+    start: str
+    sensitivity: str = ""
+    inertia: str = ""
+    default_steps: int | None = None
+
+    @model_validator(mode="after")
+    def _check(self) -> MatrixGameRule:
+        if len(self.states) < 2 or len(set(self.states)) != len(self.states):
+            raise ValueError("needs at least two different strategies")
+        needed = "sensitivity" if self.procedure == "log-linear" else "inertia"
+        if not getattr(self, needed):
+            raise ValueError(f"{self.procedure} needs the field {needed}")
+        return self
+
+
+class NeighbourLearningRule(_Frozen):
+    """Agents that choose between a known action and a new one of unknown
+    quality, learning from their own trials and those of the agents they
+    observe (engine E1, on a static graph without link weights).
+
+    The new action pays 1 with probability q and 0 otherwise.  It is either
+    good (q is the parameter named by ``success``, above 1/2) or bad
+    (q = 1 - that value); the known action pays 1 or 0 with probability 1/2
+    and teaches nothing.  ``truth`` names a choice parameter saying which is
+    the case (``better`` or ``worse``).  Every agent holds a belief: its
+    probability that the new action is good.
+
+    Time is discrete.  In every period each agent takes the new action if its
+    belief is at least 1/2 and the known action otherwise; then it sees the
+    outcomes of its own trial and of the trials of the agents it observes (on
+    an undirected graph its neighbours, on a directed graph the nodes its
+    links point to) and updates its belief by Bayes' rule.  Agents draw no
+    conclusion from what others choose, only from the outcomes.
+
+    Starting beliefs: the initially chosen nodes hold the parameter named by
+    ``prior_seeded`` and all others ``prior_others``; with init mode
+    ``values`` the starting belief of every node is given.  One step of the
+    engine is one period.  A run ends when nobody takes the new action (no
+    belief can change any more).  ``states`` are the names of the two
+    actions; ``default_steps`` is the number of steps of a run that gives no
+    limit.
+    """
+
+    kind: Literal["neighbour-learning"] = "neighbour-learning"
+    states: tuple[str, str]
+    success: str
+    truth: str
+    prior_seeded: str
+    prior_others: str
+    default_steps: int | None = None
+
+
 AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProcessRule
            | BranchingRule | LoadRule | StructuralRule
            | TemporalOdeRule | GroupUpdateRule | AgentRule | AssignmentRule | NetworkSolveRule
@@ -1967,7 +2058,8 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | RotorWalkRule
            | LoadPropagationRule
            | PortfolioContagionRule
-           | TrapHoppingRule | CatalyticNetworkRule | TangledNatureRule)
+           | TrapHoppingRule | CatalyticNetworkRule | TangledNatureRule
+           | MatrixGameRule | NeighbourLearningRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 
