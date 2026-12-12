@@ -1479,6 +1479,134 @@ PRIORITY_LIST = ModelSpec(
     ),
 )
 
+# ---------------------------------------------- batch 6: differential equations
+SWING = ModelSpec(
+    id="PM-117", name="Second-order Kuramoto (swing equation)", engine="E4",
+    summary="A power grid as coupled rotating machines: generators feed power in, consumers take "
+            "it out, and lines carry power between machines whose phases differ. Inertia lets a "
+            "short fault throw the grid out of step for good.",
+    rule=OdeRule(system="swing", variables=("theta", "velocity")),
+    params=(
+        ParamSpec(name="power", symbol="P", kind="scalar-or-node-vector",
+                  meaning="power fed in at each node: positive for a generator, negative for a "
+                          "consumer; one number for all nodes or one per node",
+                  source_symbol="P_i (Eq. 21), W_i (Eq. 20)"),
+        ParamSpec(name="coupling", symbol="K", lower=0.0,
+                  meaning="largest power a line can carry; multiplied by the weight of the line "
+                          "if lines have weights",
+                  source_symbol="K (Eq. 16), P^MAX (Eq. 21)"),
+        ParamSpec(name="damping", symbol="α", kind="scalar-or-node-vector", lower=0.0,
+                  meaning="dissipation: one number for all nodes or one per node", unit="1/time",
+                  default=0.1, default_origin="source",
+                  default_reason="captions of Figs. 4, 5 and 6: 'Dissipation is α = 0.1'"),
+        ParamSpec(name="start", symbol="start", kind="choice", choices=("locked", "random"),
+                  meaning="where a run starts when no initial values are given: in the "
+                          "phase-locked state (all nodes turning together), or from random "
+                          "phases at zero velocity",
+                  default="locked", default_origin="source",
+                  default_reason="Fig. 4b and 4c: the grid is in steady operation before the "
+                                 "fault. How that state is computed (Newton's method from equal "
+                                 "phases) is ours"),
+        ParamSpec(name="fault_node", symbol="f", lower=0.0,
+                  meaning="index of the node where the fault occurs; its received power is "
+                          "recorded over time",
+                  default=0.0, default_origin="chosen",
+                  default_reason="a node has to be named; the source perturbs its consumers "
+                                 "one at a time (Figs. 4-7)"),
+        ParamSpec(name="fault_power", symbol="ΔP",
+                  meaning="extra power the faulty node absorbs while the fault lasts (0: no fault)",
+                  default=0.0, default_origin="chosen",
+                  default_reason="no fault unless asked for; the source uses ΔP = 1 and 1.5 "
+                                 "(Fig. 4) and searches for the smallest ΔP that breaks the "
+                                 "grid (Figs. 5-7)",
+                  source_symbol="ΔP, ΔP_1"),
+        ParamSpec(name="fault_start", symbol="t_f", lower=0.0, meaning="time at which the fault begins",
+                  unit="time", default=50.0, default_origin="source",
+                  default_reason="Fig. 4a: the pulse is drawn starting at time 50"),
+        ParamSpec(name="fault_duration", symbol="Δt", lower=0.0, meaning="how long the fault lasts",
+                  unit="time", default=2.0, default_origin="source",
+                  default_reason="Fig. 4 caption: 'The duration is Δt = 2 units'"),
+    ),
+    substrates=("static",),
+    source=SourceRef(
+        registry_source="https://doi.org/10.1140/epjb/e2008-00098-8",
+        implemented_from="Filatrella, Nielsen, Pedersen, 'Analysis of a power grid using a "
+                         "Kuramoto-like model', Eur. Phys. J. B 61, 485 (2008); read as the authors' "
+                         "arXiv version arXiv:0705.1305v2 (the resubmitted manuscript)",
+        url="https://arxiv.org/abs/0705.1305", read="full",
+        locations="Eqs. (16) and (20): the model on a network with adjacency a_ij; Eq. (21): the "
+                  "circuit of Fig. 3a; Eq. (22) and Fig. 3c: lines with different P^MAX; Fig. 4 and "
+                  "its caption: the fault (ΔP for a time Δt) and α = 0.1; Figs. 5-7: thresholds",
+        notes="The registry row lists inertia as a parameter. The source's equation is written in "
+              "normalised units in which the inertia does not appear: it is absorbed into α "
+              "(Eq. 17), K (Eq. 18) and the powers (Eq. 19). The model is implemented in those "
+              "units. Edge weights multiply the coupling, so that every line can have its own "
+              "P^MAX (Eq. 22). The fault lowers the power of one node by ΔP during "
+              "[t_f, t_f + Δt): Fig. 4a plots the absorbed power of the consumer rising from 2 to "
+              "3. The source gives no value of P^MAX for Fig. 4 and does not say how 'unstable' "
+              "is decided in Figs. 5-7. power_received is K sum_j a_ij sin(θ_j − θ_i) at the "
+              "fault node, positive when power flows in; Fig. 4 plots the same quantity with the "
+              "opposite sign. The source assumes the same dissipation everywhere in Eq. (15) but "
+              "varies it between generators and consumers in Fig. 7, hence one value per node is "
+              "accepted. The phase-locked start exists only if the lines can carry the power; "
+              "otherwise the run is refused and initial values or start = 'random' are needed.",
+    ),
+    analytic=("swing_synchronous_frequency", "swing_mean_frequency", "swing_free_rotor",
+              "swing_star_locked_difference"),
+    verification=(
+        "tests/verification/test_e4_swing.py::test_swing_matches_independent_integration",
+        "tests/verification/test_e4_swing.py::test_swing_uncoupled_rotors_closed_form",
+        "tests/verification/test_e4_swing.py::test_swing_mean_frequency_closed_form",
+        "tests/verification/test_e4_swing.py::test_swing_locked_state_of_fig_3a",
+        "tests/verification/test_e4_swing.py::test_swing_fig_4_fault_outcomes",
+        "tests/verification/test_e4_swing.py::test_swing_fig_5a_thresholds",
+    ),
+)
+
+REPLICATOR = ModelSpec(
+    id="PM-053", name="Replicator dynamics", engine="E4",
+    summary="Shares of competing strategies in a large population: a strategy's share grows when "
+            "it earns more than the population average and shrinks when it earns less.",
+    rule=OdeRule(system="replicator", variables=("s",)),
+    params=(
+        ParamSpec(name="payoff", symbol="A", kind="vector",
+                  meaning="payoff matrix, row by row: entry (i, j) is the payoff to strategy i "
+                          "against strategy j; n × n numbers for n strategies",
+                  default=(2.0, 1.0, 5.0, 5.0, 1.0, 0.0, 1.0, 4.0, 3.0), default_origin="source",
+                  default_reason="Sec. 3, p. 151: the matrix with rows (2, 1, 5), (5, α, 0), "
+                                 "(1, 4, 3), with α = 1, the case worked through on p. 153"),
+    ),
+    substrates=("none",),
+    source=SourceRef(
+        registry_source="https://doi.org/10.1016/0025-5564(78)90077-9",
+        implemented_from="Taylor, Jonker, 'Evolutionarily stable strategies and game dynamics', "
+                         "Mathematical Biosciences 40, 145-156 (1978)",
+        url="http://www.dklevine.com/archive/refs4457.pdf", read="full",
+        locations="Eq. (2): ds_i/dt = s_i [F(i|s) − F(s|s)]; Sec. 2, p. 148: linear games, "
+                  "F(i|p) = a_i p and F(q|p) = qAp; Sec. 3, pp. 150-153: the two example matrices, "
+                  "their equilibria and eigenvalues; Sec. 4: the linearisation and its matrix G",
+        notes="Read from a scan of the published article with an OCR text layer; the matrices and "
+              "displayed formulas were read from the page images. The source defines the dynamic "
+              "for any fitness function F(i|s); implemented is the linear game, fitness = A s, "
+              "which is what the registry's parameter (a payoff matrix) describes. The source's "
+              "discrete-generation dynamic (Eqs. 3-4) is not implemented. The source gives no "
+              "initial shares: by default they are drawn uniformly from all possible mixes, "
+              "afresh in every realisation, unless given. The equations are integrated for "
+              "the logarithms of the shares, which is the same dynamic and keeps shares positive "
+              "and accurate when they become very small. A strategy with share 0 stays at 0. "
+              "The model is aggregate: it has no network.",
+    ),
+    analytic=("replicator_interior_equilibrium", "replicator_stability_eigenvalues",
+              "replicator_is_regular_ess", "replicator_constant_advantage"),
+    verification=(
+        "tests/verification/test_e4_replicator.py::test_replicator_matches_independent_integration",
+        "tests/verification/test_e4_replicator.py::test_replicator_two_strategies_closed_form",
+        "tests/verification/test_e4_replicator.py::test_replicator_taylor_jonker_equilibria",
+        "tests/verification/test_e4_replicator.py::test_replicator_stable_below_alpha_3_unstable_above",
+        "tests/verification/test_e4_replicator.py::test_replicator_spiral_rate_of_cyclic_game",
+    ),
+)
+
 SPECS: tuple[ModelSpec, ...] = (
     SI, SIS, SIR, SIRS, SEIR, SEIRS,
     INDEPENDENT_CASCADE, LINEAR_THRESHOLD, WATTS,
@@ -1491,6 +1619,7 @@ SPECS: tuple[ModelSpec, ...] = (
     DC_POWER_FLOW, RANDOM_FUSE, AUCTION,
     EISENBERG_NOE, DEBTRANK, ROGERS_VERAART,
     SUPERMARKET, PRIORITY_LIST,
+    SWING, REPLICATOR,
 )
 
 #: Registry rows that were attempted and could not be implemented, with the reason.
@@ -1500,4 +1629,10 @@ BLOCKED: dict[str, str] = {
     "PM-038": "Jackson queueing network: source (Jackson 1957, Operations Research 5(4), 518) is behind "
               "a paywall (HTTP 403 at pubsonline.informs.org) and OpenAlex lists no open copy; "
               "no substitute approved.",
+    "PM-070": "FitzHugh-Nagumo network: source (FitzHugh 1961, Biophysical Journal 1(6), 445-466) could "
+              "not be read: the publisher's page refused automated access (HTTP 403 at cell.com) "
+              "and PubMed Central (PMC1366333) offers page images only, behind an automated-access "
+              "check; no text was obtained. Its abstract describes a model of one nerve membrane, "
+              "so the network coupling the registry lists would in any case need another source. "
+              "No substitute approved.",
 }

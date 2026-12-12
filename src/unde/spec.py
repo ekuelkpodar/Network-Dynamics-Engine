@@ -195,10 +195,17 @@ class OdeRule(_Frozen):
     * ``kuramoto``  one phase per node of a static graph,
       d theta_i / dt = omega_i + k sum_j A_ij sin(theta_j - theta_i), with k the
       coupling divided by 1, the number of nodes or the mean degree.
+    * ``swing``  a phase and a velocity per node of a static graph,
+      d2 theta_i / dt2 = P_i - alpha_i d theta_i / dt + K sum_j A_ij sin(theta_j - theta_i),
+      with the power P_i of one node lowered by a fixed amount during one
+      interval of time (Filatrella, Nielsen, Pedersen 2008, Eqs. 16, 20-21).
+    * ``replicator``  no network; shares s_i of n strategies with payoff matrix A,
+      d s_i / dt = s_i [(A s)_i - s A s] (Taylor and Jonker 1978, Eq. 2 for a
+      linear game).
     """
 
     kind: Literal["ode"] = "ode"
-    system: Literal["bass", "kuramoto"]
+    system: Literal["bass", "kuramoto", "swing", "replicator"]
     variables: tuple[str, ...]
 
 

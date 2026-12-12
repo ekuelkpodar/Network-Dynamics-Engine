@@ -745,3 +745,123 @@ def btw_reported_exponents() -> dict[str, float]:
     the lifetime slope is not (this implementation gives about 0.5).
     """
     return {"size": 0.98, "lifetime": 0.42}
+
+
+# ----------------------------------------------------- swing equation
+def swing_synchronous_frequency(power: Any, damping: Any) -> float:
+    """The common velocity of a phase-locked state of
+    d2 theta_i/dt2 = P_i - alpha_i d theta_i/dt + K sum_j a_ij sin(theta_j - theta_i)
+    (Filatrella et al. 2008, Eq. 20) on an undirected network: sum(P) / sum(alpha).
+
+    Own derivation, exact: in a locked state all velocities are equal and all
+    accelerations vanish; summing the equations over the nodes cancels the
+    coupling terms in pairs.  ``power`` and ``damping`` hold one value per node.
+    """
+    return float(np.sum(power) / np.sum(damping))
+
+
+def swing_mean_frequency(t: Any, mean_power: float, damping: float,
+                         mean_velocity_0: float = 0.0) -> NDArray[np.float64]:
+    """The average velocity over the nodes at time t when every node has the same
+    damping alpha, on any undirected network and for any coupling:
+    P/alpha + (v0 - P/alpha) exp(-alpha t), with P the mean power.
+
+    Own derivation, exact: summing Eq. 20 of Filatrella et al. (2008) over the
+    nodes cancels the coupling, leaving a linear equation for the mean velocity.
+    """
+    level = mean_power / damping
+    return np.asarray(level + (mean_velocity_0 - level) * np.exp(-damping * np.asarray(t, float)))
+
+
+def swing_free_rotor(t: Any, power: float, damping: float, theta_0: float = 0.0,
+                     velocity_0: float = 0.0) -> tuple[NDArray[np.float64], NDArray[np.float64]]:
+    """Phase and velocity of one machine without lines (K = 0), the solution of
+    d2 theta/dt2 = P - alpha d theta/dt:
+    velocity = P/alpha + (v0 - P/alpha) e^{-alpha t},
+    theta = theta0 + (P/alpha) t + (v0 - P/alpha)(1 - e^{-alpha t})/alpha."""
+    t = np.asarray(t, float)
+    level = power / damping
+    decay = np.exp(-damping * t)
+    return (np.asarray(theta_0 + level * t + (velocity_0 - level) * (1.0 - decay) / damping),
+            np.asarray(level + (velocity_0 - level) * decay))
+
+
+def swing_star_locked_difference(consumer_power: float, n_generators: int, coupling: float) -> float:
+    """Phase of each generator minus the phase of the consumer in the locked state
+    of one consumer joined to ``n_generators`` identical generators that together
+    supply what it takes (the circuit of Filatrella et al. 2008, Fig. 3a and
+    Eq. 21, for two generators): arcsin(-P_consumer / (n K)).
+
+    From Eq. 21 at rest: 0 = P_consumer + n K sin(theta_generator - theta_consumer).
+    Raises ``ValueError`` when the lines cannot carry the power (|P| > n K).
+    """
+    x = -consumer_power / (n_generators * coupling)
+    if abs(x) > 1.0:
+        raise ValueError("no locked state: the consumer takes more than the lines can carry")
+    return math.asin(x)
+
+
+# ------------------------------------------------- replicator dynamics
+def _payoff_matrix(payoff: Any) -> NDArray[np.float64]:
+    a = np.asarray(payoff, np.float64)
+    if a.ndim == 1:
+        n = math.isqrt(a.size)
+        if n * n != a.size:
+            raise ValueError("the payoff matrix must be square")
+        a = a.reshape(n, n)
+    if a.ndim != 2 or a.shape[0] != a.shape[1]:
+        raise ValueError("the payoff matrix must be square")
+    return a
+
+
+def replicator_interior_equilibrium(payoff: Any) -> NDArray[np.float64] | None:
+    """The equilibrium of the linear game with every strategy present: the state p
+    with all p_i > 0 at which all fitnesses (A p)_i are equal (Taylor and Jonker
+    1978, Sec. 2).  Solves A p = c 1, sum(p) = 1 for (p, c).  Returns ``None``
+    when there is no such state or it is not unique."""
+    a = _payoff_matrix(payoff)
+    n = a.shape[0]
+    m = np.zeros((n + 1, n + 1))
+    m[:n, :n], m[:n, n], m[n, :n] = a, -1.0, 1.0
+    rhs = np.zeros(n + 1)
+    rhs[n] = 1.0
+    if abs(np.linalg.det(m)) < 1e-12 * max(1.0, float(np.abs(a).max())) ** n:
+        return None
+    p = np.linalg.solve(m, rhs)[:n]
+    return np.asarray(p) if np.all(p > 0) else None
+
+
+def replicator_stability_eigenvalues(payoff: Any, p: Any) -> NDArray[np.complex128]:
+    """Eigenvalues, on the subspace sum(x) = 0, of the linearisation of
+    ds_i/dt = s_i [(A s)_i - s A s] about an equilibrium p with every strategy
+    present: the matrix G with g_ij = p_i [a_ij - (pA)_j] (Taylor and Jonker 1978,
+    Sec. 4).  p is strictly stable when all real parts are negative.
+
+    The restriction to sum(x) = 0 is done as in the source: subtract the last
+    column from every column and drop the last row and column."""
+    a = _payoff_matrix(payoff)
+    p = np.asarray(p, np.float64)
+    g = p[:, None] * (a - (p @ a)[None, :])
+    reduced = (g - g[:, [-1]])[:-1, :-1]
+    return np.asarray(np.linalg.eigvals(reduced), np.complex128)
+
+
+def replicator_is_regular_ess(payoff: Any, p: Any) -> bool:
+    """Whether an equilibrium p with every strategy present is a regular ESS of
+    the linear game: x A x < 0 for every x != 0 with sum(x) = 0 (Taylor and Jonker
+    1978, Sec. 2, definition of a regular ESS, with full support).  Tested through
+    the symmetric part of A restricted to that subspace being negative definite."""
+    a = _payoff_matrix(payoff)
+    n = a.shape[0]
+    # columns: an orthonormal basis of the vectors that sum to zero
+    basis = np.linalg.svd(np.ones((1, n)))[2][1:].T
+    return bool(np.linalg.eigvalsh(basis.T @ (a + a.T) @ basis / 2.0).max() < 0)
+
+
+def replicator_constant_advantage(t: Any, share_0: float, advantage: float) -> NDArray[np.float64]:
+    """Share of strategy 1 of two when its fitness exceeds the other's by a
+    constant d whatever the mix (payoff rows (a, a) and (b, b), d = a - b):
+    Eq. 2 of Taylor and Jonker (1978) becomes ds/dt = d s (1 - s), whose solution
+    is s(t) = s0 e^{dt} / (1 - s0 + s0 e^{dt})."""
+    grow = np.exp(advantage * np.asarray(t, float))
+    return np.asarray(share_0 * grow / (1.0 - share_0 + share_0 * grow))

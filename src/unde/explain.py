@@ -8,6 +8,7 @@ which approximation it rests on.
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -199,6 +200,49 @@ def _how_phase4(spec: ModelSpec, rule: Any) -> list[str]:
             "The run starts at time 0 with no earlier events. Event times are sampled exactly, "
             "one event at a time, not on a time grid. For each event the run records whether it "
             "came from the background rate or was triggered by earlier events.",
+        ]
+    if isinstance(rule, OdeRule) and rule.system == "swing":
+        return [
+            "Every node is a rotating machine of a power grid: a generator that feeds power in "
+            f"(positive {_sym(spec, 'power')}) or a consumer that takes power out (negative). "
+            "Its state is a phase, an angle, and the velocity at which that angle turns, "
+            "measured relative to the grid's standard frequency.",
+            "Every link is a power line. It carries power from the machine that is ahead in "
+            f"phase to the one behind: {_sym(spec, 'coupling')} times the sine of the phase "
+            "difference (times the weight of the line if lines have weights). A line can never "
+            f"carry more than {_sym(spec, 'coupling')}.",
+            "A machine speeds up when it gets more power than it loses: its acceleration is its "
+            f"own power, minus {_sym(spec, 'damping')} times its velocity (friction), plus the "
+            "power arriving over its lines.",
+            "When supply, demand and lines are in balance, all machines turn at the same "
+            "velocity with fixed phase differences: the grid is in step (phase-locked). By "
+            "default the run starts in that state; it can also start from random phases at "
+            "zero velocity, or from values you give.",
+            f"A fault can be switched on: from time {_sym(spec, 'fault_start')} "
+            f"and for a duration {_sym(spec, 'fault_duration')}, node {_sym(spec, 'fault_node')} "
+            f"absorbs {_sym(spec, 'fault_power')} more power than usual. The extra energy "
+            "comes out of the rotation of the machines.",
+            "After the fault the grid either swings back into step, or it stays out of step "
+            "for good: because the machines have inertia, both outcomes are possible for the "
+            "same grid.",
+            "There is no randomness apart from a random start, if you choose one. The "
+            "equations are integrated numerically to high accuracy up to the time limit you set.",
+        ]
+    if isinstance(rule, OdeRule) and rule.system == "replicator":
+        return [
+            "There is no network: the model follows the shares of a large population that use "
+            "each of several strategies. The shares add up to 1.",
+            f"The payoff matrix {_sym(spec, 'payoff')} says what a user of one strategy earns "
+            "against a user of another. A strategy's fitness is its average payoff against the "
+            "current mix of the population.",
+            "A strategy's share grows at a rate equal to its share times (its fitness minus the "
+            "average fitness of the population). Strategies that do better than average spread; "
+            "those that do worse shrink.",
+            "A strategy that is absent stays absent: the model has no mutation.",
+            "The run starts from shares you give, or from a mix drawn at random (every mix "
+            "equally likely).",
+            "Once the starting mix is fixed there is no randomness. The equations are integrated "
+            "numerically to high accuracy up to the time limit you set.",
         ]
     if isinstance(rule, OdeRule):
         return [
@@ -648,6 +692,49 @@ def _phase4_hints(spec: ModelSpec, graph: Any, p: dict[str, Any]) -> list[str]:
                        f"{est['eigenvalue']:.3g} (2/(π g(0)) divided by the largest adjacency "
                        f"eigenvalue) and {est['mean-field']:.3g} (2/(π g(0)) × ⟨k⟩/⟨k²⟩). Both are "
                        "approximations for well-connected networks without communities.")
+    if spec.id == "PM-117" and kind == "static":
+        n_nodes = graph.n_nodes
+        power = np.broadcast_to(np.asarray(p["power"], float), (n_nodes,))
+        damping = np.broadcast_to(np.asarray(p["damping"], float), (n_nodes,))
+        if float(damping.sum()) > 0:
+            v = analytic.swing_synchronous_frequency(power, damping)
+            out.append("If the grid is in step, all machines turn at the velocity (total power) / "
+                       f"(total damping) = {v:.3g} relative to the standard frequency"
+                       + (": supply and demand balance." if abs(v) < 1e-12 else "."))
+        need = power - damping * (float(power.sum()) / float(damping.sum())) if float(damping.sum()) > 0 else power
+        capacity = float(p["coupling"]) * np.asarray(graph.to_scipy().sum(axis=1)).ravel()
+        short = int(np.sum(np.abs(need) > capacity * (1 + 1e-12)))
+        if short:
+            out.append(f"{short} node(s) need more power than all their lines together can carry "
+                       "(|P| above K times the total line weight): the grid cannot be in step.")
+        else:
+            out.append("No node needs more power than its lines can carry. That is necessary for "
+                       "the grid to be in step, but not sufficient.")
+    if spec.id == "PM-053":
+        flat = np.asarray(p["payoff"], float)
+        size = math.isqrt(flat.size)
+        if size * size == flat.size and size >= 2:
+            eq = analytic.replicator_interior_equilibrium(flat)
+            if eq is None:
+                out.append("There is no single mix with all strategies present at which they all "
+                           "earn the same: at least one strategy is expected to die out, or there "
+                           "is a whole family of such mixes.")
+            else:
+                worst = float(analytic.replicator_stability_eigenvalues(flat, eq).real.max())
+                mix = ", ".join(f"{x:.3g}" for x in eq)
+                text = f"With all strategies present, they earn the same at the mix ({mix}). "
+                if worst < -1e-12:
+                    text += ("Mixes near it return to it (all eigenvalues of the linearised "
+                             "equations have negative real part)")
+                    text += ("; it is also an evolutionarily stable state."
+                             if analytic.replicator_is_regular_ess(flat, eq)
+                             else "; it is not an evolutionarily stable state all the same.")
+                elif worst > 1e-12:
+                    text += ("Mixes near it move away from it (an eigenvalue of the linearised "
+                             "equations has positive real part): expect a cycle, or strategies dying out.")
+                else:
+                    text += "The linearised equations do not decide whether nearby mixes return to it."
+                out.append(text)
     if spec.id == "PM-146":
         kappa = float(p["kappa"])
         out.append(f"Each event triggers κ = {kappa:.3g} further events on average at the start. "
@@ -748,6 +835,24 @@ def what_to_watch(spec: ModelSpec, variant: str | None = None) -> list[str]:
                 "How many events came from the background rate and how many were triggered by "
                 "earlier events.",
                 "On a network: how many events each node produced."]
+    if isinstance(rule, OdeRule) and rule.system == "swing":
+        return ["The frequency spread, the difference between the fastest and the slowest machine: "
+                "it returns to 0 when the grid is in step and stays large when it is not.",
+                "The power received by the fault node over its lines: steady in normal operation, "
+                "swinging after a fault, and oscillating for ever once the grid is out of step.",
+                "r, the order parameter: how closely the phases agree (1 means all equal).",
+                "Each node's final velocity and how far its phase has turned since the start.",
+                "Repeat with a larger fault or weaker lines: there is a smallest fault beyond "
+                "which the grid no longer recovers."]
+    if isinstance(rule, OdeRule) and rule.system == "replicator":
+        return ["The share of each strategy over time.",
+                "The average fitness of the population. It need not rise: the mix that the "
+                "population settles on is not in general the one with the highest average payoff.",
+                "Whether the shares settle on fixed values or keep moving: the largest swing of any "
+                "share over the second half of the run is 0 when they have settled.",
+                "The smallest share at the end: close to 0 when a strategy is dying out, or when "
+                "the mix runs along the edges, with each strategy almost alone in turn.",
+                "Across many runs from different starting mixes: whether they all end at the same mix."]
     if isinstance(rule, OdeRule):
         return ["F: the fraction of eventual buyers who have bought so far.",
                 "Sales over time: they rise to a peak and fall when imitation outweighs "

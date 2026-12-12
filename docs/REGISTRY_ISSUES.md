@@ -365,3 +365,113 @@ build their networks by stub pairing instead. Not fixed.
 8.26 The pre-run check does not see the graph for the sandpile, so a
 wrap-around lattice (the builder's default) is refused only when the run
 starts.
+
+## 9. Found while implementing batch 6
+
+### Blocked
+
+9.1 **PM-070 FitzHugh–Nagumo network: source not read.** The registry cites
+FitzHugh, Biophysical Journal 1(6), 445–466 (1961). The DOI leads to
+cell.com, which refused automated access (HTTP 403). OpenAlex lists the
+publisher's page as the only open copy. PubMed Central has the article
+(PMC1366333) as page images only, with no text, behind an automated-access
+check; its full-text service returned an empty text. Nothing beyond the
+abstract was obtained, so nothing is implemented. Separately, the abstract
+describes a model of a single nerve membrane (two variables, "BVP model");
+the registry row is a *network* with a coupling parameter. Unless the paper
+contains a coupled version, which the abstract does not suggest, the coupling
+would need a second source even once the paper is supplied.
+
+### Registry row disagrees with its source (the source was implemented)
+
+9.2 **PM-117 Second-order Kuramoto (swing equation): no inertia parameter.**
+The registry lists "inertia, damping, power injections, coupling K". The
+source (Filatrella, Nielsen, Pedersen 2008, read as arXiv:0705.1305v2) writes
+the model in normalised units, Eqs. 16 and 20, in which the inertia is
+absorbed into the dissipation α (Eq. 17), the coupling K (Eq. 18) and the
+powers (Eq. 19). Implemented with the source's three parameters. The fault
+(extra power ΔP absorbed by one node for a time Δt), which all of the
+source's numerical results use, is not in the registry row and was added.
+
+9.3 **PM-053 Replicator dynamics: scope.** The source (Taylor and Jonker
+1978) defines the dynamic for any fitness function and also a
+discrete-generation version (Eqs. 3–4). Implemented: the continuous dynamic
+(Eq. 2) for a linear game, which is what the registry's parameter (a payoff
+matrix) describes. The registry lists no substrate; the model has none.
+
+### What sources leave open
+
+9.4 **PM-117.** (a) P^MAX is not printed for Fig. 4. The verification uses
+1.5, which two features of the figure fix: the phase difference before the
+fault (about −0.73 = −arcsin(1/1.5)) and the amplitude of the delivered power
+out of step (3 = 2 P^MAX). (b) The time at which the fault starts (50) is
+read from Fig. 4a. (c) How "unstable" is decided in Figs. 5–7 is not stated;
+the tests use the spread of the velocities 150 time units after the fault.
+(d) Powers and line capacities are given only for the paper's own circuits,
+so `power` and `coupling` have no default. (e) The source starts from steady
+operation without saying how that state is obtained; the library computes it
+by Newton's method from equal phases.
+
+9.5 **PM-053.** No initial shares are given (Fig. 2 shows sample
+trajectories without their starting points). Default: a mix drawn uniformly
+from all possible mixes.
+
+### Errors and inconsistencies inside sources (not followed)
+
+9.6 **PM-117, cross-references.** The caption of Fig. 5 refers to the
+perturbation as "Fig. 4c" and to "stable (Fig. 4a) to unstable (Fig. 4b)";
+the panels are 4a (perturbation), 4b (stable) and 4c (unstable). The text
+likewise cites Fig. 4b for the permanent instability. The text calls the
+direct connection to the consumer "B" (dashed line) and the link between two
+generators "C" (dotted line); the caption of Fig. 3 has the two letters the
+other way round. The caption of Fig. 6 calls the six-node circuit of Fig. 3c
+a "nine bus system". The delivered power in Fig. 4 is plotted with the sign
+opposite to P^MAX[sin(θ₂−θ₁)+sin(θ₃−θ₁)] of Eq. 21 (it rests at −2).
+
+9.7 **PM-053, Lyapunov function on p. 156.** The function printed at the end
+of Sec. 4, F(x) = Π(1 + xᵢ/pᵢ) / (n + Σ xᵢ/pᵢ)ⁿ, is not monotone along
+trajectories when p is not uniform (second example with α = −1, a regular
+ESS: it failed to be monotone in 20 of 20 runs from random mixes; α = −5: 18
+of 20). Π sᵢ^pᵢ increased in every one of those runs. The statement it is
+meant to prove, that a regular ESS of a linear game attracts every mix with
+all strategies present, held in every run made.
+
+### Statements of sources that were not reproduced (not asserted in any test)
+
+9.8 **PM-117, Fig. 4c: "average slope of about 24 rad/time unit".** With
+P^MAX = 1.5 the phase difference θ₁ − θ₂ at time 200 is −4144, which matches
+the plotted curve (about −4150). Its slope is then 30 per time unit (the
+machine at −20 and the generators at +10, as P/α gives for machines that no
+longer exchange power on average), and 27.6 averaged from the start of the
+fault. 24 was not obtained. **Figs. 5b, 6 and 7 were not attempted:** the
+text does not say which circuit "two machines" in Fig. 5b is with a
+consumption of three units, nor which line capacities the horizontal axis of
+Fig. 6 scales. Fig. 5a is reproduced at the six points tested.
+
+9.9 **PM-053, limit cycle just above α = 3 (p. 151).** The paper states that
+at α = 3 the equilibrium "can be shown to be in fact stable by looking at
+higher-order terms" and that for α = 3 + ε with small ε > 0 there "must" be
+"a stable limit cycle surrounding the unstable equilibrium point". Neither
+was seen. At α = 3 a run started 1.4 × 10⁻³ from the equilibrium stayed
+between 1.08 × 10⁻³ and 1.45 × 10⁻³ from it for 3000 time units (about 530
+turns), with no decay. At α = 3.02, 3.2 and 4 runs started next to the
+equilibrium spiralled outwards until they ran along the edges of the
+triangle (smallest share below 10⁻⁵), without settling on a cycle inside.
+The paper's own last panel of Fig. 2 (α = 4) shows such an outward spiral.
+The eigenvalue statements (strictly stable if and only if α < 3; ESS if and
+only if α < 0) are reproduced and tested.
+
+### Engineering findings
+
+9.10 A run whose mix approaches the edges of the state space (9.9) could not
+be integrated in the shares themselves: shares below the absolute tolerance
+lost their sign and the solver failed. The replicator system is integrated
+in the logarithms of the shares. The differential-equation engine also gained
+a way to restart the integration at known jumps of the right-hand side (the
+fault of PM-117).
+
+9.11 As in 8.26, the pre-run check does not see the graph: a grid on which
+no phase-locked state exists is refused when the run starts, not by the
+check (the check does report nodes whose lines cannot carry their power).
+The interface has no input for initial phases or initial shares, nor a
+matrix editor: the payoff matrix is typed as a list of n × n numbers.
