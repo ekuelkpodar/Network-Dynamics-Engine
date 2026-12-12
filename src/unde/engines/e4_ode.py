@@ -16,6 +16,11 @@ A right-hand side may change abruptly at known times (``swing``: a fault that
 lasts for a fixed interval).  Such a system lists those times in ``breaks``;
 the integration is then restarted at each of them, so that no step of the
 solver straddles a jump.
+
+A system may need to see its solution between the recorded times: the height of
+a spike a millisecond wide, or the period of an oscillation, cannot be read off
+201 recorded rows.  Such a system gives a ``track`` function; it is handed the
+solution sampled ``TRACK_POINTS`` times inside every step the solver takes.
 """
 
 from __future__ import annotations
@@ -40,6 +45,8 @@ from .stepped import SteppedEngine, SteppedState, generator
 
 OUTPUT_STEPS = 200
 RTOL, ATOL = 1e-10, 1e-13
+#: samples handed to ``OdeSystem.track`` per step of the solver
+TRACK_POINTS = 8
 
 Vec = NDArray[np.float64]
 
@@ -71,6 +78,10 @@ class OdeSystem:
     summary: Callable[[NDArray[np.float64], NDArray[np.float64], dict[str, Any]], dict[str, Any]] | None = None
     #: per-node results, from (state, context, elapsed time)
     node: Callable[[Vec, dict[str, Any], float], dict[str, NDArray[Any]]] | None = None
+    #: follows the solution between recorded times: called after every integrated
+    #: interval with (times, states at those times as columns, context) and keeps
+    #: what it needs in the context of the realisation
+    track: Callable[[Vec, NDArray[np.float64], dict[str, Any]], None] | None = None
 
 
 # ----------------------------------------------------------------- Bass
@@ -386,16 +397,21 @@ class OdeEngine(SteppedEngine):
         if stop.max_time is None:
             raise ValueError("a differential-equation model has no natural end: give a max_time")
         system = self._system(state.compiled)
-        ctx = state.data["ctx"]
+        ctx, track = state.data["ctx"], system.track
         t0, t1 = state.time, float(stop.max_time) * (state.step + 1) / OUTPUT_STEPS
         cuts = sorted(b for b in system.breaks(ctx) if t0 < b < t1) if system.breaks else []
         for a, b in pairwise([t0, *cuts, t1]):
             part = system.piece(ctx, a, b) if system.piece else ctx
             sol = solve_ivp(system.rhs, (a, b), state.data["y"], method="DOP853", rtol=RTOL,
-                            atol=ATOL, args=(part,))
+                            atol=ATOL, args=(part,), dense_output=track is not None)
             if not sol.success:
                 raise RuntimeError(f"integration failed: {sol.message}")
             state.data["y"] = sol.y[:, -1]
+            if track is not None and sol.sol is not None:
+                # every step of the solver, cut into TRACK_POINTS equal parts
+                inner = np.linspace(sol.t[:-1], sol.t[1:], TRACK_POINTS, endpoint=False).T.ravel()
+                dense = np.append(inner, sol.t[-1])
+                track(dense, sol.sol(dense), ctx)
         state.time = t1
         return "time-limit" if state.step + 1 >= OUTPUT_STEPS else None
 

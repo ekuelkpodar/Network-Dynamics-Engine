@@ -936,3 +936,148 @@ and partial recovery from defaulted debtors (Chart 7).
 
 A generator for directed random graphs (`directed_random`) was added for
 this model: the paper's networks are directed with independent links.
+
+## 10.A neural package
+
+Wilson–Cowan (PM-072), Morris–Lecar (PM-187), Hodgkin–Huxley (PM-069); all
+three implemented on engine E4. PM-070 FitzHugh–Nagumo was not attempted
+(blocked earlier, see D-048).
+
+### 10.A.1 PM-072, PM-187, PM-069: the registry rows ask for a network, the sources define one unit
+
+All three rows claim the substrate "static" and call the interaction
+"pairwise additive"; PM-187 and PM-069 are named "… network" and list
+"coupling" and "synaptic weights" among their parameters. None of the three
+cited papers defines a network, a coupling between units, or a synapse:
+
+- PM-072: Wilson and Cowan (1972) treat one localised population made of an
+  excitatory and an inhibitory group ("we may neglect spatial interactions",
+  p. 2); the spatial extension is announced as a later paper. The "coupling
+  weights" of the row are the four constants c1…c4 between the two groups.
+- PM-187: Morris and Lecar (1981) model one patch of muscle membrane at a
+  uniform potential. The row's "two-variable" model is the paper's V,
+  N-reduced system (Eq. 9); the paper's main model has three variables
+  (Eq. 1). Both are implemented; the reduced one is the default.
+- PM-069: Hodgkin and Huxley (1952) model the membrane of one axon. The
+  "membrane" action potential (Eq. 26, uniform potential) is implemented; the
+  propagated action potential (Eqs. 30–31), which needs the conduction
+  velocity found by trial, is not.
+
+The papers win: each model runs without a network (substrate "none") and
+refuses one. A network version would need a coupling rule from another
+source; none was invented.
+
+### 10.A.2 PM-072, PM-187, PM-069: copies read
+
+The publishers' pages and the PubMed Central PDF files refused automated
+access; nothing was done to get round that. Read instead, each the published
+article itself (same pagination, not a preprint):
+
+- PM-072: a scan with a text layer on a university course page
+  (case.edu/artsci/math/thomas/b378s08/WilsonCowan1972BiophysicalJournal.pdf),
+  24 pages, read in full; the equations and Figs. 4–12 were checked on the
+  page images.
+- PM-187: the 21 page images of the article served by PubMed Central
+  (PMC1327511); no text layer, every page read as an image.
+- PM-069: a scan with a text layer on a university course page
+  (its.caltech.edu/~jkenny/nb250c/papers/Hodgkin-1952e.pdf), 45 pages, read in
+  full from the text layer; the equations of pp. 518–519 and Tables 3 and 4
+  were read from the page images. Tables 2 and 5 and the figures were not
+  read as images.
+
+### 10.A.3 PM-072 Wilson–Cowan: period of the limit cycle and the range of P in Figs. 11 and 12 not reproduced
+
+With the values of the caption of Fig. 11 (c1 = 16, c2 = 12, c3 = 15, c4 = 3,
+a_e = 1.3, θ_e = 4, a_i = 2, θ_i = 3.7, r_e = r_i = 1, P = 1.25, τ = 8 msec)
+the engine and an independent integration give a limit cycle with E between
+0.10 and 0.27 and a mean of 0.160, as in Figs. 11b and 12a, but with a period
+of 39.97 msec (25.0 Hz). The time axis of Fig. 11b and Fig. 12b show about
+50 msec (about 20 Hz at P = 1.25; computed 37.6 Hz at P = 1.5 against about
+31 in the figure). The period is proportional to τ, so τ = 10 msec would give
+20.0 and 30.1 Hz; the caption's τ = 8 is kept as the default, and the period
+is not asserted against the figure.
+
+The cycle exists in the computation for P between about 1.09 and 1.879 (the
+steady state is stable above 1.879; at P = 2.0 the activity rings down
+slowly). Fig. 12 draws its curves from about 1.07 to about 2.1. The upper end
+is not reproduced and not asserted; the tests assert a cycle at P = 1.1,
+1.25, 1.5, 1.75 and none at 1.0, 1.06 and 2.25.
+
+Condition (20) of the paper is not met by the parameters of Fig. 11
+(20.8 < 24) although their single steady state is unstable. This is not a
+contradiction: the paper states the condition as sufficient.
+
+Reproduced and asserted: the three steady states of Fig. 4, the five of
+Fig. 8, the hysteresis of Figs. 5 and 6, the single unstable steady state and
+the amplitude and mean of the cycle of Figs. 11 and 12a.
+
+### 10.A.4 PM-187 Morris–Lecar: misprints in the source (not followed)
+
+- Caption of Fig. 9: "V2 = −15". With a negative V2 the calcium channels would
+  close on depolarisation, and no oscillation exists at any current of the
+  figure. With V2 = +15, as in the captions of Figs. 3, 6 and 11, the figure
+  is reproduced (settles at I = 100 and 200, oscillates at 300 and 400,
+  settles at the largest current). The default is +15.
+- Eq. 1 prints the leak current as g_L(V_L); Eqs. 3 and 9 give g_L(V − V_L),
+  which is used.
+- Eq. 11 (bounds of the voltage) prints V_K where V_L belongs in the leak
+  term of the numerator; the bound is computed from Eq. 9 directly.
+
+### 10.A.5 PM-187 Morris–Lecar: Figs. 6, 11 and 12a reproduced only in part
+
+- Fig. 6 (full system) gives every parameter except the current. With I = 50
+  both curves are reproduced: the maxima of the sustained curve within 2 msec
+  of positions measured on the scan, those of the damped curve within 3 msec
+  and 2 mV of values read by eye. But the caption gives g_Ca = 4, g_K = 8 to
+  the sustained curve and 6, 12 to the damped one; engine and independent
+  integration give the opposite. I = 50 is our inference, not the source's.
+- Fig. 11 (caption: I = 50): the computed cycle has the figure's shape and
+  nearly its range (−36 to +27 mV against −39 to +25) but a period of 59 msec;
+  the figure shows about 145 msec, which I = 35 gives. Not asserted.
+- Fig. 12a puts the point g_Ca = 4, g_K = 8 in the region marked "damped
+  oscillation", while Fig. 9 of the same paper shows a sustained oscillation
+  there at I = 300; computed, the singular point is unstable there by a small
+  margin (real part of the eigenvalues +0.004 per msec). The boundary of
+  Fig. 12a was not reproduced and is not asserted; Fig. 12b (bistability) is.
+- With the default parameters (Fig. 9) and the caption's λ_M = 0.1 the full
+  three-variable system does not oscillate; the oscillation of Fig. 9 belongs
+  to the reduced system, as the caption says. The full system approaches the
+  reduced one as λ_M grows (asserted).
+
+Not implemented: the nonlinear calcium current and calcium accumulation of
+Eqs. 6–8.
+
+### 10.A.6 PM-069 Hodgkin–Huxley: Table 3's leak potential and four entries of Table 4
+
+- Table 3 prints V_l = −10.613 mV, "exact value chosen to make the total
+  ionic current zero at the resting potential". With the printed rate
+  expressions and constants the value that does so is −10.599 mV; with
+  −10.613 the membrane rests 0.004 µA/cm² out of balance and settles 0.004 mV
+  from zero. The printed value is the default;
+  `analytic.hodgkin_huxley_leak_potential` gives the other.
+- Table 4, membrane action potentials: of 35 printed entries, 31 are
+  reproduced to within one unit of their last printed digit (asserted). Not
+  reproduced to that accuracy and not asserted: at 18.5 °C the spike height
+  (printed 96.8 mV, computed 96.92), the duration of the positive phase (5.09
+  msec, computed 5.10) and the interval from peak potential to peak
+  conductance (+0.012 msec, computed +0.004); at 6.3 °C, 15 mV, the duration
+  of the positive phase (14.15 msec, computed 14.22). The authors integrated
+  by hand (p. 523).
+- The row of Table 4 for the propagated action potential is not covered.
+- p. 526 gives the factor between 6.3 and 18.5 °C as 3.84; 3^1.22 is 3.82.
+
+### 10.A.7 PM-072, PM-187, PM-069: engineering
+
+Engine E4 records 201 rows per run. A spike about a millisecond wide and the
+period of an oscillation cannot be read from them, so `OdeSystem` gained an
+optional `track` function, which is handed the solver's own solution at eight
+points inside every step it takes. The three systems use it for the height,
+time and steepest rise of a spike, the largest conductance, and the size,
+period and mean of the last cycle. Maxima found this way agree with a finely
+sampled independent integration to 1e-5 of their size. Systems without a
+`track` function run as before.
+
+All three models are deterministic: an ensemble repeats one run. Initial
+values can be given; otherwise the run starts where the source's figures
+start (rest for PM-072; the given potential with channels at their steady
+state for PM-187; the resting state displaced by a shock for PM-069).

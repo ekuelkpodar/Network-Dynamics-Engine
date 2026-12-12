@@ -14,7 +14,7 @@ from typing import Any
 
 import numpy as np
 
-from . import analytic, explain_cascade, models
+from . import analytic, explain_cascade, explain_neural, models
 from .registry import load_registry
 from .spec import (
     ActivationRule,
@@ -79,6 +79,9 @@ def how_it_works(spec: ModelSpec, variant: str | None = None) -> list[str]:
     cascade = explain_cascade.how(spec, rule)
     if cascade is not None:
         return cascade
+    neural = explain_neural.how(spec, rule)
+    if neural is not None:
+        return neural
     out: list[str] = []
     if isinstance(rule, CompartmentalRule):
         names = ", ".join(f"{_state(s)} ({s})" for s in rule.states)
@@ -1108,6 +1111,8 @@ def threshold_hints(spec: ModelSpec, graph: Any, p: dict[str, Any]) -> list[dict
         hint(text)
     for text in explain_cascade.hints(spec, graph, p):
         hint(text)
+    for text in explain_neural.hints(spec, graph, p):
+        hint(text)
     if getattr(graph, "kind", "none") != "static":
         return hints
     k1, k2 = metrics.degree_moments(graph)
@@ -1156,6 +1161,9 @@ def what_to_watch(spec: ModelSpec, variant: str | None = None) -> list[str]:
     cascade = explain_cascade.watch(spec, rule)
     if cascade is not None:
         return cascade
+    neural = explain_neural.watch(spec, rule)
+    if neural is not None:
+        return neural
     if isinstance(rule, CompartmentalRule):
         act = _state(rule.activation_state)
         return [

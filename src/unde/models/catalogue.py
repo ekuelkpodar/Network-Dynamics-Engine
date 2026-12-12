@@ -2521,6 +2521,282 @@ CRUCITTI_LATORA_MARCHIORI = ModelSpec(
     notes=_CLM_OPEN,
 )
 
+_WC_FIG11 = "Fig. 11a caption (the limit cycle)"
+
+WILSON_COWAN = ModelSpec(
+    id="PM-072", name="Wilson–Cowan", engine="E4",
+    summary="Activity of two linked groups of nerve cells, one that excites and one that inhibits: "
+            "depending on the input the pair rests, switches between a low and a high level, or oscillates.",
+    rule=OdeRule(system="wilson-cowan", variables=("E", "I")),
+    params=(
+        ParamSpec(name="c1", symbol="c₁", lower=0.0, default=16.0, default_origin="source",
+                  default_reason=_WC_FIG11,
+                  meaning="strength of the excitation the excitatory cells give each other "
+                          "(average number of excitatory synapses per excitatory cell)"),
+        ParamSpec(name="c2", symbol="c₂", lower=0.0, default=12.0, default_origin="source",
+                  default_reason=_WC_FIG11,
+                  meaning="strength of the inhibition the excitatory cells receive from the inhibitory cells"),
+        ParamSpec(name="c3", symbol="c₃", lower=0.0, default=15.0, default_origin="source",
+                  default_reason=_WC_FIG11,
+                  meaning="strength of the excitation the inhibitory cells receive from the excitatory cells"),
+        ParamSpec(name="c4", symbol="c₄", lower=0.0, default=3.0, default_origin="source",
+                  default_reason=_WC_FIG11,
+                  meaning="strength of the inhibition the inhibitory cells give each other"),
+        ParamSpec(name="a_e", symbol="aₑ", default=1.3, default_origin="source", default_reason=_WC_FIG11,
+                  meaning="steepness of the response curve of the excitatory cells (its largest slope is aₑ/4)"),
+        ParamSpec(name="theta_e", symbol="θₑ", default=4.0, default_origin="source",
+                  default_reason=_WC_FIG11,
+                  meaning="threshold of the excitatory cells: the input at which their response curve is steepest"),
+        ParamSpec(name="a_i", symbol="aᵢ", default=2.0, default_origin="source", default_reason=_WC_FIG11,
+                  meaning="steepness of the response curve of the inhibitory cells"),
+        ParamSpec(name="theta_i", symbol="θᵢ", default=3.7, default_origin="source",
+                  default_reason=_WC_FIG11, meaning="threshold of the inhibitory cells"),
+        ParamSpec(name="r_e", symbol="rₑ", lower=0.0, default=1.0, default_origin="source",
+                  default_reason="Fig. 11a caption; p. 11: 'we shall adopt this value for r_e and r_i from now on'",
+                  meaning="refractory period of the excitatory cells: how long a cell that has just fired "
+                          "cannot fire again", unit="msec"),
+        ParamSpec(name="r_i", symbol="rᵢ", lower=0.0, default=1.0, default_origin="source",
+                  default_reason="Fig. 11a caption; p. 11", unit="msec",
+                  meaning="refractory period of the inhibitory cells"),
+        ParamSpec(name="P", symbol="P", default=1.25, default_origin="source",
+                  default_reason="Fig. 11a caption: 'constant stimulation P = 1.25'",
+                  meaning="constant outside input to the excitatory cells"),
+        ParamSpec(name="Q", symbol="Q", default=0.0, default_origin="source",
+                  default_reason="p. 17, on Figs. 11 and 12: 'Q being set equal to zero'",
+                  meaning="constant outside input to the inhibitory cells"),
+        ParamSpec(name="tau_e", symbol="τₑ", default=8.0, default_origin="source", unit="msec",
+                  default_reason="Fig. 11b caption: 'τ = 8 msec' (one value, used for both groups)",
+                  meaning="time constant of the excitatory cells: how fast their activity follows its input"),
+        ParamSpec(name="tau_i", symbol="τᵢ", default=8.0, default_origin="source", unit="msec",
+                  default_reason="Fig. 11b caption: 'τ = 8 msec' (one value, used for both groups)",
+                  meaning="time constant of the inhibitory cells"),
+    ),
+    substrates=("none",),
+    source=SourceRef(
+        registry_source="https://doi.org/10.1016/s0006-3495(72)86068-5",
+        implemented_from="Wilson, Cowan, 'Excitatory and inhibitory interactions in localized populations "
+                         "of model neurons', Biophysical Journal 12, 1-24 (1972); read as a scan of the "
+                         "published article (24 pages) kept on a university course page",
+        url="https://case.edu/artsci/math/thomas/b378s08/WilsonCowan1972BiophysicalJournal.pdf",
+        read="full",
+        locations="Eqs. (11) and (12): the model; text before Eq. (11): k_e and k_i are the largest "
+                  "values of the response functions; Eq. (15): the response function; Eqs. (13)-(14): "
+                  "isoclines; conditions (17)-(22) and Theorems 1-4; captions of Figs. 4-8 and 10-12: "
+                  "parameter values",
+        notes="Read from the scan's text layer; Eqs. (11), (12), (15)-(17) and (20)-(22) and the figures "
+              "were read from the page images. The source describes one localised population made of an "
+              "excitatory and an inhibitory group and no network: 'we may neglect spatial interactions' "
+              "(p. 2); the extension to space is announced as a later paper. The registry row asks for a "
+              "network; none is implemented. The response function is the logistic curve of Eq. (15), "
+              "which the source uses for all its figures. Inputs P and Q are constant during a run; the "
+              "brief pulses of Figs. 9 and 10 are not available. A run starts at rest (E = I = 0) unless "
+              "initial values are given. The delayed equations before the time averaging (Eqs. 3-4) and "
+              "the appendix on relative refractoriness are not implemented. Time is in msec. With the "
+              "caption's τ = 8 msec the cycle of Fig. 11 has a period of 40 msec (25 Hz); the time axis "
+              "of Fig. 11b and the frequencies of Fig. 12b show 50 msec (20 Hz), which τ = 10 msec gives. "
+              "The amplitude and the average of E do agree with Figs. 11b and 12a. The cycle exists for P "
+              "between about 1.09 and 1.88; the curves of Fig. 12 run from about 1.07 to about 2.1.",
+    ),
+    analytic=("wilson_cowan_steady_states", "wilson_cowan_conditions"),
+    verification=(
+        "tests/verification/test_e4_wilson_cowan.py::test_wilson_cowan_matches_independent_integration",
+        "tests/verification/test_e4_wilson_cowan.py::test_wilson_cowan_without_feedback_closed_form",
+        "tests/verification/test_e4_wilson_cowan.py::test_wilson_cowan_steady_states_of_figs_4_and_8",
+        "tests/verification/test_e4_wilson_cowan.py::test_wilson_cowan_hysteresis_of_figs_5_and_6",
+        "tests/verification/test_e4_wilson_cowan.py::test_wilson_cowan_limit_cycle_of_figs_11_and_12",
+        "tests/verification/test_e4_wilson_cowan.py::test_wilson_cowan_conditions_of_the_theorems",
+    ),
+)
+
+_ML_FIG9 = "Fig. 9 caption"
+
+MORRIS_LECAR = ModelSpec(
+    id="PM-187", name="Morris–Lecar", engine="E4",
+    summary="Voltage across a patch of muscle membrane with two kinds of channels, calcium and "
+            "potassium, neither of which shuts off by itself: a steady current makes it rest, "
+            "oscillate, or settle on a plateau.",
+    rule=OdeRule(system="morris-lecar", variables=("V", "M", "N")),
+    params=(
+        ParamSpec(name="current", symbol="I", default=300.0, default_origin="source", unit="µA/cm²",
+                  default_reason="Fig. 10 caption: the 'control' solution is 'that computed in Fig. 9 for "
+                                 "I = 300'; Fig. 9 varies I between 100 and 500",
+                  meaning="constant current applied to the membrane"),
+        ParamSpec(name="g_L", symbol="g_L", lower=0.0, default=2.0, default_origin="source",
+                  default_reason=_ML_FIG9, unit="mmho/cm²", meaning="leak conductance"),
+        ParamSpec(name="g_Ca", symbol="g_Ca", lower=0.0, default=4.0, default_origin="source",
+                  default_reason=_ML_FIG9, unit="mmho/cm²",
+                  meaning="conductance of the calcium channels when all are open"),
+        ParamSpec(name="g_K", symbol="g_K", lower=0.0, default=8.0, default_origin="source",
+                  default_reason=_ML_FIG9, unit="mmho/cm²",
+                  meaning="conductance of the potassium channels when all are open"),
+        ParamSpec(name="V_L", symbol="V_L", default=-50.0, default_origin="source", default_reason=_ML_FIG9,
+                  unit="mV", meaning="potential at which the leak current is zero"),
+        ParamSpec(name="V_Ca", symbol="V_Ca", default=100.0, default_origin="source",
+                  default_reason=_ML_FIG9, unit="mV", meaning="equilibrium potential of calcium"),
+        ParamSpec(name="V_K", symbol="V_K", default=-70.0, default_origin="source", default_reason=_ML_FIG9,
+                  unit="mV", meaning="equilibrium potential of potassium"),
+        ParamSpec(name="lambda_M", symbol="λ̄_M", lower=0.0, default=0.1, default_origin="source",
+                  default_reason=_ML_FIG9, unit="1/msec", source_symbol="λ̄_M",
+                  meaning="rate constant of the calcium channels at their half-open potential; used "
+                          "only when the calcium channels are followed in time"),
+        ParamSpec(name="lambda_N", symbol="λ̄_N", lower=0.0, default=1.0 / 15.0, default_origin="source",
+                  default_reason=_ML_FIG9 + ": 1/15", unit="1/msec", source_symbol="λ̄_N",
+                  meaning="rate constant of the potassium channels at their half-open potential"),
+        ParamSpec(name="V1", symbol="V₁", default=10.0, default_origin="source", default_reason=_ML_FIG9,
+                  unit="mV", meaning="potential at which half the calcium channels are open at steady state"),
+        ParamSpec(name="V2", symbol="V₂", default=15.0, default_origin="source", unit="mV",
+                  default_reason="Fig. 9 caption prints 'V2 = −15'; the sign is taken as a misprint: with "
+                                 "+15, as in the captions of Figs. 3, 6 and 11, the curves of Fig. 9 are "
+                                 "reproduced, with −15 there is no oscillation at any of its currents",
+                  meaning="how gradually the calcium channels open with potential (reciprocal slope)"),
+        ParamSpec(name="V3", symbol="V₃", default=-1.0, default_origin="source", default_reason=_ML_FIG9,
+                  unit="mV", meaning="potential at which half the potassium channels are open at steady state"),
+        ParamSpec(name="V4", symbol="V₄", default=14.5, default_origin="source", default_reason=_ML_FIG9,
+                  unit="mV",
+                  meaning="how gradually the potassium channels open with potential (reciprocal slope)"),
+        ParamSpec(name="C", symbol="C", default=20.0, default_origin="source", default_reason=_ML_FIG9,
+                  unit="µF/cm²", meaning="membrane capacitance"),
+        ParamSpec(name="calcium_activation", symbol="M", kind="choice",
+                  choices=("instantaneous", "dynamic"), default="instantaneous", default_origin="source",
+                  default_reason="Fig. 9 caption: computed 'from the V, N-reduced system (Eq. 9)', as are "
+                                 "Figs. 7, 8, 10 and 12",
+                  meaning="'instantaneous': the calcium channels are always at their steady state for the "
+                          "present potential (two equations, Eq. 9); 'dynamic': they relax towards it "
+                          "(three equations, Eq. 1)"),
+        ParamSpec(name="initial_potential", symbol="V(0)", default=-50.0, default_origin="source", unit="mV",
+                  default_reason="Fig. 6 caption: 'The resting potential was taken to be −50 mV'; the "
+                                 "curves of Figs. 9a and 10 start at −50 mV. The channels start at their "
+                                 "steady state for this potential, as in the captions of Figs. 2 and 3",
+                  meaning="potential at the start of the run"),
+    ),
+    substrates=("none",),
+    source=SourceRef(
+        registry_source="https://doi.org/10.1016/s0006-3495(81)84782-0",
+        implemented_from="Morris, Lecar, 'Voltage oscillations in the barnacle giant muscle fiber', "
+                         "Biophysical Journal 35, 193-213 (1981); read as the page images of the "
+                         "published article at PubMed Central (PMC1327511)",
+        url="https://pmc.ncbi.nlm.nih.gov/articles/PMC1327511/", read="full",
+        locations="Eqs. (1) and (2): the model with V, M and N; Eq. (9): the V, N-reduced system; "
+                  "Eqs. (10)-(17): bounds, singular point and its stability; captions of Figs. 2, 6, 9, "
+                  "10, 11 and 12: parameter values",
+        notes="Read from 21 page images (no text layer). The source models one patch of membrane held "
+              "at a uniform potential and no network; the registry row asks for a network with "
+              "coupling, and none is implemented. The registry's 'two-variable' model is the source's "
+              "V, N-reduced system (Eq. 9), the default here; the source's full model has three variables "
+              "(Eq. 1). Eq. (1) prints the leak current as g_L(V_L); Eqs. (3) and (9) give g_L(V − V_L), "
+              "which is used. The nonlinear calcium current and the calcium accumulation of Eqs. (6)-(8) "
+              "are not implemented. Units as in the source: mV, msec, µA/cm², mmho/cm², µF/cm². "
+              "Figures: Fig. 2b and Fig. 9 are reproduced. Fig. 6 gives no current; with I = 50 both its "
+              "curves are reproduced, but with the two pairs (g_Ca, g_K) the other way round than the "
+              "caption says. Fig. 11 (caption: I = 50) is reproduced in shape and range, but its period "
+              "of about 145 msec is obtained with I = 35; I = 50 gives 59 msec. In Fig. 12a the point "
+              "g_Ca = 4, g_K = 8 lies in the region marked 'damped oscillation', while Fig. 9 shows a "
+              "sustained oscillation there (computed: marginally unstable).",
+    ),
+    analytic=("morris_lecar_singular_points", "morris_lecar_voltage_bounds"),
+    verification=(
+        "tests/verification/test_e4_morris_lecar.py::test_morris_lecar_matches_independent_integration",
+        "tests/verification/test_e4_morris_lecar.py::test_morris_lecar_passive_membrane_closed_form",
+        "tests/verification/test_e4_morris_lecar.py::test_morris_lecar_fig_9_in_and_out_of_oscillation",
+        "tests/verification/test_e4_morris_lecar.py::test_morris_lecar_fig_2b_potassium_plateaus",
+        "tests/verification/test_e4_morris_lecar.py::test_morris_lecar_fig_10_parameter_changes",
+        "tests/verification/test_e4_morris_lecar.py::test_morris_lecar_fig_12b_bistability",
+        "tests/verification/test_e4_morris_lecar.py::test_morris_lecar_fig_6_full_system",
+        "tests/verification/test_e4_morris_lecar.py::test_morris_lecar_fast_calcium_limit",
+        "tests/verification/test_e4_morris_lecar.py::test_morris_lecar_singular_point_and_bounds",
+    ),
+)
+
+_HH_TABLE3 = "Table 3, column 'value chosen'"
+
+HODGKIN_HUXLEY = ModelSpec(
+    id="PM-069", name="Hodgkin–Huxley", engine="E4",
+    summary="Voltage across a patch of nerve membrane with sodium and potassium channels that open "
+            "and close with the voltage: a large enough push sets off an action potential, a brief "
+            "all-or-nothing swing of about a tenth of a volt.",
+    rule=OdeRule(system="hodgkin-huxley", variables=("V", "m", "h", "n")),
+    params=(
+        ParamSpec(name="initial_depolarisation", symbol="−V(0)", default=15.0, default_origin="source",
+                  unit="mV",
+                  default_reason="Fig. 12 and p. 525: of the calculated membrane action potentials only the "
+                                 "one for an initial displacement of 15 mV is complete; Figs. 13, 16 and 19 "
+                                 "use it",
+                  meaning="how far a short shock at time 0 lowers the membrane potential below rest "
+                          "(negative: raises it)"),
+        ParamSpec(name="temperature", symbol="T", default=6.3, default_origin="source", unit="°C",
+                  default_reason="p. 519: the expressions for the rate constants 'are appropriate to a "
+                                 "temperature of 6.3° C'; Table 4",
+                  meaning="temperature: every rate constant is multiplied by 3 for each 10 °C above 6.3 °C"),
+        ParamSpec(name="current", symbol="I", default=0.0, default_origin="source", unit="µA/cm²",
+                  default_reason="p. 522: a membrane action potential after a short shock is the solution "
+                                 "'with I = 0'",
+                  meaning="constant current through the membrane, counted as in the source: positive is "
+                          "inward and raises the membrane potential, negative depolarises"),
+        ParamSpec(name="initial_gates", symbol="m, h, n at 0", kind="choice",
+                  choices=("resting", "initial-potential"), default="resting", default_origin="source",
+                  default_reason="p. 522: 'm, n and h have their resting steady state values, when t = 0'. "
+                                 "'initial-potential' is the anode break of p. 536: steady state values "
+                                 "for the potential held before time 0",
+                  meaning="where m, h and n start: at their resting values (a short shock), or at their "
+                          "steady values for the starting potential (the membrane was held there long before)"),
+        ParamSpec(name="C_M", symbol="C_M", default=1.0, default_origin="source", default_reason=_HH_TABLE3,
+                  unit="µF/cm²", meaning="membrane capacity per unit area"),
+        ParamSpec(name="g_Na", symbol="ḡ_Na", lower=0.0, default=120.0, default_origin="source",
+                  default_reason=_HH_TABLE3, unit="mmho/cm²",
+                  meaning="sodium conductance when all sodium channels are open"),
+        ParamSpec(name="g_K", symbol="ḡ_K", lower=0.0, default=36.0, default_origin="source",
+                  default_reason=_HH_TABLE3, unit="mmho/cm²",
+                  meaning="potassium conductance when all potassium channels are open"),
+        ParamSpec(name="g_l", symbol="ḡ_l", lower=0.0, default=0.3, default_origin="source",
+                  default_reason=_HH_TABLE3, unit="mmho/cm²", meaning="leak conductance"),
+        ParamSpec(name="V_Na", symbol="V_Na", default=-115.0, default_origin="source",
+                  default_reason=_HH_TABLE3, unit="mV",
+                  meaning="sodium equilibrium potential, measured from rest with depolarisation negative"),
+        ParamSpec(name="V_K", symbol="V_K", default=12.0, default_origin="source", default_reason=_HH_TABLE3,
+                  unit="mV",
+                  meaning="potassium equilibrium potential, measured from rest with depolarisation negative"),
+        ParamSpec(name="V_l", symbol="V_l", default=-10.613, default_origin="source", unit="mV",
+                  default_reason=_HH_TABLE3 + ": 'exact value chosen to make the total ionic current zero "
+                                 "at the resting potential'",
+                  meaning="potential at which the leak current is zero, measured from rest with "
+                          "depolarisation negative"),
+    ),
+    substrates=("none",),
+    source=SourceRef(
+        registry_source="https://doi.org/10.1113/jphysiol.1952.sp004764",
+        implemented_from="Hodgkin, Huxley, 'A quantitative description of membrane current and its "
+                         "application to conduction and excitation in nerve', Journal of Physiology 117, "
+                         "500-544 (1952); read as a scan of the published article (45 pages) kept on a "
+                         "university course page",
+        url="https://www.its.caltech.edu/~jkenny/nb250c/papers/Hodgkin-1952e.pdf", read="full",
+        locations="p. 518-519: Eq. (26) with Eqs. (7), (15), (16) and the rate constants, Eqs. (12), "
+                  "(13), (20), (21), (23), (24); p. 519: units and the temperature rule; Table 3: "
+                  "constants; p. 522: starting state of a membrane action potential; Table 4: "
+                  "calculated action potentials; p. 536: anode break",
+        notes="Read from the scan's text layer; the equations of pp. 518-519 and Tables 3 and 4 were "
+              "read from the page images; Tables 2 and 5 and the figures were not read as images. "
+              "The source describes the membrane of one fibre and no network: the registry row asks for a "
+              "network with synaptic weights, and none is implemented. Implemented is the 'membrane' "
+              "action potential, in which the potential is the same along the whole fibre (Eq. 26). "
+              "The propagated action potential (Eqs. 30-31) is not implemented: its equation has to be "
+              "solved by guessing the conduction velocity. Potentials follow the source: V is measured "
+              "from rest and depolarisation is negative; the recorded series 'depolarisation' is −V, "
+              "which is what the source plots. Units as in the source: mV, msec, µA/cm², mmho/cm², "
+              "µF/cm². With the printed V_l = −10.613 the ionic current at V = 0 is 0.004 µA/cm², not "
+              "exactly zero: the value that makes it zero with the printed equations is −10.599.",
+    ),
+    analytic=("hodgkin_huxley_steady_gates", "hodgkin_huxley_leak_potential"),
+    verification=(
+        "tests/verification/test_e4_hodgkin_huxley.py::test_hodgkin_huxley_matches_independent_integration",
+        "tests/verification/test_e4_hodgkin_huxley.py::test_hodgkin_huxley_table_4_action_potentials",
+        "tests/verification/test_e4_hodgkin_huxley.py::test_hodgkin_huxley_threshold_of_fig_12",
+        "tests/verification/test_e4_hodgkin_huxley.py::test_hodgkin_huxley_resting_state",
+        "tests/verification/test_e4_hodgkin_huxley.py::test_hodgkin_huxley_passive_membrane_closed_form",
+        "tests/verification/test_e4_hodgkin_huxley.py::test_hodgkin_huxley_clamped_gates_closed_form",
+        "tests/verification/test_e4_hodgkin_huxley.py::test_hodgkin_huxley_temperature_rule",
+    ),
+)
+
 SPECS: tuple[ModelSpec, ...] = (
     SI, SIS, SIR, SIRS, SEIR, SEIRS,
     INDEPENDENT_CASCADE, LINEAR_THRESHOLD, WATTS,
@@ -2539,6 +2815,7 @@ SPECS: tuple[ModelSpec, ...] = (
     NOISY_VOTER, ZEALOT_VOTER, Q_VOTER,
     COMPETITIVE_SIR, COOPERATIVE_EPIDEMIC, KINOUCHI_COPELLI,
     GAI_KAPADIA, FIBER_BUNDLE, CRUCITTI_LATORA_MARCHIORI,
+    WILSON_COWAN, MORRIS_LECAR, HODGKIN_HUXLEY,
 )
 
 #: Registry rows that were attempted and could not be implemented, with the reason.

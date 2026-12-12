@@ -228,10 +228,23 @@ class OdeRule(_Frozen):
     * ``replicator``  no network; shares s_i of n strategies with payoff matrix A,
       d s_i / dt = s_i [(A s)_i - s A s] (Taylor and Jonker 1978, Eq. 2 for a
       linear game).
+    * ``wilson-cowan``  no network; the activities E and I of an excitatory and an
+      inhibitory population, tau_e dE/dt = -E + (k_e - r_e E) S_e(c1 E - c2 I + P),
+      tau_i dI/dt = -I + (k_i - r_i I) S_i(c3 E - c4 I + Q) (Wilson and Cowan
+      1972, Eqs. 11, 12 and 15).
+    * ``morris-lecar``  no network; the potential V of one patch of membrane with
+      a calcium and a potassium conductance, C dV/dt = I - g_L (V - V_L)
+      - g_Ca M (V - V_Ca) - g_K N (V - V_K), with the fractions M and N of open
+      channels relaxing to their steady values (Morris and Lecar 1981, Eqs. 1-2),
+      or with M at its steady value (their Eq. 9).
+    * ``hodgkin-huxley``  no network; the potential V of one patch of membrane
+      with a sodium, a potassium and a leak conductance and the variables m, h, n
+      (Hodgkin and Huxley 1952, Eq. 26 and its subsidiary equations).
     """
 
     kind: Literal["ode"] = "ode"
-    system: Literal["bass", "kuramoto", "swing", "replicator"]
+    system: Literal["bass", "kuramoto", "swing", "replicator", "wilson-cowan", "morris-lecar",
+                    "hodgkin-huxley"]
     variables: tuple[str, ...]
 
 
