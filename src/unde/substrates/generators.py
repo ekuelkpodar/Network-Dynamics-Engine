@@ -122,6 +122,27 @@ def star(n: int) -> StaticGraph:
 
 
 @_register
+def assignment_problem(n: int, max_value: int = 100, seed: int | None = None) -> StaticGraph:
+    """A dense assignment problem for the auction algorithm (PM-296): persons
+    0..n-1, objects n..2n-1, every person linked to every object, and the weight
+    of a link is what the object is worth to the person: a whole number drawn
+    uniformly from 1..``max_value``, independently for every pair.
+
+    The layout is a convenience of this library, not taken from a source; whole
+    numbers are used because the algorithm's optimality guarantee (Bertsekas
+    1988, Proposition 1) is stated for them.
+    """
+    if n < 1 or max_value < 1:
+        raise ValueError("needs at least one person and a largest value of at least 1")
+    rng = np.random.default_rng(seed)
+    persons = np.repeat(np.arange(n), n)
+    objects = n + np.tile(np.arange(n), n)
+    values = rng.integers(1, max_value + 1, size=n * n).astype(np.float64)
+    return StaticGraph.from_edges(2 * n, persons, objects, values,
+                                  spec=GraphSpec("assignment_problem", {"n": n, "max_value": max_value}, seed))
+
+
+@_register
 def power_law_configuration(n: int, gamma: float, k_min: int = 1, giant_only: bool = True,
                             seed: int | None = None) -> StaticGraph:
     """Random simple graph with degrees drawn from P(k) ~ k^-gamma, k_min <= k < n.

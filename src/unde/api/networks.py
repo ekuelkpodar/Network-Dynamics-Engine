@@ -111,6 +111,14 @@ GENERATOR_INFO: list[dict[str, Any]] = [
      "fields": [_f("n", "Nodes", "int", 200, "Number of nodes.", min=3, max=MAX_NODES)]},
     {"name": "path", "label": "Path", "seeded": False, "summary": "A line of nodes.",
      "fields": [_f("n", "Nodes", "int", 200, "Number of nodes.", min=2, max=MAX_NODES)]},
+    {"name": "assignment_problem", "label": "Assignment problem (persons and objects)", "seeded": True,
+     "summary": "For the auction algorithm. The first half of the nodes are persons, the second half "
+                "objects; every person is linked to every object and the weight of the link is what "
+                "the object is worth to that person, a random whole number.",
+     "fields": [_f("n", "Persons", "int", 30, "Number of persons; there are as many objects, so the "
+                   "network has twice this many nodes.", min=1, max=1000),
+                _f("max_value", "Largest value", "int", 100,
+                   "Values are whole numbers from 1 to this number.", min=1)]},
     {"name": "complete", "label": "Complete graph", "seeded": False,
      "summary": "Every pair of nodes is linked: the fully mixed limit.",
      "fields": [_f("n", "Nodes", "int", 300, "Number of nodes.", min=2, max=5000)]},
@@ -170,9 +178,13 @@ def build(generator: str, args: dict[str, Any], seed: int | None) -> Any:
 
 
 def parse_edgelist(text: str, directed: bool, weighted: bool) -> tuple[StaticGraph, list[str]]:
-    """Parse ``source target [weight]`` lines.  Node names may be any tokens;
-    they are numbered in order of first appearance.  Lines starting with ``#``
-    or ``%`` and blank lines are skipped."""
+    """Parse ``source target [weight]`` lines.  Lines starting with ``#`` or
+    ``%`` and blank lines are skipped.
+
+    Node names may be any tokens.  If they are exactly the whole numbers 0 to
+    N-1, each node keeps its own number (so that parameters given per node, or
+    as lists of node numbers, refer to the numbers in the file); otherwise the
+    nodes are numbered in order of first appearance."""
     ids: dict[str, int] = {}
     src: list[int] = []
     dst: list[int] = []
@@ -199,8 +211,14 @@ def parse_edgelist(text: str, directed: bool, weighted: bool) -> tuple[StaticGra
             raise ValueError("graph too large")
     if not src:
         raise ValueError("no edges found")
+    names = list(ids)
+    if all(t.isascii() and t.isdigit() and str(int(t)) == t for t in names) and \
+            sorted(int(t) for t in names) == list(range(len(names))):
+        own = np.array([int(t) for t in names], dtype=np.int64)
+        src, dst = own[src].tolist(), own[dst].tolist()
+        names = [str(i) for i in range(len(names))]
     g = StaticGraph.from_edges(len(ids), src, dst, wts if weighted else None, directed=directed)
-    return g, list(ids)
+    return g, names
 
 
 def stats(g: StaticGraph) -> dict[str, Any]:
