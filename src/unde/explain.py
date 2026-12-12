@@ -14,7 +14,15 @@ from typing import Any
 
 import numpy as np
 
-from . import analytic, explain_cascade, explain_neural, explain_spins, explain_transport, models
+from . import (
+    analytic,
+    explain_cascade,
+    explain_neural,
+    explain_spins,
+    explain_structure,
+    explain_transport,
+    models,
+)
 from . import explain_growth as explain_growth
 from .registry import load_registry
 from .spec import (
@@ -77,6 +85,9 @@ def _a(word: str) -> str:
 def how_it_works(spec: ModelSpec, variant: str | None = None) -> list[str]:
     """The model's rule as a list of plain sentences."""
     rule = spec.rule_for(variant)
+    structure = explain_structure.how(spec, rule)
+    if structure is not None:
+        return structure
     cascade = explain_cascade.how(spec, rule)
     if cascade is not None:
         return cascade
@@ -1237,6 +1248,8 @@ def threshold_hints(spec: ModelSpec, graph: Any, p: dict[str, Any]) -> list[dict
         hint(text)
     for text in explain_cascade.hints(spec, graph, p):
         hint(text)
+    for text in explain_structure.hints(spec, graph, p):
+        hint(text)
     for text in explain_spins.hints(spec, graph, p):
         hint(text)
     for text in explain_transport.hints(spec, graph, p):
@@ -1290,6 +1303,9 @@ def threshold_hints(spec: ModelSpec, graph: Any, p: dict[str, Any]) -> list[dict
 def what_to_watch(spec: ModelSpec, variant: str | None = None) -> list[str]:
     """The quantities a run reports, in words."""
     rule = spec.rule_for(variant)
+    structure = explain_structure.watch(spec, rule)
+    if structure is not None:
+        return structure
     cascade = explain_cascade.watch(spec, rule)
     if cascade is not None:
         return cascade

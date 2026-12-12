@@ -31,6 +31,8 @@ from .e7_load import LoadEngine
 from .e8_flow import FlowEngine
 from .e9_queueing import QueueingEngine
 from .e9_transport import TransportEngine
+from .e10_clusters import ClusterDemandEngine
+from .e10_extinction import ExtinctionEngine
 from .e10_growth import DirectedPercolationEngine, InvasionEngine
 from .e10_structural import StructuralEngine
 from .e11_clearing import ClearingEngine
@@ -58,6 +60,8 @@ RULE_ENGINES: dict[tuple[str, str], Engine] = {
     ("E1", "group-update"): GroupUpdateEngine(),
     ("E10", "directed-percolation"): DirectedPercolationEngine(),
     ("E10", "invasion"): InvasionEngine(),
+    ("E10", "co-extinction"): ExtinctionEngine(),
+    ("E10", "cluster-demand"): ClusterDemandEngine(),
     ("E1", "pair-influence"): PairInfluenceEngine(),
     ("E1", "imitation"): ImitationEngine(),
     ("E1", "step-contagion"): StepContagionEngine(),

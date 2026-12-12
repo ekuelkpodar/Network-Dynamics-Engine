@@ -368,6 +368,52 @@ def shortest_path_load(indptr, indices, alive, endpoints):  # type: ignore[no-un
     return load
 
 
+@njit(cache=True, nogil=True)
+def _distances(indptr, indices, keep, use_keep, source, dist, queue):  # type: ignore[no-untyped-def]
+    """Breadth-first distances from ``source`` (-1: not reachable), along every
+    stored edge or, with ``use_keep``, along the edges with ``keep[j]`` true."""
+    dist[:] = -1
+    dist[source] = 0
+    queue[0] = source
+    head, tail = 0, 1
+    while head < tail:
+        u = queue[head]
+        head += 1
+        for j in range(indptr[u], indptr[u + 1]):
+            if use_keep and not keep[j]:
+                continue
+            v = indices[j]
+            if dist[v] < 0:
+                dist[v] = dist[u] + 1
+                queue[tail] = v
+                tail += 1
+
+
+@njit(cache=True, nogil=True)
+def limited_path_counts(indptr, indices, keep, origins, stretch, within):  # type: ignore[no-untyped-def]
+    """For each origin i, the number of nodes j (i included) joined to i along
+    kept edges by a path of at most ``stretch`` times the distance between i
+    and j in the full graph.  ``within`` is set true on those nodes for the
+    first origin.  The comparison allows a rounding error of 1e-9."""
+    n = indptr.shape[0] - 1
+    before = np.empty(n, np.int64)
+    after = np.empty(n, np.int64)
+    queue = np.empty(n, np.int64)
+    counts = np.zeros(origins.shape[0], np.int64)
+    within[:] = False
+    for a in range(origins.shape[0]):
+        _distances(indptr, indices, keep, False, origins[a], before, queue)
+        _distances(indptr, indices, keep, True, origins[a], after, queue)
+        c = 0
+        for j in range(n):
+            if after[j] >= 0 and after[j] <= stretch * before[j] + 1e-9:
+                c += 1
+                if a == 0:
+                    within[j] = True
+        counts[a] = c
+    return counts
+
+
 def largest(sizes: NDArray[np.int64]) -> int:
     """Size of the largest component (0 if there is none)."""
     return int(sizes.max()) if sizes.size else 0

@@ -41,6 +41,7 @@ from ..spec import (
     ThresholdUnitRule,
     TransportRule,
 )
+from .catalogue_structure import CONT_BOUCHAUD, FOOD_WEB, LIMITED_PATH
 
 _RMP = "Pastor-Satorras, Castellano, Van Mieghem, Vespignani, Rev. Mod. Phys. 87, 925 (2015)"
 _RMP_URL = "https://arxiv.org/abs/1408.2701"
@@ -3530,6 +3531,7 @@ SPECS: tuple[ModelSpec, ...] = (
     TASEP, ZERO_RANGE, LOSS_NETWORK,
     MINORITY_GAME, CODA, KINETIC_EXCHANGE,
     WILSON_COWAN, MORRIS_LECAR, HODGKIN_HUXLEY,
+    CONT_BOUCHAUD, LIMITED_PATH, FOOD_WEB,
 )
 
 _GOMPERTZ_TABLE = ("Art. 12, foot of the Northampton column of the table on p. 529 (Art. 7 derives it)")

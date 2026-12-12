@@ -364,18 +364,27 @@ class StructuralRule(_Frozen):
     * ``leaf-removal``        no random removal (``occupation`` is not used): repeatedly
       remove a node with exactly one neighbour together with that neighbour, then
       drop the nodes left without neighbours; what remains is the core
+    * ``limited-path``        keep each edge with probability ``occupation``; from
+      each of ``origins`` nodes drawn from the largest remaining cluster, count the
+      nodes whose distance along kept edges is at most ``stretch`` times their
+      distance in the intact network
     """
 
     kind: Literal["structural"] = "structural"
     process: Literal["site-percolation", "bond-percolation", "k-core", "mutual-percolation",
-                     "leaf-removal"]
+                     "leaf-removal", "limited-path"]
     occupation: str | None = None
     k: str | None = None
+    #: limited-path only: parameters holding the length factor and the number of origins
+    stretch: str | None = None
+    origins: str | None = None
 
     @model_validator(mode="after")
     def _check(self) -> StructuralRule:
         if (self.occupation is None) != (self.process == "leaf-removal"):
             raise ValueError(f"{self.process}: occupation is needed by every process except leaf-removal")
+        if (self.process == "limited-path") != (self.stretch is not None and self.origins is not None):
+            raise ValueError("stretch and origins are needed by limited-path and by no other process")
         return self
 
 
@@ -411,6 +420,41 @@ class InvasionRule(_Frozen):
     sink: str
     stop_at: str
     trapping: str
+
+
+class ExtinctionRule(_Frozen):
+    """Removal of nodes one at a time from a directed network of dependence,
+    each followed by the loss of every node left without support (engine E10).
+
+    An arc u -> v means that v lives on u.  A node that has at least one
+    supporter in the intact network disappears as soon as all its supporters
+    are gone (a secondary loss); nodes without supporters can only be removed
+    directly.  ``order`` names the choice parameter that selects which node is
+    removed next, ``level`` the parameter holding the share of nodes lost
+    (removed or secondary) at which the number of removals is recorded.
+    """
+
+    kind: Literal["co-extinction"] = "co-extinction"
+    order: str
+    level: str
+
+
+class ClusterDemandRule(_Frozen):
+    """Clusters of a random graph that act as one (engine E10, no input network).
+
+    In every period a new random graph on ``agents`` nodes is drawn, each pair
+    linked with probability ``coordination`` / ``agents``.  Each connected
+    cluster, independently, takes the value +1 or -1 with probability a each
+    and 0 otherwise, a = ``orders`` / (2 ``agents``); the period's aggregate is
+    the sum of cluster size times value, and the recorded variable moves by
+    the aggregate divided by ``depth``.
+    """
+
+    kind: Literal["cluster-demand"] = "cluster-demand"
+    agents: str
+    coordination: str
+    orders: str
+    depth: str
 
 
 # ------------------------------------------------- E1 rules: group updates
@@ -852,6 +896,7 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | BranchingRule | LoadRule | StructuralRule
            | TemporalOdeRule | GroupUpdateRule | AgentRule | AssignmentRule | NetworkSolveRule
            | ClearingRule | QueueRule | SandpileRule | DirectedPercolationRule | InvasionRule
+           | ExtinctionRule | ClusterDemandRule
            | PairInfluenceRule | ImitationRule | StepContagionRule
            | FiberBundleRule | EfficiencyRule
            | FieldSweepRule | ThresholdUnitRule | TransportRule)
