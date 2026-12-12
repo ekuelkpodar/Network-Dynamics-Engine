@@ -12,9 +12,10 @@ import numpy as np
 
 from .. import models
 from ..engines import engine_for
+from ..engines.e7_sandpile import lattice_sides
 from ..engines.stepped import SteppedEngine
 from ..explain import threshold_hints
-from ..spec import LinearRule
+from ..spec import LinearRule, SandpileRule
 
 
 def check(model: str, graph: Any, params: dict[str, Any], variant: str | None,
@@ -55,6 +56,14 @@ def check(model: str, graph: Any, params: dict[str, Any], variant: str | None,
             engine.check_params(spec, p, rule)
         except ValueError as exc:
             errors.append(str(exc).removeprefix(f"{spec.id}: ").capitalize() + ".")
+    if isinstance(rule, SandpileRule) and graph.kind == "static":
+        try:
+            lattice_sides(graph)
+        except ValueError:
+            # the engine's own message names the Python call; this one names the interface's fields
+            errors.append(f"{spec.name} runs on a two-dimensional lattice with open edges, where units "
+                          "leave the system: build 'Lattice' with two side lengths of at least 2 and "
+                          "turn off 'Wrap around edges'.")
     if isinstance(rule, LinearRule):
         if rule.mode == "flow" and max_time is None:
             errors.append("This model runs in continuous time with no end state: set a time limit.")
