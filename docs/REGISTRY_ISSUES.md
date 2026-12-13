@@ -10687,3 +10687,223 @@ of it read.
   impractical beyond a few types.
 
 ## 19. Found while extending the catalogue (batch 16)
+
+## 19.A culture package
+
+Three rows: PM-050 (Axelrod's culture model, engine E1), PM-021
+(absolute-threshold contagion, engine E2) and PM-113 (Schelling's
+segregation model, engine E12). All three were implemented; none is blocked.
+All three DOIs are closed at the publisher. Each source was read from a copy
+of the published article fetched by a plain request: PM-050 from the
+author's own page, PM-021 from the first author's research group's page,
+PM-113 from a university course page (not the author's own copy; see
+19.A.3).
+
+### 19.A.1 PM-050 Axelrod: source, registry, what was and was not reproduced
+
+Source read: R. Axelrod, "The Dissemination of Culture: A Model with Local
+Convergence and Global Polarization", Journal of Conflict Resolution 41(2),
+203–226 (1997), the published article as the scan at
+http://www-personal.umich.edu/~axe/research/Dissemination.pdf. The file has
+no text layer; all 25 pages were read as page images.
+
+- **Rule.** Stated in full (the two steps of an event and footnote 4): pick
+  a site at random and one of its neighbours at random; pick a feature at
+  random; if the two agree on it and differ on some other feature, the site
+  takes the neighbour's trait on one of the features on which they differ,
+  chosen at random. Only the chosen site changes; one event at a time.
+- **Engine.** No existing rule kind holds a vector of traits per node. A
+  new rule kind `feature-copy` and a stepped engine
+  (`engines/e1_culture.py`) were added; one step is N events. A run ends
+  when no pair of neighbours can still interact.
+- **Registry.** Mechanism and key parameters (F, q) agree with the source.
+  The row claims an adaptive substrate; the source has fixed sites only, and
+  only the static substrate is implemented. The source's territory is a
+  square grid with sides and corners; `lattice([10, 10], periodic=False)` is
+  its 10 × 10 territory. Its neighbourhoods of 8 and 12 sites have no
+  generator here and were not tested.
+- **Table 2** (average number of stable regions, 10 × 10 sites, ten runs
+  per cell). Measured over 200 runs per cell: 1.04, 4.08 (s.e. 0.17), 19.27
+  (s.e. 0.67) / 1.00, 1.04, 1.52 / 1.00, 1.00, 1.04; the source: 1.0, 3.2,
+  20.0 / 1.0, 1.0, 1.4 / 1.0, 1.0, 1.2. With ten runs per cell the source's
+  numbers have a standard error of about 0.8 (5 features, 10 traits) and
+  about 3 (5 features, 15 traits); the test compares each cell within three
+  standard errors of the difference between a ten-run and a 200-run mean.
+  The cell 3.2 against 4.08 is the largest difference, about one standard
+  error of a ten-run mean.
+- **The 100 runs with 5 features and 10 traits.** The source: median 3
+  stable regions, 14% of runs with one region, 10% with more than six.
+  Measured (200 runs): median 4, 12.5% with one region, 14% with more than
+  six. The median differs by one; not asserted.
+- **Fig. 2** (territory size, 5 features, 15 traits). Measured mean number
+  of stable regions: 2.8 (2 × 2), 9.95 (5 × 5), 21.3 (10 × 10), 22.2
+  (12 × 12), 20.1 (15 × 15), 16.7 (20 × 20), 9.2 (32 × 32), 4.7 (s.e. 0.5,
+  50 × 50). The source: a peak of about 23 at 12 × 12, about 10 at 32 × 32
+  and about 6 at 50 × 50. The shape and the place of the peak agree.
+- **Time to stability.** 32 × 32 sites: 8,658 events per site (s.e. 375,
+  40 runs) against the source's 10,036; 50 × 50: 27,177 (s.e. 1,220, 10
+  runs) against 25,900. The first differs by 3.7 standard errors of this
+  measurement; the source gives no error for its own mean over ten runs.
+  Recorded as not reproduced closely; not asserted in a test.
+- **Exact checks.** A chain of three sites with two features of two
+  traits (64 states), built from the two steps of the source's main text
+  and solved exactly for the final patterns and the mean number of events,
+  and the boundary walk of Table 3 solved exactly (probability 0.7 that
+  the larger dialect wins), agree with simulation (6,000 runs each, four
+  standard errors).
+- **Left out.** Cultural drift, terrain, mobility and the other extensions
+  of the source's last section; the source names them without defining
+  them.
+
+### 19.A.2 PM-021 Absolute-threshold contagion: source, registry, Fig. 5 not reproduced
+
+Source read: D. Centola, M. Macy, "Complex Contagions and the Weakness of
+Long Ties", American Journal of Sociology 113(3), 702–734 (2007), the
+published article (33 pages) from
+https://ndg.asc.upenn.edu/wp-content/uploads/2016/04/Centola-Macy-2007-AJS.pdf.
+All pages read as text; Figs. 3–5 were read from their captions and the
+text, not as images.
+
+- **Rule.** Stated in full: a node becomes active when at least a of its
+  neighbours are active and stays active. Implemented as a setting of the
+  existing activation rule (`threshold_counts`: the threshold is a number
+  of neighbours, not a share), plus an option that makes the start "the
+  chosen node and all its neighbours" (p. 719). No new engine.
+- **Order of updating (differs from the source).** The source updates the
+  inactive nodes one at a time in random order. The E2 engine activates in
+  synchronous rounds. Because activation is monotone, the final active set
+  is the same for every order (tested against a random-order closure
+  written in the test), so cascade sizes and frequencies are the source's;
+  the number of rounds is not the source's number of time steps.
+- **Registry.** The mechanism text says "bootstrap percolation": the source
+  does not use the term, and the rule is the same. The key parameter is
+  called k in the registry and a in the source; the parameter is named a.
+  "Deterministic" is right for the rule; the source's results are over
+  random networks and random seeds. The row claims multilayer and
+  higher-order substrates; the source has neither, and only the static
+  substrate is implemented.
+- **Reproduced exactly.** On ring lattices of degree 4, 6, 10 the contagion
+  passes if and only if a ≤ z/2 (the source's limit; Eq. 6 gives the share
+  of ties that may be rewired). On Moore lattices with r = 1, 2, 3 it
+  spreads at a = 3, 9, 19 and stalls at one more (footnote 15, a_c = 2r² + 1).
+- **Fig. 5 not reproduced in its numbers.** The source rewires a Moore
+  lattice (N = 40,000, z = 8) keeping all degrees, by a method it gives
+  only by reference (Maslov and Sneppen 2002), and reports that
+  propagation fails above a share of rewired ties of about 0.1 for a = 2
+  and about 0.03 for a = 3. With a rewiring written for the test (p·E/2
+  swaps of the ends of two random ties, refusing self-links and double
+  links; 20 networks per point): a = 2 succeeds in every run up to
+  p = 0.3, in 95% at 0.4, 80% at 0.5 and in none from 0.6; a = 3 in every
+  run up to 0.06, 90% at 0.1, 50% at 0.15 and none from 0.2. The critical
+  shares are about five times the source's. Possible reasons, none
+  confirmed: how the source counts "p" against swaps, and its limit on
+  the running time. What does agree: cascades reach everything or almost
+  nothing (no partial cascades seen), the number of rounds first falls
+  (190 without rewiring to 41 at p = 0.3) and then rises (59 at p = 0.5)
+  before propagation fails, and a = 3 fails sooner than a = 2. The test
+  asserts these qualitative statements on a lattice of 10,000 nodes (8
+  networks per point) and does not assert the source's critical values. No generator for the rewiring was
+  added to the library.
+- **Left out.** The robustness variants (heterogeneous and changing
+  thresholds, probabilistic activation, unequal influence, weak random
+  ties, heterogeneous degree) are not implemented, except that a may be
+  given per node.
+
+### 19.A.3 PM-113 Schelling segregation: open rules, the printed Fig. 7, for the owner to confirm
+
+Source read: T. C. Schelling, "Dynamic Models of Segregation", Journal of
+Mathematical Sociology 1, 143–186 (1971), as the scan of the printed
+article at
+https://www.stat.berkeley.edu/~aldous/157/Papers/Schelling_Seg_Models.pdf.
+This is a course page, not the author's or the publisher's copy; it is the
+same article. The scan's text layer is unusable; pp. 143–175 were read as
+page images (the linear model, the area model that is implemented, and the
+first part of the bounded-neighbourhood model). Pp. 176–186 (the rest of
+the bounded-neighbourhood model and "tipping", a different model without
+locations) were not read. The spec is marked `read="sections"`.
+
+- **Rule as the source states it** (pp. 154–158): a board of 13 rows and
+  16 columns, each square vacant or holding a star or a zero; the
+  neighbourhood is the eight surrounding squares (fewer at sides and
+  corners); an individual is discontent when the number of like neighbours
+  is below what it demands for its number of neighbours (demand for half:
+  1, 1, 2, 2, 3, 3, 4, 4 of 1 to 8 neighbours); a discontent individual
+  moves to the nearest vacant square that satisfies it, distance counted in
+  squares moved horizontally and vertically; rounds are repeated until
+  nobody is discontent.
+- **Open in the source, decided here.** The source moved the pieces by
+  hand. (1) Order of moves: a parameter `order` (row by row from the upper
+  left, from the centre outwards, or random; default rows, chosen). (2)
+  Which of several nearest satisfactory squares: one at random. (3) A
+  discontent individual with no satisfactory vacant square: it stays. (4)
+  An individual with no neighbours: content. Measured over 200 or more
+  random default boards per setting: the three orders, taking the first
+  instead of a random nearest square, and counting an individual without
+  neighbours as discontent all give a mean final share of like neighbours
+  of 0.78. The results do not depend on these choices, which is why the
+  model was kept rather than blocked under the rule for sources that leave
+  the simulation open.
+- **Against the source's results.** Demand for half, 600 random boards:
+  mean share of like neighbours 0.78 (ratio 3.6 to 1), against "upwards of
+  four to one" and the 5/6 and 4/5 of Fig. 9; 38.6% without a neighbour of
+  the other group (Fig. 9: 54 of 138, 39%; at the start 5.3%). A share of
+  like neighbours of 0.8 or more for a group occurs in 18.6% of outcomes
+  and 5/6 or more in 1%. The source's Fig. 8 (two-thirds without opposite
+  neighbours) is more separated than any run here (largest 54%). With the
+  demand of Fig. 11 (1, 1, 1, 1, 2, 2, 2, 2) the ratio ends at 1.31 to
+  1.33 (the source: less than 1.5). The central result (a mild demand
+  produces strong separation; a milder one much less) appears; the ratio
+  "upwards of four to one" is not reached on average. The test asserts a
+  ratio below 1.5 for Fig. 11's demand, more than twice that and a share
+  above 0.7 in every run for the demand for half, and that Fig. 9's 39%
+  lies between the quartiles of the runs; it does not assert 4 to 1.
+- **The printed Fig. 7 against the text.** Transcribed from the scan (69
+  stars, 69 zeros, 138 in all, as the text says): 53.5% like neighbours for
+  the zeros (text: 53) and 13 individuals without opposite neighbours
+  (text: 13) agree; the stars have 48% like neighbours where the text says
+  46, and 28 stars and 24 zeros are discontent where the text says 25 and
+  18. Either the hand counts of the source or the printed figure is off by
+  a few pieces, or the transcription is; every symbol was located on the
+  figure's grid by program and the result compared with the image row by
+  row. The test asserts the numbers that agree (138, 69 and 69, 53%, 13)
+  and names the others in its description without asserting them.
+- **Registry.** The row claims a static network. The source's model needs
+  distances on a board and vacant squares; it runs with no network
+  (substrate `none`) and builds its board from `rows` and `columns`. The
+  key parameters "tolerance threshold, vacancy fraction" are `min_like`
+  (a table of eight numbers, as the source states the demand) and
+  `vacant`. The registry lists Mesa as a known library; it was not used
+  or consulted.
+- **Engine.** A new rule kind `relocation` and a stepped engine
+  (`engines/e12_relocation.py`). The board is limited to 40,000 squares
+  and a run to 10,000 rounds (it then ends with the step limit); a round
+  without any move ends the run.
+- **For the owner to confirm:** the four decisions above, and that a scan
+  on a course page is an acceptable copy of the cited article.
+- **Left out.** The linear model, unequal demands of the two groups,
+  neighbourhoods of 24 squares, demands in absolute numbers,
+  congregationist and integrationist preferences, the bounded-neighbourhood
+  and tipping models.
+
+### 19.A.4 Shared code touched by the package
+
+- `spec.py`: three optional fields on the existing activation rule
+  (`threshold_counts`, `seed_neighbours_param`, `seed_neighbours_value`;
+  defaults leave every earlier model unchanged) and two new rule kinds,
+  `feature-copy` and `relocation`, with their entries in the rule union.
+- `engines/e2_monotone.py`: the count threshold (the in-degree divisor is
+  set to one, the kernels are unchanged) and the start "chosen nodes and
+  their neighbours". With that start an ensemble draws the focal nodes per
+  realisation in Python and calls the batch kernel once per realisation.
+- New modules: `engines/e1_culture.py`, `engines/e12_relocation.py`,
+  `models/catalogue_culture.py`, `explain_culture.py`,
+  `analytic_culture.py`.
+- One-line hooks in `engines/__init__.py`, `explain.py`, `analytic.py`,
+  `models/catalogue.py`.
+- The check before a run (`/api/experiments/check`) validates parameters
+  of stepped engines only; for PM-021 a threshold that is not a whole
+  number is refused when the run is created (422), not by the check.
+- The web interface needs no change to run the models. PM-113 runs without
+  a network; its table `min_like` is typed as a list of eight numbers. An
+  explicit starting board (PM-113) or explicit starting traits (PM-050)
+  can be given from Python only.

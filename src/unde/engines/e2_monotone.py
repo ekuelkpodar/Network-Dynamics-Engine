@@ -241,13 +241,39 @@ class MonotoneActivationEngine:
                     ties_activate = (rule.threshold_tie_param is None
                                      or params[rule.threshold_tie_param] == rule.threshold_tie_activates)
                     thr_in = thr_in / den * (1.0 - RATIO_RTOL if ties_activate else 1.0 + RATIO_RTOL)
+                elif rule.threshold_counts:
+                    if np.any(thr_in < 1) or np.any(thr_in != np.floor(thr_in)):
+                        raise ValueError(f"{rule.threshold_param} is a number of active neighbours: "
+                                         "whole numbers of at least 1")
                 elif np.any(thr_in <= 0) or np.any(thr_in > 1):
                     raise ValueError("thresholds must lie in (0, 1]")
+        # with count thresholds the kernel's share (count / in-degree) is the count itself
+        in_deg = np.ones(n, np.int64) if rule.threshold_counts else graph.in_degree.astype(np.int64)
         data = {
             "mech": mech, "p_uniform": p_uniform, "use_w": use_w, "random_thr": random_thr,
-            "thr_in": thr_in, "weights": weights, "in_deg": graph.in_degree.astype(np.int64),
+            "thr_in": thr_in, "weights": weights, "in_deg": in_deg,
+            "with_neighbours": (rule.seed_neighbours_param is not None
+                                and params[rule.seed_neighbours_param] == rule.seed_neighbours_value),
         }
         return Compiled(spec, graph, params, data, rule)
+
+    @staticmethod
+    def _neighbourhoods(compiled: Compiled, init: InitSpec, seed: int) -> NDArray[np.int64]:
+        """The initially chosen nodes of one realisation together with all the nodes they
+        have a link to.  In ``random`` mode the nodes are drawn from a NumPy generator
+        seeded with the realisation's seed, the same for a single run and inside an ensemble."""
+        g = compiled.graph
+        n = g.n_nodes
+        if init.mode == "random":
+            if init.count > n:
+                raise ValueError("more seed nodes than nodes")
+            chosen = np.random.Generator(np.random.PCG64(int(seed))).choice(n, size=init.count, replace=False)
+        elif init.mode == "nodes":
+            chosen = check_nodes(init.nodes, n)
+        else:
+            raise ValueError(f"E2 does not support init mode {init.mode!r}")
+        around = [g.indices[g.indptr[u]:g.indptr[u + 1]] for u in chosen]
+        return np.unique(np.concatenate([np.asarray(chosen, np.int64), *around])).astype(np.int64)
 
     @staticmethod
     def _seeding(compiled: Compiled, init: InitSpec) -> tuple[NDArray[np.int64], int]:
@@ -264,6 +290,8 @@ class MonotoneActivationEngine:
         d = compiled.data
         n = compiled.graph.n_nodes
         nodes, n_random = self._seeding(compiled, init)
+        if d["with_neighbours"]:
+            nodes, n_random = self._neighbourhoods(compiled, init, seed), 0
         rng = seed_state(np.uint64(seed))
         active_step, frontier, nf, thr = _setup(n, nodes, n_random, d["random_thr"], d["thr_in"], rng)
         return E2State(
@@ -325,11 +353,23 @@ class MonotoneActivationEngine:
         if stop.max_time is not None:
             limit = min(limit, int(stop.max_time))
         grid = n_grid if keep_series else 0
-        size, rounds, reason, series, node = _batch(
-            np.asarray(seeds, np.uint64), g.n_nodes, nodes, n_random, limit, d["mech"],
-            d["p_uniform"], d["use_w"], d["random_thr"], d["thr_in"],
-            g.indptr, g.indices, d["weights"], d["in_deg"], grid, keep_node_times,
-        )
+
+        def batch(some: NDArray[np.uint64], start: NDArray[np.int64], n_start: int) -> tuple[Any, ...]:
+            out: tuple[Any, ...] = _batch(
+                some, g.n_nodes, start, n_start, limit, d["mech"],
+                d["p_uniform"], d["use_w"], d["random_thr"], d["thr_in"],
+                g.indptr, g.indices, d["weights"], d["in_deg"], grid, keep_node_times,
+            )
+            return out
+
+        all_seeds = np.asarray(seeds, np.uint64)
+        if d["with_neighbours"] and all_seeds.size:
+            # the neighbourhoods differ between realisations, so each is its own call
+            parts = [batch(all_seeds[i:i + 1], self._neighbourhoods(compiled, init, int(all_seeds[i])), 0)
+                     for i in range(all_seeds.size)]
+            size, rounds, reason, series, node = (np.concatenate([p[j] for p in parts]) for j in range(5))
+        else:
+            size, rounds, reason, series, node = batch(all_seeds, nodes, n_random)
         return BatchOutput(
             scalars={"cascade_size": size, "duration": rounds},
             stop_reason=reason,

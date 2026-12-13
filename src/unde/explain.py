@@ -35,6 +35,7 @@ from . import explain_consensus as explain_consensus
 from . import explain_contagion as explain_contagion
 from . import explain_cooperation as explain_cooperation
 from . import explain_crowd as explain_crowd
+from . import explain_culture as explain_culture
 from . import explain_economy as explain_economy
 from . import explain_editwar as explain_editwar
 from . import explain_epidemic2 as explain_epidemic2
@@ -136,6 +137,8 @@ def _a(word: str) -> str:
 def how_it_works(spec: ModelSpec, variant: str | None = None) -> list[str]:
     """The model's rule as a list of plain sentences."""
     rule = spec.rule_for(variant)
+    if (culture := explain_culture.how(spec, rule)) is not None:
+        return culture
     if (influence := explain_influence.how(spec, rule)) is not None:
         return influence
     if (bursts := explain_bursts.how(spec, rule)) is not None:
@@ -1401,6 +1404,8 @@ def threshold_hints(spec: ModelSpec, graph: Any, p: dict[str, Any]) -> list[dict
 
     for text in _phase4_hints(spec, graph, p):
         hint(text)
+    for text in explain_culture.hints(spec, graph, p):
+        hint(text)
     for text in explain_cascade.hints(spec, graph, p):
         hint(text)
     for text in explain_structure.hints(spec, graph, p):
@@ -1552,6 +1557,8 @@ def threshold_hints(spec: ModelSpec, graph: Any, p: dict[str, Any]) -> list[dict
 def what_to_watch(spec: ModelSpec, variant: str | None = None) -> list[str]:
     """The quantities a run reports, in words."""
     rule = spec.rule_for(variant)
+    if (culture := explain_culture.watch(spec, rule)) is not None:
+        return culture
     if (influence := explain_influence.watch(spec, rule)) is not None:
         return influence
     if (bursts := explain_bursts.watch(spec, rule)) is not None:

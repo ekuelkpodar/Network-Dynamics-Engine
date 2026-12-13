@@ -38,6 +38,7 @@ from .e1_avoid import SelfAvoidingWalkEngine
 from .e1_awareness import AwarenessEpidemicEngine
 from .e1_bistable import ActivityEnergyEngine
 from .e1_cooperation import BestResponseEngine, TagDonationEngine
+from .e1_culture import FeatureCopyEngine
 from .e1_discrete import DiscreteStateEngine
 from .e1_exchange import PairExchangeEngine
 from .e1_field import FieldSweepEngine, ThresholdUnitEngine
@@ -114,6 +115,7 @@ from .e11_clearing import ClearingEngine
 from .e11_deposits import DepositRunEngine
 from .e12_agent import AgentEngine
 from .e12_evolution import CatalyticNetworkEngine, TangledNatureEngine
+from .e12_relocation import RelocationEngine
 from .e13_adaptive import AdaptiveFlowEngine
 from .e13_network_solver import NetworkSolverEngine
 from .e13_power import PowerFlowEngine
@@ -217,6 +219,8 @@ RULE_ENGINES: dict[tuple[str, str], Engine] = {
     ("E1", "job-contact"): JobContactEngine(),
     ("E1", "graph-selection"): GraphSelectionEngine(),
     ("E1", "image-scoring"): ImageScoringEngine(),
+    ("E1", "feature-copy"): FeatureCopyEngine(),
+    ("E12", "relocation"): RelocationEngine(),
 }
 
 
