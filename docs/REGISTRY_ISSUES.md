@@ -7297,6 +7297,10 @@ paper, not the publisher's typeset text; the two can differ in detail.
   network view; its final heights are a per-run table the interface does
   not show.
 
+## 16. Found while extending the catalogue (batch 13)
+
+Entries are grouped by package, in the order the packages were merged.
+
 ## 16.C finance2 package
 
 Models: PM-253 Diamond-Dybvig bank run (engine E2, implemented), PM-318
