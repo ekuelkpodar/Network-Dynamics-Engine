@@ -10,6 +10,7 @@ from __future__ import annotations
 from . import e4_attention as _e4_attention  # noqa: F401  (registers its differential-equation system)
 from . import e4_biology as _e4_biology  # noqa: F401  (registers its differential-equation systems)
 from . import e4_boxes as _e4_boxes  # noqa: F401  (registers its differential-equation systems)
+from . import e4_bursts as _e4_bursts  # noqa: F401  (registers its differential-equation systems)
 from . import e4_growth as _e4_growth  # noqa: F401  (registers its differential-equation systems)
 from . import e4_interface as _e4_interface  # noqa: F401  (registers its differential-equation system)
 from . import e4_markets as _e4_markets  # noqa: F401  (registers its differential-equation system)
@@ -66,6 +67,7 @@ from .e3_consensus import ConsensusSubgradientEngine, ExpressedPrivateEngine, Go
 from .e3_linear import LinearOperatorEngine
 from .e3_production import ProductionNetworkEngine
 from .e3_walkers import WalkerLoadEngine
+from .e4_bursts import FiledOdeEngine
 from .e4_dispersal import IntegrodifferenceEngine
 from .e4_leverage import LeverageCycleEngine
 from .e4_metapop import ReactionDiffusionEngine
@@ -199,6 +201,8 @@ RULE_ENGINES: dict[tuple[str, str], Engine] = {
     ("E6", "influence-graph"): InfluenceGraphEngine(),
     ("E2", "transmission-delay"): TransmissionDelayEngine(),
     ("E2", "set-activation"): SetActivationEngine(),
+    ("E5", "ode"): FiledOdeEngine("E5"),
+    ("E1", "ode"): FiledOdeEngine("E1"),
 }
 
 

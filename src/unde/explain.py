@@ -29,6 +29,7 @@ from . import explain_biology as explain_biology
 from . import explain_biology2 as explain_biology2
 from . import explain_bistable as explain_bistable
 from . import explain_boxes as explain_boxes
+from . import explain_bursts as explain_bursts
 from . import explain_cascades3 as explain_cascades3
 from . import explain_consensus as explain_consensus
 from . import explain_contagion as explain_contagion
@@ -131,6 +132,8 @@ def how_it_works(spec: ModelSpec, variant: str | None = None) -> list[str]:
     rule = spec.rule_for(variant)
     if (influence := explain_influence.how(spec, rule)) is not None:
         return influence
+    if (bursts := explain_bursts.how(spec, rule)) is not None:
+        return bursts
     if (cascades3 := explain_cascades3.how(spec, rule)) is not None:
         return cascades3
     if (fronts := explain_fronts.how(spec, rule)) is not None:
@@ -1472,6 +1475,8 @@ def threshold_hints(spec: ModelSpec, graph: Any, p: dict[str, Any]) -> list[dict
         hint(text)
     for text in explain_fronts.hints(spec, graph, p):
         hint(text)
+    for text in explain_bursts.hints(spec, graph, p):
+        hint(text)
     for text in explain_cascades3.hints(spec, graph, p):
         hint(text)
     for text in explain_influence.hints(spec, graph, p):
@@ -1527,6 +1532,8 @@ def what_to_watch(spec: ModelSpec, variant: str | None = None) -> list[str]:
     rule = spec.rule_for(variant)
     if (influence := explain_influence.watch(spec, rule)) is not None:
         return influence
+    if (bursts := explain_bursts.watch(spec, rule)) is not None:
+        return bursts
     if (cascades3 := explain_cascades3.watch(spec, rule)) is not None:
         return cascades3
     if (fronts := explain_fronts.watch(spec, rule)) is not None:
