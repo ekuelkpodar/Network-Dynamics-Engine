@@ -1107,6 +1107,21 @@ The owner answered the open questions O-22 to O-25 and O-34 to O-40 with
   that lists the predictors (the paper points to Arthur 1992). PM-142:
   supply the article's Methods and say whether the authors' code may
   settle open points. PM-130: name another source or leave blocked.
+- **O-66** PM-119: approve the reading that scales the two zone directions
+  to unit length before averaging, or leave blocked.
+- **O-67** PM-295: accept a network simulation with one chosen delay per
+  link, reduce the row to the formula, or block it.
+- **O-68** PM-271: accept the chosen formation procedure for a source that
+  defines only stability, or block it.
+- **O-69** PM-274: accept the default for who receives the 0.1, picked by
+  closeness to Fig. 2c, or name the reading.
+- **O-70** PM-017: keep the by-count threshold function.
+- **O-71** PM-165, PM-118: accept models whose defaults are all chosen.
+- **O-72** PM-294: keep the neighbour mechanism. PM-261: keep regular
+  networks other than the square lattice. PM-200: accept the two-sided
+  network convention.
+- **O-73** Accept the copies named in D-063.
+- **O-74** PM-023, PM-126: supply the papers.
 
 ## D-062 Batch 15 started on the owner's instruction
 
@@ -1119,3 +1134,74 @@ The owner answered the open questions O-22 to O-25 and O-34 to O-40 with
   PM-299; PM-118, PM-119, PM-261; PM-271, PM-317, PM-200; PM-121, PM-126,
   PM-165. The rule is unchanged: the same paper read by a plain request, or
   the model is blocked. A higher share of blocked models is expected.
+
+## D-063 Batch 15: eighteen more models attempted
+
+- Fifteen models were implemented and verified and three were blocked.
+  Implemented: PM-017, PM-018; PM-057, PM-274, PM-054; PM-294, PM-295,
+  PM-299; PM-118, PM-261; PM-271, PM-317, PM-200; PM-121, PM-165. Blocked:
+  PM-023, PM-119, PM-126.
+- Blocked because the source could not be read: PM-023 (18.A.3; the
+  author's pages were refused by the session's network rules or answered
+  403) and PM-126 (18.F.2; the author's page rejected the request, and an
+  archive snapshot was refused by the permission system). Neither was
+  tried another way.
+- Blocked under the line of D-050: PM-119 (18.D.2). The literal reading of
+  the direction rule gives the swarm but not the torus or the hysteresis
+  of Fig. 4; scaling the two zone directions to unit length before
+  averaging, which the text does not say, gives them. Choosing that
+  reading would be choosing by fit, so nothing is kept (O-66).
+- Kept although the source gives no procedure or leaves parts open, each a
+  question for the owner:
+  PM-295 (the source is a measurement study with relay rules in words and
+  one formula; one fixed delay per link is chosen; the formula is
+  reproduced; O-67),
+  PM-271 (the source defines payoffs and pairwise stability and says it
+  does not model how a network forms; one pair per step and the pair order
+  are chosen; Propositions 1 to 3 and Example 1 are reproduced; O-68),
+  PM-274 (to whom the 0.1 per interaction goes is open; both readings are
+  a parameter, and the default "both" was picked because it is closer to
+  Fig. 2c, which is a choice by fit for the default only; O-69),
+  PM-017 (the source leaves the threshold function arbitrary; five named
+  functions are offered, one of them, by-count, not in the source; O-70),
+  PM-165 (the paper is a set of rate equations without a network or
+  printed parameter values; all ten defaults are chosen; O-71),
+  PM-118 (the source has no simulation; all seven defaults chosen; O-71),
+  PM-294 (a "neighbour" mechanism the source proves nothing about is
+  offered next to the source's uniform one; O-72),
+  PM-261 (any regular network is accepted, not only the square lattice;
+  O-72), PM-200 (resources and routes as a two-sided network is our
+  convention; O-72).
+- Copies read: authors' pages for PM-017/018, PM-294, PM-295, PM-261,
+  PM-200, PM-121, PM-165; an author's course archive (manuscript with
+  supplement) for PM-057; an institute report whose first part is the
+  paper for PM-274; third-party course or seminar pages hosting the
+  printed article for PM-299, PM-118, PM-271, PM-317, PM-054 (O-73).
+  Partial readings: PM-271 (Secs. 1 to 3 and 5), PM-317 (to Sec. III).
+- Published statements not reproduced and not asserted: PM-294 (Lemma 2.3
+  prints the factor 1/2 - 1/(2n); exact enumeration gives 1/2 - 1/(4n);
+  Theorem 2.1 is unaffected), PM-317 (every printed simulated unemployment
+  rate is above the exact chain at the stated rates by 3 to 6 standard
+  errors; the authors' worksheets, as far as they could be read, use
+  100/1001 and 16/1001, which do reproduce them), PM-261 (burglar counts
+  of Fig. 3(c) and (d) are 7 to 20% low here), PM-057 (the sizes of the
+  Fig. 4b curves; the qualitative claims hold), PM-274 (the payoff levels
+  of Fig. 2b; the "universal constant" needs a start the source does not
+  state), PM-121 (no separate 40 Hz peak; intervals are not Poisson: CV
+  0.36), PM-054 (closed forms are large-n; small differences at n = 10).
+- Misprints found: PM-118 (Example 1's gamma), PM-165 (Table 2), PM-271
+  (Sec. 3.1.1 indices), PM-294 (Theorem 3.1 statement against its proof),
+  PM-295 (12.6 s against 11.37 s).
+- Existing code changed by packages: the agent engine accepts optional
+  `events` from an agent model (PM-271); `RULE_ENGINES` gained ("E1","ode")
+  and ("E5","ode"), so an ODE rule filed under those codes runs on the ODE
+  engine (PM-165, PM-121); the pre-run check asks three more packages for
+  blocking conditions; `test_core.py::test_model_lookup_and_search` gained
+  PM-017 and PM-018.
+- New rule kinds: set-activation (E2), push-sum (E3), block-propagation,
+  path-vector, job-contact, graph-selection and image-scoring (E1). New
+  ODE systems: izhikevich-network, seiz, rate-control-primal,
+  rate-control-dual, replicator-mutator. New agent models: cucker-smale,
+  burglary, pairwise-link-formation.
+- Two packages found their module names taken by batch 11 and used
+  `markets2` and `evolution2`.

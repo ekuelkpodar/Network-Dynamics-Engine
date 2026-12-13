@@ -9519,6 +9519,10 @@ PM-129 and PM-016 implemented and verified; PM-130 blocked.
   rates of PM-129 can be typed as a list, which is impractical for large
   networks.
 
+## 18. Found while extending the catalogue (batch 15)
+
+Six packages; summary in DECISIONS D-063.
+
 ## 18.A influence package
 
 PM-017 and PM-018 implemented and verified; PM-023 blocked.
