@@ -59,6 +59,7 @@ from .e2_portfolio import PortfolioContagionEngine
 from .e2_signed import SignedCascadeEngine
 from .e3_complements import ComplementsGameEngine
 from .e3_linear import LinearOperatorEngine
+from .e3_production import ProductionNetworkEngine
 from .e3_walkers import WalkerLoadEngine
 from .e4_dispersal import IntegrodifferenceEngine
 from .e4_leverage import LeverageCycleEngine
@@ -180,6 +181,7 @@ RULE_ENGINES: dict[tuple[str, str], Engine] = {
     ("E10", "fast-marching"): FastMarchingEngine(),
     ("E3", "complements-game"): ComplementsGameEngine(),
     ("E4", "social-learning"): SocialLearningEngine(),
+    ("E3", "production-network"): ProductionNetworkEngine(),
 }
 
 

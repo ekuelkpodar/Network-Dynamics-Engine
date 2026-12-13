@@ -2471,6 +2471,37 @@ class ComplementsGameRule(_Frozen):
     complementarity: str
 
 
+# --------------- E3 rule: aggregate output of a multi-sector production economy
+class ProductionNetworkRule(_Frozen):
+    """Aggregate output of a static economy of n sectors with Cobb-Douglas
+    technologies linked by input-output shares (engine E3; a static graph,
+    directed or not, with non-negative weights).
+
+    A link from i to j of weight g_ij says that sector i supplies sector j.
+    The input shares of sector j are w_ji = (1 - s_j) g_ij / sum_k g_kj and
+    w_jj = s_j, with s_j the share of its own product in its inputs
+    (``own_share``; a sector that nobody supplies uses its own product only,
+    s_j = 1), so that the shares of every sector add up to one.  With alpha
+    the share of labour (``labour_share``), the influence vector is
+    v' = (alpha / n) 1' [I - (1 - alpha) W]^-1 and the logarithm of real value
+    added is y = sum_i v_i eps_i, where eps_i are independent sector shocks
+    with mean 0 and standard deviation ``shock_sd``, drawn from the law named
+    by the choice parameter ``shock_law`` (``normal``, ``uniform`` or
+    ``laplace``).
+
+    The model has no time.  One step of the engine adds one more order of
+    interconnection to the series v' = (alpha / n) 1' sum_k (1 - alpha)^k W^k,
+    and a run ends when the term added no longer changes the sum; the scalars
+    and node values reported come from a direct solution of the linear system.
+    """
+
+    kind: Literal["production-network"] = "production-network"
+    labour_share: str
+    shock_sd: str
+    shock_law: str
+    own_share: str
+
+
 # ---------------- E4 rule: beliefs from private signals and neighbours' beliefs
 class SocialLearningRule(_Frozen):
     """Agents that hold a belief (a probability for each of K possible states
@@ -2548,7 +2579,8 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | DispatchCascadeRule
            | PowerFlowRule
            | ReinforcedWalkRule | GraphWaveRule | FastMarchingRule
-           | ComplementsGameRule | SocialLearningRule)
+           | ComplementsGameRule | SocialLearningRule
+           | ProductionNetworkRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 

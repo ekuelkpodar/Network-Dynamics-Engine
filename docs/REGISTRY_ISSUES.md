@@ -8458,3 +8458,184 @@ A; of Appendix B (proofs) only the statements of the lemmas.
   take no initial condition (their catalogue entries list no start modes).
   PM-304 has no node states, so the network view shows no colours during a
   run; efforts and centralities are per-node outputs of the result.
+
+## 17.B economy package
+
+Three rows: PM-140 (production-network shock model, engine E3), PM-142
+(firm-level supply-chain model, E12) and PM-222 (Brock–Hommes adaptive
+beliefs, E4). PM-140 was implemented from the authors' working paper of the
+paper the registry cites. PM-142 and PM-222 are blocked, and nothing was
+built for either.
+
+### 17.B.1 PM-140 Production-network shock model: working paper read; own use and the direction of links; what was not checked
+
+Source read: Acemoglu, Carvalho, Ozdaglar and Tahbaz-Salehi, "The Network
+Origins of Aggregate Fluctuations", working paper dated October 2011
+(Universitat Pompeu Fabra Economics Working Paper 1291, 36 pages), read in
+full (Secs. 1–5, Appendices A–C; Appendix D, the higher-order bounds, was
+skimmed). The registry cites the article in Econometrica 80, 1977–2016
+(2012), which was not fetched. The copy listed in `source_access.json` (MIT
+DSpace) answered a plain request with a "human verification" page, and
+nothing was done to get past it; the same working paper was then fetched
+plainly from three other places (UPF 1291, Barcelona GSE Working Paper 587,
+MIT Department of Economics Working Paper 11-23), all dated October 2011
+with the same text. Differences between this version and the printed article
+are not known here.
+
+- **Implemented.** The static economy of Sec. 2 on a given network: the
+  influence vector v′ = (α/n) 1′[I − (1 − α)W]⁻¹ (Eq. 4), aggregate output
+  y = v′ε for one draw of independent sector shocks (Eq. 3), aggregate
+  volatility σ‖v‖₂ (Sec. 3.1), and the structural quantities of Sec. 3:
+  degrees, second-order degrees (Eq. 11), the coefficient of variation
+  (Definition 1) and the second-order interconnectivity coefficient (Eq. 9).
+  A new rule kind `production-network` with its own small engine
+  (`engines/e3_production.py`): the existing `linear` rule can iterate the
+  influence vector but has no shocks, no column-normalised operator and none
+  of the structural quantities.
+- **Direction of links.** A link from i to j says that sector i supplies
+  sector j, as the source draws its networks and as its "outdegree" d_i
+  implies. In the working paper the sentence that defines the edges (Sec. 2)
+  names the two vertices in an order that contradicts its own w_ij; the
+  definitions of w_ij and d_i are unambiguous and were followed. The check
+  against a directly constructed equilibrium (below) would fail under the
+  opposite reading.
+- **Own use is a parameter.** The source's W has a diagonal (a sector may use
+  its own product), and its Examples 1 and 2 need it: the centre of the star
+  of Fig. 2 has no supplier but itself. A network here cannot hold a link
+  from a node to itself, so the own share w_ii is the parameter `own_share`
+  (default 0, chosen), and a sector that no other sector supplies uses its
+  own product only. The latter is what Assumption 1 (the shares of every
+  sector add up to one) leaves for such a sector; it is the implementers'
+  completion, not a sentence of the source. Input-output tables with large
+  diagonals need `own_share` given per node.
+- **Normalisation.** The weights of the links into a sector are divided by
+  their sum, as the source does with its data in Sec. 4, so only shares
+  matter (a test rescales every sector's purchases and gets the same result).
+- **Shock distribution.** The registry lists "sector shock distribution" as a
+  key parameter. The source fixes only mean 0 and a bounded variance
+  (Assumption 2). The choice `normal` (default; Theorem 1 (a)), `uniform`,
+  `laplace` is the implementers'.
+- **Defaults.** α = 0.45 is 1 − 0.55, the average intermediate input share of
+  Sec. 4; σ = 0.058 is the average standard deviation of sectoral total
+  factor productivity of Sec. 4. Both are the source's numbers for the U.S.
+  economy; the source never states "α = 0.45" in those words.
+- **Verified.** (1) A competitive equilibrium built directly from unit costs,
+  cost shares and market clearing on small economies with own use: every
+  production function holds, markets clear, log real value added moves by
+  exactly v′ε, and the sales shares equal v (Eqs. 2, 3, 5). (2) The closed
+  forms of Example 1 (star) and Example 2 (the two economies of Fig. 4, their
+  influence vectors as printed, τ₂ = (d − 1)(d − 2)d̃² against 0). (3)
+  Balanced economies (ring, complete, regular): v = 1/n, and the source's
+  0.058/√2295 ≃ 0.001. (4) The steps of a run against matrix powers
+  (Eq. 15). (5) The lower bound of Eq. 16 and the identity behind Eq. 8.
+  (6) Over 4000 draws: the variance of y, normality with normal shocks
+  (Theorem 1 (a)), non-normal output on the star with uniform shocks
+  (Theorem 1 (c)) and normal output on a ring with the same shocks
+  (Theorem 1 (b)).
+- **Not checked.** No data are included, so the statements of Sec. 4 about
+  the U.S. input-output tables were not reproduced: the tail exponents of
+  Table 1 (β̂ = 1.38, ζ̂ = 1.18) and that ‖v‖₂ of the U.S. table is about
+  twice 1/√n. The asymptotic rates of Theorems 2–4 and the corollaries
+  concern sequences of economies and are not asserted as such; the exact
+  inequalities in their proofs are.
+- **Misprint (working paper).** Definition 1 prints the coefficient of
+  variation with (d_i − d̄) not squared inside the sum. The proof of
+  Theorem 2 uses (n − 1)CV²/n² + 1/n = Σd_i²/n², which is the usual sample
+  variance; that is implemented and tested.
+- **Registry.** "Static" and "stochastic" agree with the source. "Causal
+  measure: Granger (linear)" has no counterpart in a static model and was
+  ignored. The step axis of a run is the order of interconnection of the
+  series of Eq. 15, not time.
+
+### 17.B.2 PM-142 Firm-level supply-chain model: published text not readable; the discussion paper leaves rules open and nothing in it can be checked; blocked
+
+The registry cites Inoue and Todo, "Firm-level propagation of shocks through
+supply-chain networks", Nature Sustainability 2, 841–847 (2019). The
+publisher's page shows the abstract and the reference list only ("This is a
+preview of subscription content").
+
+Read instead, in full: the authors' discussion paper that `source_access.json`
+lists as the open copy, "Firm-level simulation of supply chain disruption
+triggered by actual and predicted earthquakes", in two versions: MPRA Paper
+82920 (dated 22 November 2017, 26 pages) and RIETI Discussion Paper 18-E-013
+(March 2018), which has the same text with corrections of wording and of the
+indices of Eq. 11. The equations were also read from the page images of the
+RIETI version. The paper has another title and predates the article by about
+two years; how far its model and calibration (inventory 9 days, stop 6 days,
+recovery ratio 0.025) agree with the article is not known here.
+
+**What the discussion paper leaves open** (RIETI version).
+
+1. Recovery. "A firm that is directly damaged stops for σ days and then
+   recovers γ in ratio", δ_i(t) = (1 − ζγ)δ_i(t − 1), with ζ the ratio of
+   "healthy" neighbours, "including already recovered firms". The rule never
+   brings δ to zero, and the text gives no level at which a firm counts as
+   recovered; ζ, and so the kink in its Fig. 7, depends on it. Whether
+   "stops" means that production is zero for σ days or only that recovery
+   waits is not said.
+2. The starting inventories, the realised demand D* of the day before the
+   disaster, and the order of the operations within a day (orders,
+   production, rationing, inventory update) are not stated. Eq. 11 draws the
+   inventory of day t + 1 down by the production of day t − 1, so the order
+   changes the result.
+3. Rationing. When even the smallest post-to-pre order ratio cannot be met,
+   the firm "distributes its product to all of the clients and the final
+   consumer equally": in equal amounts, or in proportion to the pre-disaster
+   orders, is not said.
+4. Slips of notation, each with an evident reading: Eqs. 5 and 7 write the
+   inventory of firm i with the index j, Eq. 10 carries a stray index pair,
+   and in the MPRA version Eq. 11 has the indices of holder and supplier
+   exchanged.
+5. The model needs a sector for every firm (suppliers of one sector
+   substitute for each other) and a final demand C_i per firm, both taken
+   from data.
+
+**Nothing in it can be checked.** Every result (the fit to the industrial
+production index after the 2011 earthquake, the factor 4.5 between the two
+earthquakes, the histogram of single-firm losses) is computed on the
+licensed Tokyo Shoko Research data, 887,715 firms and 3,223,137 links, with
+transaction values estimated from the 2011 input-output table. The paper
+reports no case on a network that can be rebuilt. The stricter line of D-050
+asks that the central result be reproduced before a model with open rules is
+kept; here it cannot even be tried, so no trial code was written and no
+numbers were measured.
+
+**Why blocked.** The cited article was not read; the earlier text is not
+enough to fix the simulation; and no reading could be tested against
+anything published. The paper points to the authors' simulator on GitHub; it
+was not fetched, since code is not the source and the choice among readings
+would then rest on it.
+
+To unblock: the article's Methods section (from the owner), and a decision on
+whether the authors' published simulator may settle the points above.
+
+### 17.B.3 PM-222 Brock–Hommes adaptive beliefs: source not obtained; blocked
+
+The registry cites Brock and Hommes, "Heterogeneous beliefs and routes to
+chaos in a simple asset pricing model", Journal of Economic Dynamics and
+Control 22, 1235–1274 (1998). `source_access.json` lists no open copy, and
+OpenAlex, Unpaywall, Semantic Scholar and CORE list none either.
+
+Tried, each with one or two plain requests on 13 December 2026:
+
+- The DOI: it resolves to the publisher's site; the indexes above all list
+  the article as closed, without a repository copy.
+- The University of Amsterdam repository record of the article: metadata
+  only, no file.
+- The authors' working paper (University of Wisconsin SSRI Working Paper
+  9621, 1996, "Hetergeneous [sic] Beliefs and Routes to Chaos in a Simple
+  Asset Pricing Model"): RePEc lists no download; the department's archive
+  address answered with an automated-access challenge (HTTP 202,
+  `x-amzn-waf-action: challenge`). Nothing was done to get past it.
+- A copy of the article on a university course page found by a web search
+  (research.economics.unsw.edu.au): the host did not answer (HTTP 503 from
+  the upstream, three attempts over the session).
+- A second search hit with the article's title turned out to be lecture
+  slides by a third person. They are a substitute; the file was deleted
+  without being used.
+
+No text of the paper was read, so nothing was implemented.
+
+To unblock: the article or the SSRI working paper from the owner. The model
+is a deterministic map with no network (the registry lists no substrate), so
+it would join the existing maps of engine E4 (as PM-252 does).

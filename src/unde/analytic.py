@@ -3001,6 +3001,7 @@ from .analytic_biology2 import *  # noqa: E402, F403  (results for PM-221 and PM
 from .analytic_bistable import *  # noqa: E402, F403  (results for PM-316, PM-278 and PM-291)
 from .analytic_cooperation import *  # noqa: E402, F403  (results for PM-102, PM-305 and PM-273)
 from .analytic_crowd import *  # noqa: E402, F403  (closed forms for PM-320)
+from .analytic_economy import *  # noqa: E402, F403  (results for PM-140)
 from .analytic_editwar import *  # noqa: E402, F403  (exact results for PM-315)
 from .analytic_epidemic2 import *  # noqa: E402, F403  (results for PM-010 and PM-266)
 from .analytic_evolution import *  # noqa: E402, F403  (results for PM-286, PM-210 and PM-209)
