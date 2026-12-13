@@ -4327,3 +4327,7 @@ SPECS = (*SPECS, *MARKETS_SPECS)
 from .catalogue_evolution import EVOLUTION_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *EVOLUTION_SPECS)
+from .catalogue_growthflow import BLOCKED_GROWTHFLOW, GROWTHFLOW_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *GROWTHFLOW_SPECS)
+BLOCKED.update(BLOCKED_GROWTHFLOW)

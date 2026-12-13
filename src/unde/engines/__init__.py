@@ -10,6 +10,7 @@ from __future__ import annotations
 from . import e4_attention as _e4_attention  # noqa: F401  (registers its differential-equation system)
 from . import e4_biology as _e4_biology  # noqa: F401  (registers its differential-equation systems)
 from . import e4_growth as _e4_growth  # noqa: F401  (registers its differential-equation systems)
+from . import e4_interface as _e4_interface  # noqa: F401  (registers its differential-equation system)
 from . import e4_markets as _e4_markets  # noqa: F401  (registers its differential-equation system)
 from . import e4_neural as _e4_neural  # noqa: F401  (registers its differential-equation systems)
 from . import e4_spatial as _e4_spatial  # noqa: F401  (registers its differential-equation system)
@@ -77,6 +78,7 @@ from .e10_structural import StructuralEngine
 from .e11_clearing import ClearingEngine
 from .e12_agent import AgentEngine
 from .e12_evolution import CatalyticNetworkEngine, TangledNatureEngine
+from .e13_adaptive import AdaptiveFlowEngine
 from .e13_network_solver import NetworkSolverEngine
 
 ENGINES: dict[str, Engine] = {
@@ -142,6 +144,7 @@ RULE_ENGINES: dict[tuple[str, str], Engine] = {
     ("E1", "trap-hopping"): TrapHoppingEngine(),
     ("E12", "catalytic-network"): CatalyticNetworkEngine(),
     ("E12", "tangled-nature"): TangledNatureEngine(),
+    ("E13", "adaptive-flow"): AdaptiveFlowEngine(),
 }
 
 
