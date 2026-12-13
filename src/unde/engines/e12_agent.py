@@ -59,6 +59,9 @@ class AgentModel:
     #: initial-condition modes of the model when they differ from the engine's
     #: (empty: the model has no free initial condition, not even a number of agents)
     init_modes: tuple[str, ...] | None = None
+    #: results of a single run that are not per agent (for a model that changes
+    #: its network: the links at the end), if any
+    events: Callable[[SteppedState], dict[str, NDArray[Any]]] | None = None
 
 
 def _count(init: InitSpec, what: str) -> int:
@@ -296,3 +299,7 @@ class AgentEngine(SteppedEngine):
 
     def node(self, state: SteppedState) -> dict[str, NDArray[Any]]:
         return self._model(state.compiled.rule).node(state)
+
+    def events(self, state: SteppedState) -> dict[str, NDArray[Any]]:
+        listed = self._model(state.compiled.rule).events
+        return {} if listed is None else listed(state)

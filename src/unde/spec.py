@@ -385,6 +385,14 @@ class OdeRule(_Frozen):
       source's program (Izhikevich 2003, Eqs. 1-3 and Section IV).
     * ``seiz``  no network; susceptible, exposed, infected and skeptic numbers of
       a mixed population (Jin, Dougherty, Saraf, Cao, Ramakrishnan 2013, Eq. 2).
+    * ``rate-control-primal``  a network of routes and resources; the rate of a
+      route rises in proportion to what its user pays and falls in proportion
+      to the congestion prices of its resources,
+      dx_r/dt = kappa (w_r - x_r sum_{j in r} p_j(load_j)) (Kelly, Maulloo and
+      Tan 1998, Eqs. 5-6).
+    * ``rate-control-dual``  the same network; the price of a resource follows
+      its excess load, dmu_j/dt = kappa (load_j - q_j(mu_j)), with rates
+      x_r = w_r / sum_{k in r} mu_k (the same source, Eqs. 9-10).
     """
 
     kind: Literal["ode"] = "ode"
@@ -400,7 +408,8 @@ class OdeRule(_Frozen):
                     "epileptor",
                     "interface-growth",
                     "lorenz96", "stommel",
-                    "izhikevich-network", "seiz"]
+                    "izhikevich-network", "seiz",
+                    "rate-control-primal", "rate-control-dual"]
     variables: tuple[str, ...]
 
 
@@ -744,6 +753,11 @@ class AgentRule(_Frozen):
     * ``burglary``  burglars walk on a lattice of houses towards attractive
       ones; a burglary removes the burglar and raises the attractiveness of
       the house, which decays and spreads to the neighbouring houses.
+    * ``pairwise-link-formation``  the players are the nodes of a network that
+      changes: one pair at a time, a link is cut when one of its two players is
+      better off without it and added when one gains and the other does not
+      lose, each player's utility being the discounted number of players it
+      reaches minus the cost of its links.
     """
 
     kind: Literal["agent"] = "agent"
@@ -751,7 +765,8 @@ class AgentRule(_Frozen):
                    "minority-game", "coda", "kinetic-exchange",
                    "information-cascade", "meme-competition", "swarmalators",
                    "argument-exchange", "shared-medium", "knowledge-barter",
-                   "cucker-smale", "burglary"]
+                   "cucker-smale", "burglary",
+                   "pairwise-link-formation"]
 
 
 # ---------------------------------------------------------------- E8 rules
@@ -2893,6 +2908,27 @@ class PathVectorRule(_Frozen):
     instance: str
     paths: str
     schedule: str
+# ------------------------------------------------ E1 rule: job contacts
+class JobContactRule(_Frozen):
+    """Agents that hear of jobs and pass the news on to unemployed
+    acquaintances, in discrete periods with all agents updated at once
+    (engine E1; an undirected network without weights).
+
+    ``states`` names unemployed and employed.  In one period, decided from the
+    states at its start: every agent hears of a job with the probability named
+    by ``arrival``, independently; an unemployed agent that hears of one takes
+    it; an employed agent passes the news to one of its unemployed neighbours,
+    chosen at random with equal chances (the news is lost if it has none), and
+    that neighbour takes the job.  Then every employed agent, the newly hired
+    included, loses the job with the probability named by ``breakup``.  The
+    choice parameter named by ``start`` says who is employed at the beginning.
+    """
+
+    kind: Literal["job-contact"] = "job-contact"
+    states: tuple[str, str]
+    arrival: str
+    breakup: str
+    start: str
 
 
 AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProcessRule
@@ -2938,7 +2974,8 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | GossipAveragingRule | ConsensusSubgradientRule | ExpressedPrivateRule
            | InfluenceGraphRule | TransmissionDelayRule
            | SetActivationRule
-           | PushSumRule | BlockPropagationRule | PathVectorRule)
+           | PushSumRule | BlockPropagationRule | PathVectorRule
+           | JobContactRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 

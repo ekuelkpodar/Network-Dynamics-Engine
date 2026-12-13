@@ -4408,3 +4408,6 @@ from .catalogue_swarms import BLOCKED_SWARMS, SWARMS_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *SWARMS_SPECS)
 BLOCKED.update(BLOCKED_SWARMS)
+from .catalogue_markets2 import MARKETS2_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *MARKETS2_SPECS)

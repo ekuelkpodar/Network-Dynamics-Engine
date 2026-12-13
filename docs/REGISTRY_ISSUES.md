@@ -10277,3 +10277,200 @@ pages; Fig. 2 and Eq. 3.23 from page images).
   condition). A map of the attractiveness on the lattice at the end of a run
   is available as node data; showing the birds' positions in three
   dimensions would need a front-end change.
+## 18.E markets package
+
+Three models of networks in economics: PM-271, PM-317, PM-200. All three
+were implemented from the papers the registry cites, each read from a copy
+of the journal's own pages found on a university page. The modules of this
+package carry the suffix `markets2` (`catalogue_markets2.py`,
+`explain_markets2.py`, `analytic_markets2.py`) because a `markets` package
+already exists (section 13 of batch 11).
+
+### 18.E.1 PM-271 Connections model: the source defines payoffs and stability, not a process; what a run does is decided here, for the owner to confirm
+
+- Source read: Jackson, Wolinsky, "A Strategic Model of Social and Economic
+  Networks", J. Econ. Theory 71, 44-74 (1996), the journal's pages, from
+  a copy on a course page of Carnegie Mellon University
+  (`math.cmu.edu/~af1p/Teaching/INFONET/Papers/NetworkGrowth/jackson-wolinsky.pdf`).
+  Read: Secs. 1, 2, 3.1 (all of it) and 3.2 up to the proof of
+  Proposition 4, and Sec. 5; Fig. 1 and Example 1 from page images. Not
+  read: Sec. 4 (the general model) and the appendix.
+- What the source defines: the payoff of a player in the symmetric
+  connections model (δ to the power of the distance to every other player,
+  minus c per own link), pairwise stability and the relation "defeated by"
+  (Sec. 2.3), and results on which networks are efficient and which are
+  stable. It defines no process by which a network forms; Sec. 2.3 says so in
+  words ("we have not formally modeled the procedure through which a graph
+  is formed").
+- The registry calls the mechanism "agents add or cut links by weighing the
+  benefit of indirect connections against the cost of a link", discrete
+  time, deterministic. What is implemented: each step looks at one pair of
+  players and makes the change to their link that defeats the present
+  network, if there is one; the run ends when every pair has been looked at
+  since the last change, which is exactly when the network is pairwise
+  stable. The test applied to a pair is the source's. Looking at one pair
+  per step, and the order of the pairs (parameter `order`: `sweep`, the
+  default, in a fixed order, deterministic as in the registry; or `random`),
+  are choices made here and marked as chosen. They decide which stable
+  network a run ends in, never whether the end is stable. **For the owner:**
+  if a run of this kind is not what the registry row means, the model
+  should be blocked instead; the payoffs, the stability test and the tests
+  of the propositions stand on their own.
+- Whether every run ends was not proved here and the source has no such
+  statement. A run that does not end stops at the step limit and reports
+  `pairwise_stable = 0`. In the runs tried (16 in the verification test,
+  8 to 14 players, both orders; three of 30 players with reach 2) all ended
+  by themselves.
+- Defaults: δ = 0.9 and c = 1 are the values of the source's Example 1.
+  With them (c > δ) small or sparse starting networks lose all their links:
+  a ring of 6, a star of 6 and the empty network of 6 all end with no links.
+  The 16-player network of the example is stable and stays as it is.
+  `reach` = 0 (no truncation) and `order` are chosen.
+- Registry row: engine E12 as implemented. Substrates "static, adaptive":
+  the model takes a static network as the starting set of links and changes
+  it itself; the adaptive substrate (networks that change by a rule of
+  their own) is not used. "State type: binary" fits the links, not the
+  nodes; nodes have no state.
+- Misprint in the source, Sec. 3.1.1: the symmetric model is introduced with
+  "w_ii = 1 for all j ≠ i and w_ij = 0", the indices exchanged; it must be
+  w_ij = 1 for j ≠ i and w_ii = 0, as the formulas that follow use.
+- Checked: payoffs by hand; Example 1 (value of the 16-player network and
+  of the star as printed, u_12 = 0.13 and u_26 = -0.17 as printed, the
+  network pairwise stable); Propositions 1 and 2 by listing every network
+  of up to 6 players with a separate computation; the remark on lines and
+  circles of four players; Proposition 3 for the truncated model by listing
+  every network of 6 players. Proposition 2 (iv) is empty for δ = 0.9 at
+  six players or fewer (nothing with links is stable above c = δ), so it is
+  also checked at δ = 0.5, c = 0.53, where the circle is stable.
+- Not implemented: the co-author model (Sec. 3.2), the general model with
+  side payments and allocation rules (Sec. 4), the asymmetric version with
+  weights w_ij and costs c_ij.
+
+### 18.E.2 PM-317 Job-contact network: rule stated in full; the printed simulation numbers are not reproduced at the stated parameter values
+
+- Source read: Calvó-Armengol, Jackson, "The Effects of Social Networks on
+  Employment and Inequality", Am. Econ. Rev. 94(3), 426-454 (2004), the
+  journal's pages, from a copy on a course page of New York University
+  (`pages.nyu.edu/debraj/Courses/NewRes05/Papers/CalvoJackson.pdf`). The
+  journal's own site answered the PDF request with a refusal (HTTP 403) and
+  was not tried again. Read: the introduction and Secs. I to III with their
+  figures from page images. Not read: Sec. IV (dropping out of the labour
+  market), Sec. V, the conclusion, the appendix.
+- The rule of Sec. I is stated in full and is implemented as written. Two
+  readings were needed: (a) an agent with several offers in a period takes
+  one job; (b) the breakup at the end of a period applies to everybody
+  employed then, the newly hired included. Reading (b) is fixed by the
+  source's only analytic number: an agent without contacts is unemployed
+  13.2 per cent of the time, which is b / (b + a (1 - b)) = 0.1322; sparing
+  the newly hired gives 0.1304.
+- **Not reproduced.** The source's other numbers (Figs. 2, 3 and 5,
+  Example 3) are from its authors' simulations ("hundreds of thousands" of
+  periods, footnote 8) with a = 0.100, b = 0.015. The exact Markov chain of
+  the stated rule at those values gives lower unemployment throughout:
+
+  | network (agent) | printed | exact, a = 0.100, b = 0.015 | exact, a = 100/1001, b = 16/1001 |
+  |---|---|---|---|
+  | two linked agents | 0.083 | 0.0786 | 0.0837 |
+  | circle of 4 | 0.063 | 0.0568 | 0.0606 |
+  | complete, 4 | 0.050 | 0.0466 | 0.0499 |
+  | circle of 8 | 0.060 | 0.0565 | 0.0604 |
+  | complete, 8 | 0.030 | 0.0291 | 0.0312 |
+  | bridge network, agents 1 / 2 / 3 | 0.047 / 0.048 / 0.050 | 0.0453 / 0.0457 / 0.0460 | 0.0485 / 0.0489 / 0.0492 |
+  | circle of 8 with diameters | 0.048 | 0.0453 | 0.0484 |
+
+  The standard error of a time average over 300,000 periods is about 0.001
+  to 0.0015 for these networks (computed from the chain), so the printed
+  numbers are 3 to 6 standard errors above the exact ones. The engine
+  itself agrees with the exact chain (long runs, every agent, within 4.5
+  standard errors).
+- A possible explanation, not established: the authors' simulation program
+  (Maple worksheets in `labornetworks.zip` on the second author's Stanford
+  page) could be extracted as text only in part. As far as it could be
+  read, it draws whole numbers from 0 to 1000 and compares them with
+  1000 - 100 and with 15 by strict inequalities, which gives an arrival
+  probability of 100/1001 and a breakup probability of 16/1001 = 0.01598
+  instead of 0.015. With those two values the exact chain gives the last
+  column, which agrees with every printed number within its rounding plus
+  three standard errors of a simulation of 200,000 periods (the circle of 4
+  and the complete network of 8 are each about two standard errors off).
+  The reading of the worksheet may be wrong; only the agreement of the
+  numbers is a fact. The model's defaults stay at the stated 0.100 and
+  0.015.
+- What is asserted in the tests: the 13.2 per cent; the orderings the
+  source reads off its numbers (they hold in the exact chain at the stated
+  values); the printed numbers only at the two values above, with the
+  tolerance just described. The printed correlations (called "only
+  moderately accurate" by the source) and Table 1 are not asserted. The
+  exact correlations at the stated values are 0.052 (two linked agents;
+  printed 0.041), 0.021 and 0.019 (circle of 4; printed 0.025 and 0.019),
+  0.028 (complete, 4; printed 0.025).
+- Fig. 5: the lower of its two networks could not be recovered from the
+  page image with certainty and is not used.
+- Not implemented: the drop-out decision of Sec. IV (a game on top of this
+  process), wages (Sec. V and the general model of the appendix).
+- Registry row agrees (E1, binary, discrete, stochastic, static network).
+  A run has no end; the default limit of 100 periods is the length of the
+  source's Figs. 7 and 8.
+
+### 18.E.3 PM-200 Rate-control fluid model: implemented; the network is given as routes and resources; the worked example rests at 1.016, printed as 1.0
+
+- Source read: Kelly, Maulloo, Tan, "Rate control for communication
+  networks: shadow prices, proportional fairness and stability", J. Oper.
+  Res. Soc. 49, 237-252 (1998), the journal's pages, from the first
+  author's page at the University of Cambridge
+  (`statslab.cam.ac.uk/~frank/rate.pdf`). Read in full as text; Eqs. 5-7,
+  9, 40-42, the matrices Σ1 and Σ2 and Fig. 1 checked on page images.
+- Implemented: the primal algorithm (Eqs. 5-6) and the dual algorithm
+  (Eqs. 9-10, variant `dual`), on the existing differential-equation engine
+  E4. Not implemented: the versions with random feedback, with time lags
+  and with routing choice, and the users' own choice of w_r (the "utility
+  functions" of the registry's key parameters: in the source the
+  willingness to pay w_r is fixed while the algorithm runs, and the
+  utilities enter only through the choice of w_r, Sec. 2). The source's
+  Figs. 2-4 (lagged and stochastic systems) and the critical gain of the
+  lagged system are therefore not reproduced; the covariance matrices of
+  the stochastic system are computed in closed form (Eqs. 19-24) and agree
+  with the printed Σ1 and Σ2 to the printed digits.
+- How a network is given: the source's network is a set of resources and a
+  set of routes, each route a subset of the resources. Here it is a
+  two-sided network: a node is a resource or a route, and a link means "the
+  route uses the resource". Parameter `resources` says how many of the
+  first nodes are resources; 0 (default, chosen) finds the two sides from
+  the links. A ring of 8 nodes is the source's four-node example (Fig. 1).
+  A network with a link inside one side is refused. This is a convention of
+  this implementation, for the owner to confirm.
+- Defaults from the source's worked example (Sec. 7): κ = 0.01,
+  w = 0.0002, the price of Eq. 40 with N = 128 and a slot of length 50, per-route supply with a = 1 for the
+  dual. Chosen: capacity 1 and ε = 0.1 for the capacity price (used only
+  when that price is selected), the starting value 0.5 for every rate or
+  price, `resources` = 0.
+- Worked example: the source says the rates rest at "x = 1.0" with price
+  "0.0001" per resource. The rest point of Eq. 5 with the printed price
+  function and values is x = 1.0157, μ = 0.0000985 (Eq. 40, N = 128) and
+  x = 1.0137, μ = 0.0000987 (Eq. 41, N = 125); both round to the printed
+  values. The price of Eq. 40 at a load of exactly 2 is 0.0000606, not
+  0.0001. Recorded as rounding in the source, not as a disagreement.
+- Run time and scale: with κ = 0.01 and w = 0.0002 the rates move by
+  0.000002 per time unit; from the default start the four-node example is
+  at rest by about time 500,000. A run needs a time limit.
+- Registry row agrees (E4, continuous, deterministic, static network).
+
+### 18.E.4 Shared code touched by the package
+
+- `spec.py`: the differential-equation rule accepts two more systems
+  (`rate-control-primal`, `rate-control-dual`), the agent rule one more
+  model (`pairwise-link-formation`); one new rule kind, `job-contact`, and
+  its entry in the rule union.
+- `engines/e12_agent.py`: an agent model may now return events with a run
+  (optional field `events`); used here for the links at the end.
+- New modules: `engines/e4_ratecontrol.py`, `engines/e1_jobs.py`,
+  `engines/e12_formation.py`, `models/catalogue_markets2.py`,
+  `explain_markets2.py`, `analytic_markets2.py`.
+- One-line hooks in `engines/__init__.py`, `explain.py`, `analytic.py`,
+  `models/catalogue.py` and `api/checks.py`.
+- The web interface needs no change to run the models. Two things it does
+  not show: for PM-200 a network must be two-sided (a ring with an even
+  number of nodes works; there is no generator for routes over a given
+  network), and per-route values of w are typed as a list in node order;
+  for PM-271 the links at the end are returned with the result but the
+  live view shows the series only, not the changing network.

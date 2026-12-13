@@ -95,6 +95,8 @@ def check(model: str, graph: Any, params: dict[str, Any], variant: str | None,
     errors.extend(explain_games2.blocking(spec, rule, graph, p, max_time))
     from .. import explain_economy  # here, so that the shared import line stays as it is
     errors.extend(explain_economy.blocking(spec, rule, graph, p, max_time))
+    from .. import explain_markets2  # here, for the same reason
+    errors.extend(explain_markets2.blocking(spec, rule, graph, p, max_time))
     errors.extend(explain_points.blocking(spec, rule, graph, p, max_time))
     errors.extend(explain_consensus.blocking(spec, rule, graph, p, max_time))
     from .. import explain_protocols  # here, so that the shared import line stays as it is
