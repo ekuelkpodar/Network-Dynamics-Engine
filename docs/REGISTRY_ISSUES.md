@@ -8995,3 +8995,168 @@ was read as page images. The registry gives no DOI.
 - The web interface needs no change to run the model. It takes no network
   and no initial condition. The book at the end of a run (shares at each
   price) is an output of the result and has no dedicated chart.
+## 17.A consensus package
+
+Three rows, all on engine E3: PM-235 (randomized gossip averaging), PM-290
+(distributed subgradient consensus) and PM-268 (expressed and private
+opinions). All three were implemented; none is blocked. PM-235 was read as
+the published article (first author's university page), PM-290 as the
+authors' manuscript of the same paper, PM-268 as the authors' arXiv version
+of the same paper. The publishers' pages were not used.
+
+### 17.A.1 PM-235 Randomized gossip averaging: the source has no simulation; theorems checked instead
+
+Source read: Boyd, Ghosh, Prabhakar, Shah, "Randomized Gossip Algorithms",
+IEEE Trans. Inf. Theory 52(6), 2508–2530 (2006), the published article in
+the copy at https://web.stanford.edu/~boyd/papers/pdf/gossip.pdf (23
+pages). Read as page images: pp. 2508–2515 (Secs. I to III: the time model,
+the algorithm, Theorem 3 and its proof) and pp. 2527–2528 (Sec. VI: the
+natural averaging algorithm, the maximum-degree chain, footnote 8 on
+Metropolis weights). The sections on the optimisation of the contact
+matrix, on the geometric random graph and on the proofs of mixing-time
+relations were only skimmed and are not implemented.
+
+- **Rule.** A node chosen uniformly at random (its clock ticks) contacts
+  neighbour j with probability P_ij; both take the mean of their two values.
+  Three contact matrices of the source can be chosen: natural (a neighbour
+  in proportion to link weight, Sec. VI-A; the default), maximum degree
+  (each neighbour with probability 1/d_max, otherwise no contact, Sec. VI-B)
+  and Metropolis (min(1/d_i, 1/d_j), footnote 8). The optimised matrix of
+  Sec. IV (a semidefinite program) is not offered.
+- **No simulation in the source.** The article proves bounds and prints no
+  run. Checked: the mean matrix W of Eqs. 7/25 against a brute-force
+  average over all pairs; E x(k) = W^k x(0) (4,000 runs, within 5 standard
+  errors); the second moment on a complete graph, where the bound of Eq. 30
+  is an equality (6,000 runs, within 4 standard errors); the two bounds of
+  Theorem 3 on the ε-averaging time; and the distribution of the deviation
+  against a separately written implementation (Kolmogorov–Smirnov).
+- **Registry.** The mechanism "a random pair of neighbours" agrees with the
+  source once the pair is read as "a random node and a neighbour chosen with
+  the contact probabilities". The row claims a temporal substrate as well;
+  the source treats a fixed graph and only the static substrate is
+  implemented. The source-access list had no open copy for this row; the
+  first author's page has the article.
+- **End of a run.** The source has no stopping rule. A run ends
+  ("absorbed") when the largest minus the smallest value is at most 1e-12
+  times the largest starting magnitude (our choice), or at the step limit
+  (100,000 steps of n ticks each).
+- **Second eigenvalue.** Computed densely; above 1,000 nodes the output is
+  NaN and the explain text says so.
+
+### 17.A.2 PM-290 Distributed subgradient consensus: no example in the source; costs, step and weights chosen here; bounds hold but are loose by orders of magnitude
+
+Source read: Nedić and Ozdaglar, "Distributed Subgradient Methods for
+Multi-Agent Optimization", IEEE Trans. Autom. Control 54(1), 48–61 (2009),
+as the authors' manuscript of the same title dated October 29, 2007 (28
+pages), https://asu.mit.edu/files/2015/05/distributed-journal-final.pdf.
+Read: Secs. 1, 2, 3.2, 4 and 5 and the statements of Lemmas 1 to 5; the
+proofs of Sec. 3.1 were not read closely. The published article was not
+compared with the manuscript; equation and section numbers are the
+manuscript's.
+
+- **What the source leaves open.** It has no numerical example, names no
+  cost functions and gives no step size. Chosen here and marked as chosen:
+  scalar estimates; cost of node i f_i(x) = |x − c_i| with the target c_i
+  taken from the starting values (so the best common decision is a median of
+  the targets, known exactly); subgradient sign(x − c_i), 0 at the target;
+  all estimates start at 0; step α = 0.01. The update itself (Eq. 3) and
+  the weights are the source's. Because the source prints no result, the
+  stricter rule on models whose simulation rules are open (a literal
+  reading that fails to reproduce the central result) has nothing to
+  compare against; the central results here are the bounds of Proposition
+  3, which hold in every run tried.
+- **Weights.** a_ij = min(1/(n_i+1), 1/(n_j+1)) for linked nodes, the rest
+  on the diagonal: the equal-neighbour weights of Sec. 2.1 made symmetric as
+  Assumption 6 describes, so the matrix is doubly stochastic as the bounds
+  need. Link weights of the network are ignored.
+- **Fixed network only.** The source's model lets the links change in time
+  (connectivity over intervals of length B). Only a fixed network (B = 1) is
+  implemented; the registry row's temporal substrate is not.
+- **Bounds.** Proposition 3 holds and is far from tight. Ring of 4 nodes,
+  α = 0.05: the bound on the distance of an estimate from the mean estimate
+  is 2αLC₁ = 930.5, the largest distance seen was 0.103; the bound on the
+  cost at the time-averaged mean estimate after 55 rounds is 7,444, the
+  measured gap was 0 to rounding. The constant C₁ grows like η^(−(m−1)B)
+  (about 4e74 for 60 nodes with η = 0.25) and overflows for networks of a
+  few hundred nodes; it is then reported as infinite.
+- **Runs can end by themselves.** With these costs the estimates sometimes
+  reach an exact fixed point x = Ax − αd (as many nodes stepping up as
+  down); the run then ends ("absorbed"). Otherwise it runs to the step limit
+  (default 1,000 rounds). The explain text says both.
+- **Default step.** Measured with α = 0.01: the mean estimate was within
+  0.01 of a minimiser after 150 to 300 rounds; single estimates stayed
+  within 0.15 of it on a 3-regular network of 60 nodes and a scale-free one
+  of 1,000, and up to 0.4 on a ring of 100.
+- **Registry.** No disagreement on the mechanism. The triage list
+  (`triage.py`) files this row under "a gradient step on the linear engine";
+  it is implemented as its own rule kind on E3 and the triage note was left
+  as it is. The source-access list had no open copy for this row; the
+  manuscript is on the second author's site.
+
+### 17.A.3 PM-268 Expressed-private opinion: "group average" is the neighbours' average by default; Sec. 3.5 numbers come from an unstated draw; Fig. 7 values reproduced with w₁₁ = 0.3
+
+Source read: Ye, Qin, Govaert, Anderson, Cao, "An influence network model to
+study discrepancies in expressed and private opinions", Automatica 107,
+371–381 (2019), as the authors' arXiv version 1806.11236v3 (22 February
+2019, same DOI), from its TeX source and PDF. Read in full: abstract and
+Secs. 2 to 5. Not read: the introduction and the proofs in the appendix.
+Section, equation and corollary numbers are those of the arXiv PDF.
+
+- **Registry against source.** The row says the voiced opinion is pulled
+  "toward the group average". In the source the default is the local public
+  opinion, the average of the expressed opinions of the node's own
+  neighbours and itself (Eq. 2); the global average over everybody is the
+  special case of Remark 1. The paper wins: the default is local, with
+  local-weighted (m_ij = w_ij) and global as choices.
+- **Self-weights.** The network class drops self-loops, and the source needs
+  w_ii > 0 for some nodes. The self-weight is therefore a parameter (one
+  number or one per node); the remaining weight is shared among the
+  neighbours in proportion to link weight. Susceptibility and resilience
+  take one number or one per node (a list in the request to the service or
+  in the programming interface; the web form was not tried with lists).
+- **Sec. 3.5 not reproducible as printed.** φ_max = 0.9437, φ_min = 0.1994
+  and the spreads 0.1613 and 0.3455 come from one random draw of weights,
+  parameters and starting opinions that the source does not give. Checked
+  instead: the orderings of Theorem 2 (Eq. 9) and the bound of Corollary 2
+  (Eq. 10) on 20 draws made the way Sec. 3.5 describes (18 nodes, 3-regular,
+  Beta(2,2) and Beta(2,8)), and the arithmetic of the printed numbers
+  (κ = 0.9881 and the bound 0.163 follow from the printed φ values and
+  spread).
+- **Fig. 7 reproduced.** The source does not state the self-weight w₁₁ of
+  the test individual. All six values printed as data tips in Fig. 7a–c
+  (0.9278 and 0.8456; 0.137 and 0.0154; 0.9278 and 0.1045) are met to the
+  printed digits by Eqs. 13–14 with w₁₁ = 0.3 and n = 8, and by runs of the
+  engine with those values. The value 0.3 is an inference from the figure,
+  not a statement of the source.
+- **Not implemented.** The threshold variant of Sec. 4.4 (Eq. 15), in which
+  the expressed opinion is 0 or 1.
+- **Misprints in this version.** After Eq. 2 and in Corollary 2 the public
+  opinion is written with ŷ_i inside a sum over j (ŷ_j is meant); Sec. 3.5
+  has "λ_1 = 1 ∀ i" for λ_i = 1.
+- **Defaults.** Susceptibility 0.2 and resilience 0.5 are the means of the
+  Beta(2,8) and Beta(2,2) draws of Sec. 3.5; self-weight 0.25 is the mean
+  self-weight of that section's construction; all three are marked as
+  chosen. Public opinion "local" is the source's (Sec. 2).
+- **End of a run.** No stopping rule in the source; a run ends ("absorbed")
+  when no opinion moves by more than 1e-13 in a round (our choice).
+- **Cross-check.** With φ = 1 for everybody the model is Friedkin–Johnsen;
+  with self-weight 0 the private opinions equal those of PM-047 on the
+  linear engine to 1e-13 (a test checks that).
+
+### 17.A.4 Shared code touched by the package
+
+- `spec.py`: three new rule kinds, `gossip-averaging`,
+  `consensus-subgradient` and `expressed-private-opinion`, appended and
+  added to the rule union. The existing linear rule cannot express a random
+  pairwise average, a subgradient step with per-node costs, or an iteration
+  over two opinions per node; the pair choice of the bounded-confidence
+  engine is a uniform link, not a node clock with contact probabilities.
+- New modules `engines/e3_consensus.py`, `analytic_consensus.py`,
+  `models/catalogue_consensus.py`, `explain_consensus.py`.
+- One-line hooks in `engines/__init__.py`, `explain.py`, `analytic.py`,
+  `models/catalogue.py`, `api/checks.py`.
+- The web interface needs no change to run the models. They have no node
+  states, so the network view shows no colours during a run; values,
+  estimates and opinions are per-node outputs of the result. Starting from
+  a given list of values is possible only through the programming
+  interface.

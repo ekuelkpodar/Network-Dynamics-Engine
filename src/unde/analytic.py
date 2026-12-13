@@ -2999,6 +2999,7 @@ from .analytic_activity import *  # noqa: E402, F403  (results for PM-195, PM-22
 from .analytic_banking import *  # noqa: E402, F403  (results for PM-254 and PM-252)
 from .analytic_biology2 import *  # noqa: E402, F403  (results for PM-221 and PM-323)
 from .analytic_bistable import *  # noqa: E402, F403  (results for PM-316, PM-278 and PM-291)
+from .analytic_consensus import *  # noqa: E402, F403  (results for PM-235, PM-290 and PM-268)
 from .analytic_cooperation import *  # noqa: E402, F403  (results for PM-102, PM-305 and PM-273)
 from .analytic_crowd import *  # noqa: E402, F403  (closed forms for PM-320)
 from .analytic_economy import *  # noqa: E402, F403  (results for PM-140)

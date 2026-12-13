@@ -28,6 +28,7 @@ from . import explain_banking as explain_banking
 from . import explain_biology as explain_biology
 from . import explain_biology2 as explain_biology2
 from . import explain_bistable as explain_bistable
+from . import explain_consensus as explain_consensus
 from . import explain_contagion as explain_contagion
 from . import explain_cooperation as explain_cooperation
 from . import explain_crowd as explain_crowd
@@ -229,6 +230,8 @@ def how_it_works(spec: ModelSpec, variant: str | None = None) -> list[str]:
         return points
     if (queues := explain_queues.how(spec, rule)) is not None:
         return queues
+    if (consensus := explain_consensus.how(spec, rule)) is not None:
+        return consensus
     out: list[str] = []
     if isinstance(rule, CompartmentalRule):
         names = ", ".join(f"{_state(s)} ({s})" for s in rule.states)
@@ -1434,6 +1437,8 @@ def threshold_hints(spec: ModelSpec, graph: Any, p: dict[str, Any]) -> list[dict
         hint(text)
     for text in explain_queues.hints(spec, graph, p):
         hint(text)
+    for text in explain_consensus.hints(spec, graph, p):
+        hint(text)
     for text in explain_bistable.hints(spec, graph, p):
         hint(text)
     for text in explain_walks2.hints(spec, graph, p):
@@ -1609,6 +1614,8 @@ def what_to_watch(spec: ModelSpec, variant: str | None = None) -> list[str]:
         return points
     if (queues := explain_queues.watch(spec, rule)) is not None:
         return queues
+    if (consensus := explain_consensus.watch(spec, rule)) is not None:
+        return consensus
     if isinstance(rule, CompartmentalRule):
         act = _state(rule.activation_state)
         return [

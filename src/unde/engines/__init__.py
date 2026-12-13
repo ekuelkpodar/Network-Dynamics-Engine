@@ -59,6 +59,7 @@ from .e2_monotone import MonotoneActivationEngine
 from .e2_portfolio import PortfolioContagionEngine
 from .e2_signed import SignedCascadeEngine
 from .e3_complements import ComplementsGameEngine
+from .e3_consensus import ConsensusSubgradientEngine, ExpressedPrivateEngine, GossipAveragingEngine
 from .e3_linear import LinearOperatorEngine
 from .e3_production import ProductionNetworkEngine
 from .e3_walkers import WalkerLoadEngine
@@ -188,6 +189,9 @@ RULE_ENGINES: dict[tuple[str, str], Engine] = {
     ("E1", "two-level-mixing"): TwoLevelMixingEngine(),
     ("E5", "spatial-hawkes"): SpatialHawkesEngine(),
     ("E9", "order-book"): OrderBookEngine(),
+    ("E3", "gossip-averaging"): GossipAveragingEngine(),
+    ("E3", "consensus-subgradient"): ConsensusSubgradientEngine(),
+    ("E3", "expressed-private-opinion"): ExpressedPrivateEngine(),
 }
 
 

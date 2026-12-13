@@ -2631,6 +2631,81 @@ class OrderBookRule(_Frozen):
     order_size: str
     tick: str
     levels: str
+# ---------------------- E3 rules: averaging, consensus and two-layer opinions
+class GossipAveragingRule(_Frozen):
+    """Asynchronous pairwise averaging of one real number per node (engine E3;
+    an undirected static graph without isolated nodes).
+
+    At every clock tick one node i, chosen uniformly at random, contacts node
+    j with probability P_ij, and both replace their values by the mean of the
+    two: x <- (I - (e_i - e_j)(e_i - e_j)^T / 2) x.  ``contact`` names a
+    choice parameter that fixes the matrix P:
+
+    * ``natural``  P_ij = (weight of the link i-j) / (strength of i): the
+      node picks one of its neighbours, uniformly on a network without
+      weights (the natural random walk).
+    * ``max-degree``  P_ij = 1 / d_max for every neighbour and P_ii the rest;
+      a tick in which a node contacts itself changes nothing.
+    * ``metropolis``  P_ij = min(1 / d_i, 1 / d_j) and P_ii the rest.
+
+    One step of the engine is as many ticks as there are nodes; the time axis
+    counts ticks.  A run ends when all values agree to rounding.
+    """
+
+    kind: Literal["gossip-averaging"] = "gossip-averaging"
+    contact: str
+
+
+class ConsensusSubgradientRule(_Frozen):
+    """Agents that each hold an estimate x_i of the minimiser of a sum of
+    private convex costs and, in every round, average their estimate with
+    their neighbours' and step against a subgradient of their own cost
+    (engine E3; an undirected static graph):
+
+        x_i(k+1) = sum_j a_ij x_j(k) - alpha d_i(k),
+
+    d_i(k) a subgradient of f_i at x_i(k).  The weights are symmetric:
+    a_ij = min(1 / (d_i + 1), 1 / (d_j + 1)) for linked i and j (the smaller
+    of the two equal-neighbour weights) and a_ii the rest, so that the weight
+    matrix is doubly stochastic.  The costs are f_i(x) = |x - c_i| with one
+    target c_i per node, taken from the initial condition; the subgradient is
+    the sign of x_i - c_i (0 at the target).  All estimates start at 0.
+    ``step`` names alpha.  ``default_steps`` is the number of rounds of a run
+    that gives no limit.
+    """
+
+    kind: Literal["consensus-subgradient"] = "consensus-subgradient"
+    step: str
+    default_steps: int | None = None
+
+
+class ExpressedPrivateRule(_Frozen):
+    """Opinions in two layers (engine E3; a static graph, directed or not,
+    weights allowed).  Every node i holds a private opinion y_i and voices an
+    expressed opinion yhat_i; with yhat(0) = y(0), in every round
+
+        y_i(t+1)    = lam_i (w_ii y_i(t) + sum_{j != i} w_ij yhat_j(t)) + (1 - lam_i) y_i(0)
+        yhat_i(t+1) = phi_i y_i(t+1) + (1 - phi_i) (public opinion seen by i at t).
+
+    A link from i to j means that i listens to j.  w_ii is the parameter named
+    by ``self_weight`` (1 for a node that listens to nobody) and the rest is
+    shared among the nodes i listens to in proportion to the link weights.
+    ``susceptibility`` names lam and ``resilience`` phi; each of the three is
+    one number or one per node.  ``public`` names a choice parameter:
+
+    * ``local``  the mean of the expressed opinions of the nodes i listens to,
+      i itself included when w_ii > 0;
+    * ``local-weighted``  their mean with the weights w_ij;
+    * ``global``  the mean of all expressed opinions.
+
+    A run ends when no opinion changes any more.
+    """
+
+    kind: Literal["expressed-private-opinion"] = "expressed-private-opinion"
+    susceptibility: str
+    resilience: str
+    self_weight: str
+    public: str
 
 
 AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProcessRule
@@ -2672,7 +2747,8 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | ComplementsGameRule | SocialLearningRule
            | ProductionNetworkRule
            | TwoLevelMixingRule | SpatialHawkesRule
-           | OrderBookRule)
+           | OrderBookRule
+           | GossipAveragingRule | ConsensusSubgradientRule | ExpressedPrivateRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 
