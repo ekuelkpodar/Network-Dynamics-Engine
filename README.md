@@ -1,30 +1,170 @@
-# Network-Dynamics-Engine
+# Network Dynamics Engine
 
-UNDE, the Universal Network Dynamics Engine: the simulation core of Complexity
-Atlas, for dynamics and extreme events on complex networks.
+**UNDE**, the Universal Network Dynamics Engine, simulates things that spread,
+fail, synchronise or pile up on networks: epidemics, rumours, bank defaults,
+power-grid blackouts, opinions, traffic, avalanches. It is the simulation core
+of Complexity Atlas. You can use it three ways: as a Python library, from the
+command line, or through a web interface that takes you from picking a model
+to studying its rare outcomes.
 
-One idea runs through it: a model is a small declarative **spec** (a dynamic),
-run on a **substrate** (a network), by one of 13 generic **engines**. The
-catalogue of 323 models comes from the registry workbook bundled with the
-package.
+![Live run: an epidemic spreading over a random network](docs/screenshots/live-run.png)
 
-**State: Phase 5 of 5 complete; the catalogue is being extended.** 165 models are implemented from their source papers
-and verified against known results, with at least one model on each of the 13
-engines: epidemics, cascades, random walks and opinion averaging (E1-E3);
-ODEs, including oscillators on a network and opinions on a changing network
-(E4); point processes (E5); branching (E6); load cascades and the sandpile
-(E7); the auction algorithm (E8); queues (E9); percolation (E10); payment
-clearing and DebtRank (E11); flocking and bounded-confidence agents (E12);
-power flow and fuse networks (E13). Substrates: static networks, two-layer
-interdependent networks, networks of groups, activity-driven networks, and no
-network at all. Three network problems are solved in `unde.problems`. A web
-interface lets you browse all 323 models, build a network, set up an
-experiment, watch it run, study the rare outcomes of an ensemble and compare
-saved results, with guided walkthroughs for a first visit. Thirty-six models are
-blocked on their sources and 122 are not started; `docs/STATUS.md` gives the
-state of every model and the reason.
+## Contents
 
-## Install and try
+- [The idea](#the-idea)
+- [What is in the catalogue](#what-is-in-the-catalogue)
+- [A tour of the web interface](#a-tour-of-the-web-interface)
+- [Install and try the library](#install-and-try-the-library)
+- [Rare and extreme outcomes](#rare-and-extreme-outcomes)
+- [Checks](#checks)
+- [Documents](#documents)
+
+## The idea
+
+Models of spreading on networks number in the hundreds, but they fall into a
+small number of kinds. UNDE does not have one simulator per model. Instead:
+
+- a **spec** is a short declarative description of a model: its states, its
+  rule, its parameters, and the paper it comes from;
+- a **substrate** is what the model runs on: a static network, two
+  interdependent layers, a network of groups, a network that changes in time,
+  or no network at all for models of a whole population;
+- an **engine** is a generic simulator for one kind of rule. There are 13.
+
+Every run takes an explicit seed, stores its full configuration and library
+versions, and gives the same result for any number of threads.
+
+## What is in the catalogue
+
+The catalogue is a registry workbook of 323 models, bundled with the package.
+Each model is implemented from its source paper and counts as done only when a
+test reproduces a known result: an exact solution, a closed form, or a number
+from the paper.
+
+| State | Models |
+|---|---|
+| Implemented and verified | 165 |
+| Blocked: the source could not be read, or disagrees with the registry | 36 |
+| Not started | 122 |
+
+A blocked model has no code at all. Nothing is filled in by guesswork;
+`docs/STATUS.md` gives the state of every model and the reason, and
+`docs/REGISTRY_ISSUES.md` lists each source problem.
+
+| Engine | Kind of dynamics | Verified | Examples |
+|---|---|---|---|
+| E1 | Discrete states on nodes | 41 | SI, SIS, SIR, SEIR, majority rule, q-voter, Hopfield network |
+| E2 | Cascades and activation | 10 | Independent Cascade, Linear Threshold, Watts cascade, Gai–Kapadia |
+| E3 | Linear operators, walks and consensus | 17 | random walk, Friedkin–Johnsen, quantum walk, gossip averaging |
+| E4 | ODEs and mean-field | 30 | Bass diffusion, Kuramoto, swing equation, Hodgkin–Huxley, replicator dynamics |
+| E5 | Point processes | 11 | Hawkes process, HawkesN, SEISMIC, renewal-equation epidemic |
+| E6 | Branching and trees | 2 | Galton–Watson |
+| E7 | Load and flow | 6 | Motter–Lai, Bak–Tang–Wiesenfeld sandpile, fiber bundle, OPA power grid |
+| E8 | Flow optimisation | 2 | auction algorithm, metabolic flux cascade |
+| E9 | Queueing and particles | 9 | supermarket model, TASEP, zero-range process, order book |
+| E10 | Structure and percolation | 12 | site, bond, k-core and explosive percolation, interdependent failure |
+| E11 | Fixed-point clearing | 6 | Eisenberg–Noe, DebtRank, Rogers–Veraart, fire-sale clearing |
+| E12 | Agent-based | 15 | Vicsek, Hegselmann–Krause, Deffuant–Weisbuch, naming game, minority game |
+| E13 | Network solves | 4 | DC and AC power flow, random fuse network, Physarum flow network |
+
+`docs/models.md` describes every implemented model: its rule, parameters,
+source and tests. Three network problems are solved in `unde.problems`:
+influence maximization, immunization and finding the source of a rumour.
+
+## A tour of the web interface
+
+```
+uv sync --extra api
+cd web && npm install && npm run build && cd ..
+uv run unde serve            # then open http://127.0.0.1:8000
+```
+
+Six numbered steps run across the top of the page, in the order you would
+work. The screenshots below follow one example through all six: the SIR
+epidemic model on a random network of 10,000 nodes.
+
+### 1. Models
+
+Browse and search all 323 models, or narrow the list to the ones that can be
+run, and read about any one of them. A verified model shows its rule in plain language, its
+parameters with their meaning and limits, the paper it was implemented from,
+and how it was checked. A blocked model shows why it is blocked.
+
+![Model explorer with the SIR model selected](docs/screenshots/models.png)
+
+### 2. Network
+
+Build the network the model will run on: generate one from a standard recipe,
+such as a random graph, or bring your own as a list of links. The page reports
+the number of nodes and links, the mean and largest degree and the share of
+nodes in the largest connected part, warns if the network is in separate
+pieces, and draws the degree distribution, so you can see what you built
+before running anything on it.
+
+![Network builder with a 10,000-node random network](docs/screenshots/network.png)
+
+### 3. Experiment
+
+Set the parameters and the starting condition, then choose a single run to
+watch or many runs to get distributions. Each parameter says where its default
+comes from: the source paper, a value chosen by UNDE with the reason, or none. The "What to expect"
+panel works out what theory says before you run, for example whether the
+infection rate is above or below the epidemic threshold on this network.
+
+![Experiment builder: parameters, starting condition and what to expect](docs/screenshots/experiment.png)
+
+### 4. Live run
+
+Watch a single run unfold. Nodes are coloured by state, the curves on the
+right follow the count in each state, and you can pause, step or stop. The
+picture at the top of this page is the same view part-way through an epidemic.
+
+![Live run with the network and the state curves](docs/screenshots/live-run.png)
+
+### 5. Results
+
+Every finished run is saved and listed here. For an ensemble the page shows
+the spread of outcomes, then looks at the large and rare ones: the tail of the
+distribution on log axes with a fitted power law, and a table that says
+whether a power law is really a better description than the alternatives.
+
+![Results: spread of outcomes and the tail of the distribution](docs/screenshots/results.png)
+
+### 6. Compare
+
+Tick saved results to set them side by side. The page lists the settings that
+differ between them, overlays their distributions on one chart, and gives a
+summary table with the difference of means and its standard error. Here the
+only difference is the infection rate, above and near the epidemic threshold.
+
+![Compare: two ensembles, what differs and their tails overlaid](docs/screenshots/compare.png)
+
+### Guides
+
+The Guides button offers four step-by-step tours for a first visit. Each one
+sets up a complete example for you and explains every screen as it goes.
+
+![Guides panel with four tours](docs/screenshots/guides.png)
+
+### Explain
+
+The Explain button describes the current model in plain language: how it
+works step by step, what each parameter means, and what to look at in the
+results. A second tab holds a glossary.
+
+![Explain panel for the SIR model](docs/screenshots/explain.png)
+
+### Dark theme
+
+Everything is available in a light and a dark theme and works from the
+keyboard alone.
+
+![A finished run in the dark theme](docs/screenshots/dark-theme.png)
+
+Finished runs are kept in `~/.unde` (change with `--data-dir`). For front-end
+development run `npm run dev` in `web/` next to `unde serve`.
+
+## Install and try the library
 
 ```
 uv sync
@@ -135,22 +275,6 @@ print(unde.explain("SIR", g, beta=0.14))             # the model in plain langua
 
 Also `extremes.early_warning` for time series. On the command line:
 `unde explain`, `unde tail`, `unde rare`.
-
-## Web interface
-
-```
-uv sync --extra api
-cd web && npm install && npm run build && cd ..
-uv run unde serve            # then open http://127.0.0.1:8000
-```
-
-Six steps across the top: pick a model, build a network, set up the
-experiment, watch it run, study the result, compare results. The Guides
-button offers four step-by-step tours that set everything up for you. Finished runs
-are kept in `~/.unde` (change with `--data-dir`). The Explain button describes
-the current model in plain language and holds a glossary. Everything works from the keyboard, in a light or a
-dark theme. For front-end development run `npm run dev` in `web/` next to
-`unde serve`.
 
 ## Checks
 
