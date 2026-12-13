@@ -3002,6 +3002,7 @@ from .analytic_bistable import *  # noqa: E402, F403  (results for PM-316, PM-27
 from .analytic_boxes import *  # noqa: E402, F403  (results for PM-275 and PM-292)
 from .analytic_bursts import *  # noqa: E402, F403  (results for PM-121 and PM-165)
 from .analytic_cascades3 import *  # noqa: E402, F403  (results for PM-129 and PM-016)
+from .analytic_circuits import *  # noqa: E402, F403  (results for PM-068 and PM-240)
 from .analytic_consensus import *  # noqa: E402, F403  (results for PM-235, PM-290 and PM-268)
 from .analytic_cooperation import *  # noqa: E402, F403  (results for PM-102, PM-305 and PM-273)
 from .analytic_crowd import *  # noqa: E402, F403  (closed forms for PM-320)

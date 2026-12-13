@@ -103,7 +103,8 @@ class OdeSystem:
     events: Callable[[Vec, dict[str, Any], float], dict[str, NDArray[Any]]] | None = None
     #: a system that integrates itself (a fixed-step scheme with resets): called
     #: with (state, start and end of the interval, context), returns the state at
-    #: the end; DOP853 is then not used
+    #: the end; DOP853 is then not used.  It may end the run by putting a stop
+    #: reason under ``ended`` (and the time reached under ``ended_at``) in the context
     advance: Callable[[Vec, float, float, dict[str, Any]], Vec] | None = None
     #: method of ``scipy.integrate.solve_ivp`` that integrates the system.  A
     #: system whose rates differ by orders of magnitude (a stiff one) names an
@@ -445,6 +446,9 @@ class OdeEngine(SteppedEngine):
         if system.advance is not None:
             state.data["y"] = system.advance(state.data["y"], t0, t1, ctx)
             state.time = t1
+            if ctx.get("ended"):  # the system stopped itself (its ceiling on work): reason and time
+                state.time = float(ctx.get("ended_at", t1))
+                return str(ctx["ended"])
             return "time-limit" if state.step + 1 >= OUTPUT_STEPS else None
         if system.noise is not None:
             state.data["y"] = heun_stratonovich(system.rhs, system.noise, state.data["y"], t0, t1,

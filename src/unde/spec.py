@@ -397,6 +397,12 @@ class OdeRule(_Frozen):
       dx_i/dt = sum_j x_j f_j Q_ji - phi x_i with f = F x, F = (a + a^T)/2 and
       phi = x . f (Nowak, Komarova, Niyogi 2001, Eq. 1); the matrix Q is built
       in ``unde.engines.e4_mutation`` from the parameter ``learning``.
+    * ``repressilator``  no network; three genes in a ring, each repressing the
+      next: dm_i/dt = -m_i + alpha / (1 + p_j^n) + alpha0, dp_i/dt = -beta (p_i - m_i)
+      (Elowitz and Leibler 2000, Box 1).
+    * ``synfire-chain``  no network; groups of leaky integrate-and-fire neurons
+      in a row with background input, started by a pulse packet (Diesmann,
+      Gewaltig and Aertsen 1999); advanced in ``unde.engines.e4_circuits``.
     """
 
     kind: Literal["ode"] = "ode"
@@ -414,7 +420,8 @@ class OdeRule(_Frozen):
                     "lorenz96", "stommel",
                     "izhikevich-network", "seiz",
                     "rate-control-primal", "rate-control-dual",
-                    "replicator-mutator"]
+                    "replicator-mutator",
+                    "repressilator", "synfire-chain"]
     variables: tuple[str, ...]
 
 

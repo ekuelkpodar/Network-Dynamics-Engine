@@ -31,6 +31,7 @@ from . import explain_bistable as explain_bistable
 from . import explain_boxes as explain_boxes
 from . import explain_bursts as explain_bursts
 from . import explain_cascades3 as explain_cascades3
+from . import explain_circuits as explain_circuits
 from . import explain_consensus as explain_consensus
 from . import explain_contagion as explain_contagion
 from . import explain_cooperation as explain_cooperation
@@ -180,6 +181,8 @@ def how_it_works(spec: ModelSpec, variant: str | None = None) -> list[str]:
         return activity
     if (bistable := explain_bistable.how(spec, rule)) is not None:
         return bistable
+    if (circuits := explain_circuits.how(spec, rule)) is not None:
+        return circuits
     if (transients := explain_transients.how(spec, rule)) is not None:
         return transients
     if (popularity := explain_popularity.how(spec, rule)) is not None:
@@ -1433,6 +1436,8 @@ def threshold_hints(spec: ModelSpec, graph: Any, p: dict[str, Any]) -> list[dict
         hint(text)
     for text in explain_biology.hints(spec, graph, p):
         hint(text)
+    for text in explain_circuits.hints(spec, graph, p):
+        hint(text)
     for text in explain_transients.hints(spec, graph, p):
         hint(text)
     for text in explain_popularity.hints(spec, graph, p):
@@ -1596,6 +1601,8 @@ def what_to_watch(spec: ModelSpec, variant: str | None = None) -> list[str]:
         return activity
     if (bistable := explain_bistable.watch(spec, rule)) is not None:
         return bistable
+    if (circuits := explain_circuits.watch(spec, rule)) is not None:
+        return circuits
     if (transients := explain_transients.watch(spec, rule)) is not None:
         return transients
     if (popularity := explain_popularity.watch(spec, rule)) is not None:
