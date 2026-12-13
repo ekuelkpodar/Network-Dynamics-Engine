@@ -862,3 +862,33 @@ Fifteen models were added in six packages (D-063), laid out as before.
   `prepare` hook), `e12_formation.py` (PM-271: one pair of players per
   step until pairwise stable; the final links are returned as events).
 
+
+## 29. Batch 16 additions
+
+Thirteen models were added in six packages (D-066), laid out as before.
+
+- **E1**: `e1_culture.py` (PM-050: the rule kind `feature-copy`, a vector
+  of traits per node, one step is N events), `e1_groupgame.py` (PM-115:
+  `group-game-imitation`, every node and its neighbours form a group; the
+  largest possible payoff difference is computed per link at compile time,
+  with a ceiling on that work).
+- **E2**: the activation rule gained optional per-count thresholds and
+  seeding of a node with its neighbours (PM-021); earlier models are
+  unchanged.
+- **E3**: `e3_distance.py` (PM-300: `distributed-shortest-path`, an
+  estimate per node and a buffer per link, transmit and compute events),
+  `e3_pumped.py` (PM-147: `pumped-diffusion`, exact by eigenvectors up to
+  1,000 nodes, iterative above; a run estimated above 1e10 operations is
+  refused).
+- **E4**: `e4_circuits.py` (PM-068 `repressilator`; PM-240
+  `synfire-chain`, self-integrating on a 0.1 ms grid), `e4_ecology.py`
+  (PM-201 `mutualistic-network` on a two-sided network, PM-267 `siwr`,
+  PM-175 `language-competition`), `e4_headway.py` (PM-279: the rule kind
+  `headway-control`, no network). The ODE engine gained two small general
+  hooks: a self-integrating system can end its own run with a stop reason,
+  and a system can name a `limit` function whose zero ends the run with
+  "size-limit".
+- **E10**: `e10_navigation.py` (PM-158: `greedy-navigation` on a lattice;
+  long-range contacts are drawn when the message arrives).
+- **E12**: `e12_relocation.py` (PM-113: the rule kind `relocation` on a
+  board with vacancies, no network).

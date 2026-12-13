@@ -1122,6 +1122,29 @@ The owner answered the open questions O-22 to O-25 and O-34 to O-40 with
   network convention.
 - **O-73** Accept the copies named in D-063.
 - **O-74** PM-023, PM-126: supply the papers.
+- **O-75** PM-113: accept the four chosen rules (order of moves, ties,
+  stuck individuals, individuals without neighbours), the course-page scan
+  and the unread pp. 176 to 186, or block it.
+- **O-76** PM-240: keep it with the unspecified relative refractoriness
+  left out, although every published position is off by 5 to 50%, or
+  block it under D-050.
+- **O-77** PM-279: accept the author's 2008 working paper (different
+  title) as the cited 2009 article, or block it.
+- **O-78** PM-115: accept the literal reading of M as default; keep or
+  drop the second form, which is ours.
+- **O-79** PM-300: keep "synchronous" as the default order, or make it
+  "random".
+- **O-80** PM-068: accept defaults converted from the source's dimensional
+  values, and the course-site copy. PM-201: accept the chosen conventions
+  listed in 19.D.1.
+- **O-81** PM-021, PM-050, PM-158: keep them although some published
+  numbers are not matched (Fig. 5 critical shares; median and one time to
+  stability; Fig. 1c away from the minimum).
+- **O-82** PM-110: allow the host users.isy.liu.se in the environment's
+  network settings, or supply the paper. PM-297, PM-055, PM-302, PM-307
+  (its supplement): supply the papers.
+- **O-83** The `barabasi_albert` generator gives smaller hubs than
+  attachment in proportion to degree (19.B.4); not examined or changed.
 
 ## D-062 Batch 15 started on the owner's instruction
 
@@ -1229,3 +1252,59 @@ all as built". Read as: every batch 15 model stays in the state it has.
   PM-115, PM-302; PM-110, PM-297, PM-300; PM-201, PM-267, PM-175; PM-068,
   PM-307, PM-240; PM-158, PM-279, PM-147. The rule is unchanged: the same
   paper read by a plain request, or the model is blocked.
+
+## D-066 Batch 16: eighteen more models attempted
+
+- Thirteen models were implemented and verified and five were blocked.
+  Implemented: PM-050, PM-021, PM-113; PM-115; PM-300; PM-201, PM-267,
+  PM-175; PM-068, PM-240; PM-158, PM-279, PM-147. Blocked: PM-055, PM-302,
+  PM-110, PM-297, PM-307.
+- Blocked because the source could not be read: PM-110 (19.C.2; the
+  author's copy is on a host outside the session's allowed network, not
+  tried another way), PM-297 (19.C.3), PM-055 (19.B.2; the author's pages
+  answered 403, and a third-party copy was refused by the permission
+  system), PM-302 (19.B.3; the author's host did not answer), PM-307
+  (19.E.1; the article has no equations and points to a supplement that
+  answered 403).
+- Kept although a rule is open, each for the owner to confirm: PM-113
+  (four rules of the hand-moved model chosen; the final like-share is 0.78
+  under every alternative tried; "upwards of four to one" is not reached
+  on average, 3.6 to 1; O-75), PM-240 (the relative refractoriness has no
+  equation and is left out; the central result appears in kind, every
+  published position is off; O-76), PM-115 (M is given in words; the
+  literal reading is the default and reproduces Fig. 2b; O-78), PM-300
+  (order and start chosen within the source's assumption; O-79), PM-201
+  (group assignment and draws; O-80).
+- Copies read: authors' pages for PM-050, PM-021, PM-300, PM-115, PM-158,
+  PM-147, PM-201, PM-267, PM-175, PM-240; third-party course pages hosting
+  the printed article for PM-113 and PM-068; a publication archive for
+  PM-307; for PM-279 the author's working paper of the year before, under
+  another title, taken to be the same paper on indirect grounds (O-77).
+  Partial readings: PM-113 (pp. 143 to 175), PM-147 (Secs. 1 to 2.5 in
+  full, the rest skimmed), PM-201 (supplement Secs. 1 to 5 and 6.2).
+- Published statements not reproduced and not asserted: PM-021 (Fig. 5
+  critical rewiring shares are about five times the source's, with a
+  rewiring written for the test; cause not found), PM-050 (median 4
+  against 3; time to stability on 32 x 32), PM-113 (Fig. 8; text counts
+  for Fig. 7's stars), PM-240 (see 19.E.3), PM-158 (Fig. 1c away from the
+  minimum, by 0.1 to 0.2), PM-279 (six Table I entries by 2 to 7%; the
+  claimed 1% accuracy of the Eq. 17 fit), PM-115 (the regular-graph curve
+  of Fig. 2; robustness to the form of M).
+- Source remarks: PM-068 (the printed instability condition fails for
+  X <= -2), PM-147 ("not symmetric" against a symmetric matrix), PM-175
+  ("only 0 and 1 stable" holds for a > 1 only), PM-300 (n - 1 rounds
+  suffice where the proof says n).
+- Existing code changed by packages: the activation rule's three optional
+  fields (PM-021); two hooks in the ODE engine (PM-240, PM-201); blocking
+  hooks in the pre-run check; `test_core.py::test_model_lookup_and_search`
+  gained PM-021; `test_e12_unit.py::test_every_agent_rule_has_rule_functions`
+  gained "relocation".
+- Tests corrected by their own authors during the work (expectations that
+  were wrong, no tolerance widened): PM-240/PM-068 (four drafts), PM-279
+  (one assertion replaced by a separation check), PM-267 (a misread
+  equation caught by a test).
+- New rule kinds: feature-copy, group-game-imitation (E1),
+  distributed-shortest-path, pumped-diffusion (E3), headway-control (E4),
+  greedy-navigation (E10), relocation (E12). New ODE systems:
+  repressilator, synfire-chain, mutualistic-network, siwr,
+  language-competition.

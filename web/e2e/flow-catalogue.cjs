@@ -66,6 +66,12 @@ const NO_NETWORK = [
   ['Cucker', null, '200', []],
   ['Image scoring', null, '200', []],
   ['Replicator–mutator', '200', null, []],
+  ['Schelling', null, null, []],
+  ['Hill-function', '100', null, []],
+  ['Synfire', '90', null, []],
+  ['Bus bunching', null, null, []],
+  ['SIWR', '56', null, []],
+  ['Abrams', '60', null, []],
 ];
 const ON_NETWORK = [
   ['Polya urn', null, '100', []],
@@ -114,6 +120,11 @@ const ON_NETWORK = [
   ['Connections model', null, null, []],
   ['Job-contact', null, null, []],
   ['Evolutionary graph', null, null, []],
+  ['Distributed Bellman-Ford', null, null, []],
+  ['Axelrod', null, '2000', []],
+  ['Absolute-threshold', null, null, []],
+  ['Public goods', null, '200', []],
+  ['Insulated heat', null, null, []],
 ];
 
 (async () => {
