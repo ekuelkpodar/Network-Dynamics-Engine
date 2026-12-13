@@ -9518,3 +9518,261 @@ PM-129 and PM-016 implemented and verified; PM-130 blocked.
   work for the influence graph and for rates read from weights). Per-node
   rates of PM-129 can be typed as a list, which is impractical for large
   networks.
+
+## 18.D swarms package
+
+Three rows, all engine E12: PM-118 (Cucker–Smale flocking), PM-119 (Couzin
+zonal model) and PM-261 (repeat-victimization crime model). PM-118 and PM-261
+are implemented from the articles the registry cites. PM-119 was built,
+measured and removed. `source_access.json` lists no open copy for any of the
+three; each article was fetched with a plain request from a university page
+(given per entry).
+
+### 18.D.1 PM-118 Cucker–Smale flocking: no simulation in the source, all defaults chosen; Example 1 has a misprint
+
+Source read: Cucker, Smale, "Emergent Behavior in Flocks", IEEE Transactions
+on Automatic Control 52(5), 852-862 (2007), the published article (11 pages),
+from a seminar page of the Max Planck Institute for Informatics
+(`people.mpi-inf.mpg.de/~mehlhorn/SeminarEvolvability/CuckerSmale.pdf`; a
+second identical copy is on a Princeton course page). Smale's own page at
+TTIC answered 403/404. Read in full; the equations are images in the text
+layer and were read from page images.
+
+- **What is implemented.** Eqs. 2-3 (weights K/(σ² + d²)^β), Eq. 5
+  (continuous time, integrated with the classical fourth-order Runge-Kutta
+  method at a fixed step) and Eq. 4 (the map), chosen by a parameter, in
+  three dimensions as in the source. Section VI (language evolution) is not
+  implemented.
+- **No network.** The source's adjacency matrix is complete and weighted by
+  distance; the registry claims no substrate either. Substrate `none`.
+- **Defaults.** The source is a mathematical paper: no simulation, no
+  parameter value, no initial condition. All seven defaults (K = 1, σ = 1,
+  β = 0.25, continuous time, Δt = 0.01, start spread 10, start speed 1) are
+  the implementers' and marked `chosen`.
+- **Registry against source.** The registry lists the model as continuous in
+  time; the source gives the discrete form first and treats both. No
+  contradiction. Key parameters agree.
+- **Misprint in Example 1.** The source sets γ = (K^(1/β) − σ²)/2 "so that
+  K/(σ² + 2γ)^β = 1" and starts two birds at (−γ, γ). Their squared distance
+  is 4γ², so the weight of Eq. 3 is K/(σ² + 4γ²)^β, which is 1 only for
+  γ = 1/2. For K = 3, β = 1, σ = 1 the printed γ = 1 gives the weight 0.6 and
+  the velocity difference shrinks by the factor −0.2 per step instead of
+  flipping sign for ever. With γ = sqrt(K^(1/β) − σ²)/2 the example works as
+  described (period 2, velocities never converge); that is what
+  `flock_period_two_half_distance` returns and what the test runs. The
+  printed form is asserted not to have weight 1.
+- **Loose constant.** Lemma 1 bounds ν from below by 1/(3k). For the form Q
+  of the source, ‖x‖²_Q = k ‖x‖² on the subspace it is used on, so ν = k
+  exactly. The bounds of Theorem 2 are computed with the source's 1/(3k);
+  they hold in every run tried and are far from tight (for 10 birds the
+  guaranteed decay rate is 2 × 10⁻³ of the observed one at β = 0, 3 × 10⁻⁶
+  at β = 0.25 and 7 × 10⁻¹⁵ at β = 0.4).
+- **Checks.** The rates against the Laplacian written as a matrix; one and
+  two steps of the map against Eq. 4 in matrix form; conservation of the mean
+  velocity (to rounding); two birds on a line for β = 1/2 and β = 1 against
+  the exact final separation and the exact threshold for flying apart (a
+  calculation made here from Eq. 5, not in the source, whose Section IV
+  treats the pair v' = −v/(1 + x)^α instead); β = 0 against the exact
+  exponential and geometric decay; Theorem 2's bounds B₀ and Eq. 12;
+  Theorem 3 i) and Proposition 6 for the map; Example 1; fourth-order
+  convergence of the integrator.
+- **Not checked.** Case iii) of Theorems 2 and 3 (β > 1/2, a condition on
+  the start) is implemented in `flock_position_bound` for Theorem 2 but not
+  tested against a run; Theorem 3 ii) and iii) are not implemented.
+- **Limits.** In continuous time a step longer than
+  2.5 σ^(2β)/(2 (k − 1) K) is refused (the fixed-step method would be
+  unstable; the bound on the largest rate is the source's Lemma 3). The map
+  ends with the reason `size-limit` if a velocity component reaches 10¹⁰⁰.
+  The default K = 1 is above the limit of Theorem 3 for any number of birds,
+  so the map needs a smaller K (the explanation says so).
+
+### 18.D.2 PM-119 Couzin zonal model: blocked, the printed rule does not give the torus or the hysteresis of Fig. 4
+
+Source read: Couzin, Krause, James, Ruxton, Franks, "Collective Memory and
+Spatial Sorting in Animal Groups", Journal of Theoretical Biology 218, 1-11
+(2002), the published article, from the paper library on a faculty page of
+the University of South Carolina (`jmvidal.cse.sc.edu/library/couzin02a.pdf`;
+an identical file is on a Princeton course page). Read in
+full (11 pages; equations and Figs. 3 and 4 from page images). The lab page
+address tried first (a guessed one) failed its certificate check and was not
+pursued.
+
+- **What it states.** N individuals in three dimensions with unit
+  directions; time step τ = 0.1 s; repulsion from all neighbours closer than
+  r_r, with priority (Eq. 1); otherwise orientation with neighbours between
+  r_r and r_o (Eq. 2, the sum of their directions) and attraction to
+  neighbours between r_o and r_a (Eq. 3, the sum of unit vectors towards
+  them), both outside a blind cone of interior angle 360° − α behind the
+  individual; with neighbours in both zones "d_i = ½[d_o + d_a]"; no
+  neighbours or a zero vector: keep the direction; the desired direction is
+  rotated by a random error; the individual turns towards it by at most θτ;
+  constant speed s. Parameters of Figs. 3 and 4: N = 100, r_r = 1, α = 270°,
+  θ = 40°/s, s = 3, σ = 0.05 rad, r_a = 14 in Fig. 4.
+- **What it leaves open.** (1) The error: "rotating it by an angle taken at
+  random from a spherically wrapped Gaussian distribution with standard
+  deviation σ"; in three dimensions the axis of that rotation is not given.
+  (2) The start: "random positions within a sphere in which each can detect
+  at least one individual"; no radius. (3) Eq. 5, m = (1/N)|Σ r_ic × v_i|
+  with r_ic = c_i − c_group as printed, is not bounded by 1, while the text
+  says 0 ≤ m ≤ 1; that holds with unit vectors r_ic. (4) Over which steps
+  the plotted p and m of Fig. 4 are averaged.
+- **Trial, most literal reading.** d_o and d_a the sums of Eqs. 2 and 3,
+  halved and added; the blind cone for orientation and attraction only;
+  error: a turn by an angle drawn from N(0, σ) about a uniformly random axis
+  perpendicular to the direction; start uniform in a sphere of radius 5 with
+  random directions; m with unit vectors. Protocol of Fig. 4: r_o raised
+  from 1 to 4 in steps of 0.25 and lowered again, 2000 steps per value, 15
+  replicates, p and m averaged over the last 500 steps of each stage.
+  Measured against the figure (read off the graph):
+
+  | r_o | up m, trial | up m, Fig. 4 | up p, trial | up p, Fig. 4 | down p, trial | down p, Fig. 4 |
+  |---|---|---|---|---|---|---|
+  | 1.0 | 0.19 | 0.25 | 0.19 | 0.17 | 0.22 | 0.17 |
+  | 1.5 | 0.26 | 0.87 | 0.19 | 0.22 | 0.31 | 0.89 |
+  | 2.0 | 0.41 | 0.94 | 0.20 | 0.25 | 0.42 | 0.92 |
+  | 2.5 | 0.60 | 0.90 | 0.19 | 0.27 | 0.46 | 0.92 |
+  | 3.0 | 0.73 | 0.38 | 0.17 | 0.68 | 0.45 | 0.91 |
+  | 3.5 | 0.75 | 0.07 | 0.23 | 0.90 | 0.47 | 0.91 |
+  | 4.0 | 0.62 | 0.08 | 0.41 | 0.91 | 0.51 | 0.91 |
+
+  The swarm at r_o = 1 agrees. The rest does not: the rotation about the
+  centre grows gradually to 0.75 at r_o = 3.25 to 3.75 instead of jumping to
+  0.87 at 1.5; the group has polarised in under half of the runs at r_o = 4
+  instead of in all by 3.5; and on the way back about half the runs are
+  polarised at every r_o instead of all down to 1.5, so the hysteresis loop
+  of the figure, the paper's "collective memory", is not there. A starting
+  sphere of radius 10 changes little (up m 0.27, 0.38, 0.55, 0.71, 0.77,
+  0.67 at r_o = 1.5, 2, 2.5, 3, 3.5, 4). Running 30 000 steps at one r_o
+  from a random start leaves m at 0.2 to 0.4 (r_o = 1.5), 0.2 to 0.5 (2.0)
+  and 0.4 to 0.65 (2.5), with and without error, so it is not a matter of
+  run length. From random starts (5000 steps, 6 runs) the sequence swarm,
+  rotating group, parallel group does appear as r_o grows, but with the
+  rotating group at r_o = 2.5 to 3.5 and m at most 0.76.
+- **Other readings tried, one at a time** (random starts, 5000 steps, 6
+  runs; m at r_o = 1.5, 2.0, 2.5, then p at 4.0): the individual's own
+  direction added to d_o: 0.26, 0.39, 0.59; 0.24. The blind cone applied to
+  repulsion as well: 0.28, 0.37, 0.63; 0.27. d_o and d_a each scaled to unit
+  length before they are averaged: 0.82, 0.91, 0.90; 0.91. With that last
+  reading the protocol of Fig. 4 gives up m = 0.85, 0.80, 0.74, 0.77, 0.63,
+  0.09 and up p = 0.14, 0.19, 0.26, 0.23, 0.39, 0.88 at r_o = 1.5, 2, 2.5,
+  3, 3.5, 4, and down p = 0.88 to 0.91 from 4 down to 1.5, 0.84 at 1.25 and
+  0.18 at 1: the torus, the polarised group and the hysteresis loop of the
+  figure, with the upward transition to the polarised group about 0.5 later
+  than in the figure and the loop closing at 1.25 instead of 1.5.
+- **Decision.** The paper's text does not say that d_o and d_a are scaled
+  before they are averaged; Eqs. 2 and 3 are printed as plain sums. Taking
+  that reading because it fits Fig. 4 would be choosing by fit (D-050). The
+  literal reading does not give the paper's central figure. Nothing is in
+  the repository; the trial scripts and their output are kept outside it
+  (scratch directory `batch15/swarms/trial_PM-119/`).
+- **Question for the owner.** Approve the reading "d_o and d_a are scaled to
+  unit length before averaging" (it is how the same first author writes the
+  rule in a later paper, which was not read for this), together with the
+  error as a turn about a random perpendicular axis, a starting sphere of
+  the implementers' choice and m with unit vectors; or leave PM-119 blocked.
+  With approval the model is about 150 lines on the existing E12 scheduler;
+  the neighbour search of `engines/neighbours.py` is two-dimensional and
+  periodic and does not apply (three dimensions, open space, at most 100
+  individuals in the source).
+
+### 18.D.3 PM-261 Repeat-victimization crime model: implemented; burglar numbers of the hotspot panels of Fig. 3 come out lower
+
+Source read: Short, D'Orsogna, Pasour, Tita, Brantingham, Bertozzi, Chayes,
+"A statistical model of criminal behavior", Mathematical Models and Methods
+in Applied Sciences 18, Suppl., 1249-1267 (2008): the publisher's proof of
+the article (stamped 25 July 2008, journal pagination) on Bertozzi's page at
+UCLA (`www.math.ucla.edu/~bertozzi/papers/M3AS-final.pdf`). Read in full (19
+pages; Fig. 2 and Eq. 3.23 from page images).
+
+- **What is implemented.** The discrete model of Sec. 2: Eqs. 2.1-2.5 in
+  the order of the flowchart of Fig. 2 (all burglars act on the
+  attractiveness of the start of the step; then the houses are updated;
+  then new burglars are placed), with a uniform A⁰ and Γ. The continuum
+  equations of Sec. 3 are not simulated; their equilibrium and linear
+  stability results (Eqs. 2.10, 3.19-3.21, 3.23) are in `unde.analytic`.
+- **Substrate.** The source's lattice is square with periodic boundaries;
+  its rule is written with "the sites neighbouring s" and one coordination
+  number z, and it says other arrangements are possible without defining
+  one. The engine accepts any undirected, unweighted network in which every
+  node has the same number of links and refuses all others: with unequal
+  numbers of neighbours Eq. 2.5 has no single z and no rule is given. The
+  registry's substrate claim (static, confidence low) is kept in this sense.
+- **Registry against source.** The registry's engine (E12), discrete time
+  and key parameters (boost θ, decay ω, spread η) agree with the source.
+- **Defaults.** η = 0.03, θ = 0.56, Γ = 0.019 (Fig. 3(c), stationary
+  hotspots), ω = 1/15, A⁰ = 1/30, δt = 1/100 (Sec. 2.2), all from the
+  source. `steps_per_record` = 100 (one recorded step is one day) is the
+  implementers' and not a quantity of the model.
+- **Two details read here.** "Burglars are also generated at each lattice
+  site at a rate Γ": a Poisson number with mean Γ δt per house and step
+  (drawn as one Poisson total placed on uniformly drawn houses, which is the
+  same). "The number of criminals at each site n_s(0) being, on average,
+  equal to n̄": a Poisson number with mean n̄ at every house. Neither is
+  stated; with Γ δt of order 10⁻⁴ the first cannot matter, the second only
+  affects the first days.
+- **A⁰ = 0 is refused.** With A⁰ = 0 a burglar can face neighbours of zero
+  attractiveness, for which Eq. 2.3 is 0/0. The source uses A⁰ = 1/30 in its
+  simulations and A⁰ = 0 only in the continuum inequality 3.22.
+- **Reproduced.** The equilibrium of Eq. 2.10 (mean B within its standard
+  error of θΓ/ω; burglars about 2% below n̄, see below). The burglar numbers
+  printed in Fig. 3(a) (1619, 1603, 1575 at 10, 365, 730 days) and 3(b)
+  (175, 165, 156): three runs here gave 1662, 1632, 1641; 1640, 1593, 1565;
+  1609, 1559, 1590 for (a) and 148, 160, 152; 131, 155, 147; 155, 172, 149
+  for (b). No hotspots for η = 0.2 and hotspots for η = 0.03, as Eq. 3.19
+  says (limit η = 0.114). Eq. 3.23 equals the numerically found peak of the
+  growth rate of Eq. 3.17 to seven digits, and λ* = 2π/|k*| converted to
+  lattice spacings (one spacing is sqrt(z ω δt) in the units of Eq. 3.8)
+  gives the line of Fig. 6: 29.6, 37.1, 42.7 at η = 0.02, 0.04, 0.06, read
+  off the graph as 29.5, 37, 43.
+- **Not reproduced: burglar numbers of the hotspot panels.** Fig. 3(c)
+  prints 1497, 1015, 722 burglars at 15, 50, 730 days. Three runs here gave
+  1315, 880, 671; 1392, 964, 652; 1346, 945, 680: about 10% fewer at 15 and
+  50 days and 7% fewer at 730 days, where the three runs agree with each
+  other to 2%. Fig. 3(d) prints 94, 103, 91; here 84, 76, 81; 71, 76, 71;
+  70, 77, 73: about 20% fewer. Each published value is one run. In a steady
+  state the burglaries per day are fixed by Γ, so fewer burglars means they
+  sit at more attractive houses: the hotspots here are somewhat more
+  intense than the published ones. No cause was found; the two readings
+  above cannot explain a steady-state difference. Whether the published
+  program loops over burglars in a way that lets one act twice in a step,
+  or updates houses in place, cannot be told from the text. These numbers
+  are not asserted in any test; the model stays because its rule is stated
+  in full (D-050).
+- **Equilibrium number of burglars.** Eq. 2.10 assumes every burglar faces
+  the mean attractiveness. In the simulated homogeneous regime (Fig. 3(a)
+  parameters, 64 × 64, six runs) the time-averaged number is about 2% below
+  n̄ per house times the houses, because burglars drift towards the houses
+  that chance has made more attractive. The test asserts a one-sided 5%
+  band and says why; the mean of B, which is exact in expectation, is
+  asserted within four standard errors.
+- **Hotspot spacing in the discrete model.** The source compares Eq. 3.23
+  with its continuum simulations only (Fig. 6). On the 128 × 128 lattice the
+  direction-averaged power spectrum of B, averaged over eight runs after 50
+  days, peaks at 128/m with m = 6, 4, 3 for η = 0.01, 0.03, 0.06, where
+  128/λ* is 5.33, 3.79, 3.00: agreement to the resolution of the lattice
+  for the two larger η, and a spacing about 11% shorter than predicted at
+  η = 0.01 (21 against 24). Single runs scatter by one in m. The test
+  asserts |m − 128/λ*| < 1 and that m falls as η grows.
+
+### 18.D.4 Shared code touched by the package
+
+- `spec.py`: two names added to the models of `AgentRule` (`cucker-smale`,
+  `burglary`) and to its docstring. No new rule kind and no new engine: both
+  models are `AgentModel` entries of the existing E12 engine.
+- New modules: `engines/e12_flock.py`, `models/catalogue_swarms.py`,
+  `explain_swarms.py`, `analytic_swarms.py`.
+- One-line hooks in `engines/__init__.py`, `explain.py` (import, `how`,
+  `hints`, `watch`), `analytic.py`, `models/catalogue.py`, and in
+  `api/checks.py` (a `blocking` hook, so that the check before a run refuses
+  a network whose nodes have different numbers of links).
+- The neighbour search of `engines/neighbours.py` is not used: it is for a
+  periodic square box in two dimensions; PM-118 has every bird act on every
+  other in open three-dimensional space, and PM-261 takes its neighbours
+  from the network.
+- No existing test was changed.
+- Web interface: both models run from it as it is (PM-118 needs no
+  network and a number of birds; PM-261 needs a lattice with periodic
+  boundaries, a ring or a random regular network and has no initial
+  condition). A map of the attractiveness on the lattice at the end of a run
+  is available as node data; showing the birds' positions in three
+  dimensions would need a front-end change.
