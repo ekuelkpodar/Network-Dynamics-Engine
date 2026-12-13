@@ -66,6 +66,9 @@ from . import explain_spatial as explain_spatial
 from . import explain_transients as explain_transients
 from . import explain_walks2 as explain_walks2
 from . import explain_walks3 as explain_walks3
+from .explain_protocols import hints as _protocols_hints
+from .explain_protocols import how as _protocols_how
+from .explain_protocols import watch as _protocols_watch
 from .explain_traffic import hints as _traffic_hints
 from .explain_traffic import how as _traffic_how
 from .explain_traffic import watch as _traffic_watch
@@ -134,6 +137,8 @@ def how_it_works(spec: ModelSpec, variant: str | None = None) -> list[str]:
         return influence
     if (bursts := explain_bursts.how(spec, rule)) is not None:
         return bursts
+    if (protocols := _protocols_how(spec, rule)) is not None:
+        return protocols
     if (cascades3 := explain_cascades3.how(spec, rule)) is not None:
         return cascades3
     if (fronts := explain_fronts.how(spec, rule)) is not None:
@@ -1477,6 +1482,8 @@ def threshold_hints(spec: ModelSpec, graph: Any, p: dict[str, Any]) -> list[dict
         hint(text)
     for text in explain_bursts.hints(spec, graph, p):
         hint(text)
+    for text in _protocols_hints(spec, graph, p):
+        hint(text)
     for text in explain_cascades3.hints(spec, graph, p):
         hint(text)
     for text in explain_influence.hints(spec, graph, p):
@@ -1534,6 +1541,8 @@ def what_to_watch(spec: ModelSpec, variant: str | None = None) -> list[str]:
         return influence
     if (bursts := explain_bursts.watch(spec, rule)) is not None:
         return bursts
+    if (protocols := _protocols_watch(spec, rule)) is not None:
+        return protocols
     if (cascades3 := explain_cascades3.watch(spec, rule)) is not None:
         return cascades3
     if (fronts := explain_fronts.watch(spec, rule)) is not None:

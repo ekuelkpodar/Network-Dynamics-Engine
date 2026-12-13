@@ -4401,3 +4401,6 @@ from .catalogue_bursts import BLOCKED_BURSTS, BURSTS_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *BURSTS_SPECS)
 BLOCKED.update(BLOCKED_BURSTS)
+from .catalogue_protocols import PROTOCOLS_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *PROTOCOLS_SPECS)

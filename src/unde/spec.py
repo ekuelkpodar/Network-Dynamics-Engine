@@ -2819,6 +2819,74 @@ class SetActivationRule(_Frozen):
         if (self.levels is not None) != (self.form == "threshold-function"):
             raise ValueError("the table of levels belongs to the threshold-function form")
         return self
+# ------------------------------------------- distributed protocols (E3, E1)
+class PushSumRule(_Frozen):
+    """Push-Sum: every node holds a sum s and a weight w and estimates the
+    network average as s / w (engine E3; an undirected static graph).
+
+    All nodes start with s = their value and w = 1.  In every round each node
+    splits its pair (s, w) into shares, sends them, and then replaces its pair
+    by the total of what it received.  ``mechanism`` names a choice parameter
+    that fixes the shares:
+
+    * ``uniform``  half to itself, half to a node chosen uniformly among all
+      nodes, itself included (the links of the graph are not used).
+    * ``neighbour``  half to itself, half to one of its neighbours chosen
+      uniformly.
+    * ``flooding``  equal shares 1 / (d + 1) to itself and to each of its d
+      neighbours.
+
+    ``loss`` names the probability that a message to another node is lost;
+    the sender then keeps that share.  The sum of all s and the sum of all w
+    never change.  A run ends when all estimates agree to rounding.
+    """
+
+    kind: Literal["push-sum"] = "push-sum"
+    mechanism: str
+    loss: str
+
+
+class BlockPropagationRule(_Frozen):
+    """Blocks of a chain found at random by the nodes and relayed over the
+    links with a delay (engine E1; an undirected static graph; continuous
+    time, event by event).
+
+    Blocks are found as a Poisson process with mean spacing ``block_interval``;
+    the finder is a uniformly random node and the new block extends the block
+    that node holds as head.  A node that takes a new head sends it to all its
+    neighbours, where it arrives ``relay_delay`` later.  A node takes an
+    arriving block as its head only if the block is higher in the chain than
+    its head; otherwise it ignores the block and does not pass it on.  One
+    step of the engine runs up to the moment the next block is found.
+    """
+
+    kind: Literal["block-propagation"] = "block-propagation"
+    block_interval: str
+    relay_delay: str
+
+
+class PathVectorRule(_Frozen):
+    """The simple path vector protocol on an instance of the stable paths
+    problem (engine E1, no input network: the instance brings its own graph).
+
+    Every node other than the origin 0 has a ranked list of permitted paths
+    to the origin.  Nodes exchange their current paths as messages over
+    first-in-first-out links.  One step: one node u takes the oldest message
+    P from one peer w, stores it as what w last said, and recomputes its best
+    path: the highest ranked permitted path (u w)P' over the stored paths P'
+    of its peers, or no path.  If the best path changed, u adopts it and
+    sends it to all its peers.  ``instance`` names a choice parameter (a
+    named instance, or ``custom`` with the paths given by the list parameter
+    ``paths``: paths in order of preference, separated by -1); ``schedule``
+    names the choice of which waiting message is processed next (``random``:
+    a uniformly random link that has messages; ``round-robin``: the links in
+    a fixed cyclic order).  A run ends when no message is waiting.
+    """
+
+    kind: Literal["path-vector"] = "path-vector"
+    instance: str
+    paths: str
+    schedule: str
 
 
 AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProcessRule
@@ -2863,7 +2931,8 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | OrderBookRule
            | GossipAveragingRule | ConsensusSubgradientRule | ExpressedPrivateRule
            | InfluenceGraphRule | TransmissionDelayRule
-           | SetActivationRule)
+           | SetActivationRule
+           | PushSumRule | BlockPropagationRule | PathVectorRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 
