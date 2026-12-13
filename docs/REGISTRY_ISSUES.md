@@ -9518,3 +9518,197 @@ PM-129 and PM-016 implemented and verified; PM-130 blocked.
   work for the influence graph and for rates read from weights). Per-node
   rates of PM-129 can be typed as a list, which is impractical for large
   networks.
+
+## 18.C protocols package
+
+Three rows: PM-294 (Push-sum gossip, engine E3), PM-295 (Blockchain block
+propagation, engine E1) and PM-299 (Path-vector routing, stable paths,
+engine E1). All three were implemented; none is blocked. The source-access
+list had no open copy for any of them. PM-294 was read as the authors'
+conference text on an author's university page, PM-295 as the published
+paper on the authors' institute's publication server, PM-299 as the
+published article in a copy on a course reading list of another university.
+The publishers' pages were not requested.
+
+### 18.C.1 PM-294 Push-sum gossip: Lemma 2.3 does not reproduce as printed; three ways of choosing shares, one of them the registry's and not the source's
+
+Source read: Kempe, Dobra, Gehrke, "Gossip-Based Computation of Aggregate
+Information", FOCS 2003, the authors' 10-page conference text at
+https://www.cs.cornell.edu/johannes/papers/2003/focs2003-gossip.pdf, in
+full (text layer; Theorem 3.1 also from the page image). It has no
+proceedings page numbers; differences from the printed proceedings are not
+known.
+
+- **Rule.** Protocol Push-Sum (Algorithm 1) for the average: sum s = own
+  value, weight w = 1; each round a node keeps half of (s, w) and sends half
+  to a target; estimate s/w. Three choices of shares: `uniform` (target
+  uniform among all nodes, itself included: the source's Uniform Gossip, the
+  default; it ignores the links), `flooding` (Sec. 2.3, equal shares
+  1/(d+1) to itself and each neighbour) and `neighbour` (half kept, half to
+  a uniformly chosen neighbour).
+- **Registry against source.** The row says "sends half of both to a random
+  neighbour". The source's protocol sends to a node chosen uniformly among
+  all nodes; a random neighbour appears only as a case of its general shares
+  α_{t,i,j} (Sec. 2), with no result about it. Both are offered; the default
+  is the source's. The row also claims temporal networks; the source defines
+  none and only static networks are implemented.
+- **Lemma 2.3 does not reproduce as printed.** It states
+  E[Φ_{t+1} | Φ_t = φ] = (1/2 − 1/(2n)) φ. Trying every choice of targets
+  gives exactly (1/2 − 1/(4n)) φ for n = 2, 3, 4, 5, from the starting
+  state and from a state with unequal weights (floating point in the test;
+  exact fractions in a separate script outside the repository). By hand for
+  n = 2 from the start (Φ = 1): the four choices of targets give Φ = 1, 0,
+  1/4, 1/4, mean 3/8, not 1/4. In the lemma's proof the term for two nodes k ≠ k′
+  that call the same node is written with coefficient 1/2 over ordered pairs;
+  expanding the square gives 1/4 over ordered pairs, which leads to 1/(4n).
+  The conclusion the paper draws (E[Φ_t] ≤ n 2^{−t}, Theorem 2.1) holds with
+  either constant. The tests assert the exact factor and the bound 1/2, and
+  a simulation of 4000 runs agrees with the exact factor and is more than 6
+  standard errors away from the printed one. `push_sum_potential_factor`
+  returns 1/2 − 1/(4n).
+- **Theorem 3.1, a second inconsistency.** Its statement defines the
+  relative error with the divisor |Σ_j x_j|; its proof divides by
+  |(1/n) Σ_j x_j|. The engine reports |estimate − average| / |average| (the
+  proof's).
+- **Chosen here.** That the node itself is one of the receivers under
+  `flooding` (the source says only that shares are usually equal); the end
+  of a run (largest minus smallest estimate at most 1e-12 of the largest
+  starting magnitude; the source has no stopping rule); counting rounds from
+  the first exchange (the source's time 1 only receives each node's message
+  to itself).
+- **Not implemented.** Sums and counts (one node with weight 1), synopses,
+  random sampling, quantiles, failed or leaving nodes, link weights.
+- **Checks.** A round by hand; mass conservation with and without loss;
+  the exact potential factor (above); flooding against powers of the share
+  matrix built separately, and the limit weights n(d+1)/Σ(d+1);
+  convergence to the average under each mechanism; Theorem 2.4 (with loss
+  0.5 the mean number of rounds to a relative error of 1e-6 grows, by less
+  than the factor 8 of the bound). The source has no simulation and prints
+  no number that could be compared.
+- **For the owner.** Whether `neighbour` should stay although the source
+  proves nothing about it.
+
+### 18.C.2 PM-295 Blockchain block propagation: the source is a measurement study; its relay rules are implemented with a chosen delay per link
+
+Source read: Decker, Wattenhofer, "Information Propagation in the Bitcoin
+Network", IEEE P2P 2013, the published 10-page paper at
+https://tik-db.ee.ethz.ch/file/49318d3f56c1d525aabf7fda78b23fc0/P2P2013_041.pdf,
+in full.
+
+- **What the source contains.** Measurements of the live Bitcoin network
+  (delays until nodes announce a block: median 6.5 s, mean 12.6 s; 169 forks
+  in 10,000 blocks, 1.69%), and a model in one formula: Pr[fork] =
+  1 − (1 − P_b)^U with P_b = 1/633.68 per second and U = 11.37 s the time
+  integral of the share of uninformed nodes, giving 1.78% (Eqs. 2 and 3). It
+  takes U from its histogram and simulates nothing. The rules by which
+  nodes find, announce, ignore and switch blocks are stated in words
+  (Secs. II-C, II-D, III-B, III-D, IV-B).
+- **What is implemented.** Those rules as an event-driven process on a
+  network: blocks found as a Poisson process, the finder uniform among the
+  nodes (the source's "simplifying assumption"), a new block on the finder's
+  head, relay to neighbours with a delay, a block adopted only if higher
+  than the head, a block that is not higher ignored and not forwarded.
+- **Open in the source, chosen here.** (a) The delay per link: the source
+  measures end-to-end delays only and says they depend on block size; here
+  every link has the same fixed delay `relay_delay`, default 3 s (chosen:
+  of the order of the measured 6.5 to 12.6 s over a few links). (b) The
+  announce/request/transfer/verify exchange of Fig. 2 is one delay. (c) A
+  node that switches to a higher block on another branch is taken to have
+  the blocks in between at once; the source says it switches and does not
+  say how long fetching takes.
+- **Does the literal reading give the source's central result?** The
+  central result is that the propagation delay accounts for the forks
+  through Eq. 2. With the fixed delay: the chance that the first height of
+  a run forks equals the continuous-clock form of Eq. 2 exactly, mean over
+  finders o of 1 − exp(−U_o/T), on a complete graph, a path, a star and a
+  random regular graph (6,000 runs each, within 4 standard errors); a run
+  of 15,000 blocks on a 3-regular network of 30 nodes (T = 600, delay 3)
+  has a fork rate within 4 standard errors of Eq. 2 with the network's U;
+  with the source's own T = 633.68 and U = 11.37 (a complete network of 4
+  with delay 15.16) Eq. 2 gives 1.78% and 30,000 runs agree. Eq. 2 neglects
+  terms of relative size U/T (nodes that are two blocks behind); measured
+  with T = 100, U ≈ 8: fork rate 7.1% against 7.7% predicted. On this
+  evidence the model was kept (D-050).
+- **Not reproducible here.** The observed 1.69% and the drop to 0.78% with
+  the changed client (Sec. V) are measurements of the real network.
+- **Inside the source.** The mean delay is given as 12.6 s (Sec. III-B) and
+  the integral of 1 − f, which is the same mean, as 11.37 s (Eq. 3), both
+  from the histogram of Fig. 3; no reason is given. "1 − 11.37/633.68 =
+  98.20%" is 98.21% when rounded (98.2057%).
+- **Registry.** "Relay delay, block interval" are the two parameters. The
+  row's "until one chain wins" is the source's longest-chain rule.
+- **For the owner.** Whether a network simulation with a chosen fixed
+  delay per link is acceptable for a source that gives the relay rules in
+  words and a formula, or the row should be blocked or reduced to the
+  formula.
+
+### 18.C.3 PM-299 Path-vector routing (stable paths): the protocol is stated in full; the order of message processing is chosen; DISAGREE usually cycles for ever
+
+Source read: Griffin, Shepherd, Wilfong, "The Stable Paths Problem and
+Interdomain Routing", IEEE/ACM Trans. Networking 10(2), 232–243 (2002),
+the published article in the copy at
+https://www.cs.princeton.edu/~jrex/teaching/spring2005/reading/griffin02.pdf
+(a course reading list; not the publisher, not an author). Secs. I, III,
+IV, V-B to V-F, VI and VII were read in full, the figures and displayed
+formulas from page images; Sec. II and the proof of Theorem V.1 for their
+statements only. The first author's publication page links only to the ACM
+listing. A second copy (a manuscript version, on another course page) was
+fetched and not used.
+
+- **Rule.** The protocol SPVP of Fig. 5 with first-in-first-out message
+  queues, started from the state induced by the empty assignment (Sec.
+  V-E). Instances: the seven named ones of Figs. 1 to 4, or a list of
+  ranked paths. The model takes no input network: the instance is the
+  graph.
+- **Chosen here.** The order of processing. The source allows any fair
+  activation sequence. Offered: `random` (a uniformly random link among
+  those with waiting messages; the default) and `round-robin` (links in a
+  fixed cyclic order). The registry calls the model deterministic; only
+  `round-robin` is. Also: rankings are strict orders (the source allows
+  equal ranks for paths with the same next hop); links not used by any
+  permitted path are left out (they could only carry messages that change
+  nothing); the default instance is BAD GADGET.
+- **Reproduced from the source.** The stable assignments of all seven
+  instances, by trying every assignment with a separately written check:
+  exactly those of Figs. 1b, 1d, 2b, 3b, 3c and 4b, none for BAD GADGET.
+  Fig. 6: each of its nine steps is the changing node's best path. SPVP
+  reaches the solution on SHORTEST 1, SHORTEST 2, GOOD GADGET and BAD
+  BACKUP (30 seeds, both orders); never settles on BAD GADGET; on NAUGHTY
+  GADGET it settles on the solution under `random` (40 seeds) and cycles
+  for ever under `round-robin` (the whole network state recurs), as the
+  source says it can; a settled state is always a stable assignment
+  (Theorem V.6; 150 random instances).
+- **Measured, not in the source.** DISAGREE from the empty start settles
+  in 70 of 200 `random` runs, always after 10 messages, and otherwise
+  never: once nodes 1 and 2 have each adopted the direct path before
+  hearing of the other, every message between them makes the receiver
+  change path and send one back, so two messages circulate whatever the
+  order. Under `round-robin` it always cycles. The source says only that
+  DISAGREE has two solutions and, in general, that SPVP can diverge when a
+  solution exists.
+- **Not implemented.** Dispute-wheel detection, link failures as an
+  operation, cost functions (Sec. VI), the BGP translation (Sec. II).
+- **Limits.** A run ends with "size-limit" if more than a million messages
+  wait (not seen: at most 234 waited in the runs above). The stable
+  assignments are counted only when there are at most a million
+  assignments to try.
+
+### 18.C.4 Shared code touched by the package
+
+- `spec.py`: three new rule kinds, `push-sum`, `block-propagation` and
+  `path-vector`, appended and added to the rule union. Why not existing
+  kinds: the gossip-averaging rule changes two values to their mean in one
+  contact and has no weight; the linear rule has no per-round random
+  shares; the compartmental and delay rules of E1 and E2 have no chain of
+  blocks on which a node's reaction to a message depends; no existing rule
+  holds per-node path lists and message queues.
+- New modules: `engines/e3_pushsum.py`, `engines/e1_protocols.py`,
+  `models/catalogue_protocols.py`, `explain_protocols.py`,
+  `analytic_protocols.py`. `initial_values` of `engines/e3_consensus.py` is
+  reused for the starting values of PM-294.
+- One-line hooks in `engines/__init__.py`, `explain.py`, `analytic.py`,
+  `models/catalogue.py`, `api/checks.py`.
+- The web interface needs no change to run the models. None has node
+  states, so the network view shows no colours during a run. PM-299 runs
+  without a network; a custom instance is typed as a list of numbers
+  separated by -1, which is workable only for small instances.

@@ -46,6 +46,7 @@ from .e1_neighbour_learning import NeighbourLearningEngine
 from .e1_opinion import OpinionUpdateEngine
 from .e1_packets import TrafficEpidemicEngine
 from .e1_pair import PairInfluenceEngine
+from .e1_protocols import BlockPropagationEngine, PathVectorEngine
 from .e1_recovery import FailureRecoveryEngine
 from .e1_reinforced import ReinforcedWalkEngine
 from .e1_renewal import RenewalContagionEngine
@@ -64,6 +65,7 @@ from .e3_complements import ComplementsGameEngine
 from .e3_consensus import ConsensusSubgradientEngine, ExpressedPrivateEngine, GossipAveragingEngine
 from .e3_linear import LinearOperatorEngine
 from .e3_production import ProductionNetworkEngine
+from .e3_pushsum import PushSumEngine
 from .e3_walkers import WalkerLoadEngine
 from .e4_dispersal import IntegrodifferenceEngine
 from .e4_leverage import LeverageCycleEngine
@@ -197,6 +199,9 @@ RULE_ENGINES: dict[tuple[str, str], Engine] = {
     ("E3", "expressed-private-opinion"): ExpressedPrivateEngine(),
     ("E6", "influence-graph"): InfluenceGraphEngine(),
     ("E2", "transmission-delay"): TransmissionDelayEngine(),
+    ("E3", "push-sum"): PushSumEngine(),
+    ("E1", "block-propagation"): BlockPropagationEngine(),
+    ("E1", "path-vector"): PathVectorEngine(),
 }
 
 
