@@ -377,3 +377,28 @@ lengths are the settings given, not a statement about where each run ended.
 | PM-200 rate control, the source's example on a ring of 8, to time 600,000 | 0.17 s |
 | PM-121 Izhikevich network, defaults (1,000 neurons), 1,000 ms | 0.074 s |
 | PM-165 SEIZ, defaults, to time 40 | 0.040 s |
+
+## Models added in batch 16
+
+Same machine (4 cores, shared), machine otherwise idle, best of three runs.
+Single runs. Run lengths are the settings given, not a statement about
+where each run ended.
+
+| What | Time |
+|---|---|
+| PM-300 distributed Bellman-Ford, scale-free network of 10,000 nodes, defaults | 0.011 s |
+| PM-050 Axelrod, 10 x 10 grid, defaults, to stability | 0.012 s |
+| PM-021 absolute threshold, 100 x 100 lattice, defaults | 0.005 s |
+| PM-113 Schelling, defaults (13 x 16 board) | 0.005 s |
+| PM-115 public goods, scale-free network of 1,000 nodes, defaults (the run ended early: no one could gain by copying) | 0.015 s |
+| PM-201 mutualistic network, ring of 40 species, to time 200 | 0.20 s |
+| PM-267 SIWR, defaults, to time 56 | 0.052 s |
+| PM-175 language competition, defaults, to time 60 | 0.032 s |
+| PM-068 repressilator, defaults, to time 350 | 0.41 s |
+| PM-240 synfire chain, defaults (10 x 100 neurons), 90 ms | 0.19 s |
+| PM-158 greedy navigation, 300 x 300 torus, defaults | 0.20 s |
+| PM-279 bus bunching, defaults | 0.010 s |
+| PM-147 insulated heat diffusion, scale-free network of 10,000 nodes, one source, defaults | 0.42 s |
+
+A PM-115 run that does not end early was measured by its package at 10.4 s
+for 1,000 nodes and 102,000 generations (one measurement, machine shared).
