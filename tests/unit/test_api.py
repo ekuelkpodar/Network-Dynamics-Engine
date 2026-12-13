@@ -40,7 +40,7 @@ def test_catalogue_lists_all_models_with_states(client: TestClient) -> None:
     for r in rows:
         by_state[r["state"]] = by_state.get(r["state"], 0) + 1
     assert by_state == meta["state_counts"]
-    assert by_state["blocked"] == 20 and by_state["not started"] == 164
+    assert by_state["blocked"] == 21 and by_state["not started"] == 161
     assert len(client.get("/api/glossary").json()) == 155
 
 

@@ -6889,3 +6889,229 @@ tables of Sec. 8.3 skimmed.
   `explain_banking.py`, specs in `models/catalogue_banking.py`, each
   hooked in by one or two lines.
 - The web interface needs no change to run the models.
+## 15.C biology2 package
+
+Models: PM-221 Epileptor (engine E4, implemented), PM-310 Nucleated protein
+aggregation (engine E4, blocked), PM-323 Integrodifference invasion (engine
+E4, implemented). Each entry is also in the notes of the model's spec or in
+its blocking reason. Trial scripts and the downloaded papers are kept outside
+the repository.
+
+### 15.C.1 PM-310 Nucleated protein aggregation: blocked, the source could not be read
+
+Source: Knowles, Waudby, Devlin, Cohen, Aguzzi, Vendruscolo, Terentjev,
+Welland, Dobson, "An analytical solution to the kinetics of breakable
+filament assembly", Science 326, 1533 (2009), doi 10.1126/science.1178250.
+Only the abstract was seen (from a bibliographic index).
+
+- **What was tried.** (1) The open copy on record, doi 10.5167/uzh-31902
+  (University of Zurich repository): a plain request for the page is answered
+  with an automated-access check ("Making sure you're not a bot"). The check
+  was not evaded. (2) The same repository's public programming interface,
+  asked plainly: it lists the item and one PDF (Knowles_Science_2009.pdf,
+  364 883 bytes), and answers a request for that file with 401
+  "unauthorized". So the file is not public at all, check or no check; the
+  "open copy" of the access list is a record without an open file. (3) Open
+  access indexes list one more repository copy (UCL Discovery, record
+  141336); a plain request is answered with an automated-access check. (4)
+  A title search on arXiv finds no preprint of the paper. The open-access
+  indexes asked (Unpaywall, OpenAlex, Semantic Scholar, CORE) list no
+  further copy. The publisher's page was not requested (the indexes do not
+  list the article as open there).
+- **Substitute not used.** arXiv 1006.3022 ("An accurate numerical solution
+  to the kinetics of breakable filament assembly") found by a title search
+  is a different paper by another author (B. D. Ganapol), by its title
+  about the same equations. It was not read.
+- **The supporting online material** of the article was not available
+  either.
+- **Registry against source.** Not checked: nothing of the paper beyond the
+  abstract was read. The abstract speaks of "a set of coupled kinetic
+  equations" for filaments and of primary and secondary nucleation; it has
+  no network, so the row's static substrate ("Low" confidence) is doubtful.
+- **What would unblock it.** The owner supplying the article and its
+  supporting online material.
+
+### 15.C.2 PM-221 Epileptor: repository copy read; equations stated in full; no published number to reproduce; noise convention open
+
+Source read: Jirsa, Stacey, Quilichini, Ivanov, Bernard, "On the nature of
+seizure dynamics", Brain 137, 2210-2230 (2014), as the copy the authors
+deposited in HAL (hal-03626097; 35 pages: the article in the journal's
+layout and the supplementary material). The PubMed Central copy of the
+access list answered a plain request with an automated-access check (not
+evaded); PubMed Central's own interface returns no full text for this
+article. Read: abstract, introduction, the theory sections up to and
+including "Dynamics of the Epileptor", the passages on noise and on the
+logarithmic scaling, the supplementary section "Alternative formulation of
+Epileptor equations" and the supplementary figure captions about
+simulations. Not read closely: the experimental methods and results.
+
+- **Equations.** In the PDF the equations and the line of parameter values
+  are an image; they were read from the image. Implemented as printed, with
+  the integral g(x1) carried as the variable u of the supplementary
+  formulation (0.002 g = 2u, du/dt = −γ(u − 0.1 x1)). A test integrates the
+  main-text form (with dg/dt = x1 − γg) independently and compares.
+- **Registry against source.** The row says "coupled units spread seizures
+  across a brain network" and lists a static substrate and "coupling" among
+  the key parameters. The source defines one Epileptor and no network; the
+  coupled version belongs to later papers. Implemented: the single unit,
+  without a network. The row's known library, The Virtual Brain, was not
+  consulted: it is not the source.
+- **Initial values.** The main text gives x1 = 0, y1 = 5, z = 3, x2 = 0,
+  y2 = 0 (used); the caption of supplementary Fig. 5 gives other ones
+  (0.022, 0.91, 3.84, −1.11, 0.73) for its runs. The main-text values are
+  used as printed.
+- **Open: the noise.** "Linear additive Gaussian white noise with zero mean
+  and a variance of 0.025 for the first subsystem and 0.25 for the second",
+  integrated by Euler-Maruyama with a step that is not stated. What
+  "variance" means for a white noise on a grid depends on the program and
+  on the step. Reading used: the noise term is sqrt(variance) times a unit
+  white noise, so an increment over Δt has variance 0.025 Δt (or 0.25 Δt).
+  z gets no noise (values are given for the two subsystems only). The step
+  is a parameter (default 0.05, chosen). The scheme is the library's
+  stochastic Heun scheme, not Euler-Maruyama; for additive noise both
+  converge to the same solution. A test checks the noise strength against
+  the exact stationary variance of y2 at rest (noise variance × τ2 / 2).
+- **Nothing published to reproduce.** The source gives no number for any
+  simulated quantity: no seizure length, no interval, no threshold in x0;
+  its simulation figures have no readable scales. So no published value is
+  asserted or failed. Checked instead, without noise: (1) the resting state
+  for x0 = −2.5 against the root of x1³ + 2x1² + 4x1 = 4x0 + y0 + I_rest1
+  (reached to 1e-6); (2) seizures recur for x0 above −2.062 and not below,
+  −2.062 being the fold of the fast subsystem at x1 = −4/3 (own
+  calculation; tested at −2.10 and −2.00); (3) the statements of the text:
+  seizures recur by themselves at the source's values, x1 + x2 shifts by
+  more than 1.5 between the quiet and the seizure state (caption of Fig. 5:
+  "a rapid and large shift"), z falls between seizures and rises during
+  them, and the discharges slow down towards the offset.
+- **Slowing at the offset: partly checked.** The source predicts a
+  logarithmic scaling of interspike intervals near the offset
+  (supplementary Fig. 1, not readable for numbers). In the implemented
+  equations without noise the discharges (upward zero crossings of x1) come
+  in groups of three to six, about 4 time units apart, and it is the pauses
+  between groups that lengthen: 12.4, 14.2, 13.8, 9.8, 10.0, 10.8, 16.7,
+  18.6, 17.6, 24.1, 25.8, 26.4, 28.8, 32.5, 42.9, 63.2 time units in the
+  first seizure. The test asserts that the last eight pauses each exceed the
+  one before. The logarithmic law itself was not fitted or asserted.
+- **Measured.** Without noise, default values: seizures of 890 time units
+  starting every 1850 to 1880 time units (read from values recorded every
+  40 to 60 time units, so to that resolution). With the source's noise, four runs of 10 000 time units: 8 to
+  10 seizures, mean length 494 to 593, mean interval 1039 to 1314; the noise
+  roughly halves the cycle under the reading above.
+- **The seizure count is this library's measure.** A seizure is counted
+  when the running mean of x1 (the model's own low-pass filter, 1/γ = 100
+  time units) rises above −0.5, until it falls below −1, on the 201 recorded
+  times, leaving out the first 3/γ time units. The source defines no
+  detector.
+
+### 15.C.3 PM-323 Integrodifference invasion: scan of the article read; rule stated in full; speeds and Allee numbers reproduce; Fig. 5 reproduces to 6 % only
+
+Source read: Kot, Lewis, van den Driessche, "Dispersal data and the spread
+of invading organisms", Ecology 77(7), 2027-2042 (1996), the scan of the
+journal article at zenodo.org (record 10753172, 16 pages). Read: abstract,
+"Model", "Analytic results", "Empirical example", "Spread with Allee
+effect", "Discussion", all figure captions, Appendix B and Eqs. A.14-A.39
+of Appendix A. Skimmed only: the introduction and the first part of
+Appendix A (the derivation of Eqs. 9a-b). The
+text layer of the scan garbles the equations; Eqs. 1-4, 9-24, A.22-A.39 and
+B.1-B.10 were read from the page images.
+
+- **Registry against source.** The row lists a static network as substrate
+  (confidence "Medium") and domains "Disease, Science". The source has no
+  network: space is a continuous line. Implemented as the source defines it,
+  without a network. The row's engine E4 (differential equations) holds a
+  map in discrete generations here; it has its own rule kind.
+- **Kernels.** The source fits five kernels (its density functions 1, 2, 3,
+  4, 7). Implemented: 1 (normal, b = 608.1), 4 (root-exponential,
+  α = 6.730678), 7 (Laplace, b = 27.8), and the Cauchy kernel of Eq. 22, for
+  which the source gives no constant (default chosen). Not implemented:
+  kernels 2 and 3, logarithmic curves (N = a − b ln x, and one with a
+  further term) that become negative beyond a distance (the discussion
+  says they "have a maximum dispersal distance"); how they are cut off and
+  normalised is shown only as a drawing in Fig. 1.
+- **K is not given.** The carrying capacity has no number in the source;
+  K = 1 is chosen (the densities of Fig. 2 level off at 1.0).
+- **Numerical method.** Source: "a fast-Fourier-transform-assisted
+  implementation of the extended trapezoidal rule on a domain of length 50
+  with 32 768 grid points". Here: the same trapezoidal sum, added up term
+  by term. With a transform, rounding leaves about 1e-16 of the peak
+  density at every grid point; ahead of the front the true density is
+  smaller, and with tenfold growth per generation that error becomes a
+  population everywhere after about 15 generations. The source's 12
+  generations stay just below that. The direct sum costs the square of the
+  number of grid points (0.17 s per generation at 32 768 points), so the
+  grid is limited to 70 000 points.
+- **Open: the point source on the grid.** "An initial point source of
+  strength N0 = 50/32 767 centered at the origin". N0 equals the grid
+  spacing, so the natural reading is the value 1 at one grid point (density
+  N0/Δx); that is what is done. With the Beverton-Holt curve and K = 1 a
+  cell at density 1 does not grow in generation 0, whereas Eq. 18, on which
+  Eq. 21 rests, assumes N_1(x) = N0 R0 k(x).
+- **Fig. 5 not reproduced within the figure's accuracy.** The source's
+  Fig. 5 shows the simulated extent of model 4 on the curve of Eq. 21 at
+  every generation ("an excellent job"). Extent in km, generations 3, 6, 9,
+  12: Eq. 21 gives 0.754, 3.590, 8.533, 15.582. Measured with the reading
+  above (A): 0.418, 3.322, 8.020, 14.689, i.e. 6 % below at generation 12
+  and visibly below in a figure of that size. Two other readings, tried
+  outside the repository: (B) the point source grows linearly once
+  (N_1 = R0 N0 k), Beverton-Holt afterwards: 1.013, 4.395, 9.620, 16.878
+  (8 % above); (C) the value N0 at one grid point: 0, 1.566, 5.337, 10.886.
+  Eq. 21 lies between A and B; no reading tried reproduces the dots. What
+  does reproduce is the law itself: the advance per generation grows by
+  2 (ln R0 / α)² = 0.2341 km per generation (measured 0.2347 at generation
+  12 on the source's grid; 0.2378 falling to 0.2356 over generations 14 to
+  20 on a longer domain), and α sqrt(x_t) rises by 0.985 to 0.998 of ln R0
+  per generation. The constant in the bracket of Eq. 21 is what differs,
+  and it depends on the first generation. With linear growth throughout the
+  extent is larger than Eq. 21 (18.95 km at generation 12), because several
+  long moves in a row add to the tail, which Eq. 18 leaves out. The test
+  asserts the rate, not the constant. The model is kept: its rule (Eq. 6,
+  the growth functions, the kernels, the trapezoidal rule) is stated in
+  full, and the paper's main results (constant speeds from Eqs. 9a-b for
+  thin tails, acceleration for fat tails, the Allee thresholds) reproduce.
+- **Reproduced.** Eq. 13 (normal kernel): c = 0.06153 km per generation;
+  simulated advance 0.06005 at generation 12 and 0.06122 at generation 60.
+  Eqs. 9a-b (Laplace kernel): c = 0.14939; simulated 0.14382 and 0.14830.
+  The gap shrinks as 1/t (ratio of the gaps at generations 30 and 60: 2.0
+  within 5 %), as it does for fronts of this kind; the source's Fig. 3
+  shows 12 generations and reads the slope as c. Eq. 23 (Cauchy kernel,
+  linear growth): to 1e-4 within 5 km of the origin. Appendix B, one
+  generation of the stepwise Allee growth with the Laplace kernel: Eq. B.6
+  to 5e-4. Captions of Figs. 7 and 9: 0.0330 km per generation (simulated,
+  and from Eq. 27), 2x_c = 0.0184 km (Eq. 28; ranges 10 % above and below
+  x_c spread and collapse in the simulation), 0.0688 km → 0.101 km
+  (simulated, and from Eq. B.8).
+- **Sign in the caption of Fig. 7.** The caption prints "Δx = −0.0330 km"
+  for a spreading range (Nc/K = 0.2 < 1/2), because the text defines the
+  distance invaded as x_t − x_(t+1) for a front that moves to the left. The
+  library reports the advance of the range as positive.
+- **Eq. 18 for fat tails.** For kernels of the second class the t-fold
+  convolution of k behaves like t k(x) far out, not like k(x) (one long
+  move among t), so N_t(x) ~ t N0 R0^t k(x) for linear growth; the
+  expansion of Appendix A (A.26-A.34) keeps only one of the t terms. This
+  adds ln t to the bracket of Eq. 21 and explains the 18.95 km above. Own
+  observation, checked only numerically (not a tested claim of the library).
+
+### 15.C.4 Engineering
+
+- PM-221 is a system of the existing differential-equation engine
+  (`engines/e4_seizure.py`, `OdeRule(system="epileptor")`). It integrates
+  itself through the existing `advance` hook: the engine's DOP853 and
+  tolerances without noise, the existing stochastic Heun scheme of
+  `engines/sde.py` with noise. No change to the engine.
+- PM-323 has a new rule kind, `integrodifference`, with a small engine on
+  the stepped-engine base (`engines/e4_dispersal.py`), registered under E4
+  in `RULE_ENGINES`. No existing rule kind describes a density on a line
+  mapped in generations; the differential-equation engine divides a time
+  span into 200 output intervals, which does not fit whole generations.
+- Limits: PM-221 needs a time limit (said in its explain text) and at most
+  20 million fixed steps with noise; PM-323 at most 70 000 grid points,
+  ends with "size-limit" when the population reaches an end of the domain
+  or a density exceeds 1e200, and stops at the step limit (12 generations
+  by default).
+- Closed forms in `analytic_biology2.py`, explain text in
+  `explain_biology2.py`, specs in `models/catalogue_biology2.py`, each
+  hooked in by one to four lines.
+- The web interface needs no change to run the models. It has no view of
+  the density profile along the line that a single run of PM-323 stores
+  (32 768 values with the default grid), which is the natural picture of
+  that model.
