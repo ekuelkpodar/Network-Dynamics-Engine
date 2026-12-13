@@ -37,10 +37,10 @@ which the source linearises).  One step of the engine is one Newton iteration:
 one linear system with the Jacobian, solved with a bounded amount of memory
 (:func:`solve_linear`; a system too large for that ends the run with
 "size-limit").  The run ends ("absorbed") when no equation is off by more than
-the tolerance.  The
-method is this library's choice: the source says only that the equations are
-solved iteratively (with MATPOWER) and that the iteration may fail to
-converge, in which case no solution is reported here either.
+the tolerance.  The method is this library's choice: the source says only
+that the equations are solved iteratively (with MATPOWER) and that the
+iteration may fail to converge, in which case no solution is reported here
+either.
 """
 
 from __future__ import annotations

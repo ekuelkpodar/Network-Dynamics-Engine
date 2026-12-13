@@ -7335,8 +7335,7 @@ built). Read in full: all six pages, text, captions and references.
   the kinds but does not set the problem out. Used: P and Q given where the
   voltage is not controlled; P and |V| given at a voltage-controlled node;
   V given at the slack node. This is what the terms mean in the solver the
-  source used, and it is the only reading under which the numbers of
-  equations and unknowns agree.
+  source used; with it there are as many equations as unknowns.
   (2) How Y is made from the lines (the source cites a textbook). Used:
   a line is a series admittance y = 1/(r + ix), Y_ik = −y, Y_ii = the sum
   over the lines at i. The source's own Eqs. 4 and 5 (P = −BΘ) imply this
@@ -7372,7 +7371,7 @@ built). Read in full: all six pages, text, captions and references.
   as its Section 4.1.3 says. With their admittance matrices (built in the
   trial script with line charging, taps and shunts) the engine's solver
   function converged in 3, 4 and 5 iterations and gave the same voltages as
-  PYPOWER 5 (a Python port of MATPOWER, run in a temporary environment) to
+  PYPOWER 5.1.21 (a Python port of MATPOWER, run in a temporary environment) to
   1e-13 per unit and 1e-11 degrees at every node; losses 2.444, 132.863
   and 409.526 MW from both. This check is not in the test suite.
 - **Convention noted, not a misprint.** Section 3.1 writes the loss on a
@@ -7425,8 +7424,8 @@ example earthquake case study", Environmental Modelling & Software 95,
   pipes") would have to be taken from the EPANET manual or the WNTR
   documentation: different sources, not approved. Eqs. 9 and 10 alone are
   not a network model. Nothing was implemented.
-- **Aside.** In the OSTI manuscript Eqs. 4 and 5 print the velocity
-  attenuation as 10^(0.848 + 0.775M + 1.834(R+17)) and
+- **Aside.** In the text of both copies Eqs. 4 and 5 read, for the velocity
+  attenuation, 10^(0.848 + 0.775M + 1.834(R+17)) and
   10^(−0.285 + 0.711M − 1.85(R+17)), which grow or fall without bound with
   distance; a "log" before (R+17) is presumably missing. Not used.
 - **Question for the owner.** Name the source for the hydraulic equations
@@ -7495,7 +7494,7 @@ Part B 42(9), 759-770 (2008), doi 10.1016/j.trb.2008.02.002.
   2.6 s (6 iterations), 62,500 nodes "size-limit" after 3.6 s; random
   network of 20,000 nodes and mean degree 4, 1.25 s (4 iterations,
   iterative path); random network of 3,000 nodes 3.9 s (factorised).
-  A typical small case (5 x 5 grid) takes about 10 ms.
+  A typical small case (5 x 5 grid, 3 iterations) takes about 15 ms.
 - Closed forms for two nodes in `analytic_flows2.py`, explain text in
   `explain_flows2.py`, specs and blocking reasons in
   `models/catalogue_flows2.py`, each hooked in by one to four lines; the
