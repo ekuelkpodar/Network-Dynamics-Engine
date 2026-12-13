@@ -12,6 +12,7 @@ from . import e4_biology as _e4_biology  # noqa: F401  (registers its differenti
 from . import e4_growth as _e4_growth  # noqa: F401  (registers its differential-equation systems)
 from . import e4_markets as _e4_markets  # noqa: F401  (registers its differential-equation system)
 from . import e4_neural as _e4_neural  # noqa: F401  (registers its differential-equation systems)
+from . import e4_seizure as _e4_seizure  # noqa: F401  (registers its differential-equation system)
 from . import e4_spatial as _e4_spatial  # noqa: F401  (registers its differential-equation system)
 from . import e4_spiking as _e4_spiking  # noqa: F401  (registers its differential-equation systems)
 from . import e4_strains as _e4_strains  # noqa: F401  (registers its differential-equation system)
@@ -50,6 +51,7 @@ from .e2_monotone import MonotoneActivationEngine
 from .e2_portfolio import PortfolioContagionEngine
 from .e3_linear import LinearOperatorEngine
 from .e3_walkers import WalkerLoadEngine
+from .e4_dispersal import IntegrodifferenceEngine
 from .e4_metapop import ReactionDiffusionEngine
 from .e4_ode import OdeEngine
 from .e4_temporal import TemporalOdeEngine
@@ -142,6 +144,7 @@ RULE_ENGINES: dict[tuple[str, str], Engine] = {
     ("E1", "trap-hopping"): TrapHoppingEngine(),
     ("E12", "catalytic-network"): CatalyticNetworkEngine(),
     ("E12", "tangled-nature"): TangledNatureEngine(),
+    ("E4", "integrodifference"): IntegrodifferenceEngine(),
 }
 
 

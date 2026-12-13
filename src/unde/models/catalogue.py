@@ -4327,3 +4327,7 @@ SPECS = (*SPECS, *MARKETS_SPECS)
 from .catalogue_evolution import EVOLUTION_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *EVOLUTION_SPECS)
+from .catalogue_biology2 import BIOLOGY2_SPECS, BLOCKED_BIOLOGY2  # noqa: E402
+
+SPECS = (*SPECS, *BIOLOGY2_SPECS)
+BLOCKED.update(BLOCKED_BIOLOGY2)

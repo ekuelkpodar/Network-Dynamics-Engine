@@ -350,6 +350,10 @@ class OdeRule(_Frozen):
       - omega sin u)] with u = omega ln(t_c - t) + phi, whose solution is
       y = A + B (t_c - t)^m + C (t_c - t)^m cos u (Johansen, Ledoit, Sornette
       2000, Eqs. 3, 17 and 18).
+    * ``epileptor``  no network; five variables (x1, y1), z and (x2, y2) on three
+      time scales that produce seizure-like events, with an optional white noise
+      on the two fast pairs (Jirsa, Stacey, Quilichini, Ivanov, Bernard 2014,
+      section 'The Epileptor'; the equations are in ``unde.engines.e4_seizure``).
     """
 
     kind: Literal["ode"] = "ode"
@@ -361,7 +365,8 @@ class OdeRule(_Frozen):
                     "attention-competition",
                     "fire-diffuse-fire",
                     "lateral-inhibition",
-                    "log-periodic"]
+                    "log-periodic",
+                    "epileptor"]
     variables: tuple[str, ...]
 
 
@@ -1942,6 +1947,32 @@ class TangledNatureRule(_Frozen):
     initial_population: str
 
 
+# ------------- E4 rule: growth and dispersal in generations on a line
+class IntegrodifferenceRule(_Frozen):
+    """A population density N_t(x) on a line that changes in whole generations
+    (engine E4; no network; discrete time, continuous space):
+
+        N_(t+1)(x) = integral of k(x - y) f(N_t(y)) dy,
+
+    growth f at every point, then dispersal with the kernel k, a probability
+    density of the distance moved (Kot, Lewis, van den Driessche 1996, Eq. 6).
+    The line is an evenly spaced grid and the integral the extended
+    trapezoidal rule.
+
+    ``growth`` names a choice parameter with the values ``beverton-holt``,
+    ``ricker``, ``linear`` and ``allee-step``; ``kernel`` one with the values
+    ``normal``, ``laplace``, ``root-exponential`` and ``cauchy``; ``start`` one
+    with the values ``point`` (a point source at the origin) and ``interval``
+    (the capacity on an interval around the origin).  The formulas are in
+    ``unde.engines.e4_dispersal``.
+    """
+
+    kind: Literal["integrodifference"] = "integrodifference"
+    growth: str
+    kernel: str
+    start: str
+
+
 AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProcessRule
            | BranchingRule | LoadRule | StructuralRule
            | TemporalOdeRule | GroupUpdateRule | AgentRule | AssignmentRule | NetworkSolveRule
@@ -1967,7 +1998,8 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | RotorWalkRule
            | LoadPropagationRule
            | PortfolioContagionRule
-           | TrapHoppingRule | CatalyticNetworkRule | TangledNatureRule)
+           | TrapHoppingRule | CatalyticNetworkRule | TangledNatureRule
+           | IntegrodifferenceRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 
