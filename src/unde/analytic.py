@@ -3018,6 +3018,7 @@ from .analytic_mobility import *  # noqa: E402, F403  (results for PM-250, PM-25
 from .analytic_organisations import *  # noqa: E402, F403  (results for PM-262)
 from .analytic_points import *  # noqa: E402, F403  (results for PM-264, PM-096 and PM-103)
 from .analytic_popularity import *  # noqa: E402, F403  (results for PM-164, PM-144 and PM-196)
+from .analytic_queues import *  # noqa: E402, F403  (results for PM-223)
 from .analytic_social2 import *  # noqa: E402, F403  (exact results for PM-270)
 from .analytic_spatial import *  # noqa: E402, F403  (results for PM-159 and PM-311)
 from .analytic_walks2 import *  # noqa: E402, F403  (results for PM-204, PM-033 and PM-168)
