@@ -1107,3 +1107,15 @@ The owner answered the open questions O-22 to O-25 and O-34 to O-40 with
   that lists the predictors (the paper points to Arthur 1992). PM-142:
   supply the article's Methods and say whether the authors' code may
   settle open points. PM-130: name another source or leave blocked.
+
+## D-062 Batch 15 started on the owner's instruction
+
+- The owner asked for another batch of 18 without answering O-41 to O-65;
+  those stay open and the models stay as built until answered.
+- No not-started model has an open copy of its source listed any more. The
+  eighteen were chosen among the remaining 122 because an authors' copy of
+  the same paper is likely to exist (an author's or institution's page,
+  arXiv): PM-017, PM-018, PM-023; PM-057, PM-274, PM-054; PM-294, PM-295,
+  PM-299; PM-118, PM-119, PM-261; PM-271, PM-317, PM-200; PM-121, PM-126,
+  PM-165. The rule is unchanged: the same paper read by a plain request, or
+  the model is blocked. A higher share of blocked models is expected.
