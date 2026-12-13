@@ -956,6 +956,19 @@ The owner answered the open questions O-22 to O-25 and O-34 to O-40 with
   dispatch-cascade (E7), fast-marching (E10), ac-power-flow (E13); new E12
   model knowledge-barter.
 
+## D-060 Batch 14 started on the owner's instruction
+
+- The owner asked for another batch of 18 without answering O-41 to O-57;
+  those stay open and the models stay as built until answered.
+- Only seven not-started models still had an open copy of their source
+  listed (PM-037, PM-096, PM-103, PM-130, PM-142, PM-264, PM-268). The
+  other eleven were chosen among rows with no open copy listed because an
+  authors' copy of the same paper is likely to exist (arXiv, an author's
+  page, a journal that has since opened its archive): PM-016, PM-129,
+  PM-140, PM-155, PM-208, PM-222, PM-223, PM-235, PM-275, PM-290, PM-292.
+  The rule is unchanged: the same paper read by a plain request, or the
+  model is blocked.
+
 ## Open, needs the owner's decision
 
 - **O-1** Resolved, see D-020.
