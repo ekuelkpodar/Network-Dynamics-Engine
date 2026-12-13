@@ -10474,3 +10474,210 @@ already exists (section 13 of batch 11).
   network), and per-route values of w are typed as a list in node order;
   for PM-271 the links at the end are returned with the result but the
   live view shows the series only, not the changing network.
+## 18.B evolution package
+
+Three rows: PM-057 (evolutionary graph theory, engine E1), PM-274 (image
+scoring, engine E1) and PM-054 (replicator–mutator, engine E4). All three
+were implemented; none is blocked. Each source was read in full from a copy
+fetched by a plain request: PM-057 as the authors' manuscript with its
+supplementary notes, PM-274 as the authors' institute report that contains
+the paper, PM-054 as the published article. The publishers' pages
+(nature.com, science.org) answered with a paywall or a refusal and were not
+used further; two copies on a Harvard programme page were refused (403) and
+were not pursued.
+
+### 18.B.1 Module names: the package name was taken
+
+`catalogue_evolution.py`, `explain_evolution.py`, `analytic_evolution.py`
+and `tests/verification/test_batch11_evolution.py` already exist (batch 11:
+PM-286, PM-210, PM-209). The modules of this package therefore carry the
+suffix `evolution2`: `models/catalogue_evolution2.py`,
+`explain_evolution2.py`, `analytic_evolution2.py`,
+`tests/verification/test_batch15_evolution2.py`,
+`tests/unit/test_api_batch15_evolution2.py`. The earlier files were not
+changed.
+
+### 18.B.2 PM-057 Evolutionary graph theory: source, registry, what is left out
+
+Source read: Lieberman, Hauert, Nowak, "Evolutionary dynamics on graphs",
+Nature 433, 312–316 (2005), as the authors' manuscript with Supplementary
+Notes (28 pages), from the course archive of the last author's course at
+https://legacy-www.math.harvard.edu/archive/153_fall_04/Additional_reading_material/evolutionary%20graph%20theory.pdf.
+All pages read.
+
+- **Rule.** Stated in full: an individual is chosen in proportion to
+  fitness and its offspring replaces the neighbour reached along link i→j
+  with probability w_ij (parameter `update` = `vertex`); or, for any
+  non-negative weights, a link is chosen in proportion to its weight times
+  the fitness at its tail (`update` = `edge`).
+- **Registry.** Mechanism and key parameters agree with the source. The row
+  claims a higher-order substrate; the source defines weighted directed
+  graphs only, and only the static substrate is implemented. The
+  source-access list had no open copy for this row.
+- **Not implemented.** Games on graphs (the directed cycle with four
+  orientations, the source's Fig. 5) and the remark on death–birth updating.
+  The super-star, funnel and metafunnel have no generator; they can be
+  uploaded as edge lists.
+- **Self-loops.** The substrate drops links from a node to itself, so a
+  matrix W with a non-zero diagonal cannot be run.
+- **Checks.** Simulation against the exact chain over all 2^N arrangements
+  (own calculation) on small weighted directed graphs for both update forms;
+  Eq. 1 on circulations; fixation probability 1/N on one-rooted graphs and 0
+  with several roots; the star of Fig. 4a (exact values 0.18186, 0.17027,
+  0.17322, 0.17352 for N = 10, 100, 1000, 10000 against Eq. 2 with K = 2,
+  0.17355, and the points of the figure).
+
+### 18.B.3 PM-057: the curves of Fig. 4b are not reproduced in size
+
+Fig. 4b plots the amplification factor K of "scalefree graphs with 100
+vertices and an average connectivity of 2m" against r. The source does not
+say how the graphs were grown, whether they are directed, how many graphs
+were used or where the mutant starts. With undirected preferential-
+attachment graphs (`barabasi_albert(100, m)`), the mutant on a random
+vertex, six graphs and 4000 runs per graph and point, K was measured as:
+
+| m | r = 1.25 | r = 2.4 | r = 5 | r = 10 |
+|---|---|---|---|---|
+| 1, measured | 1.361 | 1.164 | 1.079 | 1.041 |
+| 1, read from the figure | 1.71 | 1.57 | 1.41 | 1.26 |
+| 2, measured | 1.144 | 1.063 | 1.047 | 1.022 |
+| 2, read from the figure | 1.36 | 1.235 | 1.14 | 1.06 |
+| 3, measured | 1.107 | 1.055 | 1.037 | 1.007 |
+| 3, read from the figure | 1.145 | 1.075 | 1.04 | 1.02 |
+
+What the text claims holds: K is above 1, largest for r near 1, falls
+towards 1 as r grows, and falls with m. The sizes for m = 1 and 2 do not
+agree. The model's rule is stated in full, so the model stays; the test
+asserts the claims in kind only and the published curves are not asserted.
+The super-star points of Fig. 4a (K = 3 and K = 4) were not checked: the
+source does not give the numbers of leaves and loops used for them.
+
+### 18.B.4 PM-274 Image scoring: source, registry, rules the source leaves open
+
+Source read: Nowak, Sigmund, "Evolution of indirect reciprocity by image
+scoring", Nature 393, 573–577 (1998), as the authors' IIASA Interim Report
+IR-98-040 (https://pure.iiasa.ac.at/id/eprint/5608/1/IR-98-040.pdf), whose
+first part (pages 1–11, with Methods and Figs 1–4) is this paper. That part
+was read in full; Figs 2 and 3 also as page images. The second part of the
+report is a different paper ("The dynamics of indirect reciprocity") and was
+not used.
+
+- **Registry.** The row claims a static network. The source has none: donor
+  and recipient are drawn from the whole population. The model runs without
+  a network. Key parameters agree. The source-access list had no open copy.
+- **Left open by the source, and the reading taken.**
+  1. "To avoid negative payoffs we add 0.1 in each interaction": to whom is
+     not said. Parameter `baseline_to` offers both players or the donor
+     only. Trial runs of the Fig. 2 case (n = 100, m = 300, mutation 0.001,
+     10^7 generations) gave for the frequencies of k = −5 … 6: both players
+     0.027, 0.040, 0.084, 0.169, 0.175, 0.213, 0.004, 0.004, 0.009, 0.066,
+     0.099, 0.110 (share of k ≤ 0: 0.709); donor only 0.026, 0.035, 0.073,
+     0.163, 0.171, 0.174, 0.004, 0.005, 0.010, 0.088, 0.115, 0.137 (0.642).
+     Read from Fig. 2c: about 0.025, 0.035, 0.075, 0.16, 0.175, 0.215, 0, 0,
+     0.005, 0.065, 0.105, 0.115 (about 0.69). "Both" is the default.
+  2. Scores "range from −5 to +5": a score at the end of the range stays
+     there.
+  3. "Players leave offspring in proportion to their payoff": each of the n
+     offspring is drawn independently with probability proportional to
+     payoff.
+  4. Fig. 3, "each interaction is observed by 10 randomly chosen
+     individuals" (text: "on average 10"): every agent other than donor and
+     recipient observes independently with probability 10/(n − 2); the
+     recipient always observes; an agent without information takes the score
+     to be 0 (this last point is stated).
+- **Central results with these readings.** Fig. 3 gives the share of
+  cooperative strategies (k ≤ 0) as 90%, 47% and 18% for n = 20, 50, 100.
+  Trial runs (2·10^6, 10^6 and 5·10^5 generations) gave 92.7%, 45.8% and
+  19.1%. The Fig. 1 case (m = 125, no mutation) ends with one strategy; in
+  one run it was k = 0 after 70 generations.
+- **Not implemented.** Fig. 4: strategies that look at their own score as
+  well as the recipient's.
+
+### 18.B.5 PM-274: payoff levels of Fig. 2b and the starting point of the "universal constant"
+
+- **Fig. 2b.** The panel shows the average payoff per individual over time
+  for m = 300, with a level of about 4.45 while the population cooperates
+  and about 1.0 while it defects. With n = 100, m = 300, b = 1, c = 0.1 and
+  0.1 added, full cooperation gives 300·(0.9 + 0.2)/100 = 3.3 (0.1 to both)
+  or 3.0 (donor only), and full defection 0.6 or 0.3. Neither reading gives
+  the levels of the figure. The frequencies of Fig. 2c are reproduced (see
+  18.B.4), so the scale of panel b is recorded as a discrepancy and not
+  asserted.
+- **Methods, the constant 0.7380294688360.** The source says that in the
+  limit of many rounds the frequency of helped interactions among
+  discriminators approaches this constant "for all" starting compositions.
+  Iterating the Methods' own equations reproduces the number
+  (0.738029468836018) when the group with score −1 starts with a share and
+  the others start with a very high score (0.7380294688360 with the others
+  at score 200; 0.73797 at 20, 0.726 at 5, 0.642 at 1, 0.5 at 0). The source does not state the starting scores. The function
+  `image_score_cooperation_limit` documents the starting point it uses.
+  The other Methods formulas agree with direct iteration to rounding; no
+  misprint was found.
+
+### 18.B.6 PM-054 Replicator–mutator: source, registry, what is left out
+
+Source read: Nowak, Komarova, Niyogi, "Evolution of universal grammar",
+Science 291, 114–118 (2001), the published article in the copy at
+https://langev.com/pdf/nowak01evolutionOf.pdf (journal pages 114–118). All
+of it read.
+
+- **Rule.** Eq. 1 with F_ij = (a_ij + a_ji)/2 and the matrix Q given
+  directly, by one accuracy q (Q_ii = q, the rest spread evenly), or by the
+  source's memoryless or batch learner after b sentences. A new system of
+  engine E4 (`replicator-mutator`); no new rule kind.
+- **Registry.** The row lists no substrate and the key parameters "payoff
+  matrix, mutation matrix"; this agrees with the source. The source-access
+  list had no open copy.
+- **Memoryless learner for unequal a_ij.** The source describes the
+  algorithm and prints the accuracy for equal a_ij only. The matrix Q is
+  computed from the algorithm as described: the learner starts with a
+  uniformly chosen grammar; a sentence of teacher k fits hypothesis i with
+  probability a_ki; otherwise the learner jumps to one of the other n − 1
+  grammars, chosen uniformly.
+- **Batch learner.** The source gives the accuracy "in a generic case" for
+  equal a_ij; it is offered for one number a only.
+- **Not implemented.** Grammars of different fitness, and the competition
+  between universal grammars (Fig. 3), which uses an equation the paper
+  cites from its note 34 without writing it out.
+- **Limit on n.** At most 100 types (the matrices have n² entries and a run
+  records n series).
+
+### 18.B.7 PM-054: closed forms hold for many grammars; one caption statement is imprecise
+
+- The source's X = (q/2)(1 ± √D), q1 = 2√a/(1 + √a) and
+  q2 = 1 − (1 − a)/(na) are stated for n ≫ 1/a. For Fig. 1's own values
+  (n = 10, a = 1/2) the exact finite-n numbers differ: at q = 0.95 the
+  dominant share is 0.89337 (engine and exact root) against 0.89408 from
+  the closed form, and the uniform state loses stability at q = 0.925
+  against 0.9. The tests compare the engine with the exact finite-n values
+  and the closed forms with their large-n limit.
+- The memoryless learner's accuracy 1 − [1 − (1 − a)/n]^b is likewise the
+  n ≫ 1 form; the exact value is 1 − (1 − 1/n)(1 − (1 − a)/(n − 1))^b
+  (n = 200, b = 500: 0.71716 against 0.71394).
+- Fig. 1 caption: "In the limit where q approaches 1, the frequency of the
+  most common grammar is simply given by q and grammatical coherence is
+  given by q²." From the caption's own formula, X ≈ 1 − (1 − q)/(1 − a)
+  near q = 1, which equals q only for a → 0. Recorded as an imprecision of
+  the caption; the equation is unaffected.
+- Fig. 2: "exactly n stable one-grammar solutions if b is large enough and
+  a_ij < 1". How large depends on the largest a_ij. In three random tables
+  of 20 grammars (largest off-diagonal entries 0.997, 0.999, 0.99996),
+  18, 19 and 19 grammars keep a share above 0.9 with b = 2000 and all 20
+  with b = 10^6. The first one-grammar states appeared between b = 60 and
+  b = 100 in five tables (the source: about 3.5n = 70).
+
+### 18.B.8 Shared code touched by the package
+
+- `spec.py`: two new rule kinds, `graph-selection` and `image-scoring`, and
+  their entries in the rule union; `replicator-mutator` added to the
+  systems of the existing `ode` rule.
+- New modules: `engines/e1_selection.py`, `engines/e4_mutation.py`,
+  `models/catalogue_evolution2.py`, `explain_evolution2.py`,
+  `analytic_evolution2.py`.
+- One-line hooks in `engines/__init__.py`, `explain.py`, `analytic.py`,
+  `models/catalogue.py`.
+- The web interface needs no change to run the models. PM-057 takes a
+  network (directed and weighted uploads work) and initial nodes; PM-274 and
+  PM-054 run without a network; PM-054 needs a time limit. The table a_ij
+  and the matrix Q of PM-054 are typed as a list of n² numbers, which is
+  impractical beyond a few types.
