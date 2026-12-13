@@ -814,3 +814,26 @@ Ten models were added in six packages (D-059), laid out as before.
 - **E13**: `e13_power.py` (PM-150: Newton's method, one iteration per step;
   direct factorisation only while a band bound holds, otherwise GMRES, and
   "size-limit" if that fails).
+
+## 27. Batch 14 additions
+
+Twelve models were added in six packages (D-061), laid out as before.
+
+- **E1**: `e1_households.py` (PM-264: contacts within groups and across the
+  population, general infectious periods; groups from a hypergraph or the
+  neighbours of a network; a cap on pending contacts ends with
+  "size-limit").
+- **E2**: `e2_delay.py` (PM-016: event by event with a heap, earliest
+  arrival wins) and `e2_topics.py` (PM-103: link values mixed over topics
+  before the existing activation engine runs).
+- **E3**: `e3_consensus.py` (PM-235, PM-290, PM-268) and `e3_production.py`
+  (PM-140: influence vector by a sparse solve; steps are orders of
+  interconnection).
+- **E4**: `e4_boxes.py` adds the systems `lorenz96` (PM-275, with an
+  optional twin run) and `stommel` (PM-292) to the ODE engine.
+- **E5**: `e5_spatial.py` (PM-096: cluster simulation on the plane; needs a
+  time limit; a cap on pending events).
+- **E6**: `e6_influence.py` (PM-129: the network given is the influence
+  graph, not the grid; includes the estimator from cascade data).
+- **E9**: `e9_orderbook.py` (PM-223: exact event simulation on a price
+  window that follows the prices; needs a time limit).

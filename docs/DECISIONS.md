@@ -969,6 +969,65 @@ The owner answered the open questions O-22 to O-25 and O-34 to O-40 with
   The rule is unchanged: the same paper read by a plain request, or the
   model is blocked.
 
+## D-061 Batch 14: eighteen more models attempted
+
+- Twelve models were implemented and verified and six were blocked.
+  Implemented: PM-235, PM-290, PM-268; PM-140; PM-223; PM-275, PM-292;
+  PM-129, PM-016; PM-264, PM-096, PM-103. Blocked: PM-142, PM-222, PM-155,
+  PM-208, PM-037, PM-130.
+- Blocked because the source could not be read: PM-222 (17.B.3), PM-155
+  (17.C.1), PM-037 (17.D.3). For PM-155 the session's network refused the
+  host of an archive snapshot, and for PM-037 one command of lookups was
+  refused by the permission system; neither was tried another way.
+- Blocked because the cited text does not state the model: PM-130 (the
+  review gives one paragraph; 17.E.3), PM-142 (the article is closed; the
+  authors' earlier discussion paper has another title, leaves rules open
+  and has only results on licensed data; 17.B.2).
+- Blocked under the line of D-050: PM-208 (the predictor set is "etc.";
+  the six named predictors give cycles and a mean of 51 to 56, not the
+  paper's 60; 17.C.3).
+- Kept with a reading or completion that is the implementers', each a
+  question for the owner:
+  PM-129 (step 4(b) of the simulation has two readings; the main rule is
+  the one that reproduces the paper's 0.05, 85% and 96%; the literal one is
+  a variant and gives 0.0456 and 70%; O-58),
+  PM-223 (the rule is the cited paper's restatement of an earlier model;
+  all defaults chosen; the mean-field spread of Eq. 1 is not reproduced,
+  59 to 76% of it under the reading used; O-59),
+  PM-290 (the source has no example: cost functions, start and step are
+  chosen; O-60),
+  PM-140 (own use is a parameter and a sector without suppliers uses its
+  own product, forced by the network type; link direction follows the
+  definition of w_ij, against one sentence of the paper; O-61),
+  PM-103 (the two models stated in full are built, not the paper's own
+  proposal, whose scaling factors are open; all defaults chosen; O-62),
+  PM-096 (the source is a review; only the process it writes out in full
+  is built; five of six defaults chosen; O-63).
+- Read from the authors' own versions, the printed articles not compared:
+  PM-140 (working paper of October 2011), PM-290 (manuscript of 2007),
+  PM-268, PM-096, PM-129, PM-223 (arXiv versions). Read from copies of the
+  printed article on authors' pages: PM-235, PM-264, PM-275. (O-64)
+- Partial readings: PM-235 (Secs. I-III and VI), PM-264 (Secs. 1-3.5, 5.1),
+  PM-096 and PM-103 (the sections on the parts built).
+- Published statements not reproduced and not asserted: PM-275 (a wave of
+  8 crests for every F below 4: 7 crests at F = 3.2 and mixtures above 3.7;
+  chaos begins between 4.1 and 4.5, not at 4.0), PM-292 (states a and b
+  vanish above lambda = 0.334, not "slightly above 1/4"; Table I's 1.76 is
+  1.791), PM-264 (R_G 0.8006 against 0.8014), PM-223 (Eq. 1; Eq. 2 not
+  checked).
+- Misprints found: PM-129 (Eq. 23), PM-140 (Definition 1), PM-292 (Table
+  I), PM-268 (three), PM-096, PM-275 (a caption).
+- Existing code changed by packages: `ActivationRule` gained two optional
+  topic fields and the E2 engine a branch for them (PM-103; the earlier E2
+  verification tests pass); `OdeRule` gained two systems; the pre-run
+  check asks three more packages for blocking conditions;
+  `test_core.py::test_model_lookup_and_search` gained PM-103 and PM-016
+  (a merge of the two one-line additions, done by hand).
+- New rule kinds: two-level-mixing (E1), transmission-delay (E2),
+  gossip-averaging, consensus-subgradient, expressed-private-opinion and
+  production-network (E3), spatial-hawkes (E5), influence-graph (E6),
+  order-book (E9). New ODE systems: lorenz96, stommel.
+
 ## Open, needs the owner's decision
 
 - **O-1** Resolved, see D-020.
@@ -1034,3 +1093,17 @@ The owner answered the open questions O-22 to O-25 and O-34 to O-40 with
 - **O-57** PM-151, PM-229, PM-127, PM-128: name other sources (for PM-229
   the paper itself points to Daganzo 2007; for PM-127 to Chen, Thorp and
   Dobson 2005), or leave blocked. PM-258: supply the paper.
+- **O-58** PM-129: which reading of the simulation step is the main rule.
+- **O-59** PM-223: keep it on the cited paper's restatement with Eq. 1 not
+  reproduced, or block it until the papers that define the model are
+  approved as sources.
+- **O-60** PM-290: accept chosen cost functions, start and step, or block.
+- **O-61** PM-140: accept the completion for own use and the link direction.
+- **O-62** PM-103: are the two fully stated models enough without the
+  paper's own proposal.
+- **O-63** PM-096: accept a model built from a review's worked case.
+- **O-64** Accept the author versions named in D-061.
+- **O-65** PM-222, PM-155, PM-037: supply the papers. PM-208: name a source
+  that lists the predictors (the paper points to Arthur 1992). PM-142:
+  supply the article's Methods and say whether the authors' code may
+  settle open points. PM-130: name another source or leave blocked.

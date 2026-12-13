@@ -9312,3 +9312,209 @@ Efficient algorithms and complexity", Theoretical Computer Science 379(3),
 - The web interface needs no change to run the models. Neither takes a
   network. Initial values for single sites or vessels can be given through
   the library; through the service the start is set by parameters.
+## 17.E cascades3 package
+
+PM-129 and PM-016 implemented and verified; PM-130 blocked.
+
+### 17.E.1 PM-129 Influence and interaction graphs
+
+- **Source read.** Hines, Dobson, Rezaei, "Cascading power outages propagate
+  locally in an influence graph that is not the actual grid topology", IEEE
+  Trans. Power Systems 32(2), 2017, doi 10.1109/TPWRS.2016.2578259. The
+  publisher's file (ieeexplore.ieee.org, the copy listed in
+  `source_access.json`) answered a plain request with HTTP 418 and an HTML
+  page. The authors' accepted manuscript, arXiv 1508.01775 in its version of
+  6 June 2016 ("Accepted for publication at the IEEE Transactions on Power
+  Systems"), was fetched plainly and read in full from its TeX source: text,
+  equations, tables, captions and references; the two figures of the 6-bus
+  influences (Figs. 3 and 8) were also read as images.
+- **Two readings of one step of the simulation (needs the owner's
+  decision).** Step 4(b) of Sec. III: the outages caused by i are found "by
+  sampling from g[j|i] κ times. This sampling is done using Bernoulli
+  trials, such that for each trial {1 ... κ} component j will fail if
+  g[j|i] > r, where r is a uniformly distributed random number".
+  - Reading A (main rule, `trial = one-component`): a trial is one draw from
+    g and marks exactly one component. Supported by the definition of g as
+    the probability that j fails "given ... one outage in generation m+1"
+    (Eq. 3); by Fig. 4 ("Drawing twice from g[j|i=2] results in nodes 1 and
+    5 failing"); by "the total number of new child outages may be slightly
+    less than κ"; by Sec. V ("the draw from f indicates the number of times
+    one should draw from g"); and it makes the number of outages caused by
+    one outage Poisson, which is how f is defined (Eq. 2).
+  - Reading B (variant `every-component`): the quoted sentence by the
+    letter, one test per component and trial, each with its own random
+    number. A trial then marks none, one or several components (one on
+    average), and the number caused by one outage has about twice the
+    Poisson variance. The name of the source's figure file for Fig. 5
+    ("..._bernoulli") suggests that the published figure was made this way,
+    but that is not a statement of the paper.
+  - A third reading, one random number per trial shared by all components
+    (the components with g above it fail together), is not implemented.
+  - All three give a component the probability 1 - exp(-λ g) of being marked
+    (Eqs. 9 and 14), so Sec. IV holds for each. The cascade sizes differ:
+    on the uniform graph of 2896 components with λ = 0.92 the exact
+    probability of 50 or more outages is 0.0509 (A) against 0.0456 (B); with
+    λ = 0.79, 0.0077 against 0.0138.
+  - The paper's validation (Fig. 5, cascade sizes against its simulator
+    data) cannot be used to decide: the data are not published. The main
+    rule was chosen because it is the one consistent with the paper's
+    definitions of f and g, not by fit. If the owner prefers the literal
+    sentence, the variant becomes the main rule; nothing else changes.
+- **Other readings.** A component goes out once ("a component cannot fail
+  multiple times (and restoration is not included in this model)"): a mark
+  on a component that is out already, in this or an earlier generation, is
+  dropped. In the estimates of Sec. II-A the parents are the outages of
+  generations 0 to M - 1, M the largest generation index in the data; with
+  that the identities of Eqs. 6 and 7 hold exactly as printed (tested).
+- **Network.** The registry lists a "static" substrate. The network of this
+  model is the influence graph itself: nodes are components (lines), a link
+  i -> j carries g[j|i] (link weights are normalised per origin, so the
+  counters of Eq. 8 can be used as weights). It is not the grid.
+- **Estimation from data.** The row's key parameter is "influence matrix
+  estimated from cascade data". The estimate of Sec. II-A is implemented as
+  a function (`unde.engines.e6_influence.estimate_influence_graph`) and
+  tested on the paper's worked example and identities. It is not reachable
+  from the web interface, which has no way to upload cascades.
+- **Defaults.** The paper gives no rates that could be used on an arbitrary
+  network: the nine values of Table I belong to its 6-bus case and the
+  values of the large case are shown only as a histogram. Both rates default
+  to 0.92, the overall later propagation rate of the large case (Sec. IV-C),
+  marked as chosen.
+- **Published numbers.**
+  - Reproduced: Sec. IV-C, "a simple branching process, with one initiating
+    outage and 2896 components": probability 0.05 of 50 or more outages at
+    λ = 0.92; reduced by 85% at λ = 0.79; by 96% for 100 or more. Exact
+    values for the uniform influence graph on 2896 components with one
+    component per trial: 0.0509, 84.9%, 96.5%; without the limit on the
+    number of components (Borel distribution): 0.0539, 84.4%, 95.9%. The
+    engine agrees with the exact distribution (20,000 runs per rate). With
+    reading B the same graph gives 0.0456 and a fall of 70%.
+  - Table I is consistent with λ = C/P to the two decimals printed, for all
+    nine lines (checked by hand, not a test).
+  - Not reproducible from the paper: the expected sizes 5.16 and "< 2.28"
+    and the criticalities 0.021 and 0.022 of the 6-bus case (Sec. IV-A). The
+    influences g of that case are given only as line widths in Fig. 3; the
+    TeX source has no numbers for them either.
+  - Not attempted: everything that rests on the cascades of the 2896-branch
+    case (Figs. 5, 6, 7, 9, the 83% share, the 94% and 80% reductions,
+    Table II). They come from a power-system simulator (DCSIMSEP) and are
+    not published with the paper. Fig. 5 is the paper's validation of the
+    model, so the model's central result is neither confirmed nor
+    contradicted here.
+- **Misprint.** Eq. 23, second term: the numerator has e_i where the
+  rank-one update of the inverse gives e_j. With e_j, Eq. 23 equals the
+  difference of Eqs. 20 and 21 (tested); with another index it does not.
+- **Eq. 20 as an estimate.** It adds the probabilities of all ways a
+  component can be marked and counts repeats, so it is exact on an influence
+  graph that is a tree directed away from the initial outage (tested, both
+  readings) and an upper estimate otherwise (tested). Measured on a random
+  graph of 60 nodes, one initial outage: rate 0.3, Eq. 20 gives 1.411 and
+  the simulated mean is 1.387 (A) and 1.383 (B); rate 0.8, 3.881 against
+  2.814 and 2.694.
+- **Run time.** One run on 1,000 nodes: under 1 ms of engine time (0.17 s
+  for an ensemble of 1,000). The verification test on 2896 components
+  (8.4 million stored links, 40,000 runs, exact distributions) takes about
+  30 s.
+
+### 17.E.2 PM-016 Continuous-Time Independent Cascade
+
+- **Source read.** The registry gives no DOI: "Gomez-Rodriguez et al. 2011
+  (ICML, no DOI)". Identified as Gomez-Rodriguez, Balduzzi, Schölkopf,
+  "Uncovering the temporal dynamics of diffusion networks", Proc. ICML 2011.
+  The conference paper (icml.cc/2011/papers/354_icmlpaper.pdf, 8 pages) and
+  the authors' arXiv version 1105.0697 (version 1, "To appear in the 28th
+  International Conference on Machine Learning") were both fetched plainly.
+  The arXiv TeX source was read in full; the text of the conference file was
+  compared with it by machine (same paper; the settings used here appear in
+  both).
+- **What the model is.** The paper's subject is the inference of a network
+  from cascades (NetRate). The registry row describes the diffusion process
+  ("activation crosses each edge after a random delay"); that is the
+  paper's generative model (Sec. 2 and the generation of synthetic cascades
+  in Sec. 4.1), and it is stated in full: three transmission densities
+  (Table 1), independent links, infection by the first parent, roots uniform
+  at random, observation up to a horizon T. The inference is not a dynamic
+  and is not a catalogue model; its likelihood (Eqs. 7 and 8) is provided as an
+  analytic function and used in the tests.
+- **Name.** "Continuous-time independent cascade" is the registry's name;
+  the paper says only that a node is infected by its first parent "as in the
+  independent cascade model".
+- **Substrate.** The registry also claims temporal substrates. The paper
+  assumes "static (fixed) but unknown networks"; only static networks are
+  implemented.
+- **Choices where the paper is silent.** (1) Rates of the default
+  `uniform-draw` are drawn by a generator with a fixed seed when the run is
+  set up, so they belong to the network and are the same in every run (the
+  paper generates the network with its rates first and the cascades after);
+  on an undirected network each direction gets its own rate. (2) Several
+  initial nodes are allowed; the paper uses one root. (3) A rate of 0, and a
+  delay beyond the largest floating-point number (possible with the
+  power-law model for rates near 0.01), mean that the link never transmits.
+- **Defaults.** All from the paper: exponential model (Table 1; the one
+  assumed for real data, Sec. 4.2), rates uniform on [0.01, 1] (Sec. 4.1;
+  the paper uses [0.01, 2] with the power law, which the default range does
+  not follow automatically), δ = 1 (Sec. 2). T = 10 (Sec. 4.1) is a time
+  limit of the run, not a parameter; without it a run goes on until nothing
+  more can be infected.
+- **Published numbers.** Not attempted: the accuracy of the inference
+  (Figs. 1 to 4). It needs Kronecker and forest-fire networks of 1,024
+  nodes, the MemeTracker data and a convex solver, and concerns the
+  inference method. What is tested in its place: on cascades generated by
+  the engine on a 6-node network (5,000 cascades, roots at random, T = 6)
+  the rates that maximise Eq. 8 over all 30 ordered pairs lie within 4.5
+  standard errors of the true ones, for the exponential and the Rayleigh
+  model; measured mean relative error of the nine true rates 1.8% and 1.4%,
+  largest estimate on a pair without link 0.000.
+- **Run time.** One run on 1,000 nodes (mean degree 3): about 10 ms; an
+  ensemble of 1,000 with T = 10: 7.5 s; one run on 100,000 nodes (mean
+  degree 5): 2.2 s. The event loop is in Python (one heap entry per link).
+
+### 17.E.3 PM-130 Time-domain cascade simulation: blocked
+
+- The registry's source is the review of 16.E.2: Guo, Sun, Su, Simunovic,
+  "A review on simulation models of cascading failures in power systems",
+  iEnergy vol. 2 (December 2023), doi 10.23919/ien.2023.0039. The row's
+  description check says "Review source".
+- Access: the publisher's PDF answered a plain request with HTTP 418 (as in
+  batch 13). The authors' accepted manuscript at OSTI
+  (osti.gov/biblio/2336649, 20 pages) was fetched plainly. Its body has no
+  text layer; pages 8 to 10 and 13 were read as images at full size, pages 2
+  to 7, 11, 12 and 14 to 17 at reduced size to look for anything further on
+  the model or any equation (the only equations, Eqs. 1 and 2 on page 12,
+  belong to the interaction model of Sec. 3.2.3), and the reference list
+  entries 33 to 45 on page 18. Page 1 (title, abstract) has a text layer;
+  pages 19 and 20 (further references) were not read.
+- What the review states (Section 3.1.4, one paragraph, and one row of
+  Table 2): COSMIC describes the system by hybrid differential-algebraic
+  equations; the discrete part is the action of five protective schemes
+  (over-current relays, temperature relays, distance relays, under-voltage
+  load shedding, under-frequency load shedding); loads follow a static
+  "ZIPE" model (constant impedance, current, power, exponential, or a mix);
+  the equations are solved by the trapezoidal rule; results agree with a DC
+  model early in a cascade and differ later; it is slow.
+- What it does not state: any equation of the generators, the network or
+  the loads, any relay rule or setting, any parameter value, any test case
+  or number. It points to its references 37 (Song, Cotilla-Sanchez,
+  Ghanavati, Hines, "Dynamic modeling of cascading failure in power
+  systems", IEEE Trans. Power Systems) and 38 (Song, Cotilla-Sanchez,
+  Brekken, a 2013 conference paper on load modelling), which are different
+  papers.
+- Under the rule for review sources nothing was implemented. Candidate
+  source for the owner to approve: reference 37 of the review; not read.
+
+### 17.E.4 Shared code touched by the package
+
+- `spec.py`: two new rule kinds, `influence-graph` and `transmission-delay`,
+  and their entries in the rule union.
+- New modules: `engines/e6_influence.py`, `engines/e2_delay.py`,
+  `models/catalogue_cascades3.py`, `explain_cascades3.py`,
+  `analytic_cascades3.py`.
+- One-line hooks in `engines/__init__.py`, `explain.py`, `analytic.py`,
+  `models/catalogue.py`.
+- `tests/unit/test_core.py`: PM-016 added to the list of implemented E2
+  models in `test_model_lookup_and_search`.
+- The web interface needs no change to run the models: both take initial
+  nodes, node states and a network (uploaded directed, weighted edge lists
+  work for the influence graph and for rates read from weights). Per-node
+  rates of PM-129 can be typed as a list, which is impractical for large
+  networks.
