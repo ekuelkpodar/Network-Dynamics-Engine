@@ -8458,3 +8458,184 @@ A; of Appendix B (proofs) only the statements of the lemmas.
   take no initial condition (their catalogue entries list no start modes).
   PM-304 has no node states, so the network view shows no colours during a
   run; efforts and centralities are per-node outputs of the result.
+## 17.C queues package
+
+Models: PM-155 Packet routing with queues (engine E9, blocked), PM-223
+Zero-intelligence order book (engine E9, implemented), PM-208 El Farol bar
+problem (engine E12, blocked). Each entry is also in the notes of the model's
+spec or in its blocking reason. The downloaded papers and the trial scripts
+with their outputs are kept outside the repository.
+
+### 17.C.1 PM-155 Packet routing with queues: blocked, the source could not be read
+
+Source: Ohira and Sawatari, "Phase transition in a computer network traffic
+model", Physical Review E 58, 193 (1998), doi 10.1103/PhysRevE.58.193 (the
+title and authors are from Crossref).
+
+- **Publisher.** `journals.aps.org/pre/abstract/...` and
+  `link.aps.org/pdf/...` answered HTTP 403 to plain requests.
+- **Open copies.** OpenAlex, Unpaywall and Semantic Scholar list none
+  (`source_access.json` says the same). arXiv has no version: searches by
+  title and by both authors return only other papers.
+- **CiteSeerX.** OpenAlex lists a second location, CiteSeerX
+  10.1.1.37.5752. Its download addresses now redirect to an Internet
+  Archive snapshot (web.archive.org), and the session's network refused
+  that host. Not tried another way.
+- **Authors' pages.** The first author's former pages at Sony Computer
+  Science Laboratories redirect to the laboratory's news page; a guessed
+  address at his present university answered 403. No report series copy was found.
+- **Other texts.** Later papers and reviews describe the model (a square
+  lattice of routers with hosts on the boundary, packets created at a rate
+  λ, a deterministic or randomised choice of the next router). Those are
+  different papers and were not used.
+- **Existing model.** PM-156 (congestion-aware routing, Echenique et al.)
+  is a different model with its own source; nothing of it was changed.
+- **Question for the owner.** Supply the paper, permit reading the Internet
+  Archive snapshot of the CiteSeerX copy, or leave PM-155 blocked.
+
+### 17.C.2 PM-223 Zero-intelligence order book: implemented; Eq. (1) of the source is not reproduced, all defaults are chosen
+
+Source read: Farmer, Patelli, Zovko, "The Predictive Power of Zero
+Intelligence in Financial Markets". The registry cites the SSRN working
+paper (doi 10.2139/ssrn.483603; `source_access.json` lists it as not found
+in OpenAlex). Read: the authors' arXiv version cond-mat/0309233v2 (dated
+9 February 2004, same title and authors), in its TeX source, all of it
+(main text, references, Supplementary Material, table, captions). The SSRN
+file itself and the later PNAS article were not compared.
+
+- **What the paper is.** A test, on London Stock Exchange data, of the
+  model of Daniels et al. (2003) and Smith et al. (2003). It restates the
+  model in its Sec. I.B and quotes two predictions (Eqs. 1 and 2). It runs
+  no simulation of its own and gives no parameter values for the model.
+  The implementation follows the restatement only; the two earlier papers
+  were not read.
+- **Rule as stated.** Orders of one size σ; market orders at μ shares per
+  time; limit orders at α shares per price per time, buy orders on
+  −∞ < p < a(t), sell orders on b(t) < p < ∞; every stored order cancelled
+  at the rate δ; ticks dp; Poisson processes; equal rates for buying and
+  selling.
+- **Reading of μ.** The text says market orders "arrive at a rate μ" with
+  "equal rates for buying and selling", and the Supplementary Material
+  measures μ from the market orders "for both buy and sell orders": μ is
+  taken as the rate of both sides together, half each. α is stated for
+  each side.
+- **Chosen, the source being silent.** (1) The infinite price axis is cut
+  to a window of `levels` price levels that follows the prices; a level
+  that enters receives a Poisson number of orders with mean α dp/(σδ),
+  the exact stationary law of a level no market order has reached. Mean
+  spreads did not depend on the window from about 15 spreads upwards
+  (ε = 0.05: 0.318, 0.318, 0.319, 0.318, 0.320 p_c for windows of 4, 10,
+  20, 40, 160 p_c; ε = 1: 1.326, 1.331, 1.344 for 20, 40, 160 p_c); the
+  engine refuses a window below 20 times the spread of Eq. (1). (2) The
+  start: that same law on every level, one empty level in the middle.
+  (3) All six defaults (μ = α = σ = 1, δ = 0.05, dp = 0.01, 4000 levels);
+  δ puts ε = σδ/μ inside the range the Supplementary Material describes
+  for its stocks (σ/μ under a minute, 1/δ minutes to hours).
+- **Eq. (1) is not reproduced.** The source gives the mean spread as
+  (μ/α) f(σδ/μ), f(ε) ≈ 0.28 + 1.86 ε^(3/4), "predicted based on a mean
+  field theory analysis". Engine, 8 runs each, dp/p_c = 0.001, second half
+  of runs of 300/ε time units: ε = 0.002, 0.01, 0.04, 0.1, 0.3 give
+  0.225, 0.248, 0.295, 0.376, 0.610 p_c (standard errors 0.0005 to 0.005)
+  against 0.298, 0.339, 0.446, 0.611, 1.034: 76, 73, 66, 62 and 59 per
+  cent. With dp/p_c = 0.01 the spreads are 1 to 3.5 per cent larger. Reading
+  μ as the rate of each side (trial code, same rule otherwise) gives
+  0.438, 0.463, 0.526, 0.623, 0.879, which crosses Eq. (1) near ε = 0.1
+  and follows it nowhere else. So neither reading reproduces Eq. (1), the
+  reading of μ was not chosen by fit, and no test asserts Eq. (1). The
+  function is available as `order_book_spread_approximation` and is
+  labelled as the source's approximation wherever it is shown.
+- **Eq. (2) is not checked.** The price diffusion rate
+  k μ^(5/2) δ^(1/2) σ^(−1/2) α^(−2) has an unstated constant k and, for the
+  model, an unstated measuring interval ("short term"). One candidate, the
+  sum of squared mid-price changes per unit of time, was measured in the
+  trial: in units of μ²δ/α² it is 4.46, 2.03, 1.19, 0.79, 0.58, 0.54, 0.68
+  at ε = 0.002, 0.005, 0.01, 0.02, 0.04, 0.1, 0.2, which follows ε^(−1/2)
+  only between about 0.01 and 0.04. The engine reports no diffusion rate.
+- **What is verified.** An exact calculation: on four fixed levels the
+  book is a finite Markov chain, whose stationary distribution (10 633
+  states, balance equations written out from the rule in the test) agrees
+  with the engine's kernel in mean spread, mean number of orders and the
+  joint distribution of best bid and ask. The exact Poisson law of far
+  levels. The source's statement that only ε and dp/p_c matter (two
+  parameter sets, identical event sequences). Its statements that the
+  spread in units of p_c increases with ε and that successive price
+  changes are anti-correlated (lag-one correlation −0.09 to −0.20 here).
+- **Registry.** The row lists no substrate, which agrees with the source:
+  one market, no network. Key parameters agree.
+- **Question for the owner.** Keep PM-223 as built (rule from the cited
+  paper's restatement, Eq. (1) not reproduced, defaults chosen), or block
+  it until the papers that define and simulate the model (Daniels et al.
+  2003; Smith et al. 2003) are approved as sources.
+
+### 17.C.3 PM-208 El Farol bar problem: blocked, the source leaves the predictors open and the literal reading does not give its result
+
+Source read: Arthur, "Inductive Reasoning and Bounded Rationality", American
+Economic Review 84(2), Papers and Proceedings, 406-411 (May 1994). Read in
+full (all six pages and Fig. 1) as the scan of the journal pages on the
+author's own site at the Santa Fe Institute; the scan has no text layer and
+was read as page images. The registry gives no DOI.
+
+- **What it states.** 100 agents; the bar is enjoyable if fewer than 60
+  attend; an agent goes if it expects fewer than 60 and stays home if it
+  expects more than 60; each agent holds k predictors ("6 or 12 or 23,
+  say") drawn from an "alphabet soup" of "several dozen focal predictors
+  replicated many times" and acts on the currently most accurate one; the
+  dynamics are deterministic given the start.
+- **What it leaves open.** (1) The predictors: six are named (same as last
+  week; mirror image around 50 of last week; rounded average of the last
+  four weeks; trend in the last 8 weeks bounded by 0 and 100; same as 2
+  weeks ago; same as 5 weeks ago), followed by "etc."; the several dozen
+  used are not listed. (2) How accuracy is measured (over which weeks, by
+  which error). (3) Ties between equally accurate predictors. (4) What an
+  agent does when the forecast is exactly 60. (5) The attendance history
+  before the first week. (6) How the trend is computed.
+- **Worked example.** For the history ..., 76, 40, 56, 22, 35 the paper
+  prints 35 (same as last week), 65 (mirror), 22 and 76 (2 and 5 weeks
+  ago), which fit. It prints 49 for "a (rounded) average of the last four
+  weeks", but 40, 56, 22, 35 average to 38; 49 is the rounded average of
+  the four weeks before the last one (76, 40, 56, 22). It prints 29 for
+  the trend; a least-squares line through the last 8 weeks gives 27, and
+  last + (last − value 7 weeks earlier)/8 gives 29.
+- **Trial, most literal reading.** Only the six named predictors; each
+  agent receives k of them drawn at random with repetition; accuracy is
+  the sum of absolute forecast errors so far; the first of equally
+  accurate predictors is used; go if the forecast is below 60; average
+  over the last four weeks as defined, trend as the formula that gives 29;
+  eight random weeks as the start; 2000 weeks, 10 runs. Mean attendance
+  after week 100: 55.2 (k = 6), 56.0 (k = 12), 51.3 (k = 23), where the
+  paper says it "converges always to 60". Standard deviation of attendance
+  in time: 31, 44, 49, where Fig. 1 stays within about 15 of 60 after the
+  first weeks. Share of active forecasts above 60: 0.42, 0.44, 0.49 (the
+  paper: 0.40). In the last 50 weeks attendance took 5 to 24 (k = 6), 3 to
+  17 (k = 12) and 2 to 7 (k = 23) distinct values, that is, it settled
+  into cycles, which the paper says are "quickly arbitraged away". With
+  accuracy measured on the last week only: means 56.9, 52.4, 50.4 and
+  cycles of 2 to 4 values.
+- **Decision.** The central result needs the larger, unlisted set of
+  predictors; choosing one until attendance averages 60 would be guessing
+  (D-050). Nothing is in the repository; the trial script and its output
+  are kept outside it.
+- **Existing model.** PM-116 (minority game) is the later game form of the
+  problem, with its own source and fully stated strategies; unchanged.
+- **Question for the owner.** Name a source that lists the predictors (the
+  paper points to Arthur 1992, Santa Fe Institute paper 92-07-038, for "a
+  lengthier version"), or leave PM-208 blocked.
+
+### 17.C.4 Engine and interface notes for this package
+
+- New rule kind `order-book` (`OrderBookRule`) and engine
+  `engines/e9_orderbook.py`, registered in `RULE_ENGINES` under
+  ("E9", "order-book"). No existing E9 rule covers it: the queueing
+  networks, the transport rules and the two routing models all move items
+  between nodes of a network, while this model has one market and a
+  moving pair of best prices that sets where orders may arrive.
+- One step is 1000 events, and one call of the kernel moves the price
+  window at most 8 times, so the work of a step is bounded and no array
+  grows during a run. The model needs a time limit (`needs_max_time`),
+  which the explain text says.
+- One-line hooks in `engines/__init__.py`, `explain.py`, `analytic.py`,
+  `models/catalogue.py`; `spec.py` gains the rule class and its entry in
+  the rule union.
+- The web interface needs no change to run the model. It takes no network
+  and no initial condition. The book at the end of a run (shares at each
+  price) is an output of the result and has no dedicated chart.

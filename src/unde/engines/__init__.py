@@ -81,6 +81,7 @@ from .e7_load import LoadEngine
 from .e8_cascade import FluxCascadeEngine
 from .e8_flow import FlowEngine
 from .e9_mobility import ExplorationReturnEngine
+from .e9_orderbook import OrderBookEngine
 from .e9_payments import PaymentQueueEngine
 from .e9_queueing import QueueingEngine
 from .e9_routing import PacketRoutingEngine
@@ -180,6 +181,7 @@ RULE_ENGINES: dict[tuple[str, str], Engine] = {
     ("E10", "fast-marching"): FastMarchingEngine(),
     ("E3", "complements-game"): ComplementsGameEngine(),
     ("E4", "social-learning"): SocialLearningEngine(),
+    ("E9", "order-book"): OrderBookEngine(),
 }
 
 

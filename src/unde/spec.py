@@ -2512,6 +2512,31 @@ class SocialLearningRule(_Frozen):
     default_steps: int | None = None
 
 
+# ------------------------------- E9 rule: a limit order book fed by random orders
+class OrderBookRule(_Frozen):
+    """A continuous double auction in which orders are placed and cancelled at
+    random (engine E9, no network).
+
+    Orders all have ``order_size`` shares and prices lie ``tick`` apart.  Market
+    orders arrive at ``market_rate`` shares per unit of time, half buying and
+    half selling, and each removes one stored order at the best opposite
+    price.  Limit buy orders arrive at ``limit_density`` shares per unit of
+    price and of time at every price below the best ask, limit sell orders at
+    the same density at every price above the best bid.  Every stored order is
+    cancelled at ``cancel_rate`` per unit of time.  ``levels`` is the number of
+    price levels the simulation keeps around the best prices (the price axis
+    of the model has no end).
+    """
+
+    kind: Literal["order-book"] = "order-book"
+    market_rate: str
+    limit_density: str
+    cancel_rate: str
+    order_size: str
+    tick: str
+    levels: str
+
+
 AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProcessRule
            | BranchingRule | LoadRule | StructuralRule
            | TemporalOdeRule | GroupUpdateRule | AgentRule | AssignmentRule | NetworkSolveRule
@@ -2548,7 +2573,8 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | DispatchCascadeRule
            | PowerFlowRule
            | ReinforcedWalkRule | GraphWaveRule | FastMarchingRule
-           | ComplementsGameRule | SocialLearningRule)
+           | ComplementsGameRule | SocialLearningRule
+           | OrderBookRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 
