@@ -8459,6 +8459,10 @@ A; of Appendix B (proofs) only the statements of the lemmas.
   PM-304 has no node states, so the network view shows no colours during a
   run; efforts and centralities are per-node outputs of the result.
 
+## 17. Found while extending the catalogue (batch 14)
+
+Entries are grouped by package, in the order the packages were merged.
+
 ## 17.B economy package
 
 Three rows: PM-140 (production-network shock model, engine E3), PM-142
