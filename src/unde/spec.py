@@ -372,6 +372,12 @@ class OdeRule(_Frozen):
       in one dimension), the derivatives replaced by differences between
       neighbouring sites.  A stochastic equation: integrated with a fixed step
       by the scheme of ``unde.engines.sde``.
+    * ``lorenz96``  no network of links; J variables at sites around a circle,
+      dX_j/dt = (X_{j+1} - X_{j-2}) X_{j-1} - X_j + F (Lorenz and Emanuel 1998,
+      Eq. 1).
+    * ``stommel``  no network; salinity x and temperature y of one of two vessels
+      that exchange water at the rate |f|, dy/dtau = 1 - y - |f| y,
+      dx/dtau = delta (1 - x) - |f| x, lambda f = -y + R x (Stommel 1961).
     """
 
     kind: Literal["ode"] = "ode"
@@ -385,7 +391,8 @@ class OdeRule(_Frozen):
                     "lateral-inhibition",
                     "log-periodic",
                     "epileptor",
-                    "interface-growth"]
+                    "interface-growth",
+                    "lorenz96", "stommel"]
     variables: tuple[str, ...]
 
 

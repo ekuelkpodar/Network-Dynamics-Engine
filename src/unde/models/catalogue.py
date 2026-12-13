@@ -4385,3 +4385,7 @@ BLOCKED.update(BLOCKED_QUEUES)
 from .catalogue_consensus import CONSENSUS_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *CONSENSUS_SPECS)
+from .catalogue_boxes import BLOCKED_BOXES, BOXES_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *BOXES_SPECS)
+BLOCKED.update(BLOCKED_BOXES)
