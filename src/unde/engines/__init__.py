@@ -89,6 +89,7 @@ from .e12_agent import AgentEngine
 from .e12_evolution import CatalyticNetworkEngine, TangledNatureEngine
 from .e13_adaptive import AdaptiveFlowEngine
 from .e13_network_solver import NetworkSolverEngine
+from .e13_power import PowerFlowEngine
 
 ENGINES: dict[str, Engine] = {
     "E1": DiscreteStateEngine(),
@@ -163,6 +164,7 @@ RULE_ENGINES: dict[tuple[str, str], Engine] = {
     ("E4", "leverage-cycle"): LeverageCycleEngine(),
     ("E4", "integrodifference"): IntegrodifferenceEngine(),
     ("E13", "adaptive-flow"): AdaptiveFlowEngine(),
+    ("E13", "ac-power-flow"): PowerFlowEngine(),
 }
 
 
