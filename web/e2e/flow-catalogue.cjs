@@ -70,7 +70,7 @@ const NO_NETWORK = [
   ['Hill-function', '100', null, []],
   ['Synfire', '90', null, []],
   ['Bus bunching', null, null, []],
-  ['SIWR', '56', null, []],
+  ['Environmental-reservoir', '56', null, []],
   ['Abrams', '60', null, []],
 ];
 const ON_NETWORK = [
