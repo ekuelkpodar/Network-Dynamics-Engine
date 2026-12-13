@@ -170,7 +170,8 @@ REGRET_MATCHING = ModelSpec(
     analytic=("regret_matching_inertia_bound", "two_player_regrets"),
     verification=(
         _TR + "test_first_switch_has_the_probabilities_of_eq_2_2",
-        _TR + "test_play_after_four_periods_matches_exact_enumeration",
+        _TR + "test_play_after_four_periods_matches_exact_enumeration[rock-scissors-paper]",
+        _TR + "test_play_after_four_periods_matches_exact_enumeration[three-strategies]",
         _TR + "test_regrets_equal_their_definition_and_the_correlated_equilibrium_gap",
         _TR + "test_regrets_vanish_as_the_main_theorem_states",
         _TR + "test_coordination_game_settles_on_a_pure_equilibrium",

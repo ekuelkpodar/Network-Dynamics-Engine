@@ -195,7 +195,7 @@ def learning_observations_needed(prior: float, theta: float) -> int:
     if not 0.0 < prior < 1.0 or not 0.5 < theta < 1.0:
         raise ValueError("need 0 < prior < 1 and 1/2 < theta < 1")
     step = math.log(theta / (1.0 - theta))
-    return int(math.ceil(-(math.log(prior) - math.log1p(-prior)) / step - 1e-9))
+    return math.ceil(-(math.log(prior) - math.log1p(-prior)) / step - 1e-9)
 
 
 def learning_ruin_probability(prior: float, theta: float) -> float:
