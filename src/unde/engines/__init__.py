@@ -59,6 +59,7 @@ from .e2_delay import TransmissionDelayEngine
 from .e2_deposit import DemandDepositEngine
 from .e2_monotone import MonotoneActivationEngine
 from .e2_portfolio import PortfolioContagionEngine
+from .e2_sets import SetActivationEngine
 from .e2_signed import SignedCascadeEngine
 from .e3_complements import ComplementsGameEngine
 from .e3_consensus import ConsensusSubgradientEngine, ExpressedPrivateEngine, GossipAveragingEngine
@@ -197,6 +198,7 @@ RULE_ENGINES: dict[tuple[str, str], Engine] = {
     ("E3", "expressed-private-opinion"): ExpressedPrivateEngine(),
     ("E6", "influence-graph"): InfluenceGraphEngine(),
     ("E2", "transmission-delay"): TransmissionDelayEngine(),
+    ("E2", "set-activation"): SetActivationEngine(),
 }
 
 

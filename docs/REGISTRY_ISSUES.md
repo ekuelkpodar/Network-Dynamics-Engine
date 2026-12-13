@@ -9518,3 +9518,175 @@ PM-129 and PM-016 implemented and verified; PM-130 blocked.
   work for the influence graph and for rates read from weights). Per-node
   rates of PM-129 can be typed as a list, which is impractical for large
   networks.
+
+## 18.A influence package
+
+PM-017 and PM-018 implemented and verified; PM-023 blocked.
+
+### 18.A.1 PM-017 General Threshold (General Cascade)
+
+- **Source read.** Kempe, Kleinberg, Tardos, "Maximizing the Spread of
+  Influence through a Social Network", KDD 2003, doi 10.1145/956750.956769.
+  `source_access.json` lists the publisher's copy as closed; it was not
+  requested. The authors' copy of the same conference paper
+  (cs.cornell.edu/home/kleinber/kdd03-inf.pdf, 10 pages, with the ACM notice
+  "SIGKDD '03 Washington, DC, USA") was fetched by a plain request and read
+  in full from the text of the PDF: Secs. 1 to 6, captions, references.
+- **What the source defines and what the catalogue offers.** Sec. 4 defines
+  the model for an arbitrary monotone function f_v of the set of active
+  neighbours with f_v(∅) = 0: thresholds uniform on [0, 1], drawn once; v
+  active in step t if f_v(S) ≥ θ_v for the set S active in step t − 1. This
+  rule is stated in full and is implemented literally. A catalogue model
+  needs named functions; five are offered through the choice parameter
+  `threshold_function`:
+  - `linear`, `independent`, `any-neighbour`, `all-neighbours`: functions the
+    source writes down or uses (the Linear Threshold Model; the threshold
+    form of the Independent Cascade Model by the source's second conversion;
+    the Only-Listen-Once Model in threshold form; "active only when all of
+    the u_i are", proof of Theorem 4.1).
+  - `by-count`: a table indexed by the number of active neighbours, **chosen
+    by the implementers** so that functions that are not submodular (for
+    example "two neighbours are needed") can be entered. It is an instance
+    of the source's definition; the source does not list it.
+  Functions that depend on the identity of the active neighbours in other
+  ways cannot be entered. Whether this selection is what the registry row
+  ("node activation functions") intends is for the owner to judge.
+- **Registry and source.** No disagreement found. The row's name "General
+  Threshold (General Cascade)" matches the source, which shows that the two
+  forms are the same process; the threshold form is the one run, the cascade
+  form is the exact calculation of the tests.
+- **Defaults.** `threshold_function` = linear (chosen: the special case the
+  source names when it defines the model); `weights` = inverse-in-degree
+  (source, Sec. 3: weights c_{u,v}/d_v and the weighted cascade 1/d_v);
+  `p` = 0.1 (source, Sec. 3: "1% and 10% in separate trials", the larger);
+  `level` = 0.5 (chosen: the source gives p_v no value); `levels` =
+  (0, 0, 1) (chosen: the source gives no table).
+- **Choices where the paper is silent.** Thresholds are drawn on (0, 1], so
+  a node whose function is 0 never activates (the source writes [0, 1]; the
+  difference has probability 0). 1/in-degree uses the number of links into
+  the node (the source's network is undirected). The source's parallel
+  links (multiplicities c_{u,v}) are merged by the network format; they can
+  be supplied as link weights.
+- **Verification** (`tests/verification/test_e2_general_threshold.py`, 11
+  test cases): activation probabilities of one node worked out by hand for
+  all five functions; the whole distribution of the final active set on a
+  six-node network with a cycle against the exact calculation with the
+  source's cascade form (chi-square at 0.001, 40,000 runs per case, and the
+  mean within 4 standard errors); mean cascade size of `linear` against the
+  catalogue's Linear Threshold model and of `independent` against its
+  Independent Cascade model (different kernels, 300 nodes, within 4
+  standard errors); the Set Cover instance of Theorem 2.4 (certain outcome,
+  n + k active exactly when the chosen sets cover); a reduced instance of
+  the construction of Theorem 4.1 (certain outcome, influence not
+  submodular); the two conversions of Sec. 4 as identities. All passed as
+  first written, except two expectations of the tests themselves that were
+  wrong and were corrected: with the table (0, 0, 1) the nodes behind the
+  joint node have one in-neighbour and stay inactive (3 active, not 6), and
+  a rule with a certain outcome has one final set, which a chi-square test
+  cannot take. No tolerance was changed.
+- **Not attempted.** The experiments of Sec. 3 (Figs. 1 to 4: active set
+  sizes of greedy selection and three heuristics on a co-authorship network
+  of 10,748 nodes from the arXiv hep-th section; for example "about 2415
+  activated nodes" for one targeted node at p = 10%). The network is not in
+  the paper and no data are added to the repository. No test asserts them.
+  The paper's subject, the choice of the initial nodes, is an optimisation,
+  not a dynamic; it is not a catalogue model (see 18.A.2 for the check of
+  its guarantee on small cases).
+- **Run time.** One run on 1,000 nodes (mean degree 4, 10 initial nodes):
+  about 10 ms; an ensemble of 1,000: 1.2 s; one run
+  on 100,000 nodes (mean degree 5): 27 ms. The rounds are NumPy passes over
+  the out-links of the newly active nodes.
+
+### 18.A.2 PM-018 Triggering Model
+
+- **Source read.** The same paper and copy as 18.A.1, read in full.
+- **What the source defines and what the catalogue offers.** Sec. 4: every
+  node independently draws a triggering set T_v from a distribution over
+  subsets of its neighbours; an inactive node becomes active in step t if a
+  member of T_v is active at time t − 1. The rule is stated in full and is
+  implemented literally (all sets are drawn when the run is set up). The
+  distribution is the model's parameter; the three offered through
+  `triggering_sets` are exactly the special cases the source gives:
+  `independent` (proof of Theorem 2.2, the Independent Cascade Model),
+  `at-most-one` (proof of Theorem 2.5 and Claim 2.6, the Linear Threshold
+  Model) and `all-or-none` (the Only-Listen-Once Model). Other distributions
+  cannot be entered.
+- **Registry and source.** No disagreement found.
+- **Defaults.** `triggering_sets` = independent (chosen: the source gives
+  no default; the first of its special cases, defined for any link values);
+  `weights`, `p`, `level` as in 18.A.1.
+- **Verification** (`tests/verification/test_e2_triggering.py`, 13 test
+  cases): probabilities of one node by hand for the three distributions;
+  the whole distribution of the final active set against the enumeration of
+  all triggering sets (chi-square at 0.001, 40,000 runs per case); Claim
+  2.6 exactly (enumerated at-most-one sets against the cascade form of the
+  linear threshold function, on the six-node network and four random
+  five-node networks) and against the catalogue's Linear Threshold model;
+  the equivalent threshold function of each distribution, exactly; the
+  catalogue's Independent Cascade model; the Only-Listen-Once rule (a node
+  that hears a second, certain neighbour later is active with p_v, not
+  more, and only ever in the round after the first); Theorem 4.2 and
+  Theorem 2.1 on the six-node network (σ computed exactly for all 64
+  initial sets is monotone and submodular; greedy selection of 1, 2 and 3
+  nodes reaches at least 1 − 1/e of the best set; the engine's mean for the
+  greedy pair agrees). All passed as first written.
+- **Not attempted.** As 18.A.1 (Figs. 1 to 4).
+- **Run time.** One run on 1,000 nodes: about 11 ms; an ensemble of 1,000:
+  0.6 s; one run on 100,000 nodes (mean degree 5): 20 ms (independent),
+  130 ms (at-most-one). Every run draws the triggering sets of all nodes
+  first, which is one pass over all links.
+
+### 18.A.3 PM-023 Competitive Independent Cascade: blocked
+
+- The registry's source is Bharathi, Kempe, Salek, "Competitive Influence
+  Maximization in Social Networks", WINE 2007, LNCS 4858, doi
+  10.1007/978-3-540-77105-0_31. `source_access.json` lists it as closed
+  with no open copy.
+- Access, all by plain requests on 2026-12-13:
+  - link.springer.com/content/pdf/10.1007/978-3-540-77105-0_31.pdf answered
+    with the chapter's web page (HTML, "Access this chapter", "Log in via
+    an institution"), not the paper.
+  - OpenAlex and Semantic Scholar: closed, no repository copy with full
+    text. OpenAlex names a submitted version formerly at
+    www-rcf.usc.edu/~dkempe/publications/viral-competitive.pdf (through
+    CiteSeerX).
+  - Authors' copies: david-kempe.com, www-bcf.usc.edu and www-rcf.usc.edu
+    could not be reached (the connection is reset by the session's network
+    rules; these hosts are not allowed from the build environment);
+    viterbi-web.usc.edu answered HTTP 403 for both file names tried;
+    citeseerx.ist.psu.edu could not be reached either. Nothing was tried to
+    get round these refusals.
+  - A web search returned only later papers that describe the model
+    (different papers, not approved as sources).
+- Nothing was implemented and no rule was taken from memory or from the
+  later papers. The registry row's own summary ("Several sources compete to
+  activate each node"; key parameters "p per contagion, tie-break rule") is
+  not enough to fix the tie-break rule or the timing.
+- For the owner: an authors' copy probably exists on the second author's
+  page; with network access to it, or the file supplied, the model can be
+  added to engine E2 next to the signed cascade (PM-102), which already has
+  several active states and a rule for which attempt wins.
+
+### 18.A.4 Shared code touched by the package
+
+- `spec.py`: one new rule kind, `set-activation` (class `SetActivationRule`,
+  forms `threshold-function` and `triggering-set`), and its entry in the
+  rule union.
+- New modules: `engines/e2_sets.py`, `models/catalogue_influence.py`,
+  `explain_influence.py`, `analytic_influence.py`.
+- One-line hooks in `engines/__init__.py`, `explain.py`, `analytic.py`,
+  `models/catalogue.py`.
+- Why a new rule kind and not the existing `activation` rule: the main E2
+  kernel compares one running total per node with a threshold, or tosses
+  one coin per link. The general threshold model needs the activation
+  function to be chosen per run (and functions of the count of active
+  neighbours), and the triggering model draws a node's set jointly over its
+  in-links (at most one; all or none). The existing Independent Cascade and
+  Linear Threshold models are not changed; they are the reference in four
+  of the tests.
+- `tests/unit/test_core.py`: PM-017 and PM-018 added to the list of
+  implemented E2 models in `test_model_lookup_and_search`.
+- The web interface needs no change to run the models: both take initial
+  nodes, node states and a network, and their parameters are choices,
+  numbers and one list. Per-node levels can be typed as a list, which is
+  impractical for large networks.

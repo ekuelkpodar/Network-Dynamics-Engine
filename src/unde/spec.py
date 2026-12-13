@@ -2767,6 +2767,52 @@ class TransmissionDelayRule(_Frozen):
     delta: str
 
 
+# ---------- rules of the influence package (E2 general threshold and triggering sets)
+class SetActivationRule(_Frozen):
+    """Activation that depends on the set of active in-neighbours (engine E2;
+    a static graph, directed or not; the general framework of Kempe,
+    Kleinberg and Tardos, Sec. 4).
+
+    Nodes switch on once and never off, in synchronous rounds.
+
+    ``threshold-function``: every node v draws a threshold uniformly on
+    [0, 1] once and becomes active in the round after f_v(S) reaches it,
+    where S is the set of its active in-neighbours and f_v is a monotone
+    function with f_v(nothing) = 0.  The choice parameter ``function`` names
+    f_v: ``linear`` (the sum of the link values of S), ``independent``
+    (1 minus the product of 1 - link value over S), ``any-neighbour``
+    (``level`` as soon as S is not empty), ``all-neighbours`` (1 once every
+    in-neighbour is active, 0 before) or ``by-count`` (entry |S| of the
+    table ``levels``, the last entry for larger sets).
+
+    ``triggering-set``: every node v draws a set T_v of in-neighbours once
+    and becomes active in the round after any member of T_v is active.  The
+    choice parameter ``function`` names the distribution of T_v:
+    ``independent`` (every in-neighbour with its link value, independently),
+    ``at-most-one`` (one in-neighbour with its link value, nobody with the
+    rest) or ``all-or-none`` (every in-neighbour with probability ``level``,
+    else nobody).
+
+    The choice parameter ``weights`` says where the link values come from:
+    ``inverse-in-degree`` (1 / in-degree of the target), ``uniform`` (the
+    parameter ``probability`` on every link) or ``edge-weights``.
+    """
+
+    kind: Literal["set-activation"] = "set-activation"
+    form: Literal["threshold-function", "triggering-set"]
+    function: str
+    weights: str
+    probability: str
+    level: str
+    levels: str | None = None
+
+    @model_validator(mode="after")
+    def _check(self) -> SetActivationRule:
+        if (self.levels is not None) != (self.form == "threshold-function"):
+            raise ValueError("the table of levels belongs to the threshold-function form")
+        return self
+
+
 AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProcessRule
            | BranchingRule | LoadRule | StructuralRule
            | TemporalOdeRule | GroupUpdateRule | AgentRule | AssignmentRule | NetworkSolveRule
@@ -2808,7 +2854,8 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | TwoLevelMixingRule | SpatialHawkesRule
            | OrderBookRule
            | GossipAveragingRule | ConsensusSubgradientRule | ExpressedPrivateRule
-           | InfluenceGraphRule | TransmissionDelayRule)
+           | InfluenceGraphRule | TransmissionDelayRule
+           | SetActivationRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 
