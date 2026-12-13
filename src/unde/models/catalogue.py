@@ -4334,3 +4334,6 @@ from .catalogue_intensity import BLOCKED_INTENSITY, INTENSITY_SPECS  # noqa: E40
 
 SPECS = (*SPECS, *INTENSITY_SPECS)
 BLOCKED.update(BLOCKED_INTENSITY)
+from .catalogue_learning import LEARNING_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *LEARNING_SPECS)

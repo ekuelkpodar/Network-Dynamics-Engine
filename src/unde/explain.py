@@ -36,6 +36,7 @@ from . import explain_exchange as explain_exchange
 from . import explain_finance as explain_finance
 from . import explain_growth as explain_growth
 from . import explain_intensity as explain_intensity
+from . import explain_learning as explain_learning
 from . import explain_markets as explain_markets
 from . import explain_mobility as explain_mobility
 from . import explain_opinion2 as explain_opinion2
@@ -190,6 +191,8 @@ def how_it_works(spec: ModelSpec, variant: str | None = None) -> list[str]:
         return editwar
     if (crowd := explain_crowd.how(spec, rule)) is not None:
         return crowd
+    if (learning := explain_learning.how(spec, rule)) is not None:
+        return learning
     out: list[str] = []
     if isinstance(rule, CompartmentalRule):
         names = ", ".join(f"{_state(s)} ({s})" for s in rule.states)
@@ -1383,6 +1386,8 @@ def threshold_hints(spec: ModelSpec, graph: Any, p: dict[str, Any]) -> list[dict
         hint(text)
     for text in explain_crowd.hints(spec, graph, p):
         hint(text)
+    for text in explain_learning.hints(spec, graph, p):
+        hint(text)
     for text in explain_bistable.hints(spec, graph, p):
         hint(text)
     for text in explain_walks2.hints(spec, graph, p):
@@ -1518,6 +1523,8 @@ def what_to_watch(spec: ModelSpec, variant: str | None = None) -> list[str]:
         return editwar
     if (crowd := explain_crowd.watch(spec, rule)) is not None:
         return crowd
+    if (learning := explain_learning.watch(spec, rule)) is not None:
+        return learning
     if isinstance(rule, CompartmentalRule):
         act = _state(rule.activation_state)
         return [

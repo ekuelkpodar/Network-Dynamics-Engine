@@ -32,10 +32,12 @@ from .e1_cooperation import BestResponseEngine, TagDonationEngine
 from .e1_discrete import DiscreteStateEngine
 from .e1_exchange import PairExchangeEngine
 from .e1_field import FieldSweepEngine, ThresholdUnitEngine
+from .e1_games import MatrixGameEngine
 from .e1_group import GroupUpdateEngine
 from .e1_imitation import ImitationEngine
 from .e1_layers import LoadPropagationEngine
 from .e1_market import PopularityMarketEngine
+from .e1_neighbour_learning import NeighbourLearningEngine
 from .e1_opinion import OpinionUpdateEngine
 from .e1_packets import TrafficEpidemicEngine
 from .e1_pair import PairInfluenceEngine
@@ -149,6 +151,8 @@ RULE_ENGINES: dict[tuple[str, str], Engine] = {
     ("E1", "best-response"): BestResponseEngine(),
     ("E1", "tag-donation"): TagDonationEngine(),
     ("E5", "intensity-recursion"): IntensityRecursionEngine(),
+    ("E1", "matrix-game"): MatrixGameEngine(),
+    ("E1", "neighbour-learning"): NeighbourLearningEngine(),
 }
 
 
