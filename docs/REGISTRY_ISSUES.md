@@ -10687,3 +10687,154 @@ of it read.
   impractical beyond a few types.
 
 ## 19. Found while extending the catalogue (batch 16)
+
+## 19.C control package
+
+Three rows: PM-110 (Signed consensus, engine E3), PM-297 (Kalman consensus
+filter, engine E3) and PM-300 (Distributed Bellman-Ford, engine E3). PM-300
+was implemented. PM-110 and PM-297 are blocked: no copy of either source
+could be read. The source-access list had no open copy for any of the
+three. All requests were plain requests made on 2026-12-13.
+
+### 19.C.1 PM-300 Distributed Bellman-Ford: implemented; the timing of events and the stopping rule are chosen here
+
+Source read: Bertsekas, "Distributed Dynamic Programming", IEEE Transactions
+on Automatic Control AC-27(3), 610-616 (1982), the scan of the published
+article on the author's MIT page
+(https://web.mit.edu/dimitrib/www/DistDP.pdf, linked from his publication
+list), in full, all seven pages. The text layer of the scan is poor
+(equations 6 and 8 are missing from it), so the prose was read from the
+text layer and every equation from the page images. The publisher's page
+was not requested.
+
+- **Rule.** The source's algorithm (Sec. III) for its Example 1 (shortest
+  paths to one node). Node i holds its own estimate and one buffer per
+  out-neighbour. A transmission from j to i copies j's estimate into i's
+  buffer (Eq. 12); a computation at i sets its estimate to the smallest of
+  (link length + buffered estimate) over its out-neighbours, 0 at the
+  destination (Eqs. 8, 13, 14). Link lengths are the link weights (1 without
+  weights) and must be positive.
+- **Chosen here (the source leaves them free on purpose).** The source
+  allows any timing with a bound P such that every interval of length P
+  holds a computation at every node and a transmission on every link
+  (Assumption 1). Here time is counted in rounds; in a round every link
+  transmits once and every node computes once, either all transmissions
+  first and then all computations (`synchronous`, the default: one round is
+  one application of the mapping T) or in a uniformly random order
+  (`random`). Both satisfy Assumption 1 with P = two rounds. Events are
+  instantaneous; the source lets them take time and overlap. The stopping
+  rule (every buffer current and no computation would change anything) is
+  ours; the source states only that such a time exists (Proposition 2).
+- **Starts.** The source allows any start between 0 everywhere (Eq. 17a)
+  and infinity except 0 at the destination (Eq. 17b). These two extremes are
+  offered (`zero`, `infinite`); starts in between are not.
+- **Registry against source.** The row says "sets its distance to the best
+  of its neighbours' distances plus the link cost": the same rule. It names
+  "update order" as a key parameter (offered as `order`), files the model
+  as deterministic (true for `synchronous`; `random` depends on the seed)
+  and claims temporal networks, which the source does not define (it only
+  remarks that the weak conditions on the start help when the problem data
+  change); only static networks are implemented. The source's subject is
+  general dynamic programming; shortest paths are its Example 1, which it
+  says is "essentially the same as the routing algorithm originally
+  implemented in the ARPANET in 1969".
+- **Outside the source's assumptions.** The source assumes every node has
+  a path to the destination. Without it: from `infinite` such nodes keep
+  an infinite estimate and the run ends; from `zero` their estimates grow
+  for ever and the run stops at the step limit. A node without
+  out-neighbours gets an infinite estimate (the smallest of nothing). This
+  behaviour is what the source's formulas give; the source does not
+  discuss it.
+- **A small imprecision in the source, not an error.** The proof of
+  Proposition 2 says T^k of the upper start equals the distances "for
+  k ≥ n"; n − 1 rounds are enough (a shortest path has at most n − 1
+  links). The test asserts the exact count (the largest number of links on
+  a shortest path) and that it is at most n − 1, which is consistent with
+  the printed bound.
+- **Checks.** Three synchronous rounds from each start on a four-node
+  weighted network by hand; single events in a chosen order by hand; final
+  estimates against Dijkstra's algorithm of networkx and against a listing
+  of all paths, for both orders, both starts, directed and undirected
+  networks; k synchronous rounds from infinity against a listing of all
+  paths of at most k links, and from zero against a listing of all walks of
+  k links; the two-sided bound of Eq. 21 with the monotonicity of Eqs.
+  24-28 under the random order; the number of rounds from zero on a
+  three-node chain, ceil(far/near) + 1 (worked out in the test), against
+  two rounds from infinity; the next hops as shortest routes (Proposition
+  3); nodes without a path and refusals. The source has no simulation and
+  prints no number that could be compared.
+- **Run time.** One run on a random regular network of 60 nodes with 3
+  links each: 15 ms (8 rounds); 10,000 nodes with 4 links each: 36 ms
+  (`synchronous`, `infinite`, 11 rounds) and 51 ms (`random`, `zero`, 20
+  rounds). Measured once, while other tests were running on the machine.
+- **For the owner.** Whether the default order should be `random` (the
+  source's subject is the asynchronous algorithm) rather than
+  `synchronous` (the registry's "deterministic").
+
+### 19.C.2 PM-110 Signed consensus: blocked
+
+- The registry's source is Altafini, "Consensus Problems on Networks With
+  Antagonistic Interactions", IEEE Transactions on Automatic Control 58(4),
+  935-946 (2013), doi 10.1109/TAC.2012.2224251. `source_access.json` lists
+  it as closed with no open copy.
+- Access:
+  - OpenAlex and Semantic Scholar: closed. OpenAlex names one repository
+    record, iris.sissa.it handle 20.500.11767/30106; its page was fetched
+    and has no file attached.
+  - arXiv: no author listing found for the paper (the address tried for
+    the author's listing answered 404; a search returned no arXiv copy of
+    this paper).
+  - The author's own copy: a web search names
+    users.isy.liu.se/en/rt/claal20/Publications/bipartite_consensus.pdf
+    (also under people.isy.liu.se). Both hosts are outside the network
+    domains allowed to the build session: the proxy answered 502 and the
+    name did not resolve. Nothing was tried to get round that.
+  - people.sissa.it/~altafini/papers/ answered 404.
+  - The other texts a search returned are later papers about the model
+    (different papers, not approved as sources).
+- Nothing was implemented and no rule was taken from memory or from the
+  later papers.
+- For the owner: with users.isy.liu.se allowed in the session's network
+  settings, or the file supplied, the model can be added to engine E3 (a
+  linear flow with the signed Laplacian).
+
+### 19.C.3 PM-297 Kalman consensus filter: blocked
+
+- The registry's source is Olfati-Saber, "Distributed Kalman Filtering for
+  Sensor Networks", Proc. 46th IEEE Conference on Decision and Control
+  (2007), 5492-5498, doi 10.1109/CDC.2007.4434303. `source_access.json`
+  lists it as closed with no open copy.
+- Access:
+  - OpenAlex, Semantic Scholar and CORE: closed, no repository copy with
+    full text.
+  - The author's former pages at Dartmouth (engineering.dartmouth.edu,
+    thayer.dartmouth.edu, www.dartmouth.edu/~olfati) answered 404 for each
+    address tried.
+  - citeseerx.ist.psu.edu could not be reached (connection reset; a second
+    address answered with a redirect to an archive snapshot, which was not
+    followed).
+  - Two web searches returned: the author's 2005 conference paper
+    "Distributed Kalman Filter with Embedded Consensus Filters", a book
+    chapter with a similar title, slides of a reading group about the
+    paper, and later papers. These are different texts, not approved as
+    sources.
+- Nothing was implemented and no rule was taken from memory or from those
+  texts.
+- For the owner: with the paper supplied, its Kalman-consensus filter
+  would be a new rule kind on engine E3 (a target process, noisy
+  measurements per node, and the consensus term on the estimates).
+
+### 19.C.4 Shared code touched by the package
+
+- `spec.py`: one new rule kind, `distributed-shortest-path` (class
+  `DistributedShortestPathRule`), and its entry in the rule union.
+- New modules: `engines/e3_distance.py`, `models/catalogue_control.py`,
+  `explain_control.py`, `analytic_control.py`.
+- One-line hooks in `engines/__init__.py`, `explain.py`, `analytic.py`,
+  `models/catalogue.py`, `api/checks.py`.
+- Why a new rule kind and not the existing linear rule of E3: the update
+  is a minimum over neighbours, not a weighted sum, and the state holds a
+  buffer per link besides the value per node, with transmissions and
+  computations as separate events.
+- The web interface needs no change to run the model: its parameters are
+  one node number and two choices, and it has no initial condition to set.

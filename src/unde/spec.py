@@ -3013,6 +3013,31 @@ class ImageScoringRule(_Frozen):
     observers: str
 
 
+class DistributedShortestPathRule(_Frozen):
+    """Distributed asynchronous shortest paths (the distributed Bellman-Ford
+    algorithm; engine E3; a static graph, directed or not, with positive link
+    lengths: the link weights, or 1 per link).
+
+    Every node i keeps its own estimate of its distance to the destination
+    and, per out-neighbour j, a buffer with the estimate it last received
+    from j.  Two kinds of events: a *transmission* on a link copies the
+    current estimate of j into i's buffer for j; a *computation* at node i
+    replaces its estimate by the smallest of (link length + buffered estimate)
+    over its out-neighbours.  The destination's estimate is always 0.
+
+    ``destination`` names the parameter with the destination node,
+    ``order`` the choice of the timing of the events within a round
+    (``synchronous``: all transmissions, then all computations; ``random``:
+    every transmission and every computation once, in a random order) and
+    ``start`` the choice of the initial estimates (``infinite`` or ``zero``).
+    """
+
+    kind: Literal["distributed-shortest-path"] = "distributed-shortest-path"
+    destination: str
+    order: str
+    start: str
+
+
 AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProcessRule
            | BranchingRule | LoadRule | StructuralRule
            | TemporalOdeRule | GroupUpdateRule | AgentRule | AssignmentRule | NetworkSolveRule
@@ -3058,7 +3083,8 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | SetActivationRule
            | PushSumRule | BlockPropagationRule | PathVectorRule
            | JobContactRule
-           | GraphSelectionRule | ImageScoringRule)
+           | GraphSelectionRule | ImageScoringRule
+           | DistributedShortestPathRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 

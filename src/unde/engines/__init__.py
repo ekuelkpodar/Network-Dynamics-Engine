@@ -71,6 +71,7 @@ from .e2_sets import SetActivationEngine
 from .e2_signed import SignedCascadeEngine
 from .e3_complements import ComplementsGameEngine
 from .e3_consensus import ConsensusSubgradientEngine, ExpressedPrivateEngine, GossipAveragingEngine
+from .e3_distance import DistributedShortestPathEngine
 from .e3_linear import LinearOperatorEngine
 from .e3_production import ProductionNetworkEngine
 from .e3_pushsum import PushSumEngine
@@ -217,6 +218,7 @@ RULE_ENGINES: dict[tuple[str, str], Engine] = {
     ("E1", "job-contact"): JobContactEngine(),
     ("E1", "graph-selection"): GraphSelectionEngine(),
     ("E1", "image-scoring"): ImageScoringEngine(),
+    ("E3", "distributed-shortest-path"): DistributedShortestPathEngine(),
 }
 
 

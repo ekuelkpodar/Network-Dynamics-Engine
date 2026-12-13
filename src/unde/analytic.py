@@ -3003,6 +3003,7 @@ from .analytic_boxes import *  # noqa: E402, F403  (results for PM-275 and PM-29
 from .analytic_bursts import *  # noqa: E402, F403  (results for PM-121 and PM-165)
 from .analytic_cascades3 import *  # noqa: E402, F403  (results for PM-129 and PM-016)
 from .analytic_consensus import *  # noqa: E402, F403  (results for PM-235, PM-290 and PM-268)
+from .analytic_control import *  # noqa: E402, F403  (results for PM-300)
 from .analytic_cooperation import *  # noqa: E402, F403  (results for PM-102, PM-305 and PM-273)
 from .analytic_crowd import *  # noqa: E402, F403  (closed forms for PM-320)
 from .analytic_economy import *  # noqa: E402, F403  (results for PM-140)
