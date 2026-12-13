@@ -6135,6 +6135,10 @@ PDF's figures viewed).
   per-run event tables (the traps visited, the final graph, the occupied
   genome positions), which a single run stores.
 
+## 15. Found while extending the catalogue (batch 12)
+
+Entries are numbered by package: 15.A learning, 15.B cooperation, 15.C biology, 15.D intensity, 15.E banking, 15.F growth and flow. The sections appear in the order the packages were merged.
+
 ## 15.B cooperation package
 
 Models: PM-102 Independent Cascade with negative opinions (engine E2),
