@@ -353,3 +353,27 @@ statement about where each run ended.
 | PM-264 household epidemic, ring of 4,000 (great-circle model), 20 initial cases | 0.009 s |
 | PM-096 spatiotemporal Hawkes, defaults, to time 5 | 0.007 s |
 | PM-103 topic-aware cascade, scale-free network of 10,000 nodes, 5 seeds, defaults | 0.011 s |
+
+## Models added in batch 15
+
+Same machine (4 cores, shared), machine otherwise idle, best of three runs.
+Single runs. Run
+lengths are the settings given, not a statement about where each run ended.
+
+| What | Time |
+|---|---|
+| PM-017 general threshold, scale-free network of 10,000 nodes, 5 seeds, defaults | 0.005 s |
+| PM-018 triggering model, scale-free network of 10,000 nodes, 5 seeds, defaults | 0.005 s |
+| PM-057 selection on a graph, scale-free network of 1,000 nodes, one mutant, defaults | 0.005 s |
+| PM-274 image scoring, defaults, 30,000 generations | 0.38 s |
+| PM-054 replicator-mutator, defaults, to time 200 | 0.088 s |
+| PM-294 push-sum, scale-free network of 10,000 nodes, defaults, to agreement | 0.077 s |
+| PM-295 block propagation, scale-free network of 1,000 nodes, defaults, to time 600,000 | 4.0 s |
+| PM-299 path-vector routing, the BAD GADGET example, 100,000 messages | 0.47 s |
+| PM-118 Cucker-Smale flocking, 100 birds, 1,000 steps | 0.64 s |
+| PM-261 burglary hotspots, 128 x 128 periodic lattice, defaults, 100 days | 1.4 s |
+| PM-271 connections model, random network of 100 players, defaults | 0.10 s |
+| PM-317 job contacts, scale-free network of 1,000 nodes, 100,000 periods | 1.5 s |
+| PM-200 rate control, the source's example on a ring of 8, to time 600,000 | 0.17 s |
+| PM-121 Izhikevich network, defaults (1,000 neurons), 1,000 ms | 0.074 s |
+| PM-165 SEIZ, defaults, to time 40 | 0.040 s |
