@@ -6134,3 +6134,204 @@ PDF's figures viewed).
 - The web interface needs no change to run the models. It has no view of
   per-run event tables (the traps visited, the final graph, the occupied
   genome positions), which a single run stores.
+
+## 15.A learning package
+
+Three rows about learning, all on engine E1: PM-114 (logit response),
+PM-272 (learning from neighbours) and PM-303 (regret matching). All three
+were implemented from a copy of the paper the registry cites; none is
+blocked. Sources were fetched plainly (no publisher check was worked
+around): two from the David K. Levine archive, one from the Erasmus
+University repository.
+
+### 15.A.1 PM-114 Logit response dynamics: scan of the article read; continuous time; three misprints
+
+Source read: Blume, "The Statistical Mechanics of Strategic Interaction",
+Games and Economic Behavior 5, 387–424 (1993), DOI 10.1006/game.1993.1023.
+`source_access.json` lists the article as open at the publisher's DOI; from
+here the DOI led to a ScienceDirect page that refused the request (HTTP
+403). OpenAlex lists a second location, the David K. Levine archive
+(`http://www.dklevine.com/archive/refs4488.pdf`), which served a 38-page scan
+of the printed article (page images, no text layer). It was read from the
+page images. Read in full: Secs. 1–7 (pp. 387–415). Not read: the appendices
+(proofs, pp. 415–424) beyond the first page of Appendix 1.
+
+- **Implemented.** The log-linear strategy revision process of Sec. 2
+  (Eq. 2.3): every player has a Poisson clock of rate 1 and, when it rings,
+  picks strategy v with probability proportional to exp(β × sum over
+  neighbours of G(v, neighbour's strategy)). Any square payoff matrix.
+- **Not implemented.** Simple best response (Eq. 2.1) and perturbed best
+  response (Eq. 2.2, whose perturbing distribution q the source leaves open).
+- **Registry against source.** The row says time is "Discrete" and the
+  state "Binary". The source's process is in continuous time (Poisson
+  clocks, so that no two players revise together; the source stresses that
+  simultaneous revision behaves differently), and it treats any number of
+  strategies (Sec. 6). The paper wins: continuous time, any number of
+  strategies, two by default.
+- **Network.** The source is about the infinite lattice Z^d with
+  translation-invariant neighbourhoods. The same rule is run here on any
+  finite undirected network without link weights. On a finite network the
+  process can reach every configuration, so it has one stationary
+  distribution; the non-ergodic cases and phase transitions of the source
+  (Facts 7–9) belong to the infinite lattice.
+- **Defaults.** Payoff matrix with rows (1, 0), (0, 2): the source's
+  Sec. 5.4. β = 1: chosen, the source gives no number. Start "seeded":
+  chosen (the source's Theorem 5.3 holds for every start).
+- **Misprints.** (1) The selection probabilities displayed before Eq. 5.1
+  have the wrong sign in front of b: with the source's labels (0 for the
+  first row) Eq. 2.3 gives p(0|φ) = 1/(1 + exp(−2β{a|V| − b Σ(2φ(t) − 1)})),
+  not "+ b". A test compares both forms with Eq. 2.3. (2) Sec. 5.4 prints
+  a = 1/4 for the matrix with rows (1, 0), (0, 2); the definition, and
+  Example 5.1's own a = (1 − x)/4 at x = 2, give −1/4 (the conclusion drawn
+  there is the one for a < 0). (3) For the matrix of Example 5.2 the
+  definition gives the constant −a where the text uses a; the statements
+  depend on |a| only. Also: Eq. 6.4 writes the two-site potential as
+  βĜ(φ(s), φ(t)), which depends on the order of s and t unless Ĝ is
+  symmetric; Eq. 6.3 (with the symmetric matrix B) is the well-defined form
+  and is the one used.
+- **Checked.** Against the Markov chain of Eq. 2.3 built independently in
+  the test and solved exactly: stationary distribution on small networks for
+  a two-strategy matrix, a three-strategy matrix with a potential and
+  rock-scissors-paper (no potential), and the distribution at a finite time
+  (which fixes the revision rate). The Gibbs formula of Eqs. 6.1 and 6.3 is
+  the exact stationary distribution when and only when the matrix has a
+  potential. On a ring, node shares against the transfer matrix; the
+  risk-dominant strategy takes over as β grows (Theorem 5.3, with the
+  matrices of Sec. 5.4 and Example 5.3). All reproduced.
+- **Not checked.** The source's statements about the infinite lattice that
+  have no finite counterpart (discontinuity at x = 1 in d = 2, Example 5.1;
+  convergence rates, Fact 11).
+
+### 15.A.2 PM-272 Learning from neighbours: manuscript read; two-action case implemented; simulation inputs not stated; for the owner to decide
+
+Source read: Bala and Goyal, "Learning from Neighbours", Review of Economic
+Studies 65, 595–621 (1998), DOI 10.1111/1467-937x.00059, as the authors'
+manuscript "Learning from Neighbors" (first version October 1993, "this
+version: July 1996") at `https://repub.eur.nl/pub/1362/eeb19960111120062.pdf`,
+the copy `source_access.json` lists. It is the same paper (same title,
+authors, abstract, theorem numbering 3.1–5.2 and acknowledgement of "the
+editor and two anonymous referees"), in its submitted version; it is not a
+different working paper. It has 41 pages of text and no figures. Read in
+full: Secs. 1–7 and Appendix A. Not read: Appendices B–D (proofs).
+
+- **Implemented.** The model of Sec. 2 for the decision problem of Example
+  2.1: a known action and a new one that pays 1 with probability θ (good) or
+  1 − θ (bad); an agent takes the new action when its belief is at least 1/2
+  (Eq. 2.4) and updates by Bayes' rule over its own outcome and those of the
+  agents it observes (Eq. 2.10). This is the case used in the source's
+  Example 4.1, footnote 24 and the first simulation of Sec. 6.
+- **Not implemented (for the owner to decide whether it is wanted).** The
+  general decision problem; the bandit of Example 2.2 with several unknown
+  actions and more than two quality levels (used in Sec. 5 and in the
+  four-crop simulation of Sec. 6); normally distributed payoffs. The row's
+  state type "Categorical" fits those; what is implemented has two actions.
+- **Observation.** On a directed network a link from i to j means that i
+  observes j (the source allows one-sided observation; its Royal Family is
+  observed by all). An agent always sees its own outcome.
+- **Defaults.** θ = 0.55 and the new action being the better one: Sec. 6.
+  Starting beliefs 0.75 (chosen nodes) and 0.25 (others): chosen. The source
+  says only that beliefs are "heterogeneous, with about 1% of the farmers
+  having a prior above 1/2". Step limit 500 periods: chosen.
+- **The source's simulations: not reproduced number by number.** The
+  starting beliefs are not stated and the figures are not in the version
+  read, so no simulation number of the source is asserted in a test.
+  Measured with the defaults on the source's 20 × 20 grid with joined edges
+  and 8 neighbours, 4 farmers (1%) starting on the new crop, 100 runs each:
+  at θ = 0.55 the share of adopters is 0.12 at t = 50, 0.34 at t = 100 and
+  0.81 at t = 200 (source, one "typical" run: about 0.15, 0.41 and "nearly
+  complete"); the median time to half adoption is 128 periods at θ = 0.55
+  and 58 at θ = 0.57 (source: "approximately half the time"); a logistic
+  curve fits each run at θ = 0.55 with R² of at least 0.990, median 0.997
+  (source: 0.987 and 0.99); no run of 100 gave the new crop up at θ = 0.55
+  and one did at θ = 0.57. The time scale depends on the starting belief of
+  the non-adopters, which is the implementers' choice (it sets how many net
+  successes an agent must see before it adopts), so the agreement in time
+  scale carries no weight; the S shape and the faster adoption of a more
+  profitable crop are what the source reports and what is seen.
+  Footnote 25 (probability of incomplete learning "as high as 0.2" with a
+  Royal Family) and Figs. 1–2 give no parameters and were not attempted.
+- **Checked.** A single agent gives up a good action with the gambler's-ruin
+  probability; a group in which all observe all follows the exact
+  distribution of its common count, for a good and for a bad new action;
+  beliefs equal Bayes' rule recomputed from the recorded outcomes on a
+  directed network; Example 4.1 (when all five royal trials of period 1
+  fail, everybody takes the known action from period 2, for beliefs below
+  1/(1 + p²) and not above); a connected society ends on one action
+  (Theorem 3.2, observed at 3000 periods). All reproduced.
+- **Registry against source.** No disagreement on the mechanism.
+
+### 15.A.3 PM-303 Regret matching: published article read; the source has no network; for the owner to decide
+
+Source read: Hart and Mas-Colell, "A Simple Adaptive Procedure Leading to
+Correlated Equilibrium", Econometrica 68, 1127–1150 (2000),
+DOI 10.1111/1468-0262.00153. The repository address in `source_access.json`
+(repositori.upf.edu) answered with a redirect to an error page. The
+published article was served by the David K. Levine archive
+(`http://www.dklevine.com/archive/refs4572.pdf`, a location OpenAlex lists
+for the DOI) and was read from its text. Read in full: Secs. 1–4. Not read:
+the Appendix (proof of the Main Theorem). The authors' 1997 working paper
+(econ-papers.upf.edu, paper 200) was also downloaded but could not be
+converted to text and was not used.
+
+- **Implemented.** The procedure of Sec. 2 (Eqs. 2.1 and 2.2).
+- **Not implemented.** The procedure of Theorem A, unconditional regret
+  matching (Eq. 4.2), trembles, and the unknown-game variant of Sec. 4 (j).
+- **Registry against source: no network in the source.** The row claims a
+  static-graph substrate (confidence "Medium"). The source's game is any
+  finite game of N players in strategic form; there is no network. What is
+  implemented is the source's procedure, unchanged, on games specified by a
+  network: the players are the nodes, each plays the same matrix game with
+  every neighbour using one strategy against all, and its payoff is the sum.
+  Every such game is a finite N-person game, so the source applies to it as
+  written, and two nodes with one link are the two-person game with that
+  matrix. Not covered: two-person games in which the players have different
+  payoff matrices, and N-person games that are not sums of two-player games.
+  **For the owner to decide** whether this way of entering the game is
+  acceptable or whether the model should take no network and a general game
+  instead.
+- **Defaults.** Payoffs (6, 2 / 7, 0), a game of chicken: chosen; the source
+  names chicken but gives no numbers. Inertia 2 (μ = twice the bound of
+  footnote 5 on the given network): chosen; the source asks only for μ
+  "large enough". Step limit 1000 periods: chosen.
+- **Checked.** Switching probabilities after one period in closed form; the
+  exact distribution of play after four periods by enumeration of all
+  histories (two three-strategy games); the engine's regrets against
+  Eq. 2.1b recomputed from recorded play, and against the correlated-
+  equilibrium inequalities at the empirical distribution (the identity in
+  the proof of the Proposition of Sec. 3); settling of the 2 × 2
+  coordination game of Sec. 4 (h) on a pure equilibrium, with two exact
+  settling probabilities. All reproduced.
+- **Main Theorem: a limit, observed at finite time.** For two-player
+  rock-scissors-paper (whose only correlated equilibrium is the uniform
+  distribution, confirmed by linear programming in the test) the largest
+  regret after 100,000 periods was 0.031 to 0.051 over six seeds, and the
+  largest deviation of a profile's frequency from 1/9 was 0.017 to 0.034.
+  The source gives no rate for this procedure. The test asserts that the
+  regret falls from each decade to the next between 100 and 100,000 periods,
+  that both quantities end below a third of their value at 100 periods, and
+  bounds at twice the largest measured values (0.1 and 0.07). These bounds
+  are measured, not derived: the first thresholds written for this test,
+  before anything was measured, were too tight and failed, and were replaced
+  by these.
+
+### 15.A.4 Engineering
+
+- Two new rule kinds, each with an engine built on the stepped-engine base:
+  `matrix-game` (`engines/e1_games.py`; procedures `log-linear` for PM-114
+  and `regret-matching` for PM-303, which share the game, the neighbour
+  counts and the outputs) and `neighbour-learning`
+  (`engines/e1_neighbour_learning.py`, PM-272). No existing rule kind has a
+  payoff matrix or a belief per node; no existing engine was changed.
+- Work per step is fixed (about one revision per node, or one period), so a
+  step limit bounds time and memory. PM-114 needs a time limit (said in its
+  explain text); PM-303 and PM-272 do not: they stop at a step limit named
+  by the rule (1000 and 500 periods).
+- With a payoff matrix for more than two strategies a run names its node
+  states itself ("strategy 0", ...); the catalogue entry lists the two of
+  the default matrix. The web interface needs no change to run the models,
+  but it has no input for a matrix other than as a list of numbers, and its
+  legend for a model is taken from the catalogue entry, so it may show two
+  names for a three-strategy run; not tested in the browser.
+- Closed forms in `analytic_learning.py`, explain text in
+  `explain_learning.py`, specs in `models/catalogue_learning.py`, each
+  hooked in by one or two lines.
