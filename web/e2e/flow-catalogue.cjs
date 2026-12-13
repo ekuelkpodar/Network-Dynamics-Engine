@@ -51,6 +51,7 @@ const NO_NETWORK = [
   ['Epileptor', '50', null, []],
   ['Integrodifference', null, '10', []],
   ['KPZ', '5', null, []],
+  ['Diamond-Dybvig', null, null, []],
   ['Kinase signalling', '1000', null, []],
   ['Swarmalators', null, '100', [[/Number of agents/, '100']]],
   ['Explosive percolation', null, null, [[/nodes/i, '20000']]],
@@ -82,6 +83,12 @@ const ON_NETWORK = [
   ['Regret matching', null, '200', []],
   ['Allen-Gale', null, null, []],
   ['Adaptive flow', '20', null, []],
+  ['Experience-weighted', null, null, []],
+  ['Network game with strategic', null, null, []],
+  ['Non-Bayesian', null, '200', []],
+  ['Knowledge barter', null, null, []],
+  ['Reinforced random walk', null, '200', []],
+  ['Wave equation', '5', null, []],
 ];
 
 (async () => {

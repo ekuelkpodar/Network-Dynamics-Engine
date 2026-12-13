@@ -313,3 +313,22 @@ the settings given, not a statement about where each run ended.
 | PM-252 leverage cycle, defaults | 0.016 s |
 | PM-245 KPZ interface growth, defaults (256 sites), to time 100 | 0.23 s |
 | PM-249 adaptive flow network, 30 × 30 torus, one source and one sink, to time 50 | 1.6 s |
+
+## Models added in batch 13
+
+Same machine (4 cores, shared), machine otherwise idle, best of three runs
+(two for PM-234). Single runs. Run lengths are the settings given, not a
+statement about where each run ended.
+
+| What | Time |
+|---|---|
+| PM-301 attraction learning, scale-free network of 1,000 nodes, defaults (200 periods) | 0.015 s |
+| PM-304 complements game, scale-free network of 1,000 nodes, decay 0.02 | 0.12 s |
+| PM-234 social learning, scale-free network of 1,000 nodes, defaults (3,000 periods) | 0.54 s |
+| PM-262 knowledge barter, small world of 500 nodes, defaults (50,000 meetings) | 0.017 s |
+| PM-253 Diamond–Dybvig, defaults (1,000 depositors) | 0.005 s |
+| PM-150 AC power flow, 50 × 50 periodic grid, all voltages held, lossless | 0.022 s |
+| PM-081 OPA cascade, the source's 382-node tree, level 1.5, outage probability 0.1 | 0.11 s |
+| PM-322 reinforced walk, scale-free network of 10,000 nodes, 100,000 steps | 0.37 s |
+| PM-041 wave equation, scale-free network of 1,000 nodes, to time 20 | 0.18 s |
+| PM-043 Eikonal, 100 × 100 periodic lattice, defaults | 0.048 s |
