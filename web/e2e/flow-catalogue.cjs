@@ -52,6 +52,10 @@ const NO_NETWORK = [
   ['Integrodifference', null, '10', []],
   ['KPZ', '5', null, []],
   ['Diamond-Dybvig', null, null, []],
+  ['Spatiotemporal Hawkes', '5', null, []],
+  ['Zero-intelligence', '200', null, []],
+  ['Lorenz-96', '10', null, []],
+  ['Stommel', '30', null, []],
   ['Kinase signalling', '1000', null, []],
   ['Swarmalators', null, '100', [[/Number of agents/, '100']]],
   ['Explosive percolation', null, null, [[/nodes/i, '20000']]],
@@ -89,6 +93,14 @@ const ON_NETWORK = [
   ['Knowledge barter', null, null, []],
   ['Reinforced random walk', null, '200', []],
   ['Wave equation', '5', null, []],
+  ['Production-network', null, null, []],
+  ['Household epidemic', null, null, []],
+  ['Topic-aware', null, null, []],
+  ['Randomized gossip', null, null, []],
+  ['Distributed subgradient', null, '200', []],
+  ['Expressed-private', null, null, []],
+  ['Influence and interaction', null, null, []],
+  ['Continuous-Time Independent', null, null, []],
 ];
 
 (async () => {

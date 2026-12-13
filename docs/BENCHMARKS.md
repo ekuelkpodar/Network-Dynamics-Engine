@@ -332,3 +332,24 @@ statement about where each run ended.
 | PM-322 reinforced walk, scale-free network of 10,000 nodes, 100,000 steps | 0.37 s |
 | PM-041 wave equation, scale-free network of 1,000 nodes, to time 20 | 0.18 s |
 | PM-043 Eikonal, 100 × 100 periodic lattice, defaults | 0.048 s |
+
+## Models added in batch 14
+
+Same machine (4 cores, shared), machine otherwise idle, best of three runs
+(two for PM-275). Single runs. Run lengths are the settings given, not a
+statement about where each run ended.
+
+| What | Time |
+|---|---|
+| PM-235 gossip averaging, scale-free network of 1,000 nodes, to agreement | 0.11 s |
+| PM-290 distributed subgradient, scale-free network of 1,000 nodes, 1,000 rounds | 0.028 s |
+| PM-268 expressed-private opinion, scale-free network of 1,000 nodes, defaults | 0.007 s |
+| PM-140 production network, scale-free network of 1,000 nodes, defaults | 0.041 s |
+| PM-223 order book, defaults, to time 2,000 | 0.016 s |
+| PM-275 Lorenz-96, defaults (40 sites, with twin), to time 30 | 0.62 s |
+| PM-292 Stommel, defaults, to time 30 | 0.029 s |
+| PM-129 influence graph, scale-free network of 10,000 nodes, one initial outage, defaults | 0.006 s |
+| PM-016 continuous-time cascade, scale-free network of 10,000 nodes, one seed, defaults | 0.14 s |
+| PM-264 household epidemic, ring of 4,000 (great-circle model), 20 initial cases | 0.009 s |
+| PM-096 spatiotemporal Hawkes, defaults, to time 5 | 0.007 s |
+| PM-103 topic-aware cascade, scale-free network of 10,000 nodes, 5 seeds, defaults | 0.011 s |
