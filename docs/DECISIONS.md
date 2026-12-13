@@ -1205,3 +1205,27 @@ The owner answered the open questions O-22 to O-25 and O-34 to O-40 with
   burglary, pairwise-link-formation.
 - Two packages found their module names taken by batch 11 and used
   `markets2` and `evolution2`.
+
+## D-064 Owner's answer after batch 15 (2026-12-13): keep them all as built
+
+Asked O-66 to O-74 in the batch 15 report, the owner answered "Keep them
+all as built". Read as: every batch 15 model stays in the state it has.
+
+- O-66: PM-119 stays blocked. O-74: PM-023 and PM-126 stay blocked until
+  the papers are supplied.
+- O-67 (PM-295), O-68 (PM-271), O-69 (PM-274), O-70 (PM-017), O-71
+  (PM-165, PM-118), O-72 (PM-294, PM-261, PM-200): kept as built, with the
+  chosen readings and defaults marked as chosen.
+- O-73: the copies named in D-063 are accepted.
+- The answer was given to the list O-66 to O-74. O-41 to O-65 and the
+  older O-2, O-3, O-5 to O-16 were mentioned as still open and were not
+  answered one by one; they are treated as still open, and those models
+  stay as built until answered.
+
+## D-065 Batch 16 started on the owner's instruction
+
+- Eighteen of the remaining 104, chosen as in D-062 (an authors' copy of
+  the same paper is likely to exist): PM-050, PM-021, PM-113; PM-055,
+  PM-115, PM-302; PM-110, PM-297, PM-300; PM-201, PM-267, PM-175; PM-068,
+  PM-307, PM-240; PM-158, PM-279, PM-147. The rule is unchanged: the same
+  paper read by a plain request, or the model is blocked.
