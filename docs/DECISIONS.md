@@ -896,6 +896,14 @@ The owner answered the open questions O-22 to O-25 and O-34 to O-40 with
   leverage-cycle (E4), intensity-recursion (E5), deposit-run (E11),
   adaptive-flow (E13). New ODE systems: epileptor, interface-growth.
 
+## D-058 Batch 13 started on the owner's instruction
+
+- The owner asked for the next batch of 18 without answering O-41 to O-49;
+  those stay open and the batch 12 models stay as built until answered.
+- Batch 13 attempts PM-301, PM-304, PM-234; PM-263, PM-262, PM-227; PM-253,
+  PM-318, PM-258; PM-150, PM-151, PM-229; PM-081, PM-127, PM-128; PM-322,
+  PM-041, PM-043, chosen because an open copy of each source is listed.
+
 ## Open, needs the owner's decision
 
 - **O-1** Resolved, see D-020.
