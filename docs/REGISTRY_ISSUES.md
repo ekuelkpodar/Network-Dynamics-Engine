@@ -6134,3 +6134,162 @@ PDF's figures viewed).
 - The web interface needs no change to run the models. It has no view of
   per-run event tables (the traps visited, the final graph, the occupied
   genome positions), which a single run stores.
+
+## 15.E banking package
+
+Three models: PM-254 Allen-Gale interbank contagion and PM-252 Leverage
+cycle are implemented; PM-225 Credit-network financial accelerator is
+blocked. Each source was fetched and read as text, with the equations and
+figures used below checked against page images or the figure files.
+
+### 15.E.1 PM-254 Allen-Gale interbank contagion: working-paper version read; the source has no numbers, so every default is chosen
+
+Source read: Allen and Gale, "Financial Contagion", working paper dated May
+1998, revised October 1998 (37 pages, the copy at
+dklevine.com/archive/fc-sim~1.pdf), in full. Same title, authors and model
+as the registry's source (J. Polit. Econ. 108, 1-33, 2000, doi
+10.1086/262109). The published article was not obtained and not compared;
+equation and section numbers are those of the working paper.
+
+- **Reading the copy.** The text layer of the PDF is shifted by three
+  character codes and its formulas are garbled. The text was decoded by
+  shifting back; the equations used (the buffer, Eq. 7, conditions 6, 8, 9,
+  11, 13 and the factor z/2 for the complete network) and the direction of
+  the arrows in Figs. 1 to 3 were read from page images.
+- **Defaults.** The source gives no numerical example. All six defaults are
+  marked chosen: long return R = 1.5, scrap value r = 0.25, early fraction
+  γ = 0.5, short asset y = 0.5 (the first best under logarithmic utility,
+  y = γ, so c1 = 1 and c2 = 1.5), shock ε = 0.1, deposit z = 0.25 (the
+  source's z = ω_H - γ with ω_H = 0.75). With them the ring of four ends
+  with all banks bankrupt, the complete network (z/2 per link) with only
+  the bank that was hit, and two separate pairs with the pair that was hit:
+  the source's three results.
+- **What is implemented.** The date-1 outcome after the shock of Sec. 5
+  (the state S-bar: average demand everywhere, extra ε at one bank): the
+  buffer of each bank, the value of deposits in bankrupt banks from Eq. 7,
+  and the set of bankrupt banks with the fewest failures (found from below,
+  one round per wave). Not implemented: the choice of the first-best
+  contract itself (the parameters y and γ are inputs, c1 = y/γ and
+  c2 = R(1-y)/(1-γ) follow), and the states S1 and S2 in which regions
+  differ, where no bank fails.
+- **Convention.** An arrow u → v of weight w means that v holds w of
+  deposits in u, as for the other clearing models; the source's figures
+  point the other way. Every bank must hold as much as is held in it; the
+  model refuses other networks, and the service check says so.
+- **Registry against source.** No disagreement found on the process. The
+  registry's engine E11 is used with a new rule kind.
+
+### 15.E.2 PM-252 Leverage cycle: misprint in the price equation of the variable equity model
+
+Source read: Aymanns and Farmer, "The dynamics of the leverage cycle",
+arXiv:1407.5305v2 (the authors' version of J. Econ. Dyn. Control 50,
+155-179, 2015), in full, from its TeX source and figure files. The
+publisher's copy was refused to an automated request (HTTP 403) and was
+not compared. Figures are numbered by order of appearance in the preprint.
+
+- The equation for p(t+1) in Sec. 4.2 has the noise trader's old weight
+  w_N(t) in the denominator. The market-clearing condition of Sec. 2.4,
+  which it solves, gives the new weight w_N(t+1).
+- Measured against the stochastic panel of Fig. 5 (5000 steps; the figure
+  shows prices from about 21.5 to 28.7 and leverage from about 2.2 to
+  8.3): 20 runs with w_N(t+1) gave lowest prices 20.7 to 21.8, highest
+  prices 28.3 to 29.6, lowest leverage 1.8 to 2.4, highest leverage 7.7 to
+  8.8; 20 runs with w_N(t) gave highest prices 32.0 to 34.0 and highest
+  leverage 10.2 to 11.6.
+- The deterministic panel does not depend on the choice and is reproduced
+  to the reading accuracy of the figure: price 21.35 to 34.39, leverage
+  1.33 to 14.36, about 73 steps per cycle (figure: about 21.4 to 34.4,
+  1.4 to 14.3, about 74).
+- Implemented with w_N(t+1). For the owner's judgement: this is a
+  correction of the printed equation, made because the paper's own
+  condition and its figure agree on it.
+
+### 15.E.3 PM-252 Leverage cycle: sign of the policy rule
+
+- The rule is printed as dα(t+1) = ρ_α (α0 - α(t)) + θ q(t), with q the
+  smoothed price trend: riskiness rises while prices rise. The abstract,
+  the introduction, Sec. 4.2 and the conclusion say the opposite
+  ("increase α(t) when prices fall and decrease α(t) when prices rise").
+- Measured with α0 = 0.5, δ_α = 0.2, θ = 3 (the example of Fig. 9), mean
+  over 6 runs: variation of the price 0.107 without the rule, 0.073 with
+  the minus sign, 0.157 with the printed plus sign. Highest price 48.7
+  without the rule and 44.4 with the minus sign; the figure's 500 steps
+  show about 48 and 42.
+- Implemented with the minus sign. For the owner's judgement, as above.
+
+### 15.E.4 PM-252 Leverage cycle: one figure not reproduced; scope; registry against source
+
+- **Not reproduced, not asserted.** The border between bankruptcy and
+  instability in Fig. 7. For b = -0.5 the figure shows bankruptcy up to a
+  riskiness of about 35 and instability above. Here, without noise, the
+  run cycles up to α = 0.6, the bank goes bankrupt from 0.7 to 130 and the
+  run is unstable from 150. The lower border moves with the starting
+  variance, which the source does not give (bankruptcy from α = 3 with a
+  starting variance of 0.01). The order of the regions is as in the figure.
+- **Chosen default.** The starting perceived variance, 0.0004; every other
+  default is from Table 2 or the captions and text of Sec. 4.2.
+- **Derived, not stated.** The starting price λ0 E0 w_B / n0 = 25 and the
+  noise trader's starting weight 0.5.
+- **Leverage cap** (α = 0.2, mean variation of the price): 0.023, 0.023,
+  0.022, 0.022, 0.026, 0.038, 0.056, 0.064 for a cap of 1, 2, 3, 5, 8, 12,
+  20, 50; the highest leverage never exceeded the cap. The source's
+  Fig. 10 was not compared number by number.
+- **Scope.** Implemented: the variable equity model of Sec. 4.2 (one bank,
+  one noise trader, one asset) with the policy rule and the leverage cap.
+  Not implemented: the multi-asset model of Secs. 2 and 3 with dividends
+  and portfolio choice, and the constant equity map of Sec. 4.1.
+- **Registry against source.** The registry lists a static network; the
+  source has none, and the model takes no input network.
+
+### 15.E.5 PM-225 Credit-network financial accelerator: blocked, the printed equations do not give the paper's results in a literal simulation
+
+Source read: Delli Gatti, Gallegati, Greenwald, Russo, Stiglitz, "The
+financial accelerator in an evolving credit network", J. Econ. Dyn.
+Control 34, 1627-1650 (2010), the published article from the open copy at
+doi.org/10.7916/d82n5c4f: Secs. 1 to 8.2 and the conclusion in full, the
+tables of Sec. 8.3 skimmed.
+
+- **Left open by the source.** The leverage in the trade-credit rate of
+  Eq. 3; the interest rate and profit of a firm that needs no loan (the
+  leverage of Eqs. 7 and 9 is then negative and its power in Eqs. 8 and 10
+  undefined); the net worth of entrants ("uniform with mean 1"); the order
+  of partner choice and production; what the borrowers of a bankrupt
+  lender owe.
+- **Trials** (500 downstream firms, 250 upstream firms, 100 banks, 1000
+  periods, 3 runs each; code kept outside the repository):
+  1. Eqs. 4 to 16 as printed (a loan of wage bill minus net worth even
+     when negative): aggregate output grows by a factor of 1.87 a period
+     and passes 1e200 at period 724; no firm ever fails.
+  2. The same with no loan for self-financed firms: output grows by 4.1 %
+     a period to 7e20; nothing ever fails.
+  3. A reading that departs from the printed equations (wages always
+     paid, interest only on the loan): mean growth rate 0.0005 to 0.0023,
+     standard deviation 0.077 to 0.104, skewness -0.52 to -0.56, kurtosis
+     3.5 to 4.6, failure probabilities per period 6.6 % (downstream),
+     0.3 % to 0.9 % (upstream), 0.2 % to 0.9 % (banks).
+  The source's Table 3: 0.0010, 0.0778, -0.454, 3.71, 6.64 %, 1.95 %,
+  0.81 %.
+- **Decision.** The literal readings do not give the central result
+  (fluctuating output with bankruptcy cascades), and the third is a guess
+  at what the authors' program did. Nothing is in the repository (D-050).
+- **Possible misprint, uncertain.** The price shock range reads
+  "umax = 2 umin" in the extracted text where 2 - umin (mean 1) would be
+  expected; a minus sign may have been lost in extraction.
+
+### 15.E.6 Engineering
+
+- Two new rule kinds, each with an engine built on the stepped-engine
+  base: `deposit-run` (`engines/e11_deposits.py`, which reuses the payment
+  solver of `engines/e11_clearing.py`) and `leverage-cycle`
+  (`engines/e4_leverage.py`). No existing rule kind describes either; no
+  change to an existing engine.
+- One line added to `api/checks.py` so that the service check refuses a
+  network on which PM-254 cannot run.
+- Limits: PM-254 ends within as many rounds as there are banks. PM-252
+  stops at the step limit (5000 by default), or earlier on bankruptcy or
+  a price that is no longer a positive finite number; work per step is
+  constant.
+- Closed forms in `analytic_banking.py`, explain text in
+  `explain_banking.py`, specs in `models/catalogue_banking.py`, each
+  hooked in by one or two lines.
+- The web interface needs no change to run the models.

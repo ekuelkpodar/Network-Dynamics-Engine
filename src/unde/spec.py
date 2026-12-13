@@ -1942,6 +1942,56 @@ class TangledNatureRule(_Frozen):
     initial_population: str
 
 
+# ------------------------------------------------ banking package (batch 12)
+class DepositRunRule(_Frozen):
+    """Banks that hold deposits in one another and face a liquidity shock
+    (engine E11, :mod:`unde.engines.e11_deposits`; Allen & Gale, 'Financial
+    Contagion').
+
+    Every bank has one unit of deposits from its own consumers, ``short_asset``
+    in the short asset and the rest in the long asset, which returns
+    ``long_return`` at the last date or ``scrap_value`` if liquidated early.  A
+    share ``early_fraction`` of consumers withdraws at the middle date, a share
+    ``early_fraction`` + ``shock`` in the banks where the run starts.  A link
+    is a deposit of size ``deposit`` (or of the link's weight) that one bank
+    holds in another.  The fields name the parameters.
+    """
+
+    kind: Literal["deposit-run"] = "deposit-run"
+    long_return: str
+    scrap_value: str
+    early_fraction: str
+    short_asset: str
+    shock: str
+    deposit: str
+
+
+class LeverageCycleRule(_Frozen):
+    """One leveraged investor with a risk-based leverage target and one
+    unleveraged noise trader in the market for one asset (engine E4,
+    :mod:`unde.engines.e4_leverage`; the variable equity model of Aymanns &
+    Farmer, 'The dynamics of the leverage cycle', Sec. 4.2).  No network.
+    The fields name the parameters.
+    """
+
+    kind: Literal["leverage-cycle"] = "leverage-cycle"
+    riskiness: str
+    memory: str
+    cyclicality: str
+    risk_offset: str
+    equity_target: str
+    initial_leverage: str
+    bank_weight: str
+    initial_ownership: str
+    equity_adjustment: str
+    reversion: str
+    noise: str
+    policy_strength: str
+    policy_relaxation: str
+    policy_memory: str
+    initial_variance: str
+
+
 AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProcessRule
            | BranchingRule | LoadRule | StructuralRule
            | TemporalOdeRule | GroupUpdateRule | AgentRule | AssignmentRule | NetworkSolveRule
@@ -1967,7 +2017,8 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | RotorWalkRule
            | LoadPropagationRule
            | PortfolioContagionRule
-           | TrapHoppingRule | CatalyticNetworkRule | TangledNatureRule)
+           | TrapHoppingRule | CatalyticNetworkRule | TangledNatureRule
+           | DepositRunRule | LeverageCycleRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 
