@@ -4353,3 +4353,7 @@ from .catalogue_finance2 import BLOCKED_FINANCE2, FINANCE2_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *FINANCE2_SPECS)
 BLOCKED.update(BLOCKED_FINANCE2)
+from .catalogue_grid import BLOCKED_GRID, GRID_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *GRID_SPECS)
+BLOCKED.update(BLOCKED_GRID)

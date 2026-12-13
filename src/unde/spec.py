@@ -1373,6 +1373,38 @@ class GrowthOverloadRule(_Frozen):
     max_load_per_node: str
 
 
+# ------------------- E7 rule: line outages after a least-cost power dispatch
+class DispatchCascadeRule(_Frozen):
+    """Line outages in a power transmission network that is re-dispatched
+    after every round of outages (engine E7; an undirected network whose link
+    weights are the line susceptances, 1 without weights).
+
+    Every node has a generation limit (``capacity``, 0 for none) and a share
+    of the total demand (``demand``, 0 for none); the total demand is
+    ``level`` times the total generation limit, and each node's demand is
+    multiplied once, at the start, by an independent uniform number between
+    2 - ``spread`` and ``spread``.  A dispatch chooses generation and served
+    load at every node to minimise generation + ``price`` x (load not served),
+    subject to: generation between 0 and its limit, served load between 0 and
+    the demand, the DC power flow equations on the lines in service, and
+    |flow| <= ``limit`` on each of them.  A line whose |flow| is at least
+    (1 - ``margin``) times its limit is overloaded; every overloaded line
+    goes out of service with probability ``outage``, and the dispatch is
+    repeated.  The run ends with the first dispatch after which no line goes
+    out.
+    """
+
+    kind: Literal["dispatch-cascade"] = "dispatch-cascade"
+    capacity: str
+    demand: str
+    level: str
+    limit: str
+    outage: str
+    spread: str
+    margin: str
+    price: str
+
+
 # ----------------------------------------- E9 rules: packets routed on a network
 class PacketRoutingRule(_Frozen):
     """Packets created at a constant rate and passed from node to node, one
@@ -2313,7 +2345,9 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | DepositRunRule | LeverageCycleRule
            | IntegrodifferenceRule
            | DemandDepositRule
-           | AdaptiveFlowRule)
+           | AdaptiveFlowRule
+           | AdaptiveFlowRule
+           | DispatchCascadeRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 

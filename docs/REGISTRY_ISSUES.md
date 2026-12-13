@@ -7486,3 +7486,171 @@ products of random matrices", Acta Mathematica 131, 207-248 (1973), doi
   per-run table the interface does not show.
 - Measured: a default run (1000 depositors) takes about 5 ms; with
   1,000,000 depositors 0.1 s.
+## 16.E grid package
+
+PM-081 implemented and verified; PM-127 and PM-128 blocked.
+
+### 16.E.1 PM-081 OPA power grid
+
+- **Source read.** Carreras, Lynch, Dobson, Newman, "Critical points and
+  transitions in an electric power transmission model for cascading failure
+  blackouts", Chaos 12(4), 985-994 (2002): the published article as
+  deposited at the University of Wisconsin repository
+  (minds.wisconsin.edu/bitstream/1793/10882/1/file_1.pdf, the copy listed in
+  `source_access.json`), fetched plainly. Read in full: all ten pages;
+  Figs. 1, 3, 5 and 11 also as images.
+- **Registry and source disagree; the paper wins.** The row describes the
+  full OPA model: "Power-flow overloads and outages with slow load growth
+  and upgrades", key parameters "load growth, line limits, outage and
+  upgrade rules", substrates static and adaptive. The cited paper says of
+  itself that it assumes "a fixed network and only study[s] the fast
+  dynamics of the model of Refs. 9-11". The slow dynamics (load growth, line
+  upgrades) are in those references (HICSS 2001 and 2002), which are
+  different papers and were not read. Implemented: the fast cascade on a
+  fixed network. If the full OPA model is wanted, the row needs one of
+  those papers as its source.
+- **A misprint in the cost function, corrected from the paper's text.**
+  Eq. (2) reads Cost = sum over generators of P_i - W x sum over loads of
+  P_j, with loads negative (constraint P_j <= 0). As printed, serving load
+  adds W per unit to the cost, so the minimum would serve nothing. The text
+  says W = 100 is "a high price for load shed", and every result has load
+  shed only when unavoidable. Implemented: generation + W x (demand - served
+  load). The constraints also omit that a load cannot receive more than its
+  demand; that bound is implemented. This is a correction of a printed
+  equation of the kind recorded for PM-252 (O-41), and needs the owner's
+  confirmation in the same way.
+- **Left open by the paper.**
+  1. The least-cost dispatch is often not unique (when generation falls
+     short, which loads are shed does not change the cost). The paper says
+     its solutions above the line-limit transition "may depend on the
+     numerical method" (it used the simplex routine of Numerical Recipes).
+     Here: the vertex returned by the HiGHS dual simplex method. The load
+     shed by one dispatch does not depend on this; the lines at their limit,
+     and so the outages, do.
+  2. An outage is modelled in the paper by multiplying the line impedance by
+     "a large number" and dividing its limit by "another large number";
+     neither is given. Here the line is removed (the limit of that
+     procedure) and separated parts of the network are balanced each on its
+     own.
+  3. The distribution of the load fluctuation r in [2 - gamma, gamma] is not
+     named. Uniform is used. The paper's formula for the spread of the total
+     demand, sigma = (gamma - 1)/(2 sqrt(N_F)) P_D, corresponds to a
+     standard deviation of r of (gamma - 1)/2; a uniform r has
+     (gamma - 1)/sqrt(3). The printed range "0 <= gamma <= 2" includes
+     values below 1 for which the interval is empty; 1 to 2 is accepted.
+- **Not implemented, because not stated in full.** The grouping of nodes
+  into regions that fluctuate together (Sec. V: "We group nodes by regions";
+  the regions and their number N_F are not given); the random line failure
+  p0 = 1e-4 (Sec. V, one sentence; when a line is tested is not said); the
+  IEEE 118-bus case of Sec. VI (data not in the paper, and no data file is
+  added to the repository).
+- **Reproduced** (382-node tree, data of Table I; asserted in
+  `tests/verification/test_e7_dispatch_cascade.py`):
+  - loading 0.601 on all 360 lines outside the ring of generators, lower
+    inside (Fig. 3); ten generators at their limit, one at 43%, one idle
+    (Fig. 4 and text);
+  - no load shed up to P_D/P_C = 1, then the share 1 - P_C/P_D, with no line
+    out (Fig. 5; 0.30 just before the second transition);
+  - the second transition: lines reach their limit at P_D/P_C = 1.445 (the
+    paper: 1.45); with the 1% rule as stated the outages begin at 1.431;
+  - the jump of the load shed there with p1 = 1: 0.916 to 0.935 over the
+    scan 1.44 to 1.75 (Fig. 5: about 0.85 to 0.92);
+  - p1 = 0.1: mean 0.65, standard deviation over runs 0.03, at 1.5, 1.6 and
+    1.7 (40 runs each; Fig. 11: about 0.62 to 0.75); p1 = 0: no outage,
+    shed 0.422 at 1.73 (Fig. 11: 0.42).
+- **Not reproduced, not asserted.**
+  - The number of line outages above the second transition: 324 to 346 here
+    against about 150 to 170 in Fig. 5. It depends on which loads the
+    solver sheds in the first dispatch (point 1 above): here whole served
+    subtrees lose all their lines at once.
+  - The probability distributions of blackout size (Figs. 12, 13, 16; power
+    tails near the critical points) need the regions and p0 above and were
+    not attempted as published. A trial with what the paper does state for
+    fluctuations (independent uniform r at every node, gamma = 1.9, p1 = 1,
+    no p0; 1500 runs per level) gave no blackout at all at P_D/P_C = 0.5 and
+    0.7, and narrow, peaked distributions above: mean shed 0.059 at 0.8
+    (largest 0.125), 0.165 at 0.9, 0.253 at 1.0, 0.476 at 1.3; no power
+    tail. That is not the experiment of Sec. V, so it does not test it; it
+    shows that the paper's second result is outside what is implemented.
+    The script is kept outside the repository.
+- **Misprints and inconsistencies in the paper.**
+  - Captions of Figs. 3 and 4: "P_D/P_C = 0.3". The loading 0.601 and the
+    generator pattern they show are those of the loads of Table I (74 per
+    load node), which is P_D/P_C = 370 x 74 / (12 x 2623.9) = 0.870. At 0.3
+    the loading would be 0.207 and four generators would run. The default
+    level is therefore 0.87.
+  - Eq. (4), the line flow at low demand, is exact for lines into
+    generation k = 4 only. It halves the flow per generation, while a line
+    into generation k feeds 2^(n-k+1) - 1 loads: on the outermost lines of
+    the 382-node tree it gives 1.875 times the true flow. The line limits
+    of Table I follow the exact count (ratios 127 : 63 : 31 : 15 : 7 : 3 : 1),
+    not the halving the text describes. Both forms are in
+    `analytic_grid.py`.
+  - Table I lists the largest network as 384 nodes; it has 382.
+- **Engineering.** New rule kind `dispatch-cascade` and engine
+  `engines/e7_dispatch.py` on the stepped-engine base. It is a composition
+  of two solvers around its own outage rule, as ARCHITECTURE section 10
+  foresaw for this model: the dispatch is a sparse linear programme
+  (`scipy.optimize.linprog`, HiGHS dual simplex; no new dependency), and
+  the line flows are then computed from the dispatched injections by
+  `solve_potentials` of the E13 engine. A unit test checks those flows
+  against `dc_power_flow`. A run does one linear programme per round and
+  ends after at most one round per line; no time limit is needed. One
+  typical run (382 nodes, P_D/P_C = 1.5, three dispatches): 0.02 s.
+- **Interface.** Three parameters are lists without defaults (generation
+  limit and demand share per node, limit per line). The web interface can
+  enter lists, but for a network of hundreds of nodes that is impractical;
+  the source's tree cases are available from Python through
+  `unde.engines.e7_dispatch.tree_case(generations)`. A network generator
+  for that tree and a way to attach node and line data to a network would
+  be front-end and network-format work, not done here. Lists of the wrong
+  length are reported when the run starts, not by the check before it
+  (the check has no access to the network inside the engine hook; the
+  same holds for PM-149).
+
+### 16.E.2 PM-127 Hidden failure model: blocked
+
+- The registry's source is a review: Guo, Sun, Su, Simunovic, "A review on
+  simulation models of cascading failures in power systems", iEnergy vol. 2
+  (December 2023), doi 10.23919/ien.2023.0039. The row's description check
+  says "Review source".
+- Access: the publisher's PDF (ieeexplore.ieee.org, the copy listed in
+  `source_access.json`) answered a plain request with HTTP 418 and an HTML
+  page. The authors' accepted manuscript of the same paper at OSTI
+  (osti.gov/biblio/2336649, 20 pages) was fetched plainly and read. Its body
+  text has no text layer (each word is an image), so the pages were read as
+  images: pages 3 and 6 to 8 and Table 2 (page 13) at full size, pages 9 to
+  16 at reduced size to locate anything further on the two models (nothing
+  beyond Table 2).
+- What the review states (Section 3.1.3, one paragraph, and one row of
+  Table 2): lines connected to a tripped line are "exposed"; an exposed
+  line trips incorrectly with a probability that is "quite low" below the
+  line limit, rises linearly from the limit to 1.4 times the limit, and
+  stays at "its maximum value" above; after one hidden-failure trip the
+  probability of that line is set to zero; the model is "based on the DC
+  OPF method".
+- What it does not state: the two probability levels, the dispatch, the
+  initial event, what happens to overloaded lines, load shedding, the order
+  of events, any test case or number. For these it points to its
+  references 33 to 36 (Chen, Thorp, Dobson 2005; Phadke and Thorp 1996; and
+  two others), which are different papers.
+- Under the rule for review sources (implement only what the cited text
+  states in full), nothing was implemented. Candidate source for the owner
+  to approve: reference 33 of the review, Chen, Thorp, Dobson, "Cascading
+  dynamics and mitigation assessment in power system disturbances via a
+  hidden failure model" (2005); not read.
+
+### 16.E.3 PM-128 Manchester model: blocked
+
+- Same source and same copy as 16.E.2.
+- What the review states (Section 3.1.2, four sentences, and one row of
+  Table 2): the model computes a security index, the expected cost of
+  unscheduled outages; it is based on AC power flow; hidden failures,
+  generator instability and weather are modelled "with different failure
+  probabilities"; its accuracy depends on those probabilities.
+- No equation, rule, sequence of steps or number is given. The review
+  points to its references 31 and 32, which are different papers and were
+  not read. The row also needs an AC power flow, which the repository does
+  not have and the review does not state.
+- Nothing was implemented. No candidate source is named here: the titles of
+  references 31 and 32 were not read from the page images.
