@@ -54,6 +54,7 @@ from .e2_portfolio import PortfolioContagionEngine
 from .e2_signed import SignedCascadeEngine
 from .e3_linear import LinearOperatorEngine
 from .e3_walkers import WalkerLoadEngine
+from .e4_leverage import LeverageCycleEngine
 from .e4_metapop import ReactionDiffusionEngine
 from .e4_ode import OdeEngine
 from .e4_temporal import TemporalOdeEngine
@@ -80,6 +81,7 @@ from .e10_extinction import ExtinctionEngine
 from .e10_growth import DirectedPercolationEngine, InvasionEngine
 from .e10_structural import StructuralEngine
 from .e11_clearing import ClearingEngine
+from .e11_deposits import DepositRunEngine
 from .e12_agent import AgentEngine
 from .e12_evolution import CatalyticNetworkEngine, TangledNatureEngine
 from .e13_network_solver import NetworkSolverEngine
@@ -153,6 +155,8 @@ RULE_ENGINES: dict[tuple[str, str], Engine] = {
     ("E5", "intensity-recursion"): IntensityRecursionEngine(),
     ("E1", "matrix-game"): MatrixGameEngine(),
     ("E1", "neighbour-learning"): NeighbourLearningEngine(),
+    ("E11", "deposit-run"): DepositRunEngine(),
+    ("E4", "leverage-cycle"): LeverageCycleEngine(),
 }
 
 

@@ -10,7 +10,7 @@ from typing import Any
 
 import numpy as np
 
-from .. import explain_markets, models
+from .. import explain_banking, explain_markets, models
 from ..engines import engine_for
 from ..engines.stepped import SteppedEngine
 from ..explain import threshold_hints
@@ -82,6 +82,7 @@ def check(model: str, graph: Any, params: dict[str, Any], variant: str | None,
             errors.append(f"{spec.name} needs a connected network: every node must be reachable "
                           "from every other.")
     errors.extend(explain_markets.blocking(spec, rule, graph, p, max_time))
+    errors.extend(explain_banking.blocking(spec, rule, graph, p, max_time))
     recurrent = spec.id in {"PM-002", "PM-004", "PM-006"}
     if recurrent and max_time is None and max_steps is None:
         hint("warn", "This model can stay active indefinitely. Without a time limit it runs until "

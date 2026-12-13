@@ -4337,3 +4337,7 @@ BLOCKED.update(BLOCKED_INTENSITY)
 from .catalogue_learning import LEARNING_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *LEARNING_SPECS)
+from .catalogue_banking import BANKING_SPECS, BLOCKED_BANKING  # noqa: E402
+
+SPECS = (*SPECS, *BANKING_SPECS)
+BLOCKED.update(BLOCKED_BANKING)

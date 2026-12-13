@@ -24,6 +24,7 @@ from . import (
     models,
 )
 from . import explain_activity as explain_activity
+from . import explain_banking as explain_banking
 from . import explain_biology as explain_biology
 from . import explain_bistable as explain_bistable
 from . import explain_contagion as explain_contagion
@@ -115,6 +116,8 @@ def how_it_works(spec: ModelSpec, variant: str | None = None) -> list[str]:
     rule = spec.rule_for(variant)
     if (intensity := explain_intensity.how(spec, rule)) is not None:
         return intensity
+    if (banking := explain_banking.how(spec, rule)) is not None:
+        return banking
     if (spatial := explain_spatial.how(spec, rule)) is not None:
         return spatial
     if (walks3 := explain_walks3.how(spec, rule)) is not None:
@@ -1400,6 +1403,8 @@ def threshold_hints(spec: ModelSpec, graph: Any, p: dict[str, Any]) -> list[dict
         hint(text)
     for text in explain_markets.hints(spec, graph, p):
         hint(text)
+    for text in explain_banking.hints(spec, graph, p):
+        hint(text)
     if getattr(graph, "kind", "none") != "static":
         return hints
     k1, k2 = metrics.degree_moments(graph)
@@ -1447,6 +1452,8 @@ def what_to_watch(spec: ModelSpec, variant: str | None = None) -> list[str]:
     rule = spec.rule_for(variant)
     if (intensity := explain_intensity.watch(spec, rule)) is not None:
         return intensity
+    if (banking := explain_banking.watch(spec, rule)) is not None:
+        return banking
     if (spatial := explain_spatial.watch(spec, rule)) is not None:
         return spatial
     if (walks3 := explain_walks3.watch(spec, rule)) is not None:
