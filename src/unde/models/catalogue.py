@@ -4349,3 +4349,6 @@ from .catalogue_growthflow import BLOCKED_GROWTHFLOW, GROWTHFLOW_SPECS  # noqa: 
 
 SPECS = (*SPECS, *GROWTHFLOW_SPECS)
 BLOCKED.update(BLOCKED_GROWTHFLOW)
+from .catalogue_games2 import GAMES2_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *GAMES2_SPECS)

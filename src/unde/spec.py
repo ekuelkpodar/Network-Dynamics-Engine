@@ -2099,25 +2099,48 @@ class MatrixGameRule(_Frozen):
       for which the probabilities are always valid.  One step is one period.
       A run ends when play has reached a state that can never change again.
 
+    * ``attraction``  Discrete periods, all nodes at once.  Every node keeps
+      one attraction per strategy and all nodes share an experience weight N.
+      In a period every node picks strategy j with probability proportional
+      to exp(lambda x its attraction to j) (``sensitivity`` names lambda);
+      then N becomes rho x N + 1 and every attraction becomes
+      (phi x old N x old attraction + w x payoff) / new N, the payoff being
+      what the strategy earned or would have earned against the neighbours'
+      play of the period and w being 1 for the strategy played and delta for
+      the others.  ``decay`` names phi, ``experience_decay`` rho,
+      ``imagination`` delta, ``initial_experience`` N before the first period
+      and ``initial_attractions`` a vector parameter with the attractions
+      before the first period (one per strategy, or one number for all).
+      Play has no free initial condition (``start`` is not used): the first
+      period is drawn from the initial attractions.  There is no end state.
+
     ``default_steps`` is the number of steps of a run that gives no limit.
     """
 
     kind: Literal["matrix-game"] = "matrix-game"
-    procedure: Literal["log-linear", "regret-matching"]
+    procedure: Literal["log-linear", "regret-matching", "attraction"]
     states: tuple[str, ...]
     payoffs: str
-    start: str
+    start: str = ""
     sensitivity: str = ""
     inertia: str = ""
     default_steps: int | None = None
+    decay: str = ""
+    experience_decay: str = ""
+    imagination: str = ""
+    initial_experience: str = ""
+    initial_attractions: str = ""
 
     @model_validator(mode="after")
     def _check(self) -> MatrixGameRule:
         if len(self.states) < 2 or len(set(self.states)) != len(self.states):
             raise ValueError("needs at least two different strategies")
-        needed = "sensitivity" if self.procedure == "log-linear" else "inertia"
-        if not getattr(self, needed):
-            raise ValueError(f"{self.procedure} needs the field {needed}")
+        needed = {"log-linear": ("sensitivity", "start"), "regret-matching": ("inertia", "start"),
+                  "attraction": ("sensitivity", "decay", "experience_decay", "imagination",
+                                 "initial_experience", "initial_attractions")}[self.procedure]
+        for name in needed:
+            if not getattr(self, name):
+                raise ValueError(f"{self.procedure} needs the field {name}")
         return self
 
 
@@ -2257,6 +2280,75 @@ class AdaptiveFlowRule(_Frozen):
     open_above: str
 
 
+# ------------------------- E3 rule: equilibrium of a linear-quadratic game
+class ComplementsGameRule(_Frozen):
+    """The equilibrium of a game in which every node chooses an effort
+    x_i >= 0 and gets alpha x_i - (beta + gamma) x_i^2 / 2
+    - gamma x_i sum_{j != i} x_j + lambda x_i sum_j g_ij x_j, with g_ij the
+    weight of the link from i to j (1 without weights) (engine E3; a static
+    graph, directed or not, with non-negative weights).
+
+    With a = lambda / beta and b = (I - a G)^-1 1 = sum_k a^k G^k 1 (the
+    number of walks leaving each node, a walk of length k counted a^k times),
+    the only equilibrium is x = alpha b / (beta + gamma sum(b)), provided
+    beta > lambda x (largest eigenvalue of G).  ``benefit``, ``concavity``,
+    ``substitution`` and ``complementarity`` name alpha, beta, gamma and
+    lambda.
+
+    The model has no time.  One step of the engine adds the walks one link
+    longer to the sum (b <- 1 + a G b, started from b = 1), and a run ends
+    when the term added no longer changes the sum; the scalars and node values
+    reported come from a direct solution of the linear system.
+    """
+
+    kind: Literal["complements-game"] = "complements-game"
+    benefit: str
+    concavity: str
+    substitution: str
+    complementarity: str
+
+
+# ---------------- E4 rule: beliefs from private signals and neighbours' beliefs
+class SocialLearningRule(_Frozen):
+    """Agents that hold a belief (a probability for each of K possible states
+    of the world) and in every period mix the Bayesian update of their own
+    belief on a private signal with the beliefs their neighbours held before
+    (engine E4; a static graph, directed or not, weights allowed).
+
+    mu_i(t+1) = a_ii BU(mu_i(t); signal) + sum_j a_ij mu_j(t).  A link from i
+    to j means that i listens to j.  a_ii is the parameter named by
+    ``self_reliance`` (one number or one per node; 1 for a node that listens
+    to nobody) and the rest, 1 - a_ii, is shared among the nodes i listens to
+    in proportion to the link weights (equally without weights).
+
+    Signals.  Every agent sees one of two signals in a period, independently
+    of the others and of the past.  Agent i has one *marked* state,
+    1 + (i mod (K - 1)): its signal is the first one with probability
+    ``signal_marked`` if the marked state is the true one and with probability
+    ``signal_other`` in every other state (each one number or one per node),
+    so an agent can only tell its marked state from the rest.  ``n_states``
+    names K and ``truth`` the index of the true state.
+
+    ``start`` names a choice parameter: ``uniform`` gives every agent equal
+    beliefs in all states; ``seeded`` does so for the initially chosen nodes
+    only, the others giving the true state no probability at all and equal
+    beliefs in the rest.  ``states`` are the names of the states of the world
+    for the default K (with another K they are numbered); a node's state is
+    the state of the world it finds most likely.  ``default_steps`` is the
+    number of periods of a run that gives no limit.
+    """
+
+    kind: Literal["social-learning"] = "social-learning"
+    states: tuple[str, ...]
+    n_states: str
+    truth: str
+    self_reliance: str
+    signal_marked: str
+    signal_other: str
+    start: str
+    default_steps: int | None = None
+
+
 AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProcessRule
            | BranchingRule | LoadRule | StructuralRule
            | TemporalOdeRule | GroupUpdateRule | AgentRule | AssignmentRule | NetworkSolveRule
@@ -2288,7 +2380,8 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | MatrixGameRule | NeighbourLearningRule
            | DepositRunRule | LeverageCycleRule
            | IntegrodifferenceRule
-           | AdaptiveFlowRule)
+           | AdaptiveFlowRule
+           | ComplementsGameRule | SocialLearningRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 

@@ -44,8 +44,8 @@ def how(spec: ModelSpec, rule: Any) -> list[str] | None:
             "the run goes on until the step limit (500 periods unless you set another); no time "
             "limit is needed.",
         ]
-    if not isinstance(rule, MatrixGameRule):
-        return None
+    if not isinstance(rule, MatrixGameRule) or rule.procedure == "attraction":
+        return None  # the attraction procedure is explained in explain_games2
     start = ("At the start the chosen nodes use strategy 1 and all others strategy 0; with start "
              "'uniform' every node gets a strategy at random instead.")
     if rule.procedure == "log-linear":
@@ -97,7 +97,7 @@ def watch(spec: ModelSpec, rule: Any) -> list[str] | None:
             "The same network with a larger θ: results are more informative and the new action "
             "spreads faster.",
         ]
-    if not isinstance(rule, MatrixGameRule):
+    if not isinstance(rule, MatrixGameRule) or rule.procedure == "attraction":
         return None
     if rule.procedure == "log-linear":
         return [
@@ -133,7 +133,7 @@ def hints(spec: ModelSpec, graph: Any, p: dict[str, Any]) -> list[str]:
         return []
     if isinstance(rule, NeighbourLearningRule):
         return _learning_hints(rule, graph, p)
-    if not isinstance(rule, MatrixGameRule):
+    if not isinstance(rule, MatrixGameRule) or rule.procedure == "attraction":
         return []
     try:
         g = results._matrix(np.asarray(p[rule.payoffs], np.float64).ravel())
