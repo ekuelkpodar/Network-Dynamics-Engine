@@ -50,6 +50,7 @@ from . import explain_growthflow as explain_growthflow
 from . import explain_intensity as explain_intensity
 from . import explain_learning as explain_learning
 from . import explain_markets as explain_markets
+from . import explain_markets2 as explain_markets2
 from . import explain_mobility as explain_mobility
 from . import explain_opinion2 as explain_opinion2
 from . import explain_organisations as explain_organisations
@@ -154,6 +155,8 @@ def how_it_works(spec: ModelSpec, variant: str | None = None) -> list[str]:
         return walks3
     if (markets := explain_markets.how(spec, rule)) is not None:
         return markets
+    if (markets2 := explain_markets2.how(spec, rule)) is not None:
+        return markets2
     if (evolution := explain_evolution.how(spec, rule)) is not None:
         return evolution
     if (cooperation := explain_cooperation.how(spec, rule)) is not None:
@@ -1473,6 +1476,8 @@ def threshold_hints(spec: ModelSpec, graph: Any, p: dict[str, Any]) -> list[dict
         hint(text)
     for text in explain_markets.hints(spec, graph, p):
         hint(text)
+    for text in explain_markets2.hints(spec, graph, p):
+        hint(text)
     for text in explain_banking.hints(spec, graph, p):
         hint(text)
     if getattr(graph, "kind", "none") != "static":
@@ -1546,6 +1551,8 @@ def what_to_watch(spec: ModelSpec, variant: str | None = None) -> list[str]:
         return walks3
     if (markets := explain_markets.watch(spec, rule)) is not None:
         return markets
+    if (markets2 := explain_markets2.watch(spec, rule)) is not None:
+        return markets2
     if (evolution := explain_evolution.watch(spec, rule)) is not None:
         return evolution
     if (cooperation := explain_cooperation.watch(spec, rule)) is not None:

@@ -4393,3 +4393,6 @@ from .catalogue_cascades3 import BLOCKED_CASCADES3, CASCADES3_SPECS  # noqa: E40
 
 SPECS = (*SPECS, *CASCADES3_SPECS)
 BLOCKED.update(BLOCKED_CASCADES3)
+from .catalogue_markets2 import MARKETS2_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *MARKETS2_SPECS)

@@ -14,6 +14,7 @@ from . import e4_growth as _e4_growth  # noqa: F401  (registers its differential
 from . import e4_interface as _e4_interface  # noqa: F401  (registers its differential-equation system)
 from . import e4_markets as _e4_markets  # noqa: F401  (registers its differential-equation system)
 from . import e4_neural as _e4_neural  # noqa: F401  (registers its differential-equation systems)
+from . import e4_ratecontrol as _e4_ratecontrol  # noqa: F401  (registers its differential-equation systems)
 from . import e4_seizure as _e4_seizure  # noqa: F401  (registers its differential-equation system)
 from . import e4_spatial as _e4_spatial  # noqa: F401  (registers its differential-equation system)
 from . import e4_spiking as _e4_spiking  # noqa: F401  (registers its differential-equation systems)
@@ -23,6 +24,7 @@ from . import e4_transients as _e4_transients  # noqa: F401  (registers its syst
 from . import e12_argument as _e12_argument  # noqa: F401  (registers its agent model)
 from . import e12_barter as _e12_barter  # noqa: F401  (registers its agent model)
 from . import e12_collective as _e12_collective  # noqa: F401  (registers its agent models)
+from . import e12_formation as _e12_formation  # noqa: F401  (registers its agent model)
 from . import e12_medium as _e12_medium  # noqa: F401  (registers its agent model)
 from . import e12_pairwise as _e12_pairwise  # noqa: F401  (registers its agent models)
 from . import e12_social as _e12_social  # noqa: F401  (registers its agent models)
@@ -40,6 +42,7 @@ from .e1_games import MatrixGameEngine
 from .e1_group import GroupUpdateEngine
 from .e1_households import TwoLevelMixingEngine
 from .e1_imitation import ImitationEngine
+from .e1_jobs import JobContactEngine
 from .e1_layers import LoadPropagationEngine
 from .e1_market import PopularityMarketEngine
 from .e1_neighbour_learning import NeighbourLearningEngine
@@ -197,6 +200,7 @@ RULE_ENGINES: dict[tuple[str, str], Engine] = {
     ("E3", "expressed-private-opinion"): ExpressedPrivateEngine(),
     ("E6", "influence-graph"): InfluenceGraphEngine(),
     ("E2", "transmission-delay"): TransmissionDelayEngine(),
+    ("E1", "job-contact"): JobContactEngine(),
 }
 
 
