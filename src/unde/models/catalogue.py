@@ -4427,3 +4427,6 @@ from .catalogue_circuits import BLOCKED_CIRCUITS, CIRCUITS_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *CIRCUITS_SPECS)
 BLOCKED.update(BLOCKED_CIRCUITS)
+from .catalogue_navigation import NAVIGATION_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *NAVIGATION_SPECS)

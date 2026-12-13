@@ -225,6 +225,13 @@ RULE_ENGINES: dict[tuple[str, str], Engine] = {
     ("E1", "feature-copy"): FeatureCopyEngine(),
     ("E12", "relocation"): RelocationEngine(),
 }
+from .e3_pumped import PumpedDiffusionEngine  # noqa: E402
+from .e4_headway import HeadwayControlEngine  # noqa: E402
+from .e10_navigation import GreedyNavigationEngine  # noqa: E402
+
+RULE_ENGINES.update({("E10", "greedy-navigation"): GreedyNavigationEngine(),
+                     ("E4", "headway-control"): HeadwayControlEngine(),
+                     ("E3", "pumped-diffusion"): PumpedDiffusionEngine()})
 
 
 def engine_for(code: str, rule: object) -> Engine:
