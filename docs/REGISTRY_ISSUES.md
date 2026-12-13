@@ -9518,3 +9518,141 @@ PM-129 and PM-016 implemented and verified; PM-130 blocked.
   work for the influence graph and for rates read from weights). Per-node
   rates of PM-129 can be typed as a list, which is impractical for large
   networks.
+
+## 18.F bursts package
+
+Models PM-121 (Izhikevich network), PM-126 (CASCADE), PM-165 (SEIZ rumor).
+For none of the three does `source_access.json` list an open copy.
+
+### 18.F.1 PM-121 Izhikevich network: implemented
+
+- **Source read.** E. M. Izhikevich, "Simple model of spiking neurons", IEEE
+  Trans. Neural Networks 14(6), 1569-1572 (2003), doi 10.1109/tnn.2003.820440:
+  the published article (journal page numbers and DOI on the pages), fetched
+  by a plain request from the author's own site
+  (izhikevich.org/publications/spikes.pdf). All four pages were read as text;
+  the figures were not measured. The parameter values of the cell types that
+  appear only inside Fig. 2 (an image) were not used; those used are the ones
+  printed in Sections II to IV.
+- **What is implemented.** The program printed in Section IV, statement by
+  statement: 800 excitatory and 200 inhibitory neurons, the random neuron
+  parameters, the full random weight matrix `[0.5*rand, -rand]` (self-links
+  included, as in the program), the normal input of strength 5 and 2 drawn
+  every millisecond, v = -65 and u = b v at the start, reset before the
+  update, two half steps of 0.5 ms for v and one step of 1 ms for u.
+- **Registry and source.** (a) The registry assigns engine E5 (point
+  processes); the model is deterministic hybrid dynamics with noise (already
+  noted in 4.2). The spec keeps the code E5 and is run by the
+  differential-equation engine (the implementation of E4, registered under E5
+  for rules of kind `ode`) through its hook for fixed-step schemes with resets,
+  like PM-185. (b) The registry claims a static network. The source's
+  network is its random weight matrix between all pairs; the model therefore
+  runs without a network to give and draws the matrix itself. A run on a given
+  weighted network is not implemented: the program does not say which neurons
+  of a given network are inhibitory, and it was not invented.
+- **Additions marked as ours.** A factor `heterogeneity` in front of the
+  source's spreads (1 in the source; 0 makes all neurons of a kind alike, which
+  is needed to study one cell type); upper bounds of the weights and inputs
+  (1000) and of the number of neurons (3000: the weight matrix is dense). The
+  step of 1 ms is not a parameter: the program gives the noise per step and the
+  source does not say how it scales with the step.
+- **Published numbers.** "Mean firing rates around 8 Hz": measured 7.56 Hz
+  over 20 seeds of 1000 ms (7.20 to 7.83; excitatory 7.60, inhibitory 7.41).
+  Asserted as 8 ± 1 Hz. "Episodes of synchronized firings in the alpha and
+  gamma frequency range (10 and 40 Hz)": the strongest line of the spectrum of
+  the population activity is at 7 or 8 Hz in 18 of 20 runs (asserted as lying
+  between 5 and 15 Hz); the power between 30 and 45 Hz is raised (30 to 45
+  times the level above 100 Hz) but forms no separate peak, so the gamma
+  rhythm is **not asserted**.
+- **Not confirmed.** "Neurons fire Poisson spike trains": the intervals
+  between the spikes of single neurons have a coefficient of variation of
+  0.36 on average (every 50th neuron, 20 runs), far below the 1 of a Poisson
+  train; the neurons fire once per cycle of the slow rhythm. Not asserted in
+  any test. The source's random numbers are those of its own software, so no
+  run can be compared with Fig. 3 spike by spike.
+- **Cell types (Section III).** At the program's resolution of 1 ms a single
+  neuron with I = 10 shows what the text says: RS a short first interval and
+  longer ones after (27, then 47 to 64 ms), IB a burst and then single spikes,
+  CH bursts of three to four spikes recurring every 48 ms (the source: "as
+  high as 40 Hz"), FS more than three times the spikes of RS. The intervals
+  are not smooth at 1 ms (RS: 47, 49, 64, 57, 50); Fig. 2 used 0.1 ms and was
+  not reproduced numerically.
+- **Own algebra, marked as such.** Resting potential (lower root of
+  0.04 v² + (5 − b) v + 140 + I = 0: −70 mV for b = 0.2) and the input at which
+  the resting state loses stability (3.7975 for a = 0.02, b = 0.2). The engine
+  agrees: silent at I = 3.7, firing at I = 3.8.
+- **Run time.** One run of the source's network (1000 neurons, 1000 ms):
+  about 0.12 s for the steps, 0.25 s through `simulate`.
+
+### 18.F.2 PM-126 CASCADE: blocked, source not accessible
+
+- The registry's source: Dobson, Carreras, Newman, "A loading-dependent model
+  of probabilistic cascading failure", Probability in the Engineering and
+  Informational Sciences 19, 15-32 (2005), doi 10.1017/s0269964805050023.
+- Plain requests made: the DOI (Cambridge page: abstract only); OpenAlex and
+  Unpaywall (closed, no open location) and Semantic Scholar (closed); OSTI
+  (no record found by title); the first author's page
+  iandobson.ece.iastate.edu/PAPERS/dobsonPEIS05.pdf and its home page (both
+  answered "Request Rejected"); dobson.ece.iastate.edu (connection refused by
+  the proxy, 502); the addresses of the authors' preprint that OpenAlex lists
+  from CiteSeerX (eceserv0.ece.wisc.edu/~dobson/PAPERS/dobsonPEIS05.pdf,
+  web.ornl.gov/sci/fed/Theory/publication/pub2004/cascadePEIS-8.pdf,
+  pserc.wisc.edu/.../dobsoncascadepreprint03.pdf: all redirect to home
+  pages); CiteSeerX itself (redirects to a web.archive.org snapshot; the
+  connection was reset, and a direct request for an archive snapshot was
+  refused by the session's permission system, so the archive was not tried
+  another way). An arXiv search by title found nothing.
+- Other papers by the same authors on the same model (conference papers of
+  2002 to 2004) are different papers and were not used.
+- Nothing was implemented. To unblock: a copy of the article, or the owner's
+  approval of the authors' preprint if it differs from the article.
+
+### 18.F.3 PM-165 SEIZ rumor: implemented as the source defines it
+
+- **Source read.** Jin, Dougherty, Saraf, Cao, Ramakrishnan, "Epidemiological
+  modeling of news and rumors on Twitter", SNA-KDD '13 (ACM 2013), doi
+  10.1145/2501025.2501027: the workshop paper (ACM copyright block of SNA-KDD
+  '13 on its first page), fetched by a plain request from the last author's
+  page (people.cs.vt.edu/naren/papers/news-rumor-epi-snakdd13.pdf). The whole
+  text, the tables and the captions were read; the figures were not measured.
+- **Registry and source disagree; the source is clear.** The registry lists a
+  stochastic multi-state model on a static network for engine E1. The paper
+  defines four ordinary differential equations (Eq. 2a-2d) for a mixed
+  population: no network, no randomness. That is what is implemented, without
+  a network; the spec keeps the code E1 and is run by the differential-equation
+  engine (registered under E1 for rules of kind `ode`). No network version was
+  invented.
+- **No default comes from the source.** Every rate, probability, initial
+  number and N are fitted to tweet counts and none of the fitted values is
+  printed (only the three ratios of Table 4 for one event). All ten defaults
+  are marked as chosen, with the reason. The paper's central results (fit
+  errors of Table 3, the R_SI values of Fig. 16) need its tweet data, which
+  are not published, and cannot be reproduced; no test claims them.
+- **Reading made.** N is taken as the sum of the four initial numbers (the
+  equations keep that sum constant, and Section 4.3 says N is constant). The
+  source fits N and the initial numbers as separate unknowns and does not say
+  whether its fitted N equals their sum.
+- **Misprint.** Table 2 prints the effective rate of S -> I as "βρ"; Eq. 2c
+  and Table 4 show it is βp.
+- **Checks.** Conservation and signs of Eq. 2; two reductions to the logistic
+  equation with known solutions (own derivation: β = 0, and p = 1 without
+  skeptics); the source's own forward Euler (Section 4.4), written
+  independently, converges to the engine at first order and differs by under
+  1% of N at the source's step of 0.05; Eq. 3.
+- **Run time.** One run: about 0.04 s.
+
+### 18.F.4 Shared code touched by the package
+
+- `spec.py`: two names added to the systems of `OdeRule`
+  (`izhikevich-network`, `seiz`) with their description.
+- `engines/__init__.py`: `RULE_ENGINES` gains `("E5", "ode")` and
+  `("E1", "ode")`, both the differential-equation engine under that code
+  (`FiledOdeEngine`), so that a model the registry files under E5 or E1 but
+  whose source defines differential equations keeps its registry code.
+- New modules: `engines/e4_bursts.py`, `models/catalogue_bursts.py`,
+  `explain_bursts.py`, `analytic_bursts.py`.
+- One-line hooks in `engines/__init__.py`, `explain.py`, `analytic.py`,
+  `models/catalogue.py`.
+- The web interface needs no change to run the two models (no network,
+  numeric parameters, a time limit). It has no raster plot: the list of spikes
+  of PM-121 is stored with a single run but not drawn.

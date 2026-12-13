@@ -378,6 +378,13 @@ class OdeRule(_Frozen):
     * ``stommel``  no network; salinity x and temperature y of one of two vessels
       that exchange water at the rate |f|, dy/dtau = 1 - y - |f| y,
       dx/dtau = delta (1 - x) - |f| x, lambda f = -y + R x (Stommel 1961).
+    * ``izhikevich-network``  no network to give: excitatory and inhibitory
+      neurons with dv/dt = 0.04 v^2 + 5 v + 140 - u + I, du/dt = a (b v - u) and
+      the reset v <- c, u <- u + d at v = 30 mV, every neuron coupled to every
+      neuron by random weights, advanced with the fixed 1 ms scheme of the
+      source's program (Izhikevich 2003, Eqs. 1-3 and Section IV).
+    * ``seiz``  no network; susceptible, exposed, infected and skeptic numbers of
+      a mixed population (Jin, Dougherty, Saraf, Cao, Ramakrishnan 2013, Eq. 2).
     """
 
     kind: Literal["ode"] = "ode"
@@ -392,7 +399,8 @@ class OdeRule(_Frozen):
                     "log-periodic",
                     "epileptor",
                     "interface-growth",
-                    "lorenz96", "stommel"]
+                    "lorenz96", "stommel",
+                    "izhikevich-network", "seiz"]
     variables: tuple[str, ...]
 
 
