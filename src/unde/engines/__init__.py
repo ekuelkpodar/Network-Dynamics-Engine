@@ -13,6 +13,7 @@ from . import e4_boxes as _e4_boxes  # noqa: F401  (registers its differential-e
 from . import e4_growth as _e4_growth  # noqa: F401  (registers its differential-equation systems)
 from . import e4_interface as _e4_interface  # noqa: F401  (registers its differential-equation system)
 from . import e4_markets as _e4_markets  # noqa: F401  (registers its differential-equation system)
+from . import e4_mutation as _e4_mutation  # noqa: F401  (registers its differential-equation system)
 from . import e4_neural as _e4_neural  # noqa: F401  (registers its differential-equation systems)
 from . import e4_seizure as _e4_seizure  # noqa: F401  (registers its differential-equation system)
 from . import e4_spatial as _e4_spatial  # noqa: F401  (registers its differential-equation system)
@@ -51,6 +52,7 @@ from .e1_reinforced import ReinforcedWalkEngine
 from .e1_renewal import RenewalContagionEngine
 from .e1_rewire import ActivityRewiringEngine
 from .e1_rotor import RotorWalkEngine
+from .e1_selection import GraphSelectionEngine, ImageScoringEngine
 from .e1_step import StepContagionEngine
 from .e1_traffic import VehicleCellEngine
 from .e1_traps import TrapHoppingEngine
@@ -197,6 +199,8 @@ RULE_ENGINES: dict[tuple[str, str], Engine] = {
     ("E3", "expressed-private-opinion"): ExpressedPrivateEngine(),
     ("E6", "influence-graph"): InfluenceGraphEngine(),
     ("E2", "transmission-delay"): TransmissionDelayEngine(),
+    ("E1", "graph-selection"): GraphSelectionEngine(),
+    ("E1", "image-scoring"): ImageScoringEngine(),
 }
 
 

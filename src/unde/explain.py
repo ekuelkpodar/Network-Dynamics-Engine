@@ -38,6 +38,7 @@ from . import explain_economy as explain_economy
 from . import explain_editwar as explain_editwar
 from . import explain_epidemic2 as explain_epidemic2
 from . import explain_evolution as explain_evolution
+from . import explain_evolution2 as explain_evolution2
 from . import explain_exchange as explain_exchange
 from . import explain_finance as explain_finance
 from . import explain_finance2 as explain_finance2
@@ -128,6 +129,8 @@ def _a(word: str) -> str:
 def how_it_works(spec: ModelSpec, variant: str | None = None) -> list[str]:
     """The model's rule as a list of plain sentences."""
     rule = spec.rule_for(variant)
+    if (evolution2 := explain_evolution2.how(spec, rule)) is not None:
+        return evolution2
     if (cascades3 := explain_cascades3.how(spec, rule)) is not None:
         return cascades3
     if (fronts := explain_fronts.how(spec, rule)) is not None:
@@ -1471,6 +1474,8 @@ def threshold_hints(spec: ModelSpec, graph: Any, p: dict[str, Any]) -> list[dict
         hint(text)
     for text in explain_cascades3.hints(spec, graph, p):
         hint(text)
+    for text in explain_evolution2.hints(spec, graph, p):
+        hint(text)
     for text in explain_markets.hints(spec, graph, p):
         hint(text)
     for text in explain_banking.hints(spec, graph, p):
@@ -1520,6 +1525,8 @@ def threshold_hints(spec: ModelSpec, graph: Any, p: dict[str, Any]) -> list[dict
 def what_to_watch(spec: ModelSpec, variant: str | None = None) -> list[str]:
     """The quantities a run reports, in words."""
     rule = spec.rule_for(variant)
+    if (evolution2 := explain_evolution2.watch(spec, rule)) is not None:
+        return evolution2
     if (cascades3 := explain_cascades3.watch(spec, rule)) is not None:
         return cascades3
     if (fronts := explain_fronts.watch(spec, rule)) is not None:
