@@ -4404,3 +4404,7 @@ BLOCKED.update(BLOCKED_BURSTS)
 from .catalogue_protocols import PROTOCOLS_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *PROTOCOLS_SPECS)
+from .catalogue_swarms import BLOCKED_SWARMS, SWARMS_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *SWARMS_SPECS)
+BLOCKED.update(BLOCKED_SWARMS)

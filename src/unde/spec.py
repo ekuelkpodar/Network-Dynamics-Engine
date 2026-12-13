@@ -739,13 +739,19 @@ class AgentRule(_Frozen):
     * ``knowledge-barter``  linked agents hold vectors of knowledge and trade
       when each is ahead of the other in some category; the one behind gains a
       share of the difference.
+    * ``cucker-smale``  birds in space: each adjusts its velocity towards that
+      of every other bird, with a weight that decays with their distance.
+    * ``burglary``  burglars walk on a lattice of houses towards attractive
+      ones; a burglary removes the burglar and raises the attractiveness of
+      the house, which decays and spreads to the neighbouring houses.
     """
 
     kind: Literal["agent"] = "agent"
     model: Literal["vicsek", "hegselmann-krause", "deffuant-weisbuch", "naming-game",
                    "minority-game", "coda", "kinetic-exchange",
                    "information-cascade", "meme-competition", "swarmalators",
-                   "argument-exchange", "shared-medium", "knowledge-barter"]
+                   "argument-exchange", "shared-medium", "knowledge-barter",
+                   "cucker-smale", "burglary"]
 
 
 # ---------------------------------------------------------------- E8 rules

@@ -63,6 +63,7 @@ from . import explain_queues as explain_queues
 from . import explain_social as explain_social
 from . import explain_social2 as explain_social2
 from . import explain_spatial as explain_spatial
+from . import explain_swarms as explain_swarms
 from . import explain_transients as explain_transients
 from . import explain_walks2 as explain_walks2
 from . import explain_walks3 as explain_walks3
@@ -239,6 +240,8 @@ def how_it_works(spec: ModelSpec, variant: str | None = None) -> list[str]:
         return learning
     if (organisations := explain_organisations.how(spec, rule)) is not None:
         return organisations
+    if (swarms := explain_swarms.how(spec, rule)) is not None:
+        return swarms
     if (games2 := explain_games2.how(spec, rule)) is not None:
         return games2
     if (economy := explain_economy.how(spec, rule)) is not None:
@@ -1446,6 +1449,8 @@ def threshold_hints(spec: ModelSpec, graph: Any, p: dict[str, Any]) -> list[dict
         hint(text)
     for text in explain_organisations.hints(spec, graph, p):
         hint(text)
+    for text in explain_swarms.hints(spec, graph, p):
+        hint(text)
     for text in explain_games2.hints(spec, graph, p):
         hint(text)
     for text in explain_economy.hints(spec, graph, p):
@@ -1643,6 +1648,8 @@ def what_to_watch(spec: ModelSpec, variant: str | None = None) -> list[str]:
         return learning
     if (organisations := explain_organisations.watch(spec, rule)) is not None:
         return organisations
+    if (swarms := explain_swarms.watch(spec, rule)) is not None:
+        return swarms
     if (games2 := explain_games2.watch(spec, rule)) is not None:
         return games2
     if (economy := explain_economy.watch(spec, rule)) is not None:
