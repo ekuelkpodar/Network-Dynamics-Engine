@@ -290,3 +290,26 @@ PM-226 was not timed here (it needs a weighted network; its package measured
 | PM-159 metapopulation, scale-free network of 10,000 nodes, defaults, 1,000 steps | 1.0 s |
 | PM-311 lateral inhibition, ring of 2,500 cells, to time 60 | 0.33 s |
 | PM-315 edit conflicts, 3,000 agents, defaults, 1,000 steps | 0.11 s |
+
+## Models added in batch 12
+
+Same machine (4 cores, shared), machine otherwise idle, best of three runs
+(two for PM-221, PM-323, PM-245 and PM-249). Single runs. Run lengths are
+the settings given, not a statement about where each run ended.
+
+| What | Time |
+|---|---|
+| PM-102 signed cascade, scale-free network of 10,000 nodes, 10 seeds, defaults | 0.006 s |
+| PM-305 local public goods, scale-free network of 10,000 nodes, defaults | 0.007 s |
+| PM-273 tag-based cooperation, defaults (100 agents), 1,000 generations | 0.076 s |
+| PM-114 logit response, scale-free network of 1,000 nodes, to time 20 | 0.006 s |
+| PM-272 learning from neighbours, scale-free network of 1,000 nodes, 5 seeds | 0.019 s |
+| PM-303 regret matching, scale-free network of 1,000 nodes, 1,000 steps | 0.043 s |
+| PM-221 Epileptor, defaults, to time 1,000 | 0.20 s |
+| PM-323 integrodifference invasion, defaults | 2.1 s |
+| PM-143 reinforced Poisson process, defaults, one paper | 0.005 s |
+| PM-145 Hawkes intensity process, defaults | 0.041 s |
+| PM-254 Allen–Gale contagion, ring of 1,000 banks, defaults | 0.33 s |
+| PM-252 leverage cycle, defaults | 0.016 s |
+| PM-245 KPZ interface growth, defaults (256 sites), to time 100 | 0.23 s |
+| PM-249 adaptive flow network, 30 × 30 torus, one source and one sink, to time 50 | 1.6 s |

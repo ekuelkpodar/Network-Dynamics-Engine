@@ -44,6 +44,13 @@ const NO_NETWORK = [
   ['Bouchaud trap', '1000', null, []],
   ['Jain', null, '300', []],
   ['Tangled Nature', null, '300', []],
+  ['Tag-based cooperation', null, '100', []],
+  ['Reinforced Poisson', null, null, []],
+  ['Hawkes intensity', null, null, []],
+  ['Leverage cycle', null, '200', []],
+  ['Epileptor', '50', null, []],
+  ['Integrodifference', null, '10', []],
+  ['KPZ', '5', null, []],
   ['Kinase signalling', '1000', null, []],
   ['Swarmalators', null, '100', [[/Number of agents/, '100']]],
   ['Explosive percolation', null, null, [[/nodes/i, '20000']]],
@@ -68,6 +75,13 @@ const ON_NETWORK = [
   ['Lateral inhibition', '20', null, []],
   ['Continuous-time quantum', '5', null, []],
   ['Rotor-router', null, null, []],
+  ['Independent Cascade with negative', null, null, []],
+  ['Local public goods', null, null, []],
+  ['Logit response', '20', null, []],
+  ['Learning from neighbours', null, null, []],
+  ['Regret matching', null, '200', []],
+  ['Allen-Gale', null, null, []],
+  ['Adaptive flow', '20', null, []],
 ];
 
 (async () => {
