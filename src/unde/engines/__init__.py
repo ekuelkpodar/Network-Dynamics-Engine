@@ -45,6 +45,7 @@ from .e1_opinion import OpinionUpdateEngine
 from .e1_packets import TrafficEpidemicEngine
 from .e1_pair import PairInfluenceEngine
 from .e1_recovery import FailureRecoveryEngine
+from .e1_reinforced import ReinforcedWalkEngine
 from .e1_renewal import RenewalContagionEngine
 from .e1_rewire import ActivityRewiringEngine
 from .e1_rotor import RotorWalkEngine
@@ -64,6 +65,7 @@ from .e4_metapop import ReactionDiffusionEngine
 from .e4_ode import OdeEngine
 from .e4_temporal import TemporalOdeEngine
 from .e4_tipping import TippingCascadeEngine
+from .e4_wave import GraphWaveEngine
 from .e5_activity import CascadingPoissonEngine, DiscountedGrowthEngine, SpikeChainEngine
 from .e5_intensity import IntensityRecursionEngine
 from .e5_point import PointProcessEngine
@@ -85,6 +87,7 @@ from .e10_choice import EdgeChoiceEngine
 from .e10_clusters import ClusterDemandEngine
 from .e10_extinction import ExtinctionEngine
 from .e10_growth import DirectedPercolationEngine, InvasionEngine
+from .e10_marching import FastMarchingEngine
 from .e10_structural import StructuralEngine
 from .e11_clearing import ClearingEngine
 from .e11_deposits import DepositRunEngine
@@ -170,6 +173,9 @@ RULE_ENGINES: dict[tuple[str, str], Engine] = {
     ("E2", "demand-deposit"): DemandDepositEngine(),
     ("E7", "dispatch-cascade"): DispatchCascadeEngine(),
     ("E13", "ac-power-flow"): PowerFlowEngine(),
+    ("E1", "reinforced-walk"): ReinforcedWalkEngine(),
+    ("E4", "graph-wave"): GraphWaveEngine(),
+    ("E10", "fast-marching"): FastMarchingEngine(),
 }
 
 

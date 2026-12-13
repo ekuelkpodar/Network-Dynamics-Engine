@@ -8123,3 +8123,177 @@ Read in full (Secs. 1 to 4); the reference list was not read.
   has none (agents meet only through the price). Of its key parameters,
   the "learning rate" is the source's k, the "rule-set size" 100 and the
   "risk aversion" 0.5.
+## 16.F fronts package
+
+Models: PM-322 Reinforced random walk (engine E1, implemented), PM-041 Wave
+equation on graphs (engine E4, implemented), PM-043 Eikonal (first arrival)
+(engine E10, implemented). Each entry is also in the notes of the model's
+spec. Trial scripts and the downloaded papers are kept outside the
+repository.
+
+### 16.F.1 PM-322 Reinforced random walk: arXiv version of the survey read; rule stated in full; one misprint; no published number to reproduce
+
+Source read: Pemantle, "A survey of random processes with reinforcement",
+Probability Surveys 4, 1-79 (2007), doi 10.1214/07-PS094, as arXiv
+math/0610076v2, which carries the journal's header and page numbers. The
+publisher's address answered a plain request with a page that held no
+article. Read: Sec. 1, the reinforced-walk part of Sec. 2.1, the start of
+Sec. 2.2, Sec. 5 (5.1 to 5.4) and the opening of Sec. 6.1. Secs. 3 and 4
+(urn models and their applications), 2.3 to 2.5 (methods) and the rest of
+Sec. 6 concern other processes and were not read.
+
+- **The source is a survey.** The registry cites it for the model; the rule
+  of the edge-reinforced walk is stated in it in full (weights 1 at the
+  start, the next link chosen in proportion to the weights, the crossed
+  link's weight raised by c), so it was implemented from the survey and no
+  other paper was used.
+- **Misprint.** Eq. (2.2) writes the weight as 1 + c times the number of
+  crossings counted from k = 1, which leaves out the first step (X_0 to
+  X_1). The sentence beside it and the definition in Sec. 5 count every
+  crossing. Every crossing is counted; this is also what makes the urn
+  description of Sec. 5.1 hold, which the tests check.
+- **Variants.** Main rule: every crossing reinforces. Variant `once`: only
+  the first crossing does (the once-reinforced walk of Sec. 6.1 with the
+  same increment). Not implemented: the vertex-reinforced walk (Eq. 2.4
+  counts visits from time 1 on and leaves open whether the start node
+  counts as visited), general reinforcement sequences, the continuous-time
+  process of Sec. 5.4.
+- **Parameter.** `increment` c, default 1: the source's definition in
+  Sec. 5 (the weight "is one more than the number of times the edge has
+  been traversed in either direction"); Sec. 5.1 generalises it to "an
+  arbitrary constant c > 0". For the `once` variant the source names no
+  particular increment; the same default is used. On a network with link
+  weights the weights are the starting weights (Remark 5.4 allows
+  arbitrary ones).
+- **What is checked.** Exact enumeration of all paths of a short walk
+  against an ensemble (chi-square); the Pólya urns of Sec. 5.1 on a star
+  (start node: one ball per link, 2c added) and on a path (other node: the
+  link it was entered by starts at 1 + c); the equal probability of two
+  paths with the same transition counts (Theorem 5.1); the kernel against
+  the definition step by step; c = 0 against the ordinary random walk.
+- **Not tested.** The density of the limiting weights on a general graph
+  (Eq. 5.1) and the recurrence threshold of Theorem 5.2 on the infinite
+  binary tree: the first needs a homology basis of the graph, the second an
+  infinite tree. The survey reports no simulation numbers.
+- **Registry row.** Consistent with the source as far as it goes.
+
+### 16.F.2 PM-041 Wave equation on graphs: journal file read in full; the registry describes the vertex-based equation, the paper's subject is the edge-based one; both implemented; two misprints
+
+Source read: Friedman and Tillich, "Wave equations for graphs and the
+edge-based Laplacian", Pacific Journal of Mathematics 216(2), 229-266
+(2004), the journal's own file (msp.org), all of it.
+
+- **Registry against paper.** The registry row speaks of masses and springs
+  and the Laplacian L, which is the paper's "vertex-based" wave equation
+  u_tt = −Δ_V u. The paper states that equation in order to show that it
+  has no finite speed of propagation, and is about another one, the
+  "edge-based" equation on the links as strings (finite speed 1). The paper
+  is clear about both, so both are implemented: the main rule is the
+  vertex-based equation (what the registry describes), the variant `edge`
+  the edge-based one.
+- **Edge-based equation: what is followed.** Only the displacements of the
+  nodes at whole multiples of 1/c, which Theorem 4.9 gives exactly
+  (u(k) = T_k(Ã) u(0) for a start at rest, Ã the normalised adjacency
+  matrix). Between those times and along the links the solution depends on
+  the initial shape along every link, which a network does not carry.
+- **Misprints.** (1) Sec. 4.6 says "(2/d) − 2 of the wave comes back";
+  Theorem 4.10 just below, and the calculation, give (2/d) − 1. (2) The
+  small-time form of the vertex-based solution is printed with a factor
+  (−1)^d; the leading term is +t^(2d) N/(2d)!, as the paper's own next
+  words ("u(x, t) > 0") need. A first version of the test used the printed
+  sign and failed by exactly that sign; the test now uses the positive
+  sign and says why.
+- **Parameter.** `c`, default 1 (Sec. 4: coefficients 1 in both equations,
+  "finite wave speed equal to 1"). For the vertex-based equation c only
+  rescales time; it is not a speed of propagation there.
+- **What is checked.** Vertex: the run against cos(t sqrt(Δ)) from an
+  eigen-decomposition (unweighted, random and weighted networks), the
+  small-time form, conservation of energy and of the sum. Edge: the run
+  against Chebyshev polynomials of Ã computed from its eigenvalues, the
+  d'Alembert solution on a path (method of images), Theorem 4.10 on stars
+  with 3, 4 and 7 links, exact rest beyond distance k at step k against
+  immediate motion everywhere in the vertex equation, the frequencies of
+  Theorem 3.5 on a ring, and the scaling of time with c.
+- **Not implemented.** Boundary vertices with Dirichlet or mixed
+  conditions, links of unequal length, variable coefficients, the mixed
+  equations. The applications of Sec. 5 are inequalities about graphs and
+  are not tested.
+
+### 16.F.3 PM-043 Eikonal (first arrival): author's manuscript read; the method is defined on a grid, not on a general network; no published arrival times
+
+Source read: Sethian, "A fast marching level set method for monotonically
+advancing fronts", Proc. Natl. Acad. Sci. USA 93, 1591-1595 (1996), as the
+author's manuscript of the same paper (dated Oct. 20, 1995, "Submitted for
+Publication: Proceedings of the National Academy of Sciences", 17 pages),
+the file the author's own publication list gives under the article. All 15
+pages of text were read (as page images: the file's fonts give no usable
+text layer); the last two pages are references.
+
+- **Why the manuscript.** The journal's address answered HTTP 403; the open
+  copy at PubMed Central (PMC39986) and at Europe PMC answered with an
+  automated-access check or a page without the article. No check was
+  evaded. Section and equation numbers in the spec are the manuscript's;
+  the printed article may differ in wording and numbering, which was not
+  compared.
+- **Grid, not network.** The registry lists the model among network
+  dynamics; the source's method (the upwind scheme of Eq. 8) is defined on
+  a rectangular grid in two or three dimensions and needs the coordinate
+  directions. The model therefore runs only on a square or cubic lattice
+  built by the `lattice` generator and refuses any other network at the
+  check, with the reason. No scheme for general networks was invented.
+- **Start.** Main rule: the source's set-up, a flat front on the first row
+  (T = 0 there, T = dy/F on the next row, as in step 1 of the algorithm).
+  Variant `sources`: the front starts on given points (alive, T = 0). This
+  replaces the source's Sec. 4.2 (an arbitrary initial curve, initialised
+  by a level set method the paper only refers to), which is not
+  implemented.
+- **Open sides.** The source uses periodic boundaries "where required" and
+  does not say what it does at an open side. Reading used: no neighbour
+  beyond an open side, the corresponding difference left out.
+- **Parameters.** `speed` F, default 1 everywhere (the source's first
+  example, Sec. 5.2, "F = 1"); a number or one value per point; must be
+  positive. `spacing`, default 1: chosen (the source's grids have spacing
+  1/(N−1) on a unit box; a network has no length scale).
+- **What is checked.** The flat front (row r at r·h/F exactly); the
+  starting values of step 1; the final times against an independent
+  solver of the same difference equation (repeated sweeps to the fixed
+  point) on open and periodic squares and cubes with random speeds; the
+  residual of Eq. 8 at every point; acceptance in the order of the times
+  (Sec. 4); convergence to the distance from a point (largest error
+  0.041, 0.026, 0.016, 0.0092 on grids of 21, 41, 81, 161 points a side);
+  the time limit and resuming.
+- **No published number.** The source gives timings on its machine and
+  pictures (Figs. 6 to 8), no arrival times; nothing from it could be
+  asserted as a number. The trench example of Fig. 8 needs regions the
+  front cannot enter, which are not available (speed must be positive).
+
+### 16.F.4 Engineering
+
+- PM-322 has a new rule kind `reinforced-walk` and an engine on the
+  stepped-engine base (`engines/e1_reinforced.py`). The existing walk rules
+  (E1 rotor walk, the linear-operator walks of E3) have no link weights
+  that change with the walk.
+- PM-041 has a new rule kind `graph-wave` and an engine on the
+  stepped-engine base (`engines/e4_wave.py`). The existing ODE engine of E4
+  offers no initial condition on chosen nodes and its systems are a closed
+  list in a shared rule; the vertex-based form uses the same integrator and
+  tolerances as that engine (imported from it), the edge-based form is an
+  exact recurrence and needs none.
+- PM-043 has a new rule kind `fast-marching` and an engine on the
+  stepped-engine base (`engines/e10_marching.py`); the existing E10 engine
+  propagates along links with link delays and has no upwind scheme. The
+  band is a binary heap with stale entries skipped on removal instead of
+  the source's back pointers (same order of acceptance).
+- Limits: PM-322 stops at the step limit (10,000 unless set) and never
+  makes more than 2,000,000 steps (`size-limit`); PM-041 needs a time
+  limit in the vertex form (said in its explain text), the edge form stops
+  at the step limit (200 unless set) and never makes more than 1,000,000
+  steps (`size-limit`); PM-043 ends by itself when every
+  point is alive.
+- Closed forms in `analytic_fronts.py`, explain text in
+  `explain_fronts.py`, specs in `models/catalogue_fronts.py`, each hooked
+  in by one to three lines.
+- The web interface needs no change to run the models. PM-043 needs a
+  lattice network, which the interface can build; a speed that differs
+  from point to point is a list of one value per node and cannot be drawn
+  there.

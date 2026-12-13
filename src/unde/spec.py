@@ -2340,6 +2340,86 @@ class PowerFlowRule(_Frozen):
     voltage: str
     resistance_ratio: str
     tolerance: str
+# ------------------------------- E1 rule: a walk that reinforces what it uses
+class ReinforcedWalkRule(_Frozen):
+    """A random walk whose links gain weight when the walker crosses them
+    (engine E1; an undirected network).  One step of the engine is one step
+    of the walk.
+
+    Every link has a weight, 1 at the start (the link's weight, if the network
+    has weights).  The walker moves to a neighbour with probability
+    proportional to the weight of the link to it.  ``increment`` names the
+    amount added to the weight of the link just crossed: with ``scheme``
+    ``every`` at every crossing, in either direction; with ``once`` only the
+    first time the link is crossed.
+
+    ``states`` names a node not yet visited, a visited node and the walker's
+    node.
+    """
+
+    kind: Literal["reinforced-walk"] = "reinforced-walk"
+    states: tuple[str, str, str]
+    increment: str
+    scheme: Literal["every", "once"] = "every"
+
+
+# ---------------------------------------- E4 rule: the wave equation on a graph
+class GraphWaveRule(_Frozen):
+    """A wave equation for a displacement u on an undirected network, started
+    at rest (du/dt = 0) from given displacements of the nodes (engine E4).
+    ``speed`` names the parameter c.  Link weights, if any, are the weights
+    a_e of the links; every link has length 1.
+
+    * ``vertex``: one equation per node, d2u_v/dt2 = -c^2 sum_e a_e (u_v - u_w)
+      over the links e = {v, w} of v: masses on the nodes joined by springs.
+      Continuous time; a run needs an end time.
+    * ``edge``: the links are strings of length 1 joined at the nodes;
+      d2u/dt2 = c^2 d2u/dx2 along every string, u is continuous at a node and
+      the weighted slopes of the strings that meet there add up to zero.  The
+      displacements of the nodes are followed at the times k / c, k = 0, 1,
+      2, ..., where they are T_k(A~) u(0): T_k the Chebyshev polynomial and A~
+      the adjacency matrix with every row divided by its sum.  One step of the
+      engine is one such time.
+
+    ``states`` names a node with displacement exactly zero, above zero and
+    below zero.
+    """
+
+    kind: Literal["graph-wave"] = "graph-wave"
+    form: Literal["vertex", "edge"]
+    speed: str
+    states: tuple[str, str, str]
+
+
+# ---------------------------- E10 rule: first arrival of a front on a lattice
+class FastMarchingRule(_Frozen):
+    """First arrival time T of a front that moves with a given positive speed
+    F at every point of a square or cubic lattice (engine E10; a graph made by
+    the ``lattice`` generator with two or three sides).  T solves the upwind
+    difference form of |grad T| F = 1,
+
+        sum over the axes of max(T - T_a, T - T_b, 0)^2 = (h / F)^2,
+
+    T_a and T_b being the values at the two neighbours along the axis and h
+    the spacing named by ``spacing``.  ``speed`` names the parameter F (one
+    value, or one per node).
+
+    The points are accepted one by one in the order of their arrival times
+    (one per step of the engine): the point of the narrow band with the
+    smallest trial value is accepted, its neighbours not yet accepted join
+    the narrow band, and their values are recomputed from the equation above
+    (largest solution).  ``front`` says where the front starts: ``row`` on all
+    points whose last coordinate is 0, ``nodes`` on the initial nodes of the
+    run.
+
+    ``states`` names a point far away, in the narrow band and accepted.
+    """
+
+    kind: Literal["fast-marching"] = "fast-marching"
+    front: Literal["row", "nodes"]
+    speed: str
+    spacing: str
+    states: tuple[str, str, str]
 
 
 AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProcessRule
@@ -2376,7 +2456,8 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | DemandDepositRule
            | AdaptiveFlowRule
            | DispatchCascadeRule
-           | PowerFlowRule)
+           | PowerFlowRule
+           | ReinforcedWalkRule | GraphWaveRule | FastMarchingRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 

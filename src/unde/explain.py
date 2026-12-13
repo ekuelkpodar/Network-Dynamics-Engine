@@ -38,6 +38,7 @@ from . import explain_exchange as explain_exchange
 from . import explain_finance as explain_finance
 from . import explain_finance2 as explain_finance2
 from . import explain_flows2 as explain_flows2
+from . import explain_fronts as explain_fronts
 from . import explain_grid as explain_grid
 from . import explain_growth as explain_growth
 from . import explain_growthflow as explain_growthflow
@@ -120,6 +121,8 @@ def _a(word: str) -> str:
 def how_it_works(spec: ModelSpec, variant: str | None = None) -> list[str]:
     """The model's rule as a list of plain sentences."""
     rule = spec.rule_for(variant)
+    if (fronts := explain_fronts.how(spec, rule)) is not None:
+        return fronts
     if (intensity := explain_intensity.how(spec, rule)) is not None:
         return intensity
     if (banking := explain_banking.how(spec, rule)) is not None:
@@ -1431,6 +1434,8 @@ def threshold_hints(spec: ModelSpec, graph: Any, p: dict[str, Any]) -> list[dict
         hint(text)
     for text in explain_grid.hints(spec, graph, p):
         hint(text)
+    for text in explain_fronts.hints(spec, graph, p):
+        hint(text)
     for text in explain_markets.hints(spec, graph, p):
         hint(text)
     for text in explain_banking.hints(spec, graph, p):
@@ -1480,6 +1485,8 @@ def threshold_hints(spec: ModelSpec, graph: Any, p: dict[str, Any]) -> list[dict
 def what_to_watch(spec: ModelSpec, variant: str | None = None) -> list[str]:
     """The quantities a run reports, in words."""
     rule = spec.rule_for(variant)
+    if (fronts := explain_fronts.watch(spec, rule)) is not None:
+        return fronts
     if (intensity := explain_intensity.watch(spec, rule)) is not None:
         return intensity
     if (banking := explain_banking.watch(spec, rule)) is not None:
