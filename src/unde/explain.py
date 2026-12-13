@@ -43,6 +43,7 @@ from . import explain_learning as explain_learning
 from . import explain_markets as explain_markets
 from . import explain_mobility as explain_mobility
 from . import explain_opinion2 as explain_opinion2
+from . import explain_organisations as explain_organisations
 from . import explain_oscillators as explain_oscillators
 from . import explain_overload as explain_overload
 from . import explain_popularity as explain_popularity
@@ -202,6 +203,8 @@ def how_it_works(spec: ModelSpec, variant: str | None = None) -> list[str]:
         return crowd
     if (learning := explain_learning.how(spec, rule)) is not None:
         return learning
+    if (organisations := explain_organisations.how(spec, rule)) is not None:
+        return organisations
     out: list[str] = []
     if isinstance(rule, CompartmentalRule):
         names = ", ".join(f"{_state(s)} ({s})" for s in rule.states)
@@ -1397,6 +1400,8 @@ def threshold_hints(spec: ModelSpec, graph: Any, p: dict[str, Any]) -> list[dict
         hint(text)
     for text in explain_learning.hints(spec, graph, p):
         hint(text)
+    for text in explain_organisations.hints(spec, graph, p):
+        hint(text)
     for text in explain_bistable.hints(spec, graph, p):
         hint(text)
     for text in explain_walks2.hints(spec, graph, p):
@@ -1546,6 +1551,8 @@ def what_to_watch(spec: ModelSpec, variant: str | None = None) -> list[str]:
         return crowd
     if (learning := explain_learning.watch(spec, rule)) is not None:
         return learning
+    if (organisations := explain_organisations.watch(spec, rule)) is not None:
+        return organisations
     if isinstance(rule, CompartmentalRule):
         act = _state(rule.activation_state)
         return [

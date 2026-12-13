@@ -709,13 +709,16 @@ class AgentRule(_Frozen):
     * ``shared-medium``  agents with bounded confidence meet in pairs and also
       meet one common product: an agent that does not tolerate the product's
       opinion changes it, an agent that does moves towards it.
+    * ``knowledge-barter``  linked agents hold vectors of knowledge and trade
+      when each is ahead of the other in some category; the one behind gains a
+      share of the difference.
     """
 
     kind: Literal["agent"] = "agent"
     model: Literal["vicsek", "hegselmann-krause", "deffuant-weisbuch", "naming-game",
                    "minority-game", "coda", "kinetic-exchange",
                    "information-cascade", "meme-competition", "swarmalators",
-                   "argument-exchange", "shared-medium"]
+                   "argument-exchange", "shared-medium", "knowledge-barter"]
 
 
 # ---------------------------------------------------------------- E8 rules

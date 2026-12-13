@@ -7296,3 +7296,264 @@ paper, not the publisher's typeset text; the two can differ in detail.
   initial conductivities per link cannot be entered there. PM-245 has no
   network view; its final heights are a per-run table the interface does
   not show.
+
+## 16.B organisations package
+
+Three rows on engine E12: PM-262 (knowledge barter diffusion), PM-263
+(mutual learning) and PM-227 (Santa Fe artificial stock market). PM-262 is
+implemented; PM-263 and PM-227 were built outside the repository, measured
+against their papers and blocked under the line of D-050. All three sources
+were fetched plainly. Where a publisher or repository page answered with an
+automated-access check (doi.org for INFORMS, SSRN, the Maastricht
+repository, core.ac.uk), another plain copy of the same paper was used; no
+check was worked around. The trial code and its output are kept outside the
+repository, in the batch's scratch directory (`organisations/scripts`,
+`organisations/sfi`).
+
+### 16.B.1 PM-262 Knowledge barter diffusion: working-paper version read; shape of Figs. 3 to 5 reproduced, published levels not
+
+Source read: Cowan and Jonard, "Network Structure and the Diffusion of
+Knowledge", MERIT (Maastricht) research memorandum dated 29 July 1999, from
+the institute's site (`unu-merit.nl/publications/rmpdf/1999/rm1999-028.pdf`,
+20 pages). It is the authors' working-paper version of the registry's
+source, Journal of Economic Dynamics and Control 28, 1557–1575 (2004). Read
+in full. The journal article itself was not obtained, so how the two differ
+is not known.
+
+- **A listed open copy is a different paper.** `source_access.json` gives
+  the Maastricht repository file, which answered with an automated-access
+  check. OpenAlex also lists `rm1999-026.pdf` on the institute's site as an
+  open copy; that file is a different paper (ter Weel, "Investing in
+  Knowledge"). The right file there is `rm1999-028.pdf`.
+- **Text layer.** The PDF's text is in a shifted character encoding and its
+  formulas and numbers carry no usable text. Text was decoded by shifting;
+  every formula and number used was read from the rendered pages.
+- **Implemented.** Sec. 3.2 and Sec. 4: agents on a network hold K knowledge
+  levels; a meeting is a random agent and a random one of its links; the two
+  trade if each is strictly ahead in some category (Eq. 3), in
+  min{n(i, j), n(j, i)} categories each way, drawn at random on the larger
+  side; the one behind gains α times the difference. Experts start at 30 in
+  one category. Mean knowledge, its variance among agents and the
+  dis-similarity index of Sec. 4.4 are reported.
+- **Not part of the model here.** The rewiring of Sec. 3.1.1: a run takes
+  the network it is given. The engine's Watts–Strogatz generator stands for
+  the source's procedure (same idea; the order in which links are considered
+  may differ).
+- **Left open by the source, decided here.** Which agents are experts and in
+  which category. The source says only that there are 25 experts, each in
+  one category, and "for each category ... a small number of experts".
+  Here: agents drawn at random, categories in rotation. This choice matters
+  for the numbers. In a trial outside the engine (own rewiring code, 20 to
+  40 runs per point), random placement gave a mean knowledge of 17.2 at
+  p = 0.001 and evenly spaced experts 21.6; the published value is about
+  19.6. At p = 1 the placement makes no difference (20.9 both ways).
+- **Defaults.** All from Sec. 4: α = 0.5, K = 5, levels uniform on 0 to 10,
+  25 experts in 500 agents (given here as the share 5%), expert level 30,
+  T = 50,000 meetings.
+- **Reproduced (shape).** Mean knowledge after 50,000 meetings is largest at
+  an intermediate rewiring probability (Fig. 3) and so is the variance among
+  agents (Fig. 4); the random network is ahead early and the small world
+  overtakes it later (Fig. 5); dis-similarity is lowest on the nearly
+  regular ring (Fig. 6).
+- **Not reproduced (levels).** N = 500, n = 10, engine's Watts–Strogatz
+  networks, 200 runs per point, mean ± standard error:
+
+  | p | mean knowledge | published (Fig. 3) | variance | published (Fig. 4) |
+  |---|---|---|---|---|
+  | 0.001 | 17.41 ± 0.06 | about 19.6 | 54.7 ± 0.5 | about 65 |
+  | 0.01 | 19.60 ± 0.05 | about 20.7 | 72.9 ± 0.2 | about 71 |
+  | 0.04 | 21.17 ± 0.04 | about 21.5 | 76.6 ± 0.2 | about 71 |
+  | 0.07 | 21.62 ± 0.04 | about 22.0 | 75.4 ± 0.2 | about 71.5 |
+  | 0.4 | 20.88 ± 0.03 | about 20.8 | 71.3 ± 0.3 | about 70 |
+  | 1 | 20.52 ± 0.03 | about 20.0 | 72.5 ± 0.2 | about 63.5 |
+
+  The largest gap is on the nearly regular ring, where diffusion here is
+  slower than in the source (Fig. 5 at p = 0.007 shows about 20.1 after
+  50,000 meetings; the trial gave 18.2). The maximum of the mean is flat
+  between p = 0.07 and 0.2 here (40 runs: 21.5, 21.6, 21.5) where the source
+  reports a peak at p = 0.06. The process has not settled after 50,000
+  meetings: in the trial the mean still rose from 21.3 to 22.1 between
+  50,000 and 100,000 meetings at p = 0.07, although the source calls the
+  values "long run". No published level is asserted by a test.
+- **Checked.** The worked example of footnote 10, exactly. Exact
+  consequences of the rule: no trade without a double coincidence; uniform
+  choice of categories when the counts differ; the probability
+  (1/N)(1/k_i + 1/k_j) that a meeting activates a given link, hence
+  T / links activations per link (the source's 20); levels never fall and
+  never pass the category's starting maximum; the run ends when no linked
+  pair can trade. The shape of Figs. 3 and 4 on the source's network size.
+- **Registry against source.** The row's "rewiring probability" is a
+  property of the network, not a parameter of the model here; "absorptive
+  capacity" is α. State "Continuous", time "Discrete", "Stochastic", static
+  network: as in the source.
+
+### 16.B.2 PM-263 Mutual learning (March): rules left open, Fig. 1 not reproduced; blocked
+
+Source read: March, "Exploration and Exploitation in Organizational
+Learning", Organization Science 2(1), 71–87 (1991), DOI 10.1287/orsc.2.1.71:
+a copy of the published article (the JSTOR scan, 17 pages plus cover page)
+on a university course page (`arken.nmbu.no`). The DOI and the SSRN page
+listed in `source_access.json` answered with an automated-access check.
+Read: the abstract, Sec. 1 and Sec. 2 (the mutual-learning model, pp. 74–81)
+in full, Figs. 1, 2 and 4 from the page images and Figs. 3 and 5 from their
+captions and the text; Secs. 3 and 4 (competition for primacy, a different
+model, and the conclusions) were searched for further statements about the
+mutual-learning rule and contain none.
+
+- **What the source states.** Reality has m dimensions of value ±1. Each of
+  n individuals and one code hold a belief of 1, 0 or −1 per dimension.
+  Each period every individual changes each belief that differs from a
+  non-zero code belief to the code's with probability p1; "at the same
+  time" the code adapts to the "dominant belief" of the individuals "whose
+  beliefs correspond with reality on more dimensions than does the code".
+  Footnote 1: if the code differs from the "majority view" of that group on
+  a dimension, it stays unchanged with probability (1 − p2)^k, k being the
+  number of individuals in the group who differ from the code on the
+  dimension minus the number who do not. m = 30, n = 50, 80 runs.
+- **What it leaves open.** (1) The knowledge score that ranks individuals
+  against the code. The text counts correct dimensions and defines
+  knowledge as "the proportion of reality that is correctly represented".
+  But it also says the starting individuals "exhibit, on average, no
+  knowledge" (they are right on a third of the dimensions), and Fig. 5 has
+  code knowledge "decline to 0" at chance where a ±1 code is right on half
+  the dimensions: both fit correct minus incorrect, not the proportion
+  correct. (2) The "majority view" when the group is evenly split, or when
+  most of its members hold 0 on the dimension, and whether the code can
+  then return to 0. (3) Whether k counts members holding 0.
+- **Trial.** Most literal reading: score = number of correct dimensions;
+  both updates from the beliefs at the start of the period; majority = sign
+  of (members holding +1 minus members holding −1), no change on a tie; k as
+  in footnote 1. Equilibrium knowledge of the code, 400 runs per point
+  (standard error 0.003 to 0.005), against Fig. 1 as read from the page:
+
+  | p2 | p1 = 0.1 | 0.3 | 0.5 | 0.7 | 0.9 |
+  |---|---|---|---|---|---|
+  | 0.9 trial | 0.864 | 0.810 | 0.760 | 0.716 | 0.690 |
+  | 0.9 Fig. 1 | 0.975 | 0.91 | 0.855 | 0.77 | 0.75 |
+  | 0.5 trial | 0.838 | 0.764 | 0.723 | 0.688 | 0.671 |
+  | 0.5 Fig. 1 | 0.955 | 0.875 | 0.795 | 0.78 | 0.745 |
+  | 0.1 trial | 0.755 | 0.695 | 0.677 | 0.673 | 0.661 |
+  | 0.1 Fig. 1 | 0.855 | 0.805 | 0.80 | 0.805 | 0.795 |
+
+  Slower socialization gives more knowledge, and the best case is slow
+  socialization with a fast code: those two statements of the paper hold.
+  The levels are 0.06 to 0.13 below the figure everywhere, and the third
+  statement fails: with rapid socialization (p1 = 0.9) the paper has the
+  slow code ahead (0.795 against 0.75), the trial has it behind (0.661
+  against 0.690).
+- **Other readings tried (80 runs per point), none of which gives Fig. 1.**
+  Majority as the most frequent of the three values, with the code allowed
+  to return to 0 (400 runs): 0.887 to 0.712 at p2 = 0.9, 0.762 to 0.656 at
+  p2 = 0.1. Score = correct minus incorrect: 0.920 to 0.829 at p2 = 0.9 and
+  0.892 to 0.916 at p2 = 0.1 (the slow code is then ahead at p1 = 0.9, but
+  its curve rises with p1 where the figure's falls, and the levels at high
+  p1 are 0.08 to 0.12 above the figure). Correct minus incorrect with the
+  most-frequent-value majority: 0.964 to 0.883 and 0.893 to 0.891. Code
+  first and then individuals within a period, or the reverse, with the
+  count score: 0.865 to 0.547 and 0.863 to 0.560 at p2 = 0.9.
+- **Two more comparisons with the literal reading.** Fig. 4 (period-20 code
+  knowledge, p2 = 0.5, 400 runs): at p1 = 0.1 without turnover the trial
+  gives 0.761 and the figure about 0.765; at p1 = 0.9 without turnover 0.669
+  against about 0.72; with p1 = 0.9 moderate turnover raises code knowledge
+  as the paper says (0.669 at p3 = 0 to 0.791 at p3 = 0.5; the figure peaks
+  at about 0.85 near p3 = 0.2 to 0.4). With everyone replaced every period
+  (p3 = 1), where only the code's rule matters, the figure shows about 0.605
+  and the readings give 0.69 (literal), 0.65 (most frequent value) and 0.59
+  (most frequent value with correct minus incorrect).
+- **Decision.** Rules are open, the literal reading misses the paper's
+  central figure by about 0.1 and reverses one of its three stated effects,
+  and choosing among the other readings by fit would be guessing (no single
+  one fits Figs. 1 and 4 together). Nothing is implemented. To unblock: the
+  author's program, or a later paper approved by the owner as the
+  definition of the rule.
+- **Registry against source.** The row claims a static network; the source
+  has none (individuals interact only through the code). The row's
+  "turnover" is the source's p3.
+
+### 16.B.3 PM-227 Santa Fe artificial stock market: rules left open, results reproduced in direction only and two reversed; blocked
+
+Source read: LeBaron, Arthur and Palmer, "Time series properties of an
+artificial stock market", Journal of Economic Dynamics and Control 23,
+1487–1516 (1999), DOI 10.1016/S0165-1889(98)00081-5: a copy of the published
+article (30 pages) in the Tesfatsion archive at Iowa State University
+(`faculty.sites.iastate.edu/tesfatsi/archive/tesfatsi/sfiblake.pdf`). The
+SSRN page listed in `source_access.json` answered with an automated-access
+check; the first author's own page could not be reached (TLS failure).
+Read in full (Secs. 1 to 4); the reference list was not read.
+
+- **What the source states.** 25 agents with constant absolute risk
+  aversion, one share each; a dividend following an AR(1) process; each
+  agent holds 100 condition-forecast rules over 12 condition bits, uses the
+  matched rule with the lowest squared-error estimate, and demands shares
+  by Eq. 13; the price clears the market (Eq. 14); rule accuracy is an
+  exponential average with horizon 75 (Eq. 15); a genetic algorithm run on
+  average every k periods replaces the 20 worst rules by crossover
+  (probability 0.1) or mutation (0.9). All numbers of Table 1 and Sec. 2.
+- **What it leaves open.** (1) How the price is found when the limits on
+  trades (10 shares per period, short at most 5) and the budget bind; the
+  budget itself ("set up so that the constraints are not binding in most
+  cases"). (2) The starting price and the price history the moving
+  averages need for their first 500 periods. (3) Whether the condition
+  bits use the price of the last period with the new dividend, or both of
+  the last period. (4) Whether the default rule is one of the 100, and what
+  accuracy it has. (5) Whether parents are drawn from all rules or from
+  those that stay; what a mutated rule (one parent) inherits where the
+  text says "the average ... of their two parents"; what "not been
+  matched" means for a parent. (6) Generalisation: when it is checked,
+  which quarter of the bits. (7) Footnote 21 gives the small mutation of a
+  forecast parameter as "±0.05% times the allowable range", which may be a
+  misprint for 5%. (8) How "on average every k periods" is drawn.
+- **Trial.** A literal reading with these choices: clearing by Eq. 14, in
+  which agents whose demand is outside the limits are held at the limit
+  and the price is solved again for the rest, no budget; start at the
+  rational-expectations price; bits from the last price and the new
+  dividend; the default rule kept beside the 100, its forecast the
+  accuracy-weighted mean of the others, its accuracy tracked like any
+  rule's; parents from the rules that stay; a mutated rule inherits its
+  parent's accuracy; generalisation checked when the agent learns, a quarter
+  of the set bits (rounded up) picked at random; each agent learns each
+  period with probability 1/k; mutation ±0.05% as printed. Run as in
+  Sec. 3.2: 25 runs of 250,000 periods plus 10,000 recorded, for k = 250
+  and k = 1000. Mean over runs ± standard error, against Table 4:
+
+  | quantity | fast, trial | fast, Table 4 | slow, trial | slow, Table 4 |
+  |---|---|---|---|---|
+  | residual std. | 2.61 ± 0.25 (median 2.34) | 2.147 | 2.052 ± 0.021 | 2.135 |
+  | excess kurtosis | 193 ± 154 (median 2.32) | 0.320 | 0.179 ± 0.029 | 0.072 |
+  | autocorrelation ρ1 | −0.036 ± 0.012 | 0.007 | 0.005 ± 0.004 | 0.036 |
+  | ARCH(1) statistic | 357 ± 66 | 36.98 | 11.6 ± 2.5 | 3.159 |
+  | share rejecting no ARCH | 1.00 | 1.00 | 0.68 | 0.44 |
+  | ρ1 of squared residuals | 0.170 ± 0.017 | 0.064 | 0.029 ± 0.004 | 0.017 |
+  | excess return | 4.29% ± 0.27% | 3.062% | 2.73% ± 0.06% | 2.891% |
+  | trading volume | 0.984 ± 0.021 | 0.706 | 0.515 ± 0.018 | 0.355 |
+
+  Table 5: coefficient of the 500-period moving-average indicator
+  −0.07 ± 0.17 (median −0.26) fast and −0.050 ± 0.015 slow, against +0.074
+  and −0.025. Share of technical-trading bits set at the end: 7.4% ± 0.6%
+  fast and 12.6% ± 0.8% slow, where the paper (Fig. 5) reports about four
+  times as many for fast learning as for slow. Share of all bits set: 9.3%
+  fast, 6.2% slow, where the paper (Fig. 4) has both below 5%. The BDS test
+  was not computed.
+- **With the small mutation read as ±5% of the range** (25 runs each): the
+  same picture. Fast: excess kurtosis median 2.74, volume 1.00, technical
+  bits 7.3%, moving-average coefficient −0.24. Slow: excess kurtosis 0.19,
+  volume 0.49, technical bits 9.5%.
+- **Decision.** The direction of the time-series results is there: fast
+  learning gives fatter tails, more volatility persistence, a higher excess
+  return and about twice the volume of slow learning, and slow learning is
+  close to the rational-expectations benchmark. Their size is not (excess
+  kurtosis about seven times the published value at the median, some runs
+  far higher; volume 40% higher), and the paper's findings on what agents
+  condition on are reversed (fewer technical bits with fast learning, and
+  the moving-average indicator predicts with the opposite sign). With eight
+  rules open, picking readings until the tables fit would be guessing.
+  Nothing is implemented. To unblock: the program of the paper (the authors
+  distributed one) approved by the owner as the definition of the open
+  rules.
+- **Misprint candidates noted.** Footnote 21's "0.05%" (see above). Table
+  1 gives σ²_μ = 0.07429 and σ²_{p+d} = 4.00: consistent, since
+  (1 + f)² × 0.07429 = 3.995 with f = 6.3333.
+- **Registry against source.** The row claims no substrate, as the source
+  has none (agents meet only through the price). Of its key parameters,
+  the "learning rate" is the source's k, the "rule-set size" 100 and the
+  "risk aversion" 0.5.
