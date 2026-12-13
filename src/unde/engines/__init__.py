@@ -53,6 +53,7 @@ from .e1_step import StepContagionEngine
 from .e1_traffic import VehicleCellEngine
 from .e1_traps import TrapHoppingEngine
 from .e1_urn import UrnContagionEngine
+from .e2_delay import TransmissionDelayEngine
 from .e2_deposit import DemandDepositEngine
 from .e2_monotone import MonotoneActivationEngine
 from .e2_portfolio import PortfolioContagionEngine
@@ -73,6 +74,7 @@ from .e5_intensity import IntensityRecursionEngine
 from .e5_point import PointProcessEngine
 from .e5_popularity import AgeingAttachmentEngine, DelayedOffspringEngine
 from .e6_branching import BranchingEngine
+from .e6_influence import InfluenceGraphEngine
 from .e7_dispatch import DispatchCascadeEngine
 from .e7_efficiency import EfficiencyCascadeEngine
 from .e7_fiber import FiberBundleEngine
@@ -180,6 +182,8 @@ RULE_ENGINES: dict[tuple[str, str], Engine] = {
     ("E10", "fast-marching"): FastMarchingEngine(),
     ("E3", "complements-game"): ComplementsGameEngine(),
     ("E4", "social-learning"): SocialLearningEngine(),
+    ("E6", "influence-graph"): InfluenceGraphEngine(),
+    ("E2", "transmission-delay"): TransmissionDelayEngine(),
 }
 
 

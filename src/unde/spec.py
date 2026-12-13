@@ -2512,6 +2512,60 @@ class SocialLearningRule(_Frozen):
     default_steps: int | None = None
 
 
+# ---------- rules of the cascades3 package (E6 influence graph, E2 transmission delays)
+class InfluenceGraphRule(_Frozen):
+    """Outages that spread in generations along a graph of influences among
+    components (engine E6; a static graph, directed or not, whose nodes are
+    the components).
+
+    A link from i to j says that an outage of i can be followed by an outage
+    of j; g[j|i] is the weight of that link divided by the total weight of the
+    links out of i (all links out of i equal without weights), so the g[j|i]
+    of one component sum to 1.  The initially chosen nodes are generation 0.
+    Every component i that goes out in generation m draws a number k from a
+    Poisson distribution with mean ``first`` (m = 0) or ``later`` (m >= 1),
+    each one number or one per node, and then makes k trials.  With
+    ``trial`` = ``one-component`` every trial marks exactly one component,
+    j with probability g[j|i]; with ``every-component`` every trial tests
+    each component separately and marks j with probability g[j|i],
+    independently of the others, so a trial can mark none or several.  The
+    marked components that have not gone out before form generation m + 1: a
+    component goes out once and is not restored.  The run ends with the first
+    empty generation.
+    """
+
+    kind: Literal["influence-graph"] = "influence-graph"
+    first: str
+    later: str
+    trial: Literal["one-component", "every-component"] = "one-component"
+
+
+class TransmissionDelayRule(_Frozen):
+    """An infection that crosses every link after a random delay (engine E2;
+    a static graph, directed or not).
+
+    The initially chosen nodes are infected at time 0.  When node j becomes
+    infected at time t_j, a delay d is drawn for each link j -> i,
+    independently, and j would infect i at t_j + d; a node is infected at the
+    earliest of these times over its infected in-neighbours and never changes
+    again.  The choice parameter ``transmission`` names the density of d for
+    a link with rate a: ``exponential``, a exp(-a d); ``power-law``,
+    (a / delta) (d / delta)^(-1 - a) for d > ``delta``; ``rayleigh``,
+    a d exp(-a d^2 / 2).  A rate of 0 means the link never transmits.  The
+    choice parameter ``rates`` says where the rates come from:
+    ``uniform-draw`` (one draw per directed link, uniform between ``rate_low``
+    and ``rate_high``, made once for the network and kept for every run) or
+    ``edge-weights``.
+    """
+
+    kind: Literal["transmission-delay"] = "transmission-delay"
+    transmission: str
+    rates: str
+    rate_low: str
+    rate_high: str
+    delta: str
+
+
 AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProcessRule
            | BranchingRule | LoadRule | StructuralRule
            | TemporalOdeRule | GroupUpdateRule | AgentRule | AssignmentRule | NetworkSolveRule
@@ -2548,7 +2602,8 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | DispatchCascadeRule
            | PowerFlowRule
            | ReinforcedWalkRule | GraphWaveRule | FastMarchingRule
-           | ComplementsGameRule | SocialLearningRule)
+           | ComplementsGameRule | SocialLearningRule
+           | InfluenceGraphRule | TransmissionDelayRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 

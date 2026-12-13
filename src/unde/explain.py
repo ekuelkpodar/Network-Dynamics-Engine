@@ -28,6 +28,7 @@ from . import explain_banking as explain_banking
 from . import explain_biology as explain_biology
 from . import explain_biology2 as explain_biology2
 from . import explain_bistable as explain_bistable
+from . import explain_cascades3 as explain_cascades3
 from . import explain_contagion as explain_contagion
 from . import explain_cooperation as explain_cooperation
 from . import explain_crowd as explain_crowd
@@ -122,6 +123,8 @@ def _a(word: str) -> str:
 def how_it_works(spec: ModelSpec, variant: str | None = None) -> list[str]:
     """The model's rule as a list of plain sentences."""
     rule = spec.rule_for(variant)
+    if (cascades3 := explain_cascades3.how(spec, rule)) is not None:
+        return cascades3
     if (fronts := explain_fronts.how(spec, rule)) is not None:
         return fronts
     if (intensity := explain_intensity.how(spec, rule)) is not None:
@@ -1441,6 +1444,8 @@ def threshold_hints(spec: ModelSpec, graph: Any, p: dict[str, Any]) -> list[dict
         hint(text)
     for text in explain_fronts.hints(spec, graph, p):
         hint(text)
+    for text in explain_cascades3.hints(spec, graph, p):
+        hint(text)
     for text in explain_markets.hints(spec, graph, p):
         hint(text)
     for text in explain_banking.hints(spec, graph, p):
@@ -1490,6 +1495,8 @@ def threshold_hints(spec: ModelSpec, graph: Any, p: dict[str, Any]) -> list[dict
 def what_to_watch(spec: ModelSpec, variant: str | None = None) -> list[str]:
     """The quantities a run reports, in words."""
     rule = spec.rule_for(variant)
+    if (cascades3 := explain_cascades3.watch(spec, rule)) is not None:
+        return cascades3
     if (fronts := explain_fronts.watch(spec, rule)) is not None:
         return fronts
     if (intensity := explain_intensity.watch(spec, rule)) is not None:
