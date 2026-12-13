@@ -57,12 +57,14 @@ from .e2_deposit import DemandDepositEngine
 from .e2_monotone import MonotoneActivationEngine
 from .e2_portfolio import PortfolioContagionEngine
 from .e2_signed import SignedCascadeEngine
+from .e3_complements import ComplementsGameEngine
 from .e3_linear import LinearOperatorEngine
 from .e3_walkers import WalkerLoadEngine
 from .e4_dispersal import IntegrodifferenceEngine
 from .e4_leverage import LeverageCycleEngine
 from .e4_metapop import ReactionDiffusionEngine
 from .e4_ode import OdeEngine
+from .e4_social_learning import SocialLearningEngine
 from .e4_temporal import TemporalOdeEngine
 from .e4_tipping import TippingCascadeEngine
 from .e4_wave import GraphWaveEngine
@@ -176,6 +178,8 @@ RULE_ENGINES: dict[tuple[str, str], Engine] = {
     ("E1", "reinforced-walk"): ReinforcedWalkEngine(),
     ("E4", "graph-wave"): GraphWaveEngine(),
     ("E10", "fast-marching"): FastMarchingEngine(),
+    ("E3", "complements-game"): ComplementsGameEngine(),
+    ("E4", "social-learning"): SocialLearningEngine(),
 }
 
 

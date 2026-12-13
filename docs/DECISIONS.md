@@ -904,6 +904,58 @@ The owner answered the open questions O-22 to O-25 and O-34 to O-40 with
   PM-318, PM-258; PM-150, PM-151, PM-229; PM-081, PM-127, PM-128; PM-322,
   PM-041, PM-043, chosen because an open copy of each source is listed.
 
+## D-059 Batch 13: eighteen more models attempted
+
+- Ten models were implemented and verified and eight were blocked.
+  Implemented: PM-301, PM-304, PM-234; PM-262; PM-253; PM-150; PM-081;
+  PM-322, PM-041, PM-043. Blocked: PM-263, PM-227, PM-318, PM-258, PM-151,
+  PM-229, PM-127, PM-128.
+- Blocked because the source could not be read: PM-258 (16.C.3).
+- Blocked because the cited text does not state the model: PM-151 (the
+  paper describes software and prints no hydraulic equations; 16.D.2),
+  PM-229 (a report of measurements; the dynamics are in other papers;
+  16.D.3), PM-127 and PM-128 (a review giving a paragraph each; 16.E.2,
+  16.E.3).
+- Blocked under the line of D-050 after a trial of the literal reading:
+  PM-263 (Fig. 1 not reproduced under six readings; 16.B.2), PM-227 (eight
+  open rules; sizes of Table 4 not reproduced and two results reversed;
+  16.B.3), PM-318 (no downward spread of bankruptcies; 16.C.2).
+- Kept although a rule is open or a result is outside what was built, each
+  a question for the owner: PM-262 (the placing of experts is open; the
+  shape of Figs. 3-4 reproduces, the levels do not; O-50), PM-081 (the cost
+  function is corrected from the paper's text; only the fast cascade on a
+  fixed network; the power tails of Sec. V need data the paper does not
+  give; line-outage counts about twice the paper's; O-51), PM-150 (the
+  equations are the source's; node kinds, admittance matrix and Newton's
+  method are the standard readings, not stated in the source; O-52),
+  PM-253 (a static game; the revision of the anticipation until confirmed
+  is the implementers' reading of the equilibrium; all six defaults chosen;
+  O-53).
+- Read from the authors' working papers because the articles could not be
+  fetched; differences from the printed articles are unknown: PM-301
+  (Caltech WP 1003; its tables are not in that version), PM-304 (Barcelona
+  WP 178), PM-234 (PIER WP 10-005; the article has a fourth author and was
+  revised; O-54), PM-262 (MERIT memorandum 1999), PM-043 (the author's
+  manuscript) (O-55).
+- Models narrower or other than the registry row: PM-043 runs only on
+  square and cubic lattices, as the source's method is defined (O-56);
+  PM-041 has the vertex-based equation as the main rule and the paper's
+  edge-based equation as a variant; PM-301 is run as a network game, which
+  the source does not have; PM-304 is a static equilibrium, its steps are
+  walk lengths.
+- Misprints found and tested: PM-304 (footnote 20's bound), PM-041 (two
+  signs), PM-322 (Eq. 2.2), PM-081 (captions of Figs. 3-4, Eq. 4, Table I).
+- Partial readings: PM-322 (the survey's sections on reinforced walks
+  only), PM-127/PM-128 (the review's sections on those models only).
+- Existing code changed by packages: the matrix-game rule gained the
+  procedure `attraction` and its `start` field became optional with a
+  validator; the pre-run check now asks two more packages for blocking
+  conditions; `test_core.py::test_model_lookup_and_search` gained PM-253.
+- New rule kinds: reinforced-walk (E1), demand-deposit (E2),
+  complements-game (E3), social-learning and graph-wave (E4),
+  dispatch-cascade (E7), fast-marching (E10), ac-power-flow (E13); new E12
+  model knowledge-barter.
+
 ## Open, needs the owner's decision
 
 - **O-1** Resolved, see D-020.
@@ -955,3 +1007,17 @@ The owner answered the open questions O-22 to O-25 and O-34 to O-40 with
 - **O-48** Accept the third-party and author-page copies named in D-057.
 - **O-49** PM-084, PM-230, PM-310: supply the papers, permit reading the
   Internet Archive snapshots, or approve the 1950 RAND paper for PM-084.
+- **O-50** PM-262: keep it with the expert placing chosen and the published
+  levels not reproduced, or block it.
+- **O-51** PM-081: accept the corrected cost function and the scope (fast
+  cascade only), or block it.
+- **O-52** PM-150: accept the standard readings named in 16.D.1, or block it.
+- **O-53** PM-253: accept the confirmed-anticipation run and six chosen
+  defaults for a static source, or block it.
+- **O-54** PM-234: is the 2010 working paper the same paper as the 2012
+  article with a fourth author.
+- **O-55** Accept the working-paper and manuscript versions named in D-059.
+- **O-56** PM-043: keep a lattice-only model in the catalogue.
+- **O-57** PM-151, PM-229, PM-127, PM-128: name other sources (for PM-229
+  the paper itself points to Daganzo 2007; for PM-127 to Chen, Thorp and
+  Dobson 2005), or leave blocked. PM-258: supply the paper.

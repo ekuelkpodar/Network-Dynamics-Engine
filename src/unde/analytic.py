@@ -3007,6 +3007,7 @@ from .analytic_evolution import *  # noqa: E402, F403  (results for PM-286, PM-2
 from .analytic_finance2 import *  # noqa: E402, F403  (results for PM-253)
 from .analytic_flows2 import *  # noqa: E402, F403  (results for PM-150)
 from .analytic_fronts import *  # noqa: E402, F403  (results for PM-322, PM-041 and PM-043)
+from .analytic_games2 import *  # noqa: E402, F403  (results for PM-301, PM-304 and PM-234)
 from .analytic_grid import *  # noqa: E402, F403  (results for PM-081)
 from .analytic_growthflow import *  # noqa: E402, F403  (results for PM-245 and PM-249)
 from .analytic_intensity import *  # noqa: E402, F403  (results for PM-143 and PM-145)

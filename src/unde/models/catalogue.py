@@ -4368,3 +4368,6 @@ BLOCKED.update(BLOCKED_ORGANISATIONS)
 from .catalogue_fronts import FRONTS_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *FRONTS_SPECS)
+from .catalogue_games2 import GAMES2_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *GAMES2_SPECS)

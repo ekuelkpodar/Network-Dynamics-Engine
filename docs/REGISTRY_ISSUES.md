@@ -8297,3 +8297,164 @@ text layer); the last two pages are references.
   lattice network, which the interface can build; a speed that differs
   from point to point is a list of one value per node and cannot be drawn
   there.
+## 16.A games2 package
+
+Three rows: PM-301 (experience-weighted attraction learning, engine E1),
+PM-304 (network game with strategic complements, E3) and PM-234
+(non-Bayesian social learning, E4). All three were implemented, each from
+the authors' working-paper version of the paper the registry cites; none of
+the published articles could be fetched (the publishers' pages refused the
+plain requests, and nothing was done to get past that). None is blocked.
+
+### 16.A.1 PM-301 Experience-weighted attraction learning: working paper without its tables; no number of the source reproduced
+
+Source read: Camerer and Ho, "Experience-weighted Attraction Learning in
+Normal Form Games", Caltech Social Science Working Paper 1003 (March 1997,
+revised December 1997, 42 pages), from the Caltech authors' library; the
+registry cites the article in Econometrica 67, 827–874 (1999). Read in full:
+Secs. 1–6 and the appendix. The text layer of the file has lost its Greek
+letters, so the equations and every passage that gives a number were read
+from the page images.
+
+- **Not in this version.** Tables 1–6 and Figures 1a–1d are announced ("Table
+  1 about here") but not included. So the payoff tables of the source's
+  games, the estimated choice sensitivity λ and the fit statistics were not
+  seen. Differences between this version and the printed article are not
+  known here.
+- **Implemented.** Eqs. 1 and 2 (experience weight and attractions) with the
+  logit choice rule (Eq. 10), as a new procedure `attraction` of the existing
+  `matrix-game` rule and its engine (batch 12, PM-114 and PM-303).
+- **Not implemented.** The power choice rule (Eq. 11), players with different
+  parameters, and the estimation from data.
+- **The network is the implementers' reading.** The source has no network:
+  its game is any n-person game in normal form. Here every node plays one
+  matrix game with each neighbour, using one strategy against all, and is
+  paid the sum; two nodes on one link are the two-person game. The source's
+  own games cannot be entered this way: the constant-sum games have different
+  matrices for the two players, and the median-action and guessing games are
+  not sums of two-player games.
+- **No published number is reproduced.** The source's results are parameter
+  estimates from experimental data that is not part of it. The verification
+  is therefore against the source's equations and its two proved special
+  cases (weighted fictitious play; choice reinforcement), an exact
+  enumeration, and the steady-state statement of Sec. 3.2. The rules are not
+  open: Eqs. 1, 2 and 10 determine the process.
+- **Defaults.** δ = 0.85, φ = 0.80, ρ = 0, N(0) = 0.65 are the median-action
+  estimates quoted in the text (Secs. 5.3 and 6). λ = 1, the payoff matrix
+  (a coordination game 1, 0, 0, 2) and equal initial attractions are chosen:
+  the source's values are in the missing tables or belong to games that
+  cannot be entered.
+- **Registry.** No disagreement found. The source restricts N(0) to at most
+  1/(1 − ρ) in its estimation; this is not enforced.
+
+### 16.A.2 PM-304 Network game with strategic complements: working paper read; Table 1 reproduced; one misprint; "discrete time"
+
+Source read: Ballester, Calvó-Armengol and Zenou, "Who's Who in Networks.
+Wanted: the Key Player", Barcelona Economics Working Paper 178, version of
+2 March 2005 (21 pages), read in full; the registry cites the article in
+Econometrica 74, 1403–1417 (2006). An earlier working paper by the same
+authors on crime networks (2004) was found first, judged a different paper
+and not used.
+
+- **Implemented.** The equilibrium of Theorem 1 and Remark 1's uniform case,
+  x* = α b / (β + γ Σb) with b = (I − (λ/β) G)⁻¹ 1, refused unless
+  β > λ × largest eigenvalue of G; the inter-centrality of Theorem 3
+  (Remark 4's form on directed networks) and the key player.
+- **Not implemented.** Players with different α (Remark 1), key groups, the
+  applications of Sec. 5 as separate models, the extensions of Sec. 6.
+- **Reproduced.** Table 1 (the 11-node network of Fig. 2, a = 0.1 and 0.2):
+  centralities 1.75/1.88/1.72 and 8.33/9.17/7.78, inter-centralities
+  2.92/3.28/2.79 and 41.67/40.33/32.67, to all printed digits; the key player
+  changes from a type-2 node to node 1 as the source says. The
+  inter-centrality equals the loss of total centrality when the node is
+  removed (computed by removal), and the best pair at a = 0.2 is two type-2
+  players of different cliques, as the source's {2, 7}.
+- **Misprint.** Footnote 20 gives 2/(3 + √41) ≈ 0.213 as the largest
+  admissible decay for the network of Fig. 2. The largest eigenvalue of that
+  network is the largest root of μ³ − 3μ² − 8μ + 8 = 0, 4.404, so the bound
+  is 0.2271. The printed value is the root of μ² − 3μ − 8 = 0, the same
+  equation without its constant term. A test computes both and checks that
+  the equilibrium exists at a = 0.22 (above the printed bound) and at
+  0.999 / 4.404, and is refused at 1 / 4.404 and above.
+- **Registry.** The row says "Time: Discrete". The model is a static
+  equilibrium, not a process. One step of the run adds the walks of one more
+  length to the centrality (Definition 1's series), so the series converge
+  to the equilibrium, which is computed exactly by a linear solve whatever
+  the step limit; this reading of "time" is the implementers'.
+- **Defaults.** λ = 0.1 is the decay of Table 1's first row (with β = 1);
+  α = 1, β = 1, γ = 0 are chosen (the source gives no numbers for them).
+- **Limits.** The inter-centrality needs the whole inverse matrix and is
+  computed up to 3,000 nodes; above that it and the key player are reported
+  as not available, the efforts still are.
+- The pre-run check of the service did not ask engines for conditions that
+  depend on the network; `explain_games2.blocking` (one line in
+  `api/checks.py`, like the two existing hooks) reports the eigenvalue
+  condition there.
+
+### 16.A.3 PM-234 Non-Bayesian social learning: working-paper version with three authors; signal family; slow convergence
+
+Source read: Jadbabaie, Sandroni and Tahbaz-Salehi, "Non-Bayesian Social
+Learning", PIER Working Paper 10-005, "second version", February 2010; the
+registry cites the article in Games and Economic Behavior 76, 210–225
+(2012), which has a fourth author (Molavi) and was revised after this
+version. The article itself was not seen, so differences (in the conditions
+of the theorem, in the examples or their numbering) are not known here. The
+working paper has the same title and the same update rule and is the
+submitted version listed for the DOI; it was taken to be the same paper.
+If the owner reads "authors' preprint of the same paper" more strictly,
+this model should be blocked instead. Read in full: Secs. 1–5 and Appendix
+A; of Appendix B (proofs) only the statements of the lemmas.
+
+- **Implemented.** The update of Eq. 3 on any network, with the signal
+  family of Example 2: two signals per agent, independent across agents, each
+  agent distinguishing one marked state from all others.
+- **Extension by the implementers.** Example 2 has as many agents as false
+  states, agent i marking state θ_i. For any number of agents, agent i marks
+  state 1 + (i mod (K − 1)). Signal probabilities may be given per node,
+  which covers Example 1.
+- **Not implemented.** Signals correlated between agents (Example 4), more
+  than two signals, general likelihood tables, the variant of footnote 5.
+- **Link direction.** The source draws an arrow from the agent listened to
+  towards the listener; here a link from i to j means that i listens to j,
+  as in the other learning models of the catalogue.
+- **Weights.** The source's a_ij are general; here a_ii is a parameter (one
+  number or one per node) and the rest is shared in proportion to link
+  weights. An agent that listens to nobody has a_ii = 1.
+- **Example 1.** Its informed agent has a perfectly revealing signal, which
+  contradicts nothing in the example but cannot be entered (every signal
+  must have positive probability in every state, the source's general
+  assumption); the test uses 0.05/0.95.
+- **Reproduced.** Theorem 3 on Example 2 (everybody learns although nobody
+  could alone), Example 1 (no learning with one-sided listening), the two
+  special cases of Sec. 3.3. The theorem is a limit: over ten runs of
+  Example 2, 1 − lowest belief in the truth was between 3e-4 and 7e-3 after
+  3,000 periods and between 1e-12 and 8e-6 after 30,000. The test asserts
+  that it falls at every checkpoint and is below 1e-4 at 30,000 periods.
+- **Slow with the defaults.** On 60 nodes with the default signals (0.5
+  against 0.25) the mean belief in the truth was about 0.85–0.9 after 4,000
+  periods, and about 0.25 after 2,000 when a single node starts with an open
+  mind. The default step limit is 3,000 periods and the explain text says
+  that learning with the default signals takes thousands of periods.
+- **Defaults.** 8 states with the truth numbered 0 follow Example 2 (seven
+  false states); signal probabilities 0.5 and 0.25 are chosen (the example
+  gives no numbers), as are a_ii = 0.5 and the seeded start.
+- **Registry.** No disagreement found. PM-046 (DeGroot) is blocked in the
+  catalogue; this model with uninformative signals reduces to it (a test
+  checks that), which does not unblock that row.
+
+### 16.A.4 Shared code touched by the package
+
+- `spec.py`: `MatrixGameRule` gained the procedure `attraction` and its
+  fields; `start` now has an empty default because the new procedure has no
+  start choice (a validator requires it for the two earlier procedures). Two
+  new rule kinds, `complements-game` and `social-learning`.
+- `engines/e1_games.py`: the attraction procedure. The random streams of
+  PM-114 and PM-303 are unchanged (their verification tests pass unchanged).
+- `explain_learning.py`: returns nothing for the attraction procedure, whose
+  text is in `explain_games2.py`.
+- One-line hooks in `engines/__init__.py`, `explain.py`, `analytic.py`,
+  `models/catalogue.py`, `api/checks.py`.
+- The web interface needs no change to run the models. PM-301 and PM-304
+  take no initial condition (their catalogue entries list no start modes).
+  PM-304 has no node states, so the network view shows no colours during a
+  run; efforts and centralities are per-node outputs of the result.

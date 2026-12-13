@@ -790,3 +790,27 @@ Fourteen models were added in six packages (D-057), laid out as before.
 - **E13**: `e13_adaptive.py` (PM-249: the pressure matrix is laid out once
   and refilled each step; very thin tubes enter at a floor so the
   factorisation stays regular).
+
+## 26. Batch 13 additions
+
+Ten models were added in six packages (D-059), laid out as before.
+
+- **E1**: the `matrix-game` rule gained the procedure `attraction` (PM-301)
+  in `e1_games.py`; `e1_reinforced.py` (PM-322: link weights grow with the
+  walk; ceiling of 2,000,000 steps).
+- **E2**: `e2_deposit.py` (PM-253: one bank, no network, at most two rounds).
+- **E3**: `e3_complements.py` (PM-304: equilibrium by a sparse solve,
+  refused above the eigenvalue bound; inter-centrality by a dense inverse
+  up to 3,000 nodes).
+- **E4**: `e4_social_learning.py` (PM-234) and `e4_wave.py` (PM-041: the
+  vertex form uses the ODE engine's integrator; the edge form is exact at
+  multiples of 1/c by a Chebyshev recurrence).
+- **E7**: `e7_dispatch.py` (PM-081: a least-cost dispatch by linear
+  programme each round, then outages of overloaded lines; reuses the E13
+  flow kernel).
+- **E10**: `e10_marching.py` (PM-043: fast marching on square and cubic
+  lattices only).
+- **E12**: `e12_barter.py` (PM-262) as a model of the agent engine.
+- **E13**: `e13_power.py` (PM-150: Newton's method, one iteration per step;
+  direct factorisation only while a band bound holds, otherwise GMRES, and
+  "size-limit" if that fails).
