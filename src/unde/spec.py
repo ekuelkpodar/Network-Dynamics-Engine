@@ -2204,6 +2204,30 @@ class LeverageCycleRule(_Frozen):
     policy_relaxation: str
     policy_memory: str
     initial_variance: str
+# ------------- E2 rule: one bank and its depositors (finance2 package, batch 13)
+class DemandDepositRule(_Frozen):
+    """Depositors of one bank who each decide whether to withdraw early
+    (engine E2, :mod:`unde.engines.e2_deposit`; Diamond & Dybvig, 'Bank Runs,
+    Deposit Insurance, and Liquidity', Secs. II and III).  No network.
+
+    ``depositors`` depositors hold one unit each; a share ``impatient_share``
+    must consume early, the others can wait.  The bank's asset returns
+    ``long_return`` per unit if held to the last period and 1 if liquidated
+    early.  A withdrawal in the middle period is paid ``promise`` per unit,
+    in the random order of the line, until the bank's assets are gone
+    (Eq. 2) or until the share ``suspension`` of all deposits has been paid
+    (Sec. III); what is left is shared by the others in the last period
+    (Eq. 3).  ``anticipated`` is the share of deposits that depositors expect
+    to be withdrawn.  The fields name the parameters.
+    """
+
+    kind: Literal["demand-deposit"] = "demand-deposit"
+    depositors: str
+    long_return: str
+    promise: str
+    impatient_share: str
+    suspension: str
+    anticipated: str
 # ------------- E4 rule: growth and dispersal in generations on a line
 class IntegrodifferenceRule(_Frozen):
     """A population density N_t(x) on a line that changes in whole generations
@@ -2288,6 +2312,7 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | MatrixGameRule | NeighbourLearningRule
            | DepositRunRule | LeverageCycleRule
            | IntegrodifferenceRule
+           | DemandDepositRule
            | AdaptiveFlowRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 

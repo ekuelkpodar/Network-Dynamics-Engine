@@ -7296,3 +7296,189 @@ paper, not the publisher's typeset text; the two can differ in detail.
   initial conductivities per link cannot be entered there. PM-245 has no
   network view; its final heights are a per-run table the interface does
   not show.
+
+## 16.C finance2 package
+
+Models: PM-253 Diamond-Dybvig bank run (engine E2, implemented), PM-318
+Credit chains in production networks (engine E12, blocked), PM-258 Kesten
+multiplicative process (engine E4, blocked). Each entry is also in the notes
+of the model's spec or in its blocking reason. Trial scripts and the
+downloaded papers are kept outside the repository.
+
+### 16.C.1 PM-253 Diamond-Dybvig bank run: published article read; the source is a game played once, with no network, no dynamic and no numbers
+
+Source read: Diamond and Dybvig, "Bank Runs, Deposit Insurance, and
+Liquidity", J. Polit. Econ. 91(3), 401-419 (1983), the published article,
+in full, from the University of Chicago's repository
+(knowledge.uchicago.edu/records/3sa4m-hvw53; the address in
+`source_access.json` returned "page not found", the record page gave the
+file). Eqs. 2 and 3 and the suspension contract of Sec. III were lost in
+text extraction and were read from page images.
+
+- **What the source defines.** One bank, a continuum of depositors, three
+  periods; a contract paying r1 per unit withdrawn in period 1, in the
+  random order of a line, until the assets are gone (Eq. 2), the rest shared
+  in period 2 (Eq. 3); the two pure-strategy equilibria (only the impatient
+  withdraw; everybody withdraws); suspension of convertibility (Sec. III).
+  It has no network, no process in time and no adjustment rule.
+- **Registry against source.** The row claims a static network, discrete
+  time, a deterministic process and engine E2 (monotone activation). The
+  source has no network; the model takes none. The row lists a "liquidation
+  cost" as a key parameter: in the source a unit liquidated early returns
+  exactly 1 (footnote 7 mentions a lower value only as a remark); runs are
+  possible because r1 > 1. The model is kept under E2 as the row asks, with
+  its own rule kind.
+- **What a run is, and why (for the owner to decide).** Depositors hold a
+  common anticipation a of the share withdrawn. Each patient depositor
+  withdraws exactly when r1 > V2 at that share. The anticipation is then
+  replaced by the share this produces, until it is confirmed (at most two
+  rounds). The source says only that each equilibrium occurs "if this is
+  anticipated"; the repetition applies that definition and is not an
+  adjustment process of the source. The existing fractional-threshold rule
+  on a complete graph was considered and not used: activation there is
+  irreversible, so a depositor who withdrew on a wrong anticipation could
+  not return and the end state would not be an equilibrium of the source.
+- **No utility function.** A patient depositor's choice follows from the
+  payoffs alone: below the point where the bank runs out, everyone in the
+  line is paid; above it (or beyond the suspension point) an unserved place
+  leaves what waiting pays. So the model has no utility, computes no
+  welfare, and r1 is a free parameter. The source's optimal r1 = c1*
+  depends on a utility it leaves general; `demand_deposit_optimal_sharing_crra`
+  gives it for power utilities, a family chosen here.
+- **Defaults.** The source gives no numerical example of the contract, so
+  all six defaults are chosen: N = 1000, R = 2, t = 0.25, r1 = 1.28 (c1* for
+  u(c) = -1/c, rho = 1, which is 1.2815), no suspension, a = 1 (the run).
+- **Finite number of depositors.** Exactly round(t N) are impatient. The
+  j-th in the line (from 0) is served if j / N is below the suspension point
+  and the bank still holds a full payment. The source writes "<=" for
+  suspension and "<" in Eq. 2; they agree on a continuum. The bank can be
+  left with less than one payment, which goes to period 2 (at most R r1 / N
+  per depositor).
+- **Checks.** With r1 = c1* and a = t the run pays c1* and c2* (footnote 6;
+  c1*, c2* solved numerically from Eqs. 1b, 1c in the test, four parameter
+  sets); a run exists for every r1 > 1 tried and pays 1 per depositor on
+  average, none exists for r1 = 1; over 1008 combinations of R, r1, t and a
+  the end state is an equilibrium by Eqs. 2 and 3 and the run occurs
+  exactly above (R - r1) / (r1 (R - 1)); suspension anywhere in
+  [t, (R - r1) / (r1 (R - 1))] leaves only the good outcome and a point
+  above it admits the run; the example of Sec. V (r1 = 2, f = 1: one unit
+  per head missing); the number of impatient depositors served in a run is
+  hypergeometric (200 seeds).
+- **A test corrected by its author, model unchanged.** The first version of
+  the run test asserted that the impatient consume less than 1 on average
+  in every run. That holds in expectation only (with r1 = 1.001 nearly
+  everyone is served and a sample can average above 1). The test now
+  asserts the expectation, r1 x share served <= 1.
+- **Not implemented.** A random share of impatient depositors (Sec. IV: a
+  proposition, no contract to simulate) and tax-financed deposit insurance
+  (Sec. V: the optimal tax needs the utility function).
+- **No misprint found.**
+
+### 16.C.2 PM-318 Credit chains in production networks: blocked, the literal reading does not give the propagation of bankruptcies
+
+Source read: Battiston, Delli Gatti, Gallegati, Greenwald, Stiglitz, "Credit
+chains and bankruptcy propagation in production networks", J. Econ. Dyn.
+Control 31, 2061-2084 (2007), the published article ("article in press"
+print with the final page numbers), in full, from Columbia's repository
+(doi 10.7916/D8QJ7T6B). Eqs. 15 to 19, the parameter page and Figs. 4 to 9
+were checked on page images.
+
+- **Left open by the source.** (1) The capacity factor θ of Eq. 3 is not
+  among the settings of Sec. 4.1; Sec. 3.1 says it "can be assumed to equal
+  1 without loss of generality", but Eq. 28 shows that the bankruptcy
+  condition depends on β/θ. (2) The number of levels ("between 3 and 5")
+  and of firms ("of the order of a thousand") of the runs shown. (3) How a
+  missing input lowers a firm's output: Eq. 8 makes output the expected
+  output times the firm's own failure indicator, Sec. 3.2 says output falls
+  below expected output on a supply failure. (4) Which output counts as
+  paid for (Y^s). (5) The firms over which the mean net worth of the entry
+  level is taken. (6) Orders to an inactive supplier under strategy 2.
+  (7) The neighbourhood in Eq. 32.
+- **Inconsistent figures.** Fig. 6 shows aggregate growth around 0.088
+  (strategy 1) and 0.132 (strategy 2) per period; Fig. 7 shows log10 of
+  total output rising by about 0.012 and 0.042 per period over the same
+  300 periods, which are growth rates of about 2.7 % and 10 %.
+- **Trial** (code kept outside the repository). Most literal reading:
+  θ = 1; ring levels with suppliers and customers at positions i-1, i, i+1;
+  output = own indicator x inputs received (Eq. 1); paid output = deliveries
+  to customers not bankrupt in the period; entry level 0.1 of the mean over
+  active firms; inactive suppliers have no capacity under strategy 2; all
+  other values from Sec. 4.1. One run of 300 periods each, about 1000 firms:
+
+  | levels | strategy | mean aggregate growth | s.d. over time | bankruptcies per firm and period |
+  | --- | --- | --- | --- | --- |
+  | 3 | 1 | 0.158 | 0.038 | 0.017 |
+  | 4 | 1 | 0.106 | 0.037 | 0.021 |
+  | 5 | 1 | 0.080 | 0.025 | 0.021 |
+  | 3 | 2 | 0.185 | 0.064 | 0.021 |
+  | 4 | 2 | 0.152 | 0.074 | 0.025 |
+  | 5 | 2 | 0.122 | 0.079 | 0.028 |
+
+  Growth is exponential and strategy 2 grows faster, as in the source; the
+  fluctuations of Fig. 6 are about 0.007, five to ten times smaller.
+- **Propagation** (4 levels of 250 firms, 400 periods, first 50 dropped).
+  Strategy 1, θ = 1: bankruptcies per active firm and period 0.0218; for a
+  customer of a firm that went bankrupt in the period before, 0.0228; for a
+  supplier of a firm that goes bankrupt in the same period, 0.147. Strategy
+  2: 0.0271, 0.0315 and 0.187. With θ = 2 (strategy 1): 0.0386, 0.0795 and
+  0.280. So under the literal reading almost every bankruptcy is a firm's
+  own production failure (probability q = 0.02), failures pass to
+  suppliers within a period, and they do not pass to customers; the
+  source's Fig. 3 describes a bankruptcy inducing those of the firm's three
+  customers in the next period and avalanches crossing the network.
+- **Size distribution.** A Hill estimate on the largest tenth of outputs
+  gives a tail exponent of 0.75 to 1.26 for strategy 2 against the source's
+  2.02 (Fig. 9b), and 1.1 to 2.1 for strategy 1.
+- **Decision.** Rules are open and the literal reading does not give the
+  central result; a larger θ moves towards it, but choosing θ or a reading
+  by fit would be guessing. Nothing is in the repository (D-050).
+- **Registry row.** Its key parameters ("trade-credit terms, interest rate
+  response") fit the source loosely: trade credit is always 100 % of the
+  cost of supplies, and the interest-rate response is the preliminary
+  scenario 3 (Eq. 32). The multilayer substrate it claims is the layered
+  production network.
+- **What would unblock it.** The authors' simulation code or the value of θ
+  and the points listed above, or the owner's decision to accept a stated
+  reading without the propagation result.
+
+### 16.C.3 PM-258 Kesten multiplicative process: blocked, the source could not be read
+
+Source: H. Kesten, "Random difference equations and renewal theory for
+products of random matrices", Acta Mathematica 131, 207-248 (1973), doi
+10.1007/BF02392040.
+
+- **What was tried.** (1) The open copy listed, the PDF at Project Euclid:
+  the plain request was answered with an automated-access check (an
+  "Incapsula" page) and no article; the older download address of the same
+  site gave the same. (2) The Springer page of the article: the PDF address
+  redirects to the article page, which marks the article as not open
+  access. (3) The journal's present publisher (intlpress.com): HTTP 403.
+  (4) Unpaywall and OpenAlex list only the Project Euclid copy; CORE holds
+  the bibliographic record without text; a web search found no repository
+  or course-page copy.
+- **What was obtained.** The bibliographic record only.
+- **Nothing was implemented.** No access check was evaded and no other text
+  was used. A paper of 1973 has no preprint. The recursion the row
+  describes (a quantity multiplied by a random factor and shifted) is
+  simple, but the row leaves the distributions of the factor and the shift
+  to the source, and the tail result to be verified is the source's.
+- **What would unblock it.** The owner supplying the article (Project
+  Euclid serves it freely to a browser).
+
+### 16.C.4 Engineering
+
+- PM-253 has a new rule kind `demand-deposit` and an engine on the
+  stepped-engine base (`engines/e2_deposit.py`), registered under E2. No
+  change to an existing engine. A step does work proportional to the
+  number of depositors, which is capped at 1,000,000; a run ends within two
+  rounds (the default step limit is 100). It needs no time limit.
+- Closed forms in `analytic_finance2.py`, explain text in
+  `explain_finance2.py`, specs and blocking reasons in
+  `models/catalogue_finance2.py`, each hooked in by one to four lines.
+- `tests/unit/test_core.py::test_model_lookup_and_search` lists the
+  implemented E2 models; PM-253 was added to its list.
+- The web interface needs no change to run the model. It has no network
+  view; the per-depositor results (type, place in the line, payments) are a
+  per-run table the interface does not show.
+- Measured: a default run (1000 depositors) takes about 5 ms; with
+  1,000,000 depositors 0.1 s.

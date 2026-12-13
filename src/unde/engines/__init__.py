@@ -51,6 +51,7 @@ from .e1_step import StepContagionEngine
 from .e1_traffic import VehicleCellEngine
 from .e1_traps import TrapHoppingEngine
 from .e1_urn import UrnContagionEngine
+from .e2_deposit import DemandDepositEngine
 from .e2_monotone import MonotoneActivationEngine
 from .e2_portfolio import PortfolioContagionEngine
 from .e2_signed import SignedCascadeEngine
@@ -163,6 +164,7 @@ RULE_ENGINES: dict[tuple[str, str], Engine] = {
     ("E4", "leverage-cycle"): LeverageCycleEngine(),
     ("E4", "integrodifference"): IntegrodifferenceEngine(),
     ("E13", "adaptive-flow"): AdaptiveFlowEngine(),
+    ("E2", "demand-deposit"): DemandDepositEngine(),
 }
 
 
