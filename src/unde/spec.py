@@ -378,6 +378,25 @@ class OdeRule(_Frozen):
     * ``stommel``  no network; salinity x and temperature y of one of two vessels
       that exchange water at the rate |f|, dy/dtau = 1 - y - |f| y,
       dx/dtau = delta (1 - x) - |f| x, lambda f = -y + R x (Stommel 1961).
+    * ``izhikevich-network``  no network to give: excitatory and inhibitory
+      neurons with dv/dt = 0.04 v^2 + 5 v + 140 - u + I, du/dt = a (b v - u) and
+      the reset v <- c, u <- u + d at v = 30 mV, every neuron coupled to every
+      neuron by random weights, advanced with the fixed 1 ms scheme of the
+      source's program (Izhikevich 2003, Eqs. 1-3 and Section IV).
+    * ``seiz``  no network; susceptible, exposed, infected and skeptic numbers of
+      a mixed population (Jin, Dougherty, Saraf, Cao, Ramakrishnan 2013, Eq. 2).
+    * ``rate-control-primal``  a network of routes and resources; the rate of a
+      route rises in proportion to what its user pays and falls in proportion
+      to the congestion prices of its resources,
+      dx_r/dt = kappa (w_r - x_r sum_{j in r} p_j(load_j)) (Kelly, Maulloo and
+      Tan 1998, Eqs. 5-6).
+    * ``rate-control-dual``  the same network; the price of a resource follows
+      its excess load, dmu_j/dt = kappa (load_j - q_j(mu_j)), with rates
+      x_r = w_r / sum_{k in r} mu_k (the same source, Eqs. 9-10).
+    * ``replicator-mutator``  no network; shares x_i of n types,
+      dx_i/dt = sum_j x_j f_j Q_ji - phi x_i with f = F x, F = (a + a^T)/2 and
+      phi = x . f (Nowak, Komarova, Niyogi 2001, Eq. 1); the matrix Q is built
+      in ``unde.engines.e4_mutation`` from the parameter ``learning``.
     """
 
     kind: Literal["ode"] = "ode"
@@ -392,7 +411,10 @@ class OdeRule(_Frozen):
                     "log-periodic",
                     "epileptor",
                     "interface-growth",
-                    "lorenz96", "stommel"]
+                    "lorenz96", "stommel",
+                    "izhikevich-network", "seiz",
+                    "rate-control-primal", "rate-control-dual",
+                    "replicator-mutator"]
     variables: tuple[str, ...]
 
 
@@ -731,13 +753,25 @@ class AgentRule(_Frozen):
     * ``knowledge-barter``  linked agents hold vectors of knowledge and trade
       when each is ahead of the other in some category; the one behind gains a
       share of the difference.
+    * ``cucker-smale``  birds in space: each adjusts its velocity towards that
+      of every other bird, with a weight that decays with their distance.
+    * ``burglary``  burglars walk on a lattice of houses towards attractive
+      ones; a burglary removes the burglar and raises the attractiveness of
+      the house, which decays and spreads to the neighbouring houses.
+    * ``pairwise-link-formation``  the players are the nodes of a network that
+      changes: one pair at a time, a link is cut when one of its two players is
+      better off without it and added when one gains and the other does not
+      lose, each player's utility being the discounted number of players it
+      reaches minus the cost of its links.
     """
 
     kind: Literal["agent"] = "agent"
     model: Literal["vicsek", "hegselmann-krause", "deffuant-weisbuch", "naming-game",
                    "minority-game", "coda", "kinetic-exchange",
                    "information-cascade", "meme-competition", "swarmalators",
-                   "argument-exchange", "shared-medium", "knowledge-barter"]
+                   "argument-exchange", "shared-medium", "knowledge-barter",
+                   "cucker-smale", "burglary",
+                   "pairwise-link-formation"]
 
 
 # ---------------------------------------------------------------- E8 rules
@@ -2767,6 +2801,218 @@ class TransmissionDelayRule(_Frozen):
     delta: str
 
 
+# ---------- rules of the influence package (E2 general threshold and triggering sets)
+class SetActivationRule(_Frozen):
+    """Activation that depends on the set of active in-neighbours (engine E2;
+    a static graph, directed or not; the general framework of Kempe,
+    Kleinberg and Tardos, Sec. 4).
+
+    Nodes switch on once and never off, in synchronous rounds.
+
+    ``threshold-function``: every node v draws a threshold uniformly on
+    [0, 1] once and becomes active in the round after f_v(S) reaches it,
+    where S is the set of its active in-neighbours and f_v is a monotone
+    function with f_v(nothing) = 0.  The choice parameter ``function`` names
+    f_v: ``linear`` (the sum of the link values of S), ``independent``
+    (1 minus the product of 1 - link value over S), ``any-neighbour``
+    (``level`` as soon as S is not empty), ``all-neighbours`` (1 once every
+    in-neighbour is active, 0 before) or ``by-count`` (entry |S| of the
+    table ``levels``, the last entry for larger sets).
+
+    ``triggering-set``: every node v draws a set T_v of in-neighbours once
+    and becomes active in the round after any member of T_v is active.  The
+    choice parameter ``function`` names the distribution of T_v:
+    ``independent`` (every in-neighbour with its link value, independently),
+    ``at-most-one`` (one in-neighbour with its link value, nobody with the
+    rest) or ``all-or-none`` (every in-neighbour with probability ``level``,
+    else nobody).
+
+    The choice parameter ``weights`` says where the link values come from:
+    ``inverse-in-degree`` (1 / in-degree of the target), ``uniform`` (the
+    parameter ``probability`` on every link) or ``edge-weights``.
+    """
+
+    kind: Literal["set-activation"] = "set-activation"
+    form: Literal["threshold-function", "triggering-set"]
+    function: str
+    weights: str
+    probability: str
+    level: str
+    levels: str | None = None
+
+    @model_validator(mode="after")
+    def _check(self) -> SetActivationRule:
+        if (self.levels is not None) != (self.form == "threshold-function"):
+            raise ValueError("the table of levels belongs to the threshold-function form")
+        return self
+# ------------------------------------------- distributed protocols (E3, E1)
+class PushSumRule(_Frozen):
+    """Push-Sum: every node holds a sum s and a weight w and estimates the
+    network average as s / w (engine E3; an undirected static graph).
+
+    All nodes start with s = their value and w = 1.  In every round each node
+    splits its pair (s, w) into shares, sends them, and then replaces its pair
+    by the total of what it received.  ``mechanism`` names a choice parameter
+    that fixes the shares:
+
+    * ``uniform``  half to itself, half to a node chosen uniformly among all
+      nodes, itself included (the links of the graph are not used).
+    * ``neighbour``  half to itself, half to one of its neighbours chosen
+      uniformly.
+    * ``flooding``  equal shares 1 / (d + 1) to itself and to each of its d
+      neighbours.
+
+    ``loss`` names the probability that a message to another node is lost;
+    the sender then keeps that share.  The sum of all s and the sum of all w
+    never change.  A run ends when all estimates agree to rounding.
+    """
+
+    kind: Literal["push-sum"] = "push-sum"
+    mechanism: str
+    loss: str
+
+
+class BlockPropagationRule(_Frozen):
+    """Blocks of a chain found at random by the nodes and relayed over the
+    links with a delay (engine E1; an undirected static graph; continuous
+    time, event by event).
+
+    Blocks are found as a Poisson process with mean spacing ``block_interval``;
+    the finder is a uniformly random node and the new block extends the block
+    that node holds as head.  A node that takes a new head sends it to all its
+    neighbours, where it arrives ``relay_delay`` later.  A node takes an
+    arriving block as its head only if the block is higher in the chain than
+    its head; otherwise it ignores the block and does not pass it on.  One
+    step of the engine runs up to the moment the next block is found.
+    """
+
+    kind: Literal["block-propagation"] = "block-propagation"
+    block_interval: str
+    relay_delay: str
+
+
+class PathVectorRule(_Frozen):
+    """The simple path vector protocol on an instance of the stable paths
+    problem (engine E1, no input network: the instance brings its own graph).
+
+    Every node other than the origin 0 has a ranked list of permitted paths
+    to the origin.  Nodes exchange their current paths as messages over
+    first-in-first-out links.  One step: one node u takes the oldest message
+    P from one peer w, stores it as what w last said, and recomputes its best
+    path: the highest ranked permitted path (u w)P' over the stored paths P'
+    of its peers, or no path.  If the best path changed, u adopts it and
+    sends it to all its peers.  ``instance`` names a choice parameter (a
+    named instance, or ``custom`` with the paths given by the list parameter
+    ``paths``: paths in order of preference, separated by -1); ``schedule``
+    names the choice of which waiting message is processed next (``random``:
+    a uniformly random link that has messages; ``round-robin``: the links in
+    a fixed cyclic order).  A run ends when no message is waiting.
+    """
+
+    kind: Literal["path-vector"] = "path-vector"
+    instance: str
+    paths: str
+    schedule: str
+# ------------------------------------------------ E1 rule: job contacts
+class JobContactRule(_Frozen):
+    """Agents that hear of jobs and pass the news on to unemployed
+    acquaintances, in discrete periods with all agents updated at once
+    (engine E1; an undirected network without weights).
+
+    ``states`` names unemployed and employed.  In one period, decided from the
+    states at its start: every agent hears of a job with the probability named
+    by ``arrival``, independently; an unemployed agent that hears of one takes
+    it; an employed agent passes the news to one of its unemployed neighbours,
+    chosen at random with equal chances (the news is lost if it has none), and
+    that neighbour takes the job.  Then every employed agent, the newly hired
+    included, loses the job with the probability named by ``breakup``.  The
+    choice parameter named by ``start`` says who is employed at the beginning.
+    """
+
+    kind: Literal["job-contact"] = "job-contact"
+    states: tuple[str, str]
+    arrival: str
+    breakup: str
+    start: str
+class GraphSelectionRule(_Frozen):
+    """Two types of individual, one on every node of a graph, that reproduce
+    onto neighbouring nodes (engine E1, on a static graph that may be
+    directed and may carry link weights): the Moran process on a graph.
+
+    ``states`` are (resident, mutant); the initially chosen nodes hold the
+    mutant.  A resident has fitness 1 and a mutant the fitness named by
+    ``fitness``.  One elementary event: an individual is chosen for
+    reproduction and its offspring, of the same type, takes the place of the
+    individual on one of the nodes its node has a link to.  ``update`` names a
+    choice parameter that says how:
+
+    * ``vertex``  an individual is chosen with probability proportional to
+      its fitness, and the node its offspring goes to is chosen among the
+      out-neighbours in proportion to the link weights (uniformly without
+      weights).  An individual on a node without outgoing links can be
+      chosen; its offspring then has no place and nothing changes.
+    * ``edge``  a link is chosen with probability proportional to its weight
+      times the fitness of the individual at its tail, and that individual's
+      offspring replaces the individual at the head.
+
+    N elementary events are one unit of time (N being the number of nodes).
+    A run ends when all nodes hold the same type.
+    """
+
+    kind: Literal["graph-selection"] = "graph-selection"
+    states: tuple[str, str]
+    fitness: str
+    update: str
+
+    @model_validator(mode="after")
+    def _check(self) -> GraphSelectionRule:
+        if self.states[0] == self.states[1]:
+            raise ValueError("needs two different states")
+        return self
+
+
+class ImageScoringRule(_Frozen):
+    """A population whose agents help others according to the others' image
+    score and leave offspring in proportion to their payoff (engine E1, no
+    network; pairs are drawn from the whole population).
+
+    Each of ``agents`` agents has a strategy k, a whole number from -L to
+    L + 1 with L the parameter named by ``score_limit``, uniform at the start,
+    and an image score from -L to L that is 0 at the start of every
+    generation.  One step is one generation: ``interactions`` times in
+    succession two different agents are drawn at random, one as donor and one
+    as recipient; the donor helps if the recipient's score is at least the
+    donor's k.  Helping costs the donor ``cost`` and gives the recipient
+    ``benefit``; the donor's score rises by one if it helps and falls by one
+    if it does not (it stays within -L and L).  ``baseline`` is added to the
+    payoff of the players of every interaction; ``baseline_to`` names a choice
+    parameter (``both``: donor and recipient; ``donor``: the donor only).
+    Then the population is replaced by as many offspring, each the child of
+    an agent drawn with probability proportional to its payoff; with
+    probability ``mutation`` a child takes one of the other strategies,
+    chosen uniformly, instead of its parent's.
+
+    ``information`` names a choice parameter.  ``public``: every agent knows
+    every score.  ``onlookers``: each agent keeps its own record of every
+    other agent's score, 0 without information; an interaction changes the
+    donor's score in the records of the recipient and of the onlookers only,
+    every other agent being an onlooker independently with probability
+    ``observers`` / (agents - 2).
+    """
+
+    kind: Literal["image-scoring"] = "image-scoring"
+    agents: str
+    interactions: str
+    benefit: str
+    cost: str
+    baseline: str
+    baseline_to: str
+    mutation: str
+    score_limit: str
+    information: str
+    observers: str
+
+
 AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProcessRule
            | BranchingRule | LoadRule | StructuralRule
            | TemporalOdeRule | GroupUpdateRule | AgentRule | AssignmentRule | NetworkSolveRule
@@ -2808,7 +3054,11 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | TwoLevelMixingRule | SpatialHawkesRule
            | OrderBookRule
            | GossipAveragingRule | ConsensusSubgradientRule | ExpressedPrivateRule
-           | InfluenceGraphRule | TransmissionDelayRule)
+           | InfluenceGraphRule | TransmissionDelayRule
+           | SetActivationRule
+           | PushSumRule | BlockPropagationRule | PathVectorRule
+           | JobContactRule
+           | GraphSelectionRule | ImageScoringRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 

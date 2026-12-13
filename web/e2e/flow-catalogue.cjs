@@ -60,6 +60,12 @@ const NO_NETWORK = [
   ['Swarmalators', null, '100', [[/Number of agents/, '100']]],
   ['Explosive percolation', null, null, [[/nodes/i, '20000']]],
   ['Overload breakdown', '300', null, []],
+  ['Izhikevich', '200', null, []],
+  ['SEIZ', '40', null, []],
+  ['Path-vector', null, '200', []],
+  ['Cucker', null, '200', []],
+  ['Image scoring', null, '200', []],
+  ['Replicator–mutator', '200', null, []],
 ];
 const ON_NETWORK = [
   ['Polya urn', null, '100', []],
@@ -101,6 +107,13 @@ const ON_NETWORK = [
   ['Expressed-private', null, null, []],
   ['Influence and interaction', null, null, []],
   ['Continuous-Time Independent', null, null, []],
+  ['General Threshold', null, null, []],
+  ['Triggering', null, null, []],
+  ['Push-sum', null, null, []],
+  ['Blockchain', '20000', null, []],
+  ['Connections model', null, null, []],
+  ['Job-contact', null, null, []],
+  ['Evolutionary graph', null, null, []],
 ];
 
 (async () => {

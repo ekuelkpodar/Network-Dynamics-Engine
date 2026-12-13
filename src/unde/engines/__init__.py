@@ -10,10 +10,13 @@ from __future__ import annotations
 from . import e4_attention as _e4_attention  # noqa: F401  (registers its differential-equation system)
 from . import e4_biology as _e4_biology  # noqa: F401  (registers its differential-equation systems)
 from . import e4_boxes as _e4_boxes  # noqa: F401  (registers its differential-equation systems)
+from . import e4_bursts as _e4_bursts  # noqa: F401  (registers its differential-equation systems)
 from . import e4_growth as _e4_growth  # noqa: F401  (registers its differential-equation systems)
 from . import e4_interface as _e4_interface  # noqa: F401  (registers its differential-equation system)
 from . import e4_markets as _e4_markets  # noqa: F401  (registers its differential-equation system)
+from . import e4_mutation as _e4_mutation  # noqa: F401  (registers its differential-equation system)
 from . import e4_neural as _e4_neural  # noqa: F401  (registers its differential-equation systems)
+from . import e4_ratecontrol as _e4_ratecontrol  # noqa: F401  (registers its differential-equation systems)
 from . import e4_seizure as _e4_seizure  # noqa: F401  (registers its differential-equation system)
 from . import e4_spatial as _e4_spatial  # noqa: F401  (registers its differential-equation system)
 from . import e4_spiking as _e4_spiking  # noqa: F401  (registers its differential-equation systems)
@@ -23,6 +26,8 @@ from . import e4_transients as _e4_transients  # noqa: F401  (registers its syst
 from . import e12_argument as _e12_argument  # noqa: F401  (registers its agent model)
 from . import e12_barter as _e12_barter  # noqa: F401  (registers its agent model)
 from . import e12_collective as _e12_collective  # noqa: F401  (registers its agent models)
+from . import e12_flock as _e12_flock  # noqa: F401  (registers its agent models)
+from . import e12_formation as _e12_formation  # noqa: F401  (registers its agent model)
 from . import e12_medium as _e12_medium  # noqa: F401  (registers its agent model)
 from . import e12_pairwise as _e12_pairwise  # noqa: F401  (registers its agent models)
 from . import e12_social as _e12_social  # noqa: F401  (registers its agent models)
@@ -40,17 +45,20 @@ from .e1_games import MatrixGameEngine
 from .e1_group import GroupUpdateEngine
 from .e1_households import TwoLevelMixingEngine
 from .e1_imitation import ImitationEngine
+from .e1_jobs import JobContactEngine
 from .e1_layers import LoadPropagationEngine
 from .e1_market import PopularityMarketEngine
 from .e1_neighbour_learning import NeighbourLearningEngine
 from .e1_opinion import OpinionUpdateEngine
 from .e1_packets import TrafficEpidemicEngine
 from .e1_pair import PairInfluenceEngine
+from .e1_protocols import BlockPropagationEngine, PathVectorEngine
 from .e1_recovery import FailureRecoveryEngine
 from .e1_reinforced import ReinforcedWalkEngine
 from .e1_renewal import RenewalContagionEngine
 from .e1_rewire import ActivityRewiringEngine
 from .e1_rotor import RotorWalkEngine
+from .e1_selection import GraphSelectionEngine, ImageScoringEngine
 from .e1_step import StepContagionEngine
 from .e1_traffic import VehicleCellEngine
 from .e1_traps import TrapHoppingEngine
@@ -59,12 +67,15 @@ from .e2_delay import TransmissionDelayEngine
 from .e2_deposit import DemandDepositEngine
 from .e2_monotone import MonotoneActivationEngine
 from .e2_portfolio import PortfolioContagionEngine
+from .e2_sets import SetActivationEngine
 from .e2_signed import SignedCascadeEngine
 from .e3_complements import ComplementsGameEngine
 from .e3_consensus import ConsensusSubgradientEngine, ExpressedPrivateEngine, GossipAveragingEngine
 from .e3_linear import LinearOperatorEngine
 from .e3_production import ProductionNetworkEngine
+from .e3_pushsum import PushSumEngine
 from .e3_walkers import WalkerLoadEngine
+from .e4_bursts import FiledOdeEngine
 from .e4_dispersal import IntegrodifferenceEngine
 from .e4_leverage import LeverageCycleEngine
 from .e4_metapop import ReactionDiffusionEngine
@@ -197,6 +208,15 @@ RULE_ENGINES: dict[tuple[str, str], Engine] = {
     ("E3", "expressed-private-opinion"): ExpressedPrivateEngine(),
     ("E6", "influence-graph"): InfluenceGraphEngine(),
     ("E2", "transmission-delay"): TransmissionDelayEngine(),
+    ("E2", "set-activation"): SetActivationEngine(),
+    ("E5", "ode"): FiledOdeEngine("E5"),
+    ("E1", "ode"): FiledOdeEngine("E1"),
+    ("E3", "push-sum"): PushSumEngine(),
+    ("E1", "block-propagation"): BlockPropagationEngine(),
+    ("E1", "path-vector"): PathVectorEngine(),
+    ("E1", "job-contact"): JobContactEngine(),
+    ("E1", "graph-selection"): GraphSelectionEngine(),
+    ("E1", "image-scoring"): ImageScoringEngine(),
 }
 
 

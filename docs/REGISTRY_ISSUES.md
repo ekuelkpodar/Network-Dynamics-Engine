@@ -9518,3 +9518,1172 @@ PM-129 and PM-016 implemented and verified; PM-130 blocked.
   work for the influence graph and for rates read from weights). Per-node
   rates of PM-129 can be typed as a list, which is impractical for large
   networks.
+
+## 18. Found while extending the catalogue (batch 15)
+
+Six packages; summary in DECISIONS D-063.
+
+## 18.A influence package
+
+PM-017 and PM-018 implemented and verified; PM-023 blocked.
+
+### 18.A.1 PM-017 General Threshold (General Cascade)
+
+- **Source read.** Kempe, Kleinberg, Tardos, "Maximizing the Spread of
+  Influence through a Social Network", KDD 2003, doi 10.1145/956750.956769.
+  `source_access.json` lists the publisher's copy as closed; it was not
+  requested. The authors' copy of the same conference paper
+  (cs.cornell.edu/home/kleinber/kdd03-inf.pdf, 10 pages, with the ACM notice
+  "SIGKDD '03 Washington, DC, USA") was fetched by a plain request and read
+  in full from the text of the PDF: Secs. 1 to 6, captions, references.
+- **What the source defines and what the catalogue offers.** Sec. 4 defines
+  the model for an arbitrary monotone function f_v of the set of active
+  neighbours with f_v(∅) = 0: thresholds uniform on [0, 1], drawn once; v
+  active in step t if f_v(S) ≥ θ_v for the set S active in step t − 1. This
+  rule is stated in full and is implemented literally. A catalogue model
+  needs named functions; five are offered through the choice parameter
+  `threshold_function`:
+  - `linear`, `independent`, `any-neighbour`, `all-neighbours`: functions the
+    source writes down or uses (the Linear Threshold Model; the threshold
+    form of the Independent Cascade Model by the source's second conversion;
+    the Only-Listen-Once Model in threshold form; "active only when all of
+    the u_i are", proof of Theorem 4.1).
+  - `by-count`: a table indexed by the number of active neighbours, **chosen
+    by the implementers** so that functions that are not submodular (for
+    example "two neighbours are needed") can be entered. It is an instance
+    of the source's definition; the source does not list it.
+  Functions that depend on the identity of the active neighbours in other
+  ways cannot be entered. Whether this selection is what the registry row
+  ("node activation functions") intends is for the owner to judge.
+- **Registry and source.** No disagreement found. The row's name "General
+  Threshold (General Cascade)" matches the source, which shows that the two
+  forms are the same process; the threshold form is the one run, the cascade
+  form is the exact calculation of the tests.
+- **Defaults.** `threshold_function` = linear (chosen: the special case the
+  source names when it defines the model); `weights` = inverse-in-degree
+  (source, Sec. 3: weights c_{u,v}/d_v and the weighted cascade 1/d_v);
+  `p` = 0.1 (source, Sec. 3: "1% and 10% in separate trials", the larger);
+  `level` = 0.5 (chosen: the source gives p_v no value); `levels` =
+  (0, 0, 1) (chosen: the source gives no table).
+- **Choices where the paper is silent.** Thresholds are drawn on (0, 1], so
+  a node whose function is 0 never activates (the source writes [0, 1]; the
+  difference has probability 0). 1/in-degree uses the number of links into
+  the node (the source's network is undirected). The source's parallel
+  links (multiplicities c_{u,v}) are merged by the network format; they can
+  be supplied as link weights.
+- **Verification** (`tests/verification/test_e2_general_threshold.py`, 11
+  test cases): activation probabilities of one node worked out by hand for
+  all five functions; the whole distribution of the final active set on a
+  six-node network with a cycle against the exact calculation with the
+  source's cascade form (chi-square at 0.001, 40,000 runs per case, and the
+  mean within 4 standard errors); mean cascade size of `linear` against the
+  catalogue's Linear Threshold model and of `independent` against its
+  Independent Cascade model (different kernels, 300 nodes, within 4
+  standard errors); the Set Cover instance of Theorem 2.4 (certain outcome,
+  n + k active exactly when the chosen sets cover); a reduced instance of
+  the construction of Theorem 4.1 (certain outcome, influence not
+  submodular); the two conversions of Sec. 4 as identities. All passed as
+  first written, except two expectations of the tests themselves that were
+  wrong and were corrected: with the table (0, 0, 1) the nodes behind the
+  joint node have one in-neighbour and stay inactive (3 active, not 6), and
+  a rule with a certain outcome has one final set, which a chi-square test
+  cannot take. No tolerance was changed.
+- **Not attempted.** The experiments of Sec. 3 (Figs. 1 to 4: active set
+  sizes of greedy selection and three heuristics on a co-authorship network
+  of 10,748 nodes from the arXiv hep-th section; for example "about 2415
+  activated nodes" for one targeted node at p = 10%). The network is not in
+  the paper and no data are added to the repository. No test asserts them.
+  The paper's subject, the choice of the initial nodes, is an optimisation,
+  not a dynamic; it is not a catalogue model (see 18.A.2 for the check of
+  its guarantee on small cases).
+- **Run time.** One run on 1,000 nodes (mean degree 4, 10 initial nodes):
+  about 10 ms; an ensemble of 1,000: 1.2 s; one run
+  on 100,000 nodes (mean degree 5): 27 ms. The rounds are NumPy passes over
+  the out-links of the newly active nodes.
+
+### 18.A.2 PM-018 Triggering Model
+
+- **Source read.** The same paper and copy as 18.A.1, read in full.
+- **What the source defines and what the catalogue offers.** Sec. 4: every
+  node independently draws a triggering set T_v from a distribution over
+  subsets of its neighbours; an inactive node becomes active in step t if a
+  member of T_v is active at time t − 1. The rule is stated in full and is
+  implemented literally (all sets are drawn when the run is set up). The
+  distribution is the model's parameter; the three offered through
+  `triggering_sets` are exactly the special cases the source gives:
+  `independent` (proof of Theorem 2.2, the Independent Cascade Model),
+  `at-most-one` (proof of Theorem 2.5 and Claim 2.6, the Linear Threshold
+  Model) and `all-or-none` (the Only-Listen-Once Model). Other distributions
+  cannot be entered.
+- **Registry and source.** No disagreement found.
+- **Defaults.** `triggering_sets` = independent (chosen: the source gives
+  no default; the first of its special cases, defined for any link values);
+  `weights`, `p`, `level` as in 18.A.1.
+- **Verification** (`tests/verification/test_e2_triggering.py`, 13 test
+  cases): probabilities of one node by hand for the three distributions;
+  the whole distribution of the final active set against the enumeration of
+  all triggering sets (chi-square at 0.001, 40,000 runs per case); Claim
+  2.6 exactly (enumerated at-most-one sets against the cascade form of the
+  linear threshold function, on the six-node network and four random
+  five-node networks) and against the catalogue's Linear Threshold model;
+  the equivalent threshold function of each distribution, exactly; the
+  catalogue's Independent Cascade model; the Only-Listen-Once rule (a node
+  that hears a second, certain neighbour later is active with p_v, not
+  more, and only ever in the round after the first); Theorem 4.2 and
+  Theorem 2.1 on the six-node network (σ computed exactly for all 64
+  initial sets is monotone and submodular; greedy selection of 1, 2 and 3
+  nodes reaches at least 1 − 1/e of the best set; the engine's mean for the
+  greedy pair agrees). All passed as first written.
+- **Not attempted.** As 18.A.1 (Figs. 1 to 4).
+- **Run time.** One run on 1,000 nodes: about 11 ms; an ensemble of 1,000:
+  0.6 s; one run on 100,000 nodes (mean degree 5): 20 ms (independent),
+  130 ms (at-most-one). Every run draws the triggering sets of all nodes
+  first, which is one pass over all links.
+
+### 18.A.3 PM-023 Competitive Independent Cascade: blocked
+
+- The registry's source is Bharathi, Kempe, Salek, "Competitive Influence
+  Maximization in Social Networks", WINE 2007, LNCS 4858, doi
+  10.1007/978-3-540-77105-0_31. `source_access.json` lists it as closed
+  with no open copy.
+- Access, all by plain requests on 2026-12-13:
+  - link.springer.com/content/pdf/10.1007/978-3-540-77105-0_31.pdf answered
+    with the chapter's web page (HTML, "Access this chapter", "Log in via
+    an institution"), not the paper.
+  - OpenAlex and Semantic Scholar: closed, no repository copy with full
+    text. OpenAlex names a submitted version formerly at
+    www-rcf.usc.edu/~dkempe/publications/viral-competitive.pdf (through
+    CiteSeerX).
+  - Authors' copies: david-kempe.com, www-bcf.usc.edu and www-rcf.usc.edu
+    could not be reached (the connection is reset by the session's network
+    rules; these hosts are not allowed from the build environment);
+    viterbi-web.usc.edu answered HTTP 403 for both file names tried;
+    citeseerx.ist.psu.edu could not be reached either. Nothing was tried to
+    get round these refusals.
+  - A web search returned only later papers that describe the model
+    (different papers, not approved as sources).
+- Nothing was implemented and no rule was taken from memory or from the
+  later papers. The registry row's own summary ("Several sources compete to
+  activate each node"; key parameters "p per contagion, tie-break rule") is
+  not enough to fix the tie-break rule or the timing.
+- For the owner: an authors' copy probably exists on the second author's
+  page; with network access to it, or the file supplied, the model can be
+  added to engine E2 next to the signed cascade (PM-102), which already has
+  several active states and a rule for which attempt wins.
+
+### 18.A.4 Shared code touched by the package
+
+- `spec.py`: one new rule kind, `set-activation` (class `SetActivationRule`,
+  forms `threshold-function` and `triggering-set`), and its entry in the
+  rule union.
+- New modules: `engines/e2_sets.py`, `models/catalogue_influence.py`,
+  `explain_influence.py`, `analytic_influence.py`.
+- One-line hooks in `engines/__init__.py`, `explain.py`, `analytic.py`,
+  `models/catalogue.py`.
+- Why a new rule kind and not the existing `activation` rule: the main E2
+  kernel compares one running total per node with a threshold, or tosses
+  one coin per link. The general threshold model needs the activation
+  function to be chosen per run (and functions of the count of active
+  neighbours), and the triggering model draws a node's set jointly over its
+  in-links (at most one; all or none). The existing Independent Cascade and
+  Linear Threshold models are not changed; they are the reference in four
+  of the tests.
+- `tests/unit/test_core.py`: PM-017 and PM-018 added to the list of
+  implemented E2 models in `test_model_lookup_and_search`.
+- The web interface needs no change to run the models: both take initial
+  nodes, node states and a network, and their parameters are choices,
+  numbers and one list. Per-node levels can be typed as a list, which is
+  impractical for large networks.
+## 18.F bursts package
+
+Models PM-121 (Izhikevich network), PM-126 (CASCADE), PM-165 (SEIZ rumor).
+For none of the three does `source_access.json` list an open copy.
+
+### 18.F.1 PM-121 Izhikevich network: implemented
+
+- **Source read.** E. M. Izhikevich, "Simple model of spiking neurons", IEEE
+  Trans. Neural Networks 14(6), 1569-1572 (2003), doi 10.1109/tnn.2003.820440:
+  the published article (journal page numbers and DOI on the pages), fetched
+  by a plain request from the author's own site
+  (izhikevich.org/publications/spikes.pdf). All four pages were read as text;
+  the figures were not measured. The parameter values of the cell types that
+  appear only inside Fig. 2 (an image) were not used; those used are the ones
+  printed in Sections II to IV.
+- **What is implemented.** The program printed in Section IV, statement by
+  statement: 800 excitatory and 200 inhibitory neurons, the random neuron
+  parameters, the full random weight matrix `[0.5*rand, -rand]` (self-links
+  included, as in the program), the normal input of strength 5 and 2 drawn
+  every millisecond, v = -65 and u = b v at the start, reset before the
+  update, two half steps of 0.5 ms for v and one step of 1 ms for u.
+- **Registry and source.** (a) The registry assigns engine E5 (point
+  processes); the model is deterministic hybrid dynamics with noise (already
+  noted in 4.2). The spec keeps the code E5 and is run by the
+  differential-equation engine (the implementation of E4, registered under E5
+  for rules of kind `ode`) through its hook for fixed-step schemes with resets,
+  like PM-185. (b) The registry claims a static network. The source's
+  network is its random weight matrix between all pairs; the model therefore
+  runs without a network to give and draws the matrix itself. A run on a given
+  weighted network is not implemented: the program does not say which neurons
+  of a given network are inhibitory, and it was not invented.
+- **Additions marked as ours.** A factor `heterogeneity` in front of the
+  source's spreads (1 in the source; 0 makes all neurons of a kind alike, which
+  is needed to study one cell type); upper bounds of the weights and inputs
+  (1000) and of the number of neurons (3000: the weight matrix is dense). The
+  step of 1 ms is not a parameter: the program gives the noise per step and the
+  source does not say how it scales with the step.
+- **Published numbers.** "Mean firing rates around 8 Hz": measured 7.56 Hz
+  over 20 seeds of 1000 ms (7.20 to 7.83; excitatory 7.60, inhibitory 7.41).
+  Asserted as 8 ± 1 Hz. "Episodes of synchronized firings in the alpha and
+  gamma frequency range (10 and 40 Hz)": the strongest line of the spectrum of
+  the population activity is at 7 or 8 Hz in 18 of 20 runs (asserted as lying
+  between 5 and 15 Hz); the power between 30 and 45 Hz is raised (30 to 45
+  times the level above 100 Hz) but forms no separate peak, so the gamma
+  rhythm is **not asserted**.
+- **Not confirmed.** "Neurons fire Poisson spike trains": the intervals
+  between the spikes of single neurons have a coefficient of variation of
+  0.36 on average (every 50th neuron, 20 runs), far below the 1 of a Poisson
+  train; the neurons fire once per cycle of the slow rhythm. Not asserted in
+  any test. The source's random numbers are those of its own software, so no
+  run can be compared with Fig. 3 spike by spike.
+- **Cell types (Section III).** At the program's resolution of 1 ms a single
+  neuron with I = 10 shows what the text says: RS a short first interval and
+  longer ones after (27, then 47 to 64 ms), IB a burst and then single spikes,
+  CH bursts of three to four spikes recurring every 48 ms (the source: "as
+  high as 40 Hz"), FS more than three times the spikes of RS. The intervals
+  are not smooth at 1 ms (RS: 47, 49, 64, 57, 50); Fig. 2 used 0.1 ms and was
+  not reproduced numerically.
+- **Own algebra, marked as such.** Resting potential (lower root of
+  0.04 v² + (5 − b) v + 140 + I = 0: −70 mV for b = 0.2) and the input at which
+  the resting state loses stability (3.7975 for a = 0.02, b = 0.2). The engine
+  agrees: silent at I = 3.7, firing at I = 3.8.
+- **Run time.** One run of the source's network (1000 neurons, 1000 ms):
+  about 0.1 s (0.25 s for the first run of a session).
+
+### 18.F.2 PM-126 CASCADE: blocked, source not accessible
+
+- The registry's source: Dobson, Carreras, Newman, "A loading-dependent model
+  of probabilistic cascading failure", Probability in the Engineering and
+  Informational Sciences 19, 15-32 (2005), doi 10.1017/s0269964805050023.
+- Plain requests made: the DOI (Cambridge page: abstract only); OpenAlex and
+  Unpaywall (closed, no open location) and Semantic Scholar (closed); OSTI
+  (no record found by title); the first author's page
+  iandobson.ece.iastate.edu/PAPERS/dobsonPEIS05.pdf and its home page (both
+  answered "Request Rejected"); dobson.ece.iastate.edu (connection refused by
+  the proxy, 502); the addresses of the authors' preprint that OpenAlex lists
+  from CiteSeerX (eceserv0.ece.wisc.edu/~dobson/PAPERS/dobsonPEIS05.pdf,
+  web.ornl.gov/sci/fed/Theory/publication/pub2004/cascadePEIS-8.pdf,
+  pserc.wisc.edu/.../dobsoncascadepreprint03.pdf: all redirect to home
+  pages); CiteSeerX itself (redirects to a web.archive.org snapshot; the
+  connection was reset, and a direct request for an archive snapshot was
+  refused by the session's permission system, so the archive was not tried
+  another way). An arXiv search by title found nothing.
+- Other papers by the same authors on the same model (conference papers of
+  2002 to 2004) are different papers and were not used.
+- Nothing was implemented. To unblock: a copy of the article, or the owner's
+  approval of the authors' preprint if it differs from the article.
+
+### 18.F.3 PM-165 SEIZ rumor: implemented as the source defines it
+
+- **Source read.** Jin, Dougherty, Saraf, Cao, Ramakrishnan, "Epidemiological
+  modeling of news and rumors on Twitter", SNA-KDD '13 (ACM 2013), doi
+  10.1145/2501025.2501027: the workshop paper (ACM copyright block of SNA-KDD
+  '13 on its first page), fetched by a plain request from the last author's
+  page (people.cs.vt.edu/naren/papers/news-rumor-epi-snakdd13.pdf). The whole
+  text, the tables and the captions were read; the figures were not measured.
+- **Registry and source disagree; the source is clear.** The registry lists a
+  stochastic multi-state model on a static network for engine E1. The paper
+  defines four ordinary differential equations (Eq. 2a-2d) for a mixed
+  population: no network, no randomness. That is what is implemented, without
+  a network; the spec keeps the code E1 and is run by the differential-equation
+  engine (registered under E1 for rules of kind `ode`). No network version was
+  invented.
+- **No default comes from the source.** Every rate, probability, initial
+  number and N are fitted to tweet counts and none of the fitted values is
+  printed (only the three ratios of Table 4 for one event). All ten defaults
+  are marked as chosen, with the reason. The paper's central results (fit
+  errors of Table 3, the R_SI values of Fig. 16) need its tweet data, which
+  are not published, and cannot be reproduced; no test claims them.
+- **Reading made.** N is taken as the sum of the four initial numbers (the
+  equations keep that sum constant, and Section 4.3 says N is constant). The
+  source fits N and the initial numbers as separate unknowns and does not say
+  whether its fitted N equals their sum.
+- **Misprint.** Table 2 prints the effective rate of S -> I as "βρ"; Eq. 2c
+  and Table 4 show it is βp.
+- **Checks.** Conservation and signs of Eq. 2; two reductions to the logistic
+  equation with known solutions (own derivation: β = 0, and p = 1 without
+  skeptics); the source's own forward Euler (Section 4.4), written
+  independently, converges to the engine at first order and differs by under
+  1% of N at the source's step of 0.05; Eq. 3.
+- **Run time.** One run to time 40 with the defaults: about 0.05 s.
+
+### 18.F.4 Shared code touched by the package
+
+- `spec.py`: two names added to the systems of `OdeRule`
+  (`izhikevich-network`, `seiz`) with their description.
+- `engines/__init__.py`: `RULE_ENGINES` gains `("E5", "ode")` and
+  `("E1", "ode")`, both the differential-equation engine under that code
+  (`FiledOdeEngine`), so that a model the registry files under E5 or E1 but
+  whose source defines differential equations keeps its registry code.
+- New modules: `engines/e4_bursts.py`, `models/catalogue_bursts.py`,
+  `explain_bursts.py`, `analytic_bursts.py`.
+- One-line hooks in `engines/__init__.py`, `explain.py`, `analytic.py`,
+  `models/catalogue.py`.
+- The web interface needs no change to run the two models (no network,
+  numeric parameters, a time limit). It has no raster plot: the list of spikes
+  of PM-121 is stored with a single run but not drawn.
+## 18.C protocols package
+
+Three rows: PM-294 (Push-sum gossip, engine E3), PM-295 (Blockchain block
+propagation, engine E1) and PM-299 (Path-vector routing, stable paths,
+engine E1). All three were implemented; none is blocked. The source-access
+list had no open copy for any of them. PM-294 was read as the authors'
+conference text on an author's university page, PM-295 as the published
+paper on the authors' institute's publication server, PM-299 as the
+published article in a copy on a course reading list of another university.
+The publishers' pages were not requested.
+
+### 18.C.1 PM-294 Push-sum gossip: Lemma 2.3 does not reproduce as printed; three ways of choosing shares, one of them the registry's and not the source's
+
+Source read: Kempe, Dobra, Gehrke, "Gossip-Based Computation of Aggregate
+Information", FOCS 2003, the authors' 10-page conference text at
+https://www.cs.cornell.edu/johannes/papers/2003/focs2003-gossip.pdf, in
+full (text layer; Theorem 3.1 also from the page image). It has no
+proceedings page numbers; differences from the printed proceedings are not
+known.
+
+- **Rule.** Protocol Push-Sum (Algorithm 1) for the average: sum s = own
+  value, weight w = 1; each round a node keeps half of (s, w) and sends half
+  to a target; estimate s/w. Three choices of shares: `uniform` (target
+  uniform among all nodes, itself included: the source's Uniform Gossip, the
+  default; it ignores the links), `flooding` (Sec. 2.3, equal shares
+  1/(d+1) to itself and each neighbour) and `neighbour` (half kept, half to
+  a uniformly chosen neighbour).
+- **Registry against source.** The row says "sends half of both to a random
+  neighbour". The source's protocol sends to a node chosen uniformly among
+  all nodes; a random neighbour appears only as a case of its general shares
+  α_{t,i,j} (Sec. 2), with no result about it. Both are offered; the default
+  is the source's. The row also claims temporal networks; the source defines
+  none and only static networks are implemented.
+- **Lemma 2.3 does not reproduce as printed.** It states
+  E[Φ_{t+1} | Φ_t = φ] = (1/2 − 1/(2n)) φ. Trying every choice of targets
+  gives exactly (1/2 − 1/(4n)) φ for n = 2, 3, 4, 5, from the starting
+  state and from a state with unequal weights (floating point in the test;
+  exact fractions in a separate script outside the repository). By hand for
+  n = 2 from the start (Φ = 1): the four choices of targets give Φ = 1, 0,
+  1/4, 1/4, mean 3/8, not 1/4. In the lemma's proof the term for two nodes k ≠ k′
+  that call the same node is written with coefficient 1/2 over ordered pairs;
+  expanding the square gives 1/4 over ordered pairs, which leads to 1/(4n).
+  The conclusion the paper draws (E[Φ_t] ≤ n 2^{−t}, Theorem 2.1) holds with
+  either constant. The tests assert the exact factor and the bound 1/2, and
+  a simulation of 4000 runs agrees with the exact factor and is more than 6
+  standard errors away from the printed one. `push_sum_potential_factor`
+  returns 1/2 − 1/(4n).
+- **Theorem 3.1, a second inconsistency.** Its statement defines the
+  relative error with the divisor |Σ_j x_j|; its proof divides by
+  |(1/n) Σ_j x_j|. The engine reports |estimate − average| / |average| (the
+  proof's).
+- **Chosen here.** That the node itself is one of the receivers under
+  `flooding` (the source says only that shares are usually equal); the end
+  of a run (largest minus smallest estimate at most 1e-12 of the largest
+  starting magnitude; the source has no stopping rule); counting rounds from
+  the first exchange (the source's time 1 only receives each node's message
+  to itself).
+- **Not implemented.** Sums and counts (one node with weight 1), synopses,
+  random sampling, quantiles, failed or leaving nodes, link weights.
+- **Checks.** A round by hand; mass conservation with and without loss;
+  the exact potential factor (above); flooding against powers of the share
+  matrix built separately, and the limit weights n(d+1)/Σ(d+1);
+  convergence to the average under each mechanism; Theorem 2.4 (with loss
+  0.5 the mean number of rounds to a relative error of 1e-6 grows, by less
+  than the factor 8 of the bound). The source has no simulation and prints
+  no number that could be compared.
+- **For the owner.** Whether `neighbour` should stay although the source
+  proves nothing about it.
+
+### 18.C.2 PM-295 Blockchain block propagation: the source is a measurement study; its relay rules are implemented with a chosen delay per link
+
+Source read: Decker, Wattenhofer, "Information Propagation in the Bitcoin
+Network", IEEE P2P 2013, the published 10-page paper at
+https://tik-db.ee.ethz.ch/file/49318d3f56c1d525aabf7fda78b23fc0/P2P2013_041.pdf,
+in full.
+
+- **What the source contains.** Measurements of the live Bitcoin network
+  (delays until nodes announce a block: median 6.5 s, mean 12.6 s; 169 forks
+  in 10,000 blocks, 1.69%), and a model in one formula: Pr[fork] =
+  1 − (1 − P_b)^U with P_b = 1/633.68 per second and U = 11.37 s the time
+  integral of the share of uninformed nodes, giving 1.78% (Eqs. 2 and 3). It
+  takes U from its histogram and simulates nothing. The rules by which
+  nodes find, announce, ignore and switch blocks are stated in words
+  (Secs. II-C, II-D, III-B, III-D, IV-B).
+- **What is implemented.** Those rules as an event-driven process on a
+  network: blocks found as a Poisson process, the finder uniform among the
+  nodes (the source's "simplifying assumption"), a new block on the finder's
+  head, relay to neighbours with a delay, a block adopted only if higher
+  than the head, a block that is not higher ignored and not forwarded.
+- **Open in the source, chosen here.** (a) The delay per link: the source
+  measures end-to-end delays only and says they depend on block size; here
+  every link has the same fixed delay `relay_delay`, default 3 s (chosen:
+  of the order of the measured 6.5 to 12.6 s over a few links). (b) The
+  announce/request/transfer/verify exchange of Fig. 2 is one delay. (c) A
+  node that switches to a higher block on another branch is taken to have
+  the blocks in between at once; the source says it switches and does not
+  say how long fetching takes.
+- **Does the literal reading give the source's central result?** The
+  central result is that the propagation delay accounts for the forks
+  through Eq. 2. With the fixed delay: the chance that the first height of
+  a run forks equals the continuous-clock form of Eq. 2 exactly, mean over
+  finders o of 1 − exp(−U_o/T), on a complete graph, a path, a star and a
+  random regular graph (6,000 runs each, within 4 standard errors); a run
+  of 15,000 blocks on a 3-regular network of 30 nodes (T = 600, delay 3)
+  has a fork rate within 4 standard errors of Eq. 2 with the network's U;
+  with the source's own T = 633.68 and U = 11.37 (a complete network of 4
+  with delay 15.16) Eq. 2 gives 1.78% and 30,000 runs agree. Eq. 2 neglects
+  terms of relative size U/T (nodes that are two blocks behind); measured
+  with T = 100, U ≈ 8: fork rate 7.1% against 7.7% predicted. On this
+  evidence the model was kept (D-050).
+- **Not reproducible here.** The observed 1.69% and the drop to 0.78% with
+  the changed client (Sec. V) are measurements of the real network.
+- **Inside the source.** The mean delay is given as 12.6 s (Sec. III-B) and
+  the integral of 1 − f, which is the same mean, as 11.37 s (Eq. 3), both
+  from the histogram of Fig. 3; no reason is given. "1 − 11.37/633.68 =
+  98.20%" is 98.21% when rounded (98.2057%).
+- **Registry.** "Relay delay, block interval" are the two parameters. The
+  row's "until one chain wins" is the source's longest-chain rule.
+- **For the owner.** Whether a network simulation with a chosen fixed
+  delay per link is acceptable for a source that gives the relay rules in
+  words and a formula, or the row should be blocked or reduced to the
+  formula.
+
+### 18.C.3 PM-299 Path-vector routing (stable paths): the protocol is stated in full; the order of message processing is chosen; DISAGREE usually cycles for ever
+
+Source read: Griffin, Shepherd, Wilfong, "The Stable Paths Problem and
+Interdomain Routing", IEEE/ACM Trans. Networking 10(2), 232–243 (2002),
+the published article in the copy at
+https://www.cs.princeton.edu/~jrex/teaching/spring2005/reading/griffin02.pdf
+(a course reading list; not the publisher, not an author). Secs. I, III,
+IV, V-B to V-F, VI and VII were read in full, the figures and displayed
+formulas from page images; Sec. II and the proof of Theorem V.1 for their
+statements only. The first author's publication page links only to the ACM
+listing. A second copy (a manuscript version, on another course page) was
+fetched and not used.
+
+- **Rule.** The protocol SPVP of Fig. 5 with first-in-first-out message
+  queues, started from the state induced by the empty assignment (Sec.
+  V-E). Instances: the seven named ones of Figs. 1 to 4, or a list of
+  ranked paths. The model takes no input network: the instance is the
+  graph.
+- **Chosen here.** The order of processing. The source allows any fair
+  activation sequence. Offered: `random` (a uniformly random link among
+  those with waiting messages; the default) and `round-robin` (links in a
+  fixed cyclic order). The registry calls the model deterministic; only
+  `round-robin` is. Also: rankings are strict orders (the source allows
+  equal ranks for paths with the same next hop); links not used by any
+  permitted path are left out (they could only carry messages that change
+  nothing); the default instance is BAD GADGET.
+- **Reproduced from the source.** The stable assignments of all seven
+  instances, by trying every assignment with a separately written check:
+  exactly those of Figs. 1b, 1d, 2b, 3b, 3c and 4b, none for BAD GADGET.
+  Fig. 6: each of its nine steps is the changing node's best path. SPVP
+  reaches the solution on SHORTEST 1, SHORTEST 2, GOOD GADGET and BAD
+  BACKUP (30 seeds, both orders); never settles on BAD GADGET; on NAUGHTY
+  GADGET it settles on the solution under `random` (40 seeds) and cycles
+  for ever under `round-robin` (the whole network state recurs), as the
+  source says it can; a settled state is always a stable assignment
+  (Theorem V.6; 150 random instances).
+- **Measured, not in the source.** DISAGREE from the empty start settles
+  in 70 of 200 `random` runs, always after 10 messages, and otherwise
+  never: once nodes 1 and 2 have each adopted the direct path before
+  hearing of the other, every message between them makes the receiver
+  change path and send one back, so two messages circulate whatever the
+  order. Under `round-robin` it always cycles. The source says only that
+  DISAGREE has two solutions and, in general, that SPVP can diverge when a
+  solution exists.
+- **Not implemented.** Dispute-wheel detection, link failures as an
+  operation, cost functions (Sec. VI), the BGP translation (Sec. II).
+- **Limits.** A run ends with "size-limit" if more than a million messages
+  wait (not seen: at most 234 waited in the runs above). The stable
+  assignments are counted only when there are at most a million
+  assignments to try.
+
+### 18.C.4 Shared code touched by the package
+
+- `spec.py`: three new rule kinds, `push-sum`, `block-propagation` and
+  `path-vector`, appended and added to the rule union. Why not existing
+  kinds: the gossip-averaging rule changes two values to their mean in one
+  contact and has no weight; the linear rule has no per-round random
+  shares; the compartmental and delay rules of E1 and E2 have no chain of
+  blocks on which a node's reaction to a message depends; no existing rule
+  holds per-node path lists and message queues.
+- New modules: `engines/e3_pushsum.py`, `engines/e1_protocols.py`,
+  `models/catalogue_protocols.py`, `explain_protocols.py`,
+  `analytic_protocols.py`. `initial_values` of `engines/e3_consensus.py` is
+  reused for the starting values of PM-294.
+- One-line hooks in `engines/__init__.py`, `explain.py`, `analytic.py`,
+  `models/catalogue.py`, `api/checks.py`.
+- The web interface needs no change to run the models. None has node
+  states, so the network view shows no colours during a run. PM-299 runs
+  without a network; a custom instance is typed as a list of numbers
+  separated by -1, which is workable only for small instances.
+## 18.D swarms package
+
+Three rows, all engine E12: PM-118 (Cucker–Smale flocking), PM-119 (Couzin
+zonal model) and PM-261 (repeat-victimization crime model). PM-118 and PM-261
+are implemented from the articles the registry cites. PM-119 was built,
+measured and removed. `source_access.json` lists no open copy for any of the
+three; each article was fetched with a plain request from a university page
+(given per entry).
+
+### 18.D.1 PM-118 Cucker–Smale flocking: no simulation in the source, all defaults chosen; Example 1 has a misprint
+
+Source read: Cucker, Smale, "Emergent Behavior in Flocks", IEEE Transactions
+on Automatic Control 52(5), 852-862 (2007), the published article (11 pages),
+from a seminar page of the Max Planck Institute for Informatics
+(`people.mpi-inf.mpg.de/~mehlhorn/SeminarEvolvability/CuckerSmale.pdf`; a
+second identical copy is on a Princeton course page). Smale's own page at
+TTIC answered 403/404. Read in full; the equations are images in the text
+layer and were read from page images.
+
+- **What is implemented.** Eqs. 2-3 (weights K/(σ² + d²)^β), Eq. 5
+  (continuous time, integrated with the classical fourth-order Runge-Kutta
+  method at a fixed step) and Eq. 4 (the map), chosen by a parameter, in
+  three dimensions as in the source. Section VI (language evolution) is not
+  implemented.
+- **No network.** The source's adjacency matrix is complete and weighted by
+  distance; the registry claims no substrate either. Substrate `none`.
+- **Defaults.** The source is a mathematical paper: no simulation, no
+  parameter value, no initial condition. All seven defaults (K = 1, σ = 1,
+  β = 0.25, continuous time, Δt = 0.01, start spread 10, start speed 1) are
+  the implementers' and marked `chosen`.
+- **Registry against source.** The registry lists the model as continuous in
+  time; the source gives the discrete form first and treats both. No
+  contradiction. Key parameters agree.
+- **Misprint in Example 1.** The source sets γ = (K^(1/β) − σ²)/2 "so that
+  K/(σ² + 2γ)^β = 1" and starts two birds at (−γ, γ). Their squared distance
+  is 4γ², so the weight of Eq. 3 is K/(σ² + 4γ²)^β, which is 1 only for
+  γ = 1/2. For K = 3, β = 1, σ = 1 the printed γ = 1 gives the weight 0.6 and
+  the velocity difference shrinks by the factor −0.2 per step instead of
+  flipping sign for ever. With γ = sqrt(K^(1/β) − σ²)/2 the example works as
+  described (period 2, velocities never converge); that is what
+  `flock_period_two_half_distance` returns and what the test runs. The
+  printed form is asserted not to have weight 1.
+- **Loose constant.** Lemma 1 bounds ν from below by 1/(3k). For the form Q
+  of the source, ‖x‖²_Q = k ‖x‖² on the subspace it is used on, so ν = k
+  exactly. The bounds of Theorem 2 are computed with the source's 1/(3k);
+  they hold in every run tried and are far from tight (for 10 birds the
+  guaranteed decay rate is 2 × 10⁻³ of the observed one at β = 0, 3 × 10⁻⁶
+  at β = 0.25 and 7 × 10⁻¹⁵ at β = 0.4).
+- **Checks.** The rates against the Laplacian written as a matrix; one and
+  two steps of the map against Eq. 4 in matrix form; conservation of the mean
+  velocity (to rounding); two birds on a line for β = 1/2 and β = 1 against
+  the exact final separation and the exact threshold for flying apart (a
+  calculation made here from Eq. 5, not in the source, whose Section IV
+  treats the pair v' = −v/(1 + x)^α instead); β = 0 against the exact
+  exponential and geometric decay; Theorem 2's bounds B₀ and Eq. 12;
+  Theorem 3 i) and Proposition 6 for the map; Example 1; fourth-order
+  convergence of the integrator.
+- **Not checked.** Case iii) of Theorems 2 and 3 (β > 1/2, a condition on
+  the start) is implemented in `flock_position_bound` for Theorem 2 but not
+  tested against a run; Theorem 3 ii) and iii) are not implemented.
+- **Limits.** In continuous time a step longer than
+  2.5 σ^(2β)/(2 (k − 1) K) is refused (the fixed-step method would be
+  unstable; the bound on the largest rate is the source's Lemma 3). The map
+  ends with the reason `size-limit` if a velocity component reaches 10¹⁰⁰.
+  The default K = 1 is above the limit of Theorem 3 for any number of birds,
+  so the map needs a smaller K (the explanation says so).
+
+### 18.D.2 PM-119 Couzin zonal model: blocked, the printed rule does not give the torus or the hysteresis of Fig. 4
+
+Source read: Couzin, Krause, James, Ruxton, Franks, "Collective Memory and
+Spatial Sorting in Animal Groups", Journal of Theoretical Biology 218, 1-11
+(2002), the published article, from the paper library on a faculty page of
+the University of South Carolina (`jmvidal.cse.sc.edu/library/couzin02a.pdf`;
+an identical file is on a Princeton course page). Read in
+full (11 pages; equations and Figs. 3 and 4 from page images). The lab page
+address tried first (a guessed one) failed its certificate check and was not
+pursued.
+
+- **What it states.** N individuals in three dimensions with unit
+  directions; time step τ = 0.1 s; repulsion from all neighbours closer than
+  r_r, with priority (Eq. 1); otherwise orientation with neighbours between
+  r_r and r_o (Eq. 2, the sum of their directions) and attraction to
+  neighbours between r_o and r_a (Eq. 3, the sum of unit vectors towards
+  them), both outside a blind cone of interior angle 360° − α behind the
+  individual; with neighbours in both zones "d_i = ½[d_o + d_a]"; no
+  neighbours or a zero vector: keep the direction; the desired direction is
+  rotated by a random error; the individual turns towards it by at most θτ;
+  constant speed s. Parameters of Figs. 3 and 4: N = 100, r_r = 1, α = 270°,
+  θ = 40°/s, s = 3, σ = 0.05 rad, r_a = 14 in Fig. 4.
+- **What it leaves open.** (1) The error: "rotating it by an angle taken at
+  random from a spherically wrapped Gaussian distribution with standard
+  deviation σ"; in three dimensions the axis of that rotation is not given.
+  (2) The start: "random positions within a sphere in which each can detect
+  at least one individual"; no radius. (3) Eq. 5, m = (1/N)|Σ r_ic × v_i|
+  with r_ic = c_i − c_group as printed, is not bounded by 1, while the text
+  says 0 ≤ m ≤ 1; that holds with unit vectors r_ic. (4) Over which steps
+  the plotted p and m of Fig. 4 are averaged.
+- **Trial, most literal reading.** d_o and d_a the sums of Eqs. 2 and 3,
+  halved and added; the blind cone for orientation and attraction only;
+  error: a turn by an angle drawn from N(0, σ) about a uniformly random axis
+  perpendicular to the direction; start uniform in a sphere of radius 5 with
+  random directions; m with unit vectors. Protocol of Fig. 4: r_o raised
+  from 1 to 4 in steps of 0.25 and lowered again, 2000 steps per value, 15
+  replicates, p and m averaged over the last 500 steps of each stage.
+  Measured against the figure (read off the graph):
+
+  | r_o | up m, trial | up m, Fig. 4 | up p, trial | up p, Fig. 4 | down p, trial | down p, Fig. 4 |
+  |---|---|---|---|---|---|---|
+  | 1.0 | 0.19 | 0.25 | 0.19 | 0.17 | 0.22 | 0.17 |
+  | 1.5 | 0.26 | 0.87 | 0.19 | 0.22 | 0.31 | 0.89 |
+  | 2.0 | 0.41 | 0.94 | 0.20 | 0.25 | 0.42 | 0.92 |
+  | 2.5 | 0.60 | 0.90 | 0.19 | 0.27 | 0.46 | 0.92 |
+  | 3.0 | 0.73 | 0.38 | 0.17 | 0.68 | 0.45 | 0.91 |
+  | 3.5 | 0.75 | 0.07 | 0.23 | 0.90 | 0.47 | 0.91 |
+  | 4.0 | 0.62 | 0.08 | 0.41 | 0.91 | 0.51 | 0.91 |
+
+  The swarm at r_o = 1 agrees. The rest does not: the rotation about the
+  centre grows gradually to 0.75 at r_o = 3.25 to 3.75 instead of jumping to
+  0.87 at 1.5; the group has polarised in under half of the runs at r_o = 4
+  instead of in all by 3.5; and on the way back about half the runs are
+  polarised at every r_o instead of all down to 1.5, so the hysteresis loop
+  of the figure, the paper's "collective memory", is not there. A starting
+  sphere of radius 10 changes little (up m 0.27, 0.38, 0.55, 0.71, 0.77,
+  0.67 at r_o = 1.5, 2, 2.5, 3, 3.5, 4). Running 30 000 steps at one r_o
+  from a random start leaves m at 0.2 to 0.4 (r_o = 1.5), 0.2 to 0.5 (2.0)
+  and 0.4 to 0.65 (2.5), with and without error, so it is not a matter of
+  run length. From random starts (5000 steps, 6 runs) the sequence swarm,
+  rotating group, parallel group does appear as r_o grows, but with the
+  rotating group at r_o = 2.5 to 3.5 and m at most 0.76.
+- **Other readings tried, one at a time** (random starts, 5000 steps, 6
+  runs; m at r_o = 1.5, 2.0, 2.5, then p at 4.0): the individual's own
+  direction added to d_o: 0.26, 0.39, 0.59; 0.24. The blind cone applied to
+  repulsion as well: 0.28, 0.37, 0.63; 0.27. d_o and d_a each scaled to unit
+  length before they are averaged: 0.82, 0.91, 0.90; 0.91. With that last
+  reading the protocol of Fig. 4 gives up m = 0.85, 0.80, 0.74, 0.77, 0.63,
+  0.09 and up p = 0.14, 0.19, 0.26, 0.23, 0.39, 0.88 at r_o = 1.5, 2, 2.5,
+  3, 3.5, 4, and down p = 0.88 to 0.91 from 4 down to 1.5, 0.84 at 1.25 and
+  0.18 at 1: the torus, the polarised group and the hysteresis loop of the
+  figure, with the upward transition to the polarised group about 0.5 later
+  than in the figure and the loop closing at 1.25 instead of 1.5.
+- **Decision.** The paper's text does not say that d_o and d_a are scaled
+  before they are averaged; Eqs. 2 and 3 are printed as plain sums. Taking
+  that reading because it fits Fig. 4 would be choosing by fit (D-050). The
+  literal reading does not give the paper's central figure. Nothing is in
+  the repository; the trial scripts and their output are kept outside it
+  (scratch directory `batch15/swarms/trial_PM-119/`).
+- **Question for the owner.** Approve the reading "d_o and d_a are scaled to
+  unit length before averaging" (it is how the same first author writes the
+  rule in a later paper, which was not read for this), together with the
+  error as a turn about a random perpendicular axis, a starting sphere of
+  the implementers' choice and m with unit vectors; or leave PM-119 blocked.
+  With approval the model is about 150 lines on the existing E12 scheduler;
+  the neighbour search of `engines/neighbours.py` is two-dimensional and
+  periodic and does not apply (three dimensions, open space, at most 100
+  individuals in the source).
+
+### 18.D.3 PM-261 Repeat-victimization crime model: implemented; burglar numbers of the hotspot panels of Fig. 3 come out lower
+
+Source read: Short, D'Orsogna, Pasour, Tita, Brantingham, Bertozzi, Chayes,
+"A statistical model of criminal behavior", Mathematical Models and Methods
+in Applied Sciences 18, Suppl., 1249-1267 (2008): the publisher's proof of
+the article (stamped 25 July 2008, journal pagination) on Bertozzi's page at
+UCLA (`www.math.ucla.edu/~bertozzi/papers/M3AS-final.pdf`). Read in full (19
+pages; Fig. 2 and Eq. 3.23 from page images).
+
+- **What is implemented.** The discrete model of Sec. 2: Eqs. 2.1-2.5 in
+  the order of the flowchart of Fig. 2 (all burglars act on the
+  attractiveness of the start of the step; then the houses are updated;
+  then new burglars are placed), with a uniform A⁰ and Γ. The continuum
+  equations of Sec. 3 are not simulated; their equilibrium and linear
+  stability results (Eqs. 2.10, 3.19-3.21, 3.23) are in `unde.analytic`.
+- **Substrate.** The source's lattice is square with periodic boundaries;
+  its rule is written with "the sites neighbouring s" and one coordination
+  number z, and it says other arrangements are possible without defining
+  one. The engine accepts any undirected, unweighted network in which every
+  node has the same number of links and refuses all others: with unequal
+  numbers of neighbours Eq. 2.5 has no single z and no rule is given. The
+  registry's substrate claim (static, confidence low) is kept in this sense.
+- **Registry against source.** The registry's engine (E12), discrete time
+  and key parameters (boost θ, decay ω, spread η) agree with the source.
+- **Defaults.** η = 0.03, θ = 0.56, Γ = 0.019 (Fig. 3(c), stationary
+  hotspots), ω = 1/15, A⁰ = 1/30, δt = 1/100 (Sec. 2.2), all from the
+  source. `steps_per_record` = 100 (one recorded step is one day) is the
+  implementers' and not a quantity of the model.
+- **Two details read here.** "Burglars are also generated at each lattice
+  site at a rate Γ": a Poisson number with mean Γ δt per house and step
+  (drawn as one Poisson total placed on uniformly drawn houses, which is the
+  same). "The number of criminals at each site n_s(0) being, on average,
+  equal to n̄": a Poisson number with mean n̄ at every house. Neither is
+  stated; with Γ δt of order 10⁻⁴ the first cannot matter, the second only
+  affects the first days.
+- **A⁰ = 0 is refused.** With A⁰ = 0 a burglar can face neighbours of zero
+  attractiveness, for which Eq. 2.3 is 0/0. The source uses A⁰ = 1/30 in its
+  simulations and A⁰ = 0 only in the continuum inequality 3.22.
+- **Reproduced.** The equilibrium of Eq. 2.10 (mean B within its standard
+  error of θΓ/ω; burglars about 2% below n̄, see below). The burglar numbers
+  printed in Fig. 3(a) (1619, 1603, 1575 at 10, 365, 730 days) and 3(b)
+  (175, 165, 156): three runs here gave 1662, 1632, 1641; 1640, 1593, 1565;
+  1609, 1559, 1590 for (a) and 148, 160, 152; 131, 155, 147; 155, 172, 149
+  for (b). No hotspots for η = 0.2 and hotspots for η = 0.03, as Eq. 3.19
+  says (limit η = 0.114). Eq. 3.23 equals the numerically found peak of the
+  growth rate of Eq. 3.17 to seven digits, and λ* = 2π/|k*| converted to
+  lattice spacings (one spacing is sqrt(z ω δt) in the units of Eq. 3.8)
+  gives the line of Fig. 6: 29.6, 37.1, 42.7 at η = 0.02, 0.04, 0.06, read
+  off the graph as 29.5, 37, 43.
+- **Not reproduced: burglar numbers of the hotspot panels.** Fig. 3(c)
+  prints 1497, 1015, 722 burglars at 15, 50, 730 days. Three runs here gave
+  1315, 880, 671; 1392, 964, 652; 1346, 945, 680: about 10% fewer at 15 and
+  50 days and 7% fewer at 730 days, where the three runs agree with each
+  other to 2%. Fig. 3(d) prints 94, 103, 91; here 84, 76, 81; 71, 76, 71;
+  70, 77, 73: about 20% fewer. Each published value is one run. In a steady
+  state the burglaries per day are fixed by Γ, so fewer burglars means they
+  sit at more attractive houses: the hotspots here are somewhat more
+  intense than the published ones. No cause was found; the two readings
+  above cannot explain a steady-state difference. Whether the published
+  program loops over burglars in a way that lets one act twice in a step,
+  or updates houses in place, cannot be told from the text. These numbers
+  are not asserted in any test; the model stays because its rule is stated
+  in full (D-050).
+- **Equilibrium number of burglars.** Eq. 2.10 assumes every burglar faces
+  the mean attractiveness. In the simulated homogeneous regime (Fig. 3(a)
+  parameters, 64 × 64, six runs) the time-averaged number is about 2% below
+  n̄ per house times the houses, because burglars drift towards the houses
+  that chance has made more attractive. The test asserts a one-sided 5%
+  band and says why; the mean of B, which is exact in expectation, is
+  asserted within four standard errors.
+- **Hotspot spacing in the discrete model.** The source compares Eq. 3.23
+  with its continuum simulations only (Fig. 6). On the 128 × 128 lattice the
+  direction-averaged power spectrum of B, averaged over eight runs after 50
+  days, peaks at 128/m with m = 6, 4, 3 for η = 0.01, 0.03, 0.06, where
+  128/λ* is 5.33, 3.79, 3.00: agreement to the resolution of the lattice
+  for the two larger η, and a spacing about 11% shorter than predicted at
+  η = 0.01 (21 against 24). Single runs scatter by one in m. The test
+  asserts |m − 128/λ*| < 1 and that m falls as η grows.
+
+### 18.D.4 Shared code touched by the package
+
+- `spec.py`: two names added to the models of `AgentRule` (`cucker-smale`,
+  `burglary`) and to its docstring. No new rule kind and no new engine: both
+  models are `AgentModel` entries of the existing E12 engine.
+- New modules: `engines/e12_flock.py`, `models/catalogue_swarms.py`,
+  `explain_swarms.py`, `analytic_swarms.py`.
+- One-line hooks in `engines/__init__.py`, `explain.py` (import, `how`,
+  `hints`, `watch`), `analytic.py`, `models/catalogue.py`, and in
+  `api/checks.py` (a `blocking` hook, so that the check before a run refuses
+  a network whose nodes have different numbers of links).
+- The neighbour search of `engines/neighbours.py` is not used: it is for a
+  periodic square box in two dimensions; PM-118 has every bird act on every
+  other in open three-dimensional space, and PM-261 takes its neighbours
+  from the network.
+- No existing test was changed.
+- Web interface: both models run from it as it is (PM-118 needs no
+  network and a number of birds; PM-261 needs a lattice with periodic
+  boundaries, a ring or a random regular network and has no initial
+  condition). A map of the attractiveness on the lattice at the end of a run
+  is available as node data; showing the birds' positions in three
+  dimensions would need a front-end change.
+## 18.E markets package
+
+Three models of networks in economics: PM-271, PM-317, PM-200. All three
+were implemented from the papers the registry cites, each read from a copy
+of the journal's own pages found on a university page. The modules of this
+package carry the suffix `markets2` (`catalogue_markets2.py`,
+`explain_markets2.py`, `analytic_markets2.py`) because a `markets` package
+already exists (section 13 of batch 11).
+
+### 18.E.1 PM-271 Connections model: the source defines payoffs and stability, not a process; what a run does is decided here, for the owner to confirm
+
+- Source read: Jackson, Wolinsky, "A Strategic Model of Social and Economic
+  Networks", J. Econ. Theory 71, 44-74 (1996), the journal's pages, from
+  a copy on a course page of Carnegie Mellon University
+  (`math.cmu.edu/~af1p/Teaching/INFONET/Papers/NetworkGrowth/jackson-wolinsky.pdf`).
+  Read: Secs. 1, 2, 3.1 (all of it) and 3.2 up to the proof of
+  Proposition 4, and Sec. 5; Fig. 1 and Example 1 from page images. Not
+  read: Sec. 4 (the general model) and the appendix.
+- What the source defines: the payoff of a player in the symmetric
+  connections model (δ to the power of the distance to every other player,
+  minus c per own link), pairwise stability and the relation "defeated by"
+  (Sec. 2.3), and results on which networks are efficient and which are
+  stable. It defines no process by which a network forms; Sec. 2.3 says so in
+  words ("we have not formally modeled the procedure through which a graph
+  is formed").
+- The registry calls the mechanism "agents add or cut links by weighing the
+  benefit of indirect connections against the cost of a link", discrete
+  time, deterministic. What is implemented: each step looks at one pair of
+  players and makes the change to their link that defeats the present
+  network, if there is one; the run ends when every pair has been looked at
+  since the last change, which is exactly when the network is pairwise
+  stable. The test applied to a pair is the source's. Looking at one pair
+  per step, and the order of the pairs (parameter `order`: `sweep`, the
+  default, in a fixed order, deterministic as in the registry; or `random`),
+  are choices made here and marked as chosen. They decide which stable
+  network a run ends in, never whether the end is stable. **For the owner:**
+  if a run of this kind is not what the registry row means, the model
+  should be blocked instead; the payoffs, the stability test and the tests
+  of the propositions stand on their own.
+- Whether every run ends was not proved here and the source has no such
+  statement. A run that does not end stops at the step limit and reports
+  `pairwise_stable = 0`. In the runs tried (16 in the verification test,
+  8 to 14 players, both orders; three of 30 players with reach 2) all ended
+  by themselves.
+- Defaults: δ = 0.9 and c = 1 are the values of the source's Example 1.
+  With them (c > δ) small or sparse starting networks lose all their links:
+  a ring of 6, a star of 6 and the empty network of 6 all end with no links.
+  The 16-player network of the example is stable and stays as it is.
+  `reach` = 0 (no truncation) and `order` are chosen.
+- Registry row: engine E12 as implemented. Substrates "static, adaptive":
+  the model takes a static network as the starting set of links and changes
+  it itself; the adaptive substrate (networks that change by a rule of
+  their own) is not used. "State type: binary" fits the links, not the
+  nodes; nodes have no state.
+- Misprint in the source, Sec. 3.1.1: the symmetric model is introduced with
+  "w_ii = 1 for all j ≠ i and w_ij = 0", the indices exchanged; it must be
+  w_ij = 1 for j ≠ i and w_ii = 0, as the formulas that follow use.
+- Checked: payoffs by hand; Example 1 (value of the 16-player network and
+  of the star as printed, u_12 = 0.13 and u_26 = -0.17 as printed, the
+  network pairwise stable); Propositions 1 and 2 by listing every network
+  of up to 6 players with a separate computation; the remark on lines and
+  circles of four players; Proposition 3 for the truncated model by listing
+  every network of 6 players. Proposition 2 (iv) is empty for δ = 0.9 at
+  six players or fewer (nothing with links is stable above c = δ), so it is
+  also checked at δ = 0.5, c = 0.53, where the circle is stable.
+- Not implemented: the co-author model (Sec. 3.2), the general model with
+  side payments and allocation rules (Sec. 4), the asymmetric version with
+  weights w_ij and costs c_ij.
+
+### 18.E.2 PM-317 Job-contact network: rule stated in full; the printed simulation numbers are not reproduced at the stated parameter values
+
+- Source read: Calvó-Armengol, Jackson, "The Effects of Social Networks on
+  Employment and Inequality", Am. Econ. Rev. 94(3), 426-454 (2004), the
+  journal's pages, from a copy on a course page of New York University
+  (`pages.nyu.edu/debraj/Courses/NewRes05/Papers/CalvoJackson.pdf`). The
+  journal's own site answered the PDF request with a refusal (HTTP 403) and
+  was not tried again. Read: the introduction and Secs. I to III with their
+  figures from page images. Not read: Sec. IV (dropping out of the labour
+  market), Sec. V, the conclusion, the appendix.
+- The rule of Sec. I is stated in full and is implemented as written. Two
+  readings were needed: (a) an agent with several offers in a period takes
+  one job; (b) the breakup at the end of a period applies to everybody
+  employed then, the newly hired included. Reading (b) is fixed by the
+  source's only analytic number: an agent without contacts is unemployed
+  13.2 per cent of the time, which is b / (b + a (1 - b)) = 0.1322; sparing
+  the newly hired gives 0.1304.
+- **Not reproduced.** The source's other numbers (Figs. 2, 3 and 5,
+  Example 3) are from its authors' simulations ("hundreds of thousands" of
+  periods, footnote 8) with a = 0.100, b = 0.015. The exact Markov chain of
+  the stated rule at those values gives lower unemployment throughout:
+
+  | network (agent) | printed | exact, a = 0.100, b = 0.015 | exact, a = 100/1001, b = 16/1001 |
+  |---|---|---|---|
+  | two linked agents | 0.083 | 0.0786 | 0.0837 |
+  | circle of 4 | 0.063 | 0.0568 | 0.0606 |
+  | complete, 4 | 0.050 | 0.0466 | 0.0499 |
+  | circle of 8 | 0.060 | 0.0565 | 0.0604 |
+  | complete, 8 | 0.030 | 0.0291 | 0.0312 |
+  | bridge network, agents 1 / 2 / 3 | 0.047 / 0.048 / 0.050 | 0.0453 / 0.0457 / 0.0460 | 0.0485 / 0.0489 / 0.0492 |
+  | circle of 8 with diameters | 0.048 | 0.0453 | 0.0484 |
+
+  The standard error of a time average over 300,000 periods is about 0.001
+  to 0.0015 for these networks (computed from the chain), so the printed
+  numbers are 3 to 6 standard errors above the exact ones. The engine
+  itself agrees with the exact chain (long runs, every agent, within 4.5
+  standard errors).
+- A possible explanation, not established: the authors' simulation program
+  (Maple worksheets in `labornetworks.zip` on the second author's Stanford
+  page) could be extracted as text only in part. As far as it could be
+  read, it draws whole numbers from 0 to 1000 and compares them with
+  1000 - 100 and with 15 by strict inequalities, which gives an arrival
+  probability of 100/1001 and a breakup probability of 16/1001 = 0.01598
+  instead of 0.015. With those two values the exact chain gives the last
+  column, which agrees with every printed number within its rounding plus
+  three standard errors of a simulation of 200,000 periods (the circle of 4
+  and the complete network of 8 are each about two standard errors off).
+  The reading of the worksheet may be wrong; only the agreement of the
+  numbers is a fact. The model's defaults stay at the stated 0.100 and
+  0.015.
+- What is asserted in the tests: the 13.2 per cent; the orderings the
+  source reads off its numbers (they hold in the exact chain at the stated
+  values); the printed numbers only at the two values above, with the
+  tolerance just described. The printed correlations (called "only
+  moderately accurate" by the source) and Table 1 are not asserted. The
+  exact correlations at the stated values are 0.052 (two linked agents;
+  printed 0.041), 0.021 and 0.019 (circle of 4; printed 0.025 and 0.019),
+  0.028 (complete, 4; printed 0.025).
+- Fig. 5: the lower of its two networks could not be recovered from the
+  page image with certainty and is not used.
+- Not implemented: the drop-out decision of Sec. IV (a game on top of this
+  process), wages (Sec. V and the general model of the appendix).
+- Registry row agrees (E1, binary, discrete, stochastic, static network).
+  A run has no end; the default limit of 100 periods is the length of the
+  source's Figs. 7 and 8.
+
+### 18.E.3 PM-200 Rate-control fluid model: implemented; the network is given as routes and resources; the worked example rests at 1.016, printed as 1.0
+
+- Source read: Kelly, Maulloo, Tan, "Rate control for communication
+  networks: shadow prices, proportional fairness and stability", J. Oper.
+  Res. Soc. 49, 237-252 (1998), the journal's pages, from the first
+  author's page at the University of Cambridge
+  (`statslab.cam.ac.uk/~frank/rate.pdf`). Read in full as text; Eqs. 5-7,
+  9, 40-42, the matrices Σ1 and Σ2 and Fig. 1 checked on page images.
+- Implemented: the primal algorithm (Eqs. 5-6) and the dual algorithm
+  (Eqs. 9-10, variant `dual`), on the existing differential-equation engine
+  E4. Not implemented: the versions with random feedback, with time lags
+  and with routing choice, and the users' own choice of w_r (the "utility
+  functions" of the registry's key parameters: in the source the
+  willingness to pay w_r is fixed while the algorithm runs, and the
+  utilities enter only through the choice of w_r, Sec. 2). The source's
+  Figs. 2-4 (lagged and stochastic systems) and the critical gain of the
+  lagged system are therefore not reproduced; the covariance matrices of
+  the stochastic system are computed in closed form (Eqs. 19-24) and agree
+  with the printed Σ1 and Σ2 to the printed digits.
+- How a network is given: the source's network is a set of resources and a
+  set of routes, each route a subset of the resources. Here it is a
+  two-sided network: a node is a resource or a route, and a link means "the
+  route uses the resource". Parameter `resources` says how many of the
+  first nodes are resources; 0 (default, chosen) finds the two sides from
+  the links. A ring of 8 nodes is the source's four-node example (Fig. 1).
+  A network with a link inside one side is refused. This is a convention of
+  this implementation, for the owner to confirm.
+- Defaults from the source's worked example (Sec. 7): κ = 0.01,
+  w = 0.0002, the price of Eq. 40 with N = 128 and a slot of length 50, per-route supply with a = 1 for the
+  dual. Chosen: capacity 1 and ε = 0.1 for the capacity price (used only
+  when that price is selected), the starting value 0.5 for every rate or
+  price, `resources` = 0.
+- Worked example: the source says the rates rest at "x = 1.0" with price
+  "0.0001" per resource. The rest point of Eq. 5 with the printed price
+  function and values is x = 1.0157, μ = 0.0000985 (Eq. 40, N = 128) and
+  x = 1.0137, μ = 0.0000987 (Eq. 41, N = 125); both round to the printed
+  values. The price of Eq. 40 at a load of exactly 2 is 0.0000606, not
+  0.0001. Recorded as rounding in the source, not as a disagreement.
+- Run time and scale: with κ = 0.01 and w = 0.0002 the rates move by
+  0.000002 per time unit; from the default start the four-node example is
+  at rest by about time 500,000. A run needs a time limit.
+- Registry row agrees (E4, continuous, deterministic, static network).
+
+### 18.E.4 Shared code touched by the package
+
+- `spec.py`: the differential-equation rule accepts two more systems
+  (`rate-control-primal`, `rate-control-dual`), the agent rule one more
+  model (`pairwise-link-formation`); one new rule kind, `job-contact`, and
+  its entry in the rule union.
+- `engines/e12_agent.py`: an agent model may now return events with a run
+  (optional field `events`); used here for the links at the end.
+- New modules: `engines/e4_ratecontrol.py`, `engines/e1_jobs.py`,
+  `engines/e12_formation.py`, `models/catalogue_markets2.py`,
+  `explain_markets2.py`, `analytic_markets2.py`.
+- One-line hooks in `engines/__init__.py`, `explain.py`, `analytic.py`,
+  `models/catalogue.py` and `api/checks.py`.
+- The web interface needs no change to run the models. Two things it does
+  not show: for PM-200 a network must be two-sided (a ring with an even
+  number of nodes works; there is no generator for routes over a given
+  network), and per-route values of w are typed as a list in node order;
+  for PM-271 the links at the end are returned with the result but the
+  live view shows the series only, not the changing network.
+## 18.B evolution package
+
+Three rows: PM-057 (evolutionary graph theory, engine E1), PM-274 (image
+scoring, engine E1) and PM-054 (replicator–mutator, engine E4). All three
+were implemented; none is blocked. Each source was read in full from a copy
+fetched by a plain request: PM-057 as the authors' manuscript with its
+supplementary notes, PM-274 as the authors' institute report that contains
+the paper, PM-054 as the published article. The publishers' pages
+(nature.com, science.org) answered with a paywall or a refusal and were not
+used further; two copies on a Harvard programme page were refused (403) and
+were not pursued.
+
+### 18.B.1 Module names: the package name was taken
+
+`catalogue_evolution.py`, `explain_evolution.py`, `analytic_evolution.py`
+and `tests/verification/test_batch11_evolution.py` already exist (batch 11:
+PM-286, PM-210, PM-209). The modules of this package therefore carry the
+suffix `evolution2`: `models/catalogue_evolution2.py`,
+`explain_evolution2.py`, `analytic_evolution2.py`,
+`tests/verification/test_batch15_evolution2.py`,
+`tests/unit/test_api_batch15_evolution2.py`. The earlier files were not
+changed.
+
+### 18.B.2 PM-057 Evolutionary graph theory: source, registry, what is left out
+
+Source read: Lieberman, Hauert, Nowak, "Evolutionary dynamics on graphs",
+Nature 433, 312–316 (2005), as the authors' manuscript with Supplementary
+Notes (28 pages), from the course archive of the last author's course at
+https://legacy-www.math.harvard.edu/archive/153_fall_04/Additional_reading_material/evolutionary%20graph%20theory.pdf.
+All pages read.
+
+- **Rule.** Stated in full: an individual is chosen in proportion to
+  fitness and its offspring replaces the neighbour reached along link i→j
+  with probability w_ij (parameter `update` = `vertex`); or, for any
+  non-negative weights, a link is chosen in proportion to its weight times
+  the fitness at its tail (`update` = `edge`).
+- **Registry.** Mechanism and key parameters agree with the source. The row
+  claims a higher-order substrate; the source defines weighted directed
+  graphs only, and only the static substrate is implemented. The
+  source-access list had no open copy for this row.
+- **Not implemented.** Games on graphs (the directed cycle with four
+  orientations, the source's Fig. 5) and the remark on death–birth updating.
+  The super-star, funnel and metafunnel have no generator; they can be
+  uploaded as edge lists.
+- **Self-loops.** The substrate drops links from a node to itself, so a
+  matrix W with a non-zero diagonal cannot be run.
+- **Checks.** Simulation against the exact chain over all 2^N arrangements
+  (own calculation) on small weighted directed graphs for both update forms;
+  Eq. 1 on circulations; fixation probability 1/N on one-rooted graphs and 0
+  with several roots; the star of Fig. 4a (exact values 0.18186, 0.17027,
+  0.17322, 0.17352 for N = 10, 100, 1000, 10000 against Eq. 2 with K = 2,
+  0.17355, and the points of the figure).
+
+### 18.B.3 PM-057: the curves of Fig. 4b are not reproduced in size
+
+Fig. 4b plots the amplification factor K of "scalefree graphs with 100
+vertices and an average connectivity of 2m" against r. The source does not
+say how the graphs were grown, whether they are directed, how many graphs
+were used or where the mutant starts. With undirected preferential-
+attachment graphs (`barabasi_albert(100, m)`), the mutant on a random
+vertex, six graphs and 4000 runs per graph and point, K was measured as:
+
+| m | r = 1.25 | r = 2.4 | r = 5 | r = 10 |
+|---|---|---|---|---|
+| 1, measured | 1.361 | 1.164 | 1.079 | 1.041 |
+| 1, read from the figure | 1.71 | 1.57 | 1.41 | 1.26 |
+| 2, measured | 1.144 | 1.063 | 1.047 | 1.022 |
+| 2, read from the figure | 1.36 | 1.235 | 1.14 | 1.06 |
+| 3, measured | 1.107 | 1.055 | 1.037 | 1.007 |
+| 3, read from the figure | 1.145 | 1.075 | 1.04 | 1.02 |
+
+What the text claims holds: K is above 1, largest for r near 1, falls
+towards 1 as r grows, and falls with m. The sizes for m = 1 and 2 do not
+agree. The model's rule is stated in full, so the model stays; the test
+asserts the claims in kind only and the published curves are not asserted.
+The super-star points of Fig. 4a (K = 3 and K = 4) were not checked: the
+source does not give the numbers of leaves and loops used for them.
+
+### 18.B.4 PM-274 Image scoring: source, registry, rules the source leaves open
+
+Source read: Nowak, Sigmund, "Evolution of indirect reciprocity by image
+scoring", Nature 393, 573–577 (1998), as the authors' IIASA Interim Report
+IR-98-040 (https://pure.iiasa.ac.at/id/eprint/5608/1/IR-98-040.pdf), whose
+first part (pages 1–11, with Methods and Figs 1–4) is this paper. That part
+was read in full; Figs 2 and 3 also as page images. The second part of the
+report is a different paper ("The dynamics of indirect reciprocity") and was
+not used.
+
+- **Registry.** The row claims a static network. The source has none: donor
+  and recipient are drawn from the whole population. The model runs without
+  a network. Key parameters agree. The source-access list had no open copy.
+- **Left open by the source, and the reading taken.**
+  1. "To avoid negative payoffs we add 0.1 in each interaction": to whom is
+     not said. Parameter `baseline_to` offers both players or the donor
+     only. Trial runs of the Fig. 2 case (n = 100, m = 300, mutation 0.001,
+     10^7 generations) gave for the frequencies of k = −5 … 6: both players
+     0.027, 0.040, 0.084, 0.169, 0.175, 0.213, 0.004, 0.004, 0.009, 0.066,
+     0.099, 0.110 (share of k ≤ 0: 0.709); donor only 0.026, 0.035, 0.073,
+     0.163, 0.171, 0.174, 0.004, 0.005, 0.010, 0.088, 0.115, 0.137 (0.642).
+     Read from Fig. 2c: about 0.025, 0.035, 0.075, 0.16, 0.175, 0.215, 0, 0,
+     0.005, 0.065, 0.105, 0.115 (about 0.69). "Both" is the default.
+  2. Scores "range from −5 to +5": a score at the end of the range stays
+     there.
+  3. "Players leave offspring in proportion to their payoff": each of the n
+     offspring is drawn independently with probability proportional to
+     payoff.
+  4. Fig. 3, "each interaction is observed by 10 randomly chosen
+     individuals" (text: "on average 10"): every agent other than donor and
+     recipient observes independently with probability 10/(n − 2); the
+     recipient always observes; an agent without information takes the score
+     to be 0 (this last point is stated).
+- **Central results with these readings.** Fig. 3 gives the share of
+  cooperative strategies (k ≤ 0) as 90%, 47% and 18% for n = 20, 50, 100.
+  Trial runs (2·10^6, 10^6 and 5·10^5 generations) gave 92.7%, 45.8% and
+  19.1%. The Fig. 1 case (m = 125, no mutation) ends with one strategy; in
+  one run it was k = 0 after 70 generations.
+- **Not implemented.** Fig. 4: strategies that look at their own score as
+  well as the recipient's.
+
+### 18.B.5 PM-274: payoff levels of Fig. 2b and the starting point of the "universal constant"
+
+- **Fig. 2b.** The panel shows the average payoff per individual over time
+  for m = 300, with a level of about 4.45 while the population cooperates
+  and about 1.0 while it defects. With n = 100, m = 300, b = 1, c = 0.1 and
+  0.1 added, full cooperation gives 300·(0.9 + 0.2)/100 = 3.3 (0.1 to both)
+  or 3.0 (donor only), and full defection 0.6 or 0.3. Neither reading gives
+  the levels of the figure. The frequencies of Fig. 2c are reproduced (see
+  18.B.4), so the scale of panel b is recorded as a discrepancy and not
+  asserted.
+- **Methods, the constant 0.7380294688360.** The source says that in the
+  limit of many rounds the frequency of helped interactions among
+  discriminators approaches this constant "for all" starting compositions.
+  Iterating the Methods' own equations reproduces the number
+  (0.738029468836018) when the group with score −1 starts with a share and
+  the others start with a very high score (0.7380294688360 with the others
+  at score 200; 0.73797 at 20, 0.726 at 5, 0.642 at 1, 0.5 at 0). The source does not state the starting scores. The function
+  `image_score_cooperation_limit` documents the starting point it uses.
+  The other Methods formulas agree with direct iteration to rounding; no
+  misprint was found.
+
+### 18.B.6 PM-054 Replicator–mutator: source, registry, what is left out
+
+Source read: Nowak, Komarova, Niyogi, "Evolution of universal grammar",
+Science 291, 114–118 (2001), the published article in the copy at
+https://langev.com/pdf/nowak01evolutionOf.pdf (journal pages 114–118). All
+of it read.
+
+- **Rule.** Eq. 1 with F_ij = (a_ij + a_ji)/2 and the matrix Q given
+  directly, by one accuracy q (Q_ii = q, the rest spread evenly), or by the
+  source's memoryless or batch learner after b sentences. A new system of
+  engine E4 (`replicator-mutator`); no new rule kind.
+- **Registry.** The row lists no substrate and the key parameters "payoff
+  matrix, mutation matrix"; this agrees with the source. The source-access
+  list had no open copy.
+- **Memoryless learner for unequal a_ij.** The source describes the
+  algorithm and prints the accuracy for equal a_ij only. The matrix Q is
+  computed from the algorithm as described: the learner starts with a
+  uniformly chosen grammar; a sentence of teacher k fits hypothesis i with
+  probability a_ki; otherwise the learner jumps to one of the other n − 1
+  grammars, chosen uniformly.
+- **Batch learner.** The source gives the accuracy "in a generic case" for
+  equal a_ij; it is offered for one number a only.
+- **Not implemented.** Grammars of different fitness, and the competition
+  between universal grammars (Fig. 3), which uses an equation the paper
+  cites from its note 34 without writing it out.
+- **Limit on n.** At most 100 types (the matrices have n² entries and a run
+  records n series).
+
+### 18.B.7 PM-054: closed forms hold for many grammars; one caption statement is imprecise
+
+- The source's X = (q/2)(1 ± √D), q1 = 2√a/(1 + √a) and
+  q2 = 1 − (1 − a)/(na) are stated for n ≫ 1/a. For Fig. 1's own values
+  (n = 10, a = 1/2) the exact finite-n numbers differ: at q = 0.95 the
+  dominant share is 0.89337 (engine and exact root) against 0.89408 from
+  the closed form, and the uniform state loses stability at q = 0.925
+  against 0.9. The tests compare the engine with the exact finite-n values
+  and the closed forms with their large-n limit.
+- The memoryless learner's accuracy 1 − [1 − (1 − a)/n]^b is likewise the
+  n ≫ 1 form; the exact value is 1 − (1 − 1/n)(1 − (1 − a)/(n − 1))^b
+  (n = 200, b = 500: 0.71716 against 0.71394).
+- Fig. 1 caption: "In the limit where q approaches 1, the frequency of the
+  most common grammar is simply given by q and grammatical coherence is
+  given by q²." From the caption's own formula, X ≈ 1 − (1 − q)/(1 − a)
+  near q = 1, which equals q only for a → 0. Recorded as an imprecision of
+  the caption; the equation is unaffected.
+- Fig. 2: "exactly n stable one-grammar solutions if b is large enough and
+  a_ij < 1". How large depends on the largest a_ij. In three random tables
+  of 20 grammars (largest off-diagonal entries 0.997, 0.999, 0.99996),
+  18, 19 and 19 grammars keep a share above 0.9 with b = 2000 and all 20
+  with b = 10^6. The first one-grammar states appeared between b = 60 and
+  b = 100 in five tables (the source: about 3.5n = 70).
+
+### 18.B.8 Shared code touched by the package
+
+- `spec.py`: two new rule kinds, `graph-selection` and `image-scoring`, and
+  their entries in the rule union; `replicator-mutator` added to the
+  systems of the existing `ode` rule.
+- New modules: `engines/e1_selection.py`, `engines/e4_mutation.py`,
+  `models/catalogue_evolution2.py`, `explain_evolution2.py`,
+  `analytic_evolution2.py`.
+- One-line hooks in `engines/__init__.py`, `explain.py`, `analytic.py`,
+  `models/catalogue.py`.
+- The web interface needs no change to run the models. PM-057 takes a
+  network (directed and weighted uploads work) and initial nodes; PM-274 and
+  PM-054 run without a network; PM-054 needs a time limit. The table a_ij
+  and the matrix Q of PM-054 are typed as a list of n² numbers, which is
+  impractical beyond a few types.
+
+## 19. Found while extending the catalogue (batch 16)

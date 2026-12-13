@@ -29,6 +29,7 @@ from . import explain_biology as explain_biology
 from . import explain_biology2 as explain_biology2
 from . import explain_bistable as explain_bistable
 from . import explain_boxes as explain_boxes
+from . import explain_bursts as explain_bursts
 from . import explain_cascades3 as explain_cascades3
 from . import explain_consensus as explain_consensus
 from . import explain_contagion as explain_contagion
@@ -38,6 +39,7 @@ from . import explain_economy as explain_economy
 from . import explain_editwar as explain_editwar
 from . import explain_epidemic2 as explain_epidemic2
 from . import explain_evolution as explain_evolution
+from . import explain_evolution2 as explain_evolution2
 from . import explain_exchange as explain_exchange
 from . import explain_finance as explain_finance
 from . import explain_finance2 as explain_finance2
@@ -47,9 +49,11 @@ from . import explain_games2 as explain_games2
 from . import explain_grid as explain_grid
 from . import explain_growth as explain_growth
 from . import explain_growthflow as explain_growthflow
+from . import explain_influence as explain_influence
 from . import explain_intensity as explain_intensity
 from . import explain_learning as explain_learning
 from . import explain_markets as explain_markets
+from . import explain_markets2 as explain_markets2
 from . import explain_mobility as explain_mobility
 from . import explain_opinion2 as explain_opinion2
 from . import explain_organisations as explain_organisations
@@ -61,9 +65,13 @@ from . import explain_queues as explain_queues
 from . import explain_social as explain_social
 from . import explain_social2 as explain_social2
 from . import explain_spatial as explain_spatial
+from . import explain_swarms as explain_swarms
 from . import explain_transients as explain_transients
 from . import explain_walks2 as explain_walks2
 from . import explain_walks3 as explain_walks3
+from .explain_protocols import hints as _protocols_hints
+from .explain_protocols import how as _protocols_how
+from .explain_protocols import watch as _protocols_watch
 from .explain_traffic import hints as _traffic_hints
 from .explain_traffic import how as _traffic_how
 from .explain_traffic import watch as _traffic_watch
@@ -128,6 +136,14 @@ def _a(word: str) -> str:
 def how_it_works(spec: ModelSpec, variant: str | None = None) -> list[str]:
     """The model's rule as a list of plain sentences."""
     rule = spec.rule_for(variant)
+    if (influence := explain_influence.how(spec, rule)) is not None:
+        return influence
+    if (bursts := explain_bursts.how(spec, rule)) is not None:
+        return bursts
+    if (protocols := _protocols_how(spec, rule)) is not None:
+        return protocols
+    if (evolution2 := explain_evolution2.how(spec, rule)) is not None:
+        return evolution2
     if (cascades3 := explain_cascades3.how(spec, rule)) is not None:
         return cascades3
     if (fronts := explain_fronts.how(spec, rule)) is not None:
@@ -154,6 +170,8 @@ def how_it_works(spec: ModelSpec, variant: str | None = None) -> list[str]:
         return walks3
     if (markets := explain_markets.how(spec, rule)) is not None:
         return markets
+    if (markets2 := explain_markets2.how(spec, rule)) is not None:
+        return markets2
     if (evolution := explain_evolution.how(spec, rule)) is not None:
         return evolution
     if (cooperation := explain_cooperation.how(spec, rule)) is not None:
@@ -228,6 +246,8 @@ def how_it_works(spec: ModelSpec, variant: str | None = None) -> list[str]:
         return learning
     if (organisations := explain_organisations.how(spec, rule)) is not None:
         return organisations
+    if (swarms := explain_swarms.how(spec, rule)) is not None:
+        return swarms
     if (games2 := explain_games2.how(spec, rule)) is not None:
         return games2
     if (economy := explain_economy.how(spec, rule)) is not None:
@@ -1435,6 +1455,8 @@ def threshold_hints(spec: ModelSpec, graph: Any, p: dict[str, Any]) -> list[dict
         hint(text)
     for text in explain_organisations.hints(spec, graph, p):
         hint(text)
+    for text in explain_swarms.hints(spec, graph, p):
+        hint(text)
     for text in explain_games2.hints(spec, graph, p):
         hint(text)
     for text in explain_economy.hints(spec, graph, p):
@@ -1469,9 +1491,19 @@ def threshold_hints(spec: ModelSpec, graph: Any, p: dict[str, Any]) -> list[dict
         hint(text)
     for text in explain_fronts.hints(spec, graph, p):
         hint(text)
+    for text in explain_bursts.hints(spec, graph, p):
+        hint(text)
+    for text in _protocols_hints(spec, graph, p):
+        hint(text)
     for text in explain_cascades3.hints(spec, graph, p):
         hint(text)
+    for text in explain_influence.hints(spec, graph, p):
+        hint(text)
+    for text in explain_evolution2.hints(spec, graph, p):
+        hint(text)
     for text in explain_markets.hints(spec, graph, p):
+        hint(text)
+    for text in explain_markets2.hints(spec, graph, p):
         hint(text)
     for text in explain_banking.hints(spec, graph, p):
         hint(text)
@@ -1520,6 +1552,14 @@ def threshold_hints(spec: ModelSpec, graph: Any, p: dict[str, Any]) -> list[dict
 def what_to_watch(spec: ModelSpec, variant: str | None = None) -> list[str]:
     """The quantities a run reports, in words."""
     rule = spec.rule_for(variant)
+    if (influence := explain_influence.watch(spec, rule)) is not None:
+        return influence
+    if (bursts := explain_bursts.watch(spec, rule)) is not None:
+        return bursts
+    if (protocols := _protocols_watch(spec, rule)) is not None:
+        return protocols
+    if (evolution2 := explain_evolution2.watch(spec, rule)) is not None:
+        return evolution2
     if (cascades3 := explain_cascades3.watch(spec, rule)) is not None:
         return cascades3
     if (fronts := explain_fronts.watch(spec, rule)) is not None:
@@ -1546,6 +1586,8 @@ def what_to_watch(spec: ModelSpec, variant: str | None = None) -> list[str]:
         return walks3
     if (markets := explain_markets.watch(spec, rule)) is not None:
         return markets
+    if (markets2 := explain_markets2.watch(spec, rule)) is not None:
+        return markets2
     if (evolution := explain_evolution.watch(spec, rule)) is not None:
         return evolution
     if (cooperation := explain_cooperation.watch(spec, rule)) is not None:
@@ -1620,6 +1662,8 @@ def what_to_watch(spec: ModelSpec, variant: str | None = None) -> list[str]:
         return learning
     if (organisations := explain_organisations.watch(spec, rule)) is not None:
         return organisations
+    if (swarms := explain_swarms.watch(spec, rule)) is not None:
+        return swarms
     if (games2 := explain_games2.watch(spec, rule)) is not None:
         return games2
     if (economy := explain_economy.watch(spec, rule)) is not None:

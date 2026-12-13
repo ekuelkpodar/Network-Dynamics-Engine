@@ -837,3 +837,28 @@ Twelve models were added in six packages (D-061), laid out as before.
   graph, not the grid; includes the estimator from cascade data).
 - **E9**: `e9_orderbook.py` (PM-223: exact event simulation on a price
   window that follows the prices; needs a time limit).
+
+## 28. Batch 15 additions
+
+Fifteen models were added in six packages (D-063), laid out as before.
+
+- **E1**: `e1_protocols.py` (PM-295: blocks found and relayed event by
+  event, needs a time limit; PM-299: the path-vector protocol on an
+  instance that is its own graph), `e1_jobs.py` (PM-317: job news passed
+  to unemployed contacts, in periods), `e1_selection.py` (PM-057:
+  fitness-proportional birth and death on a weighted directed graph, whole
+  ensembles inside the kernel; PM-274: generations of donors and
+  recipients with image scores, no network).
+- **E2**: `e2_sets.py` (PM-017, PM-018: the rule kind `set-activation`,
+  with a threshold function chosen per run or a triggering set drawn per
+  node).
+- **E3**: `e3_pushsum.py` (PM-294: sums and weights pushed in rounds).
+- **E4**: `e4_bursts.py` (PM-121, filed under E5, and PM-165, filed under
+  E1: `FiledOdeEngine` is the ODE engine under another code),
+  `e4_ratecontrol.py` (PM-200: primal and dual systems on a two-sided
+  network of resources and routes), `e4_mutation.py` (PM-054).
+- **E12**: `e12_flock.py` (PM-118: all-to-all alignment in open space,
+  continuous or as a map; PM-261: burglars on a regular network with a
+  `prepare` hook), `e12_formation.py` (PM-271: one pair of players per
+  step until pairwise stable; the final links are returned as events).
+

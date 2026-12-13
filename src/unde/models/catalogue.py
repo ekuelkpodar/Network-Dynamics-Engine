@@ -4393,3 +4393,25 @@ from .catalogue_cascades3 import BLOCKED_CASCADES3, CASCADES3_SPECS  # noqa: E40
 
 SPECS = (*SPECS, *CASCADES3_SPECS)
 BLOCKED.update(BLOCKED_CASCADES3)
+from .catalogue_influence import BLOCKED_INFLUENCE, INFLUENCE_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *INFLUENCE_SPECS)
+BLOCKED.update(BLOCKED_INFLUENCE)
+from .catalogue_bursts import BLOCKED_BURSTS, BURSTS_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *BURSTS_SPECS)
+BLOCKED.update(BLOCKED_BURSTS)
+from .catalogue_protocols import PROTOCOLS_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *PROTOCOLS_SPECS)
+from .catalogue_swarms import BLOCKED_SWARMS, SWARMS_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *SWARMS_SPECS)
+BLOCKED.update(BLOCKED_SWARMS)
+from .catalogue_markets2 import MARKETS2_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *MARKETS2_SPECS)
+from .catalogue_evolution2 import BLOCKED_EVOLUTION2, EVOLUTION2_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *EVOLUTION2_SPECS)
+BLOCKED.update(BLOCKED_EVOLUTION2)
