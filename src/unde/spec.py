@@ -397,6 +397,16 @@ class OdeRule(_Frozen):
       dx_i/dt = sum_j x_j f_j Q_ji - phi x_i with f = F x, F = (a + a^T)/2 and
       phi = x . f (Nowak, Komarova, Niyogi 2001, Eq. 1); the matrix Q is built
       in ``unde.engines.e4_mutation`` from the parameter ``learning``.
+    * ``language-competition``  no network; the share x speaking one of two
+      languages, dx/dt = (1 - x) c x^a s - x c (1 - x)^a (1 - s) (Abrams and
+      Strogatz 2003, Eq. 1).
+    * ``siwr``  no network; the SIR model with a water compartment w,
+      ds/dt = mu - beta_W w s - beta_I s i - mu s, di/dt = beta_W w s + beta_I s i
+      - (gamma + mu) i, dw/dt = xi (i - w) (Tien and Earn 2010, Eq. 2).
+    * ``mutualistic-network``  one abundance per node of a two-sided static
+      graph of plants and animals, with competition inside a group and a
+      saturating benefit from the linked species of the other group (Bastolla
+      et al. 2009, Eq. 7; the equations are in ``unde.engines.e4_ecology``).
     """
 
     kind: Literal["ode"] = "ode"
@@ -414,7 +424,8 @@ class OdeRule(_Frozen):
                     "lorenz96", "stommel",
                     "izhikevich-network", "seiz",
                     "rate-control-primal", "rate-control-dual",
-                    "replicator-mutator"]
+                    "replicator-mutator",
+                    "language-competition", "siwr", "mutualistic-network"]
     variables: tuple[str, ...]
 
 

@@ -35,6 +35,7 @@ from . import explain_consensus as explain_consensus
 from . import explain_contagion as explain_contagion
 from . import explain_cooperation as explain_cooperation
 from . import explain_crowd as explain_crowd
+from . import explain_ecology as explain_ecology
 from . import explain_economy as explain_economy
 from . import explain_editwar as explain_editwar
 from . import explain_epidemic2 as explain_epidemic2
@@ -140,6 +141,8 @@ def how_it_works(spec: ModelSpec, variant: str | None = None) -> list[str]:
         return influence
     if (bursts := explain_bursts.how(spec, rule)) is not None:
         return bursts
+    if (ecology := explain_ecology.how(spec, rule)) is not None:
+        return ecology
     if (protocols := _protocols_how(spec, rule)) is not None:
         return protocols
     if (evolution2 := explain_evolution2.how(spec, rule)) is not None:
@@ -1493,6 +1496,8 @@ def threshold_hints(spec: ModelSpec, graph: Any, p: dict[str, Any]) -> list[dict
         hint(text)
     for text in explain_bursts.hints(spec, graph, p):
         hint(text)
+    for text in explain_ecology.hints(spec, graph, p):
+        hint(text)
     for text in _protocols_hints(spec, graph, p):
         hint(text)
     for text in explain_cascades3.hints(spec, graph, p):
@@ -1556,6 +1561,8 @@ def what_to_watch(spec: ModelSpec, variant: str | None = None) -> list[str]:
         return influence
     if (bursts := explain_bursts.watch(spec, rule)) is not None:
         return bursts
+    if (ecology := explain_ecology.watch(spec, rule)) is not None:
+        return ecology
     if (protocols := _protocols_watch(spec, rule)) is not None:
         return protocols
     if (evolution2 := explain_evolution2.watch(spec, rule)) is not None:

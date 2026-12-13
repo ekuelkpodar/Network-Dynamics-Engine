@@ -10687,3 +10687,185 @@ of it read.
   impractical beyond a few types.
 
 ## 19. Found while extending the catalogue (batch 16)
+
+## 19.D ecology package
+
+PM-201 (mutualistic network dynamics), PM-267 (environmental-reservoir
+epidemic, SIWR) and PM-175 (Abrams–Strogatz language competition). All three
+are implemented; nothing is blocked.
+
+### 19.D.1 PM-201 Mutualistic network dynamics: implemented
+
+- **Source read.** Bastolla, Fortuna, Pascual-García, Ferrera, Luque,
+  Bascompte, "The architecture of mutualistic networks minimizes competition
+  and increases biodiversity", Nature 458, 1018–1020 (2009), doi
+  10.1038/nature07950. `source_access.json` lists no open copy. The published
+  letter with its online Methods was fetched by a plain request from the last
+  author's laboratory page (bascompte.net/s/Nature-09.pdf, linked from its
+  publication list), and the Supplementary Information from the publisher's
+  page of the article (a freely served file). The letter and Methods were
+  read in full. Of the Supplementary Information: Sections 1 to 5, the start
+  of Section 6, Section 6.2 and Supplementary Fig. 1 were read; Section 6.1
+  (a variant with predation) and the three appendices were not.
+- **What is implemented.** Methods Eq. 7 (the same as Supplementary Eq. 1),
+  with the competition matrices of the source's mean-field type
+  (β_ij = β0 (ρ + (1 − ρ) δ_ij), Supplementary Section 2) and one mutualistic
+  strength for all links of a two-sided network (the "soft mean field" of
+  Supplementary Section 3.4), each with the uniform random spread the source
+  uses in its own simulation (Supplementary Fig. 1). All defaults are the
+  values of that caption, written as centre and half-width.
+- **Registry and source.** No disagreement on the model. The registry's
+  "key parameters" (growth rates, competition and mutualism strengths,
+  handling time) are those of Eq. 7.
+- **Choices made where the source is silent** (each stated in the spec):
+  (a) which nodes are plants: the source names two sets; here either the
+  first `n_plants` nodes, or, by default, a two-colouring of the network in
+  which the lowest-numbered node of every connected part is a plant;
+  (b) the caption of Supplementary Fig. 1 gives one interval for γ_ij; the
+  benefit to the plant and the benefit to the animal of a link are drawn
+  separately; (c) the competition matrix is drawn symmetric (the source
+  requires symmetric matrices) with one draw per pair; (d) link weights, if
+  the network has any, multiply the strength of the link; (e) a species is
+  counted as present while its abundance is above 10⁻⁶ (in the equations an
+  abundance never reaches zero); (f) the source integrates with a
+  fourth-order Runge–Kutta scheme "with small integration step" (not
+  stated); the engine uses LSODA at its usual tolerances.
+- **Supplementary Fig. 1 (50 plants, 25 animals, fully connected).** The
+  caption: "The same system without mutualism leads to the extinction of one
+  animal and 17 plant species." The random numbers of that example are not
+  published, so the counts cannot be compared one to one. Measured here over
+  300 draws of the caption's parameter intervals, with the equilibrium of
+  pure competition computed exactly (non-negative least squares on each
+  group's competition matrix): 14.8 ± 2.4 plant species lost (range 6 to 22;
+  exactly 17 in 14% of draws) and 1.0 ± 1.1 animal species lost (range 0 to
+  5; exactly 1 in 28% of draws). The source's 17 and 1 are an ordinary draw.
+  With mutualism all 75 species were present at time 200 in each of 8 runs
+  (smallest abundance 0.025 to 0.08), and the caption's statement that the
+  values are in the weak-mutualism regime holds (γ² = 0.04 against the
+  threshold 0.064 of Supplementary Eq. 9). The figure's curves were not
+  measured; the largest plant abundance at time 200 was 0.36 to 0.44 and the
+  largest animal abundance 0.55 to 0.61, inside the figure's axes (0.6
+  and 1). Counting extinctions from a run needs a long time limit: in pure
+  competition the losing species decline slowly, and at time 200 only 2 to 7
+  of the plants that eventually die out were below 10⁻⁶.
+- **Not implemented.** The predicted maximum number of species of the main
+  text (Eqs. 1–6: a calculation on the effective competition matrix, not a
+  dynamics; the matrix itself, Supplementary Eqs. 4–5, is in
+  `unde.analytic`), Fig. 2 (it needs the 56 real networks, which the source
+  lists by reference only), the assembly argument, the variant with
+  predation.
+- **Checks.** One plant and one animal against the root of a quadratic; the
+  weak-mutualism fixed point of Supplementary Eqs. 3–5 on a nested network
+  (exact for a handling time of 0), with Supplementary Eq. 21 against Eq. 5;
+  pure competition against the exact equilibrium with extinctions;
+  Supplementary Eqs. 6–10 for the fully connected community (the effective
+  competition, the threshold between weak and strong mutualism, divergence
+  above it without handling time, abundances of order 1/h with it); a root
+  finder for positive handling times; link weights and drawn growth rates;
+  Supplementary Fig. 1 in kind; the nestedness of the Methods.
+- **Limits.** At most 2000 species (the integrator and the drawn competition
+  matrices need memory that grows with the square). With both handling
+  times at 0 and mutualism above the weak regime the abundances become
+  infinite in a finite time; the run then ends with the reason `size-limit`
+  when an abundance reaches 10⁹.
+- **Run time.** Supplementary Fig. 1's community (75 species) to time 200:
+  about 0.24 s. A lattice of 1600 species to time 200: about 7 s.
+
+### 19.D.2 PM-267 Environmental-reservoir epidemic (SIWR): implemented as the source defines it
+
+- **Source read.** Tien and Earn, "Multiple transmission pathways and
+  disease dynamics in a waterborne pathogen model", Bull. Math. Biol. 72,
+  1506–1533 (2010), doi 10.1007/s11538-010-9507-6. `source_access.json`
+  lists no open copy. The published article (journal header and page
+  numbers) was fetched by a plain request from the second author's page at
+  McMaster University (ms.mcmaster.ca/earn/pdfs/
+  TienEarn2010_BMB_WaterbornePathogens.pdf). The whole text with its appendix
+  was read; the figures were not measured.
+- **Registry and source disagree; the source is clear.** The registry
+  claims a static network. The article defines four ordinary differential
+  equations for a well-mixed population (Eq. 1; scaled, Eq. 2). The scaled
+  system is implemented without a network; no network version was invented.
+- **Defaults.** All eight are the values printed with Fig. 2 (the reference
+  SIWR curve): β_I = β_W = 0.6217, γ = 0.1340, ξ = 0.0333, μ = 0, s0 = 0.99,
+  i0 = 0.01, w0 = r0 = 0.
+- **Published numbers reproduced.** R0 = 9.3 (Fig. 2) and 2.7 (Fig. 3) from
+  Eq. 7; the SIR values 4.5 and 2.6 and the infectious periods 12.6 and 22.5
+  days from the printed rates. The article says the fitted SIR incidence
+  curves lie "nearly on top of" the SIWR curves; with the printed
+  parameters the largest difference in daily incidence is 1.3% of the peak
+  for Fig. 2 and 4.5% of the peak for Fig. 3.
+- **Not implemented.** The unscaled system (Eq. 1; the same dynamics in
+  other units), the model with several infected stages (Appendix), and the
+  fitting study of Section 4.2 (Figs. 4–6: simulated annealing whose
+  temperature schedule is not given; its 175 sampled parameter sets are not
+  printed).
+- **Reading note.** Eq. 12 is R0 = 1 + T_I λ [1 + T_W (λ − λ̃)]; this
+  follows from Eq. 9 and agrees with Eq. 14. No misprint was found.
+- **Checks.** The conserved quantity of the proof of Proposition 4; the
+  final-size relation, Eq. 27, in the limit of a small start and the exact
+  relation for a finite start; Eq. 28 with pathogen in the water at the
+  start; the measured initial growth rate against Eq. 9, and Eq. 12; the
+  endemic state of Eq. 8 reached from three starts (Proposition 3); the SIR
+  model for β_W = 0 and its approach for fast water (Eq. 29) with an error
+  falling like 1/ξ; Proposition 2 on measured growth; the published numbers.
+- **Run time.** The default run (56 days): about 0.06 s.
+
+### 19.D.3 PM-175 Abrams–Strogatz language competition: implemented
+
+- **Source read.** Abrams and Strogatz, "Modelling the dynamics of language
+  death", Nature 424, 900 (2003), doi 10.1038/424900a. `source_access.json`
+  lists no open copy. The published one-page communication was fetched by a
+  plain request from the first author's page at Northwestern University
+  (dmabrams.esam.northwestern.edu/pubs/, the file named "Abrams and Strogatz
+  - Modelling the dynamics of language death - Nature 2003.pdf"). All of it
+  was read; the data points of Fig. 1 were not measured.
+- **Registry and source.** They agree: one equation for a well-mixed
+  population, parameters s and a; the registry claims no network substrate.
+- **Defaults.** a = 1.31 (the text: "a = 1.31 ± 0.25") and s = 0.33 (Fig.
+  1a) are the source's. The source fits c and x(0) to each data set and
+  prints neither: c = 1 (sets the unit of time) and x(0) = 0.8 are chosen.
+- **What cannot be reproduced.** The fits of Fig. 1 and the estimate of a
+  need the census data of the 42 regions, which are not printed ("further
+  details are available from the authors"). No test claims them. What is
+  checked against Fig. 1: with each panel's printed s and a = 1.31, the
+  tipping point lies above the largest share on that panel's axis, so the
+  model declines from every share shown, as the figure does.
+- **Statement of the source that holds only in its range.** "equation (1)
+  generically has three fixed points. Of these, only x = 0 and x = 1 are
+  stable." For the fitted form this holds for a > 1 (checked by runs from
+  both sides of the third point). For a < 1, which is outside the source's
+  fitted range but satisfies its stated assumptions except smoothness at
+  x = 0, the third point is stable and the two languages coexist (own
+  algebra, confirmed by a run). The parameter is allowed from above 0, and
+  the explanation says which case applies.
+- **Not implemented.** The "extension to equation (1) that incorporates
+  such control on s through active feedback": the source gives no equation
+  for it.
+- **Checks.** a = 1 against the logistic solution; the fixed-point
+  statement; the symmetry between the two languages stated in the source;
+  c as a pure change of the unit of time, against an independent
+  integrator; the direction of change for Fig. 1's statuses.
+- **Run time.** The default run to time 60: about 0.03 s.
+
+### 19.D.4 Shared code touched by the package
+
+- `spec.py`: three names added to the systems of the existing `ode` rule
+  (`language-competition`, `siwr`, `mutualistic-network`) and three entries
+  in its docstring. No new rule kind and no new engine.
+- `engines/e4_ode.py`: one optional field of `OdeSystem`, `limit`, a
+  function that is positive while the state is in range; the run ends with
+  the reason `size-limit` where it first reaches zero (passed to the solver
+  as a terminal event). Used by the mutualistic community; no existing
+  system sets it.
+- New modules: `engines/e4_ecology.py`, `models/catalogue_ecology.py`,
+  `explain_ecology.py`, `analytic_ecology.py`.
+- One-line hooks in `engines/__init__.py`, `explain.py` (four lines),
+  `analytic.py`, `models/catalogue.py`, and two lines in `api/checks.py`
+  (the check refuses a network that is not two-sided before the run).
+- The web interface needs no change to run the three models. PM-175 and
+  PM-267 run without a network. PM-201 needs a two-sided network: of the
+  generators, a star, a path, a ring with an even number of nodes and a
+  lattice with even sides qualify, and a list of plant-animal links can be
+  uploaded. There is no generator for a fully connected or a nested
+  two-sided network with groups of different sizes, so the source's
+  Supplementary Fig. 1 (50 plants, 25 animals, all linked) needs an upload.
