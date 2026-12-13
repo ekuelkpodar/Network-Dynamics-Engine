@@ -3013,6 +3013,75 @@ class ImageScoringRule(_Frozen):
     observers: str
 
 
+# ------------- navigation package: greedy routing (E10), headway control (E4),
+# ------------- diffusion with a source and a leak (E3)
+class GreedyNavigationRule(_Frozen):
+    """A message forwarded greedily on a square lattice with random long-range
+    contacts (engine E10; a two-dimensional lattice graph).
+
+    The links of the lattice are the short-range connections.  In addition
+    every node u has ``contacts`` long-range contacts, directed from u, each
+    drawn independently: node v with probability proportional to r^-a, r being
+    the lattice distance between u and v (wrapped around on a periodic
+    lattice) and a the parameter named by ``exponent``.  The message starts at
+    a source and has a target.  One step: the holder passes the message across
+    the connection (lattice link or own long-range contact) that brings it
+    closest to the target in lattice distance; among several equally close
+    ones it picks uniformly.  The holder knows only its own contacts; they are
+    drawn when the message arrives.  A run ends when the message is at the
+    target.
+    """
+
+    kind: Literal["greedy-navigation"] = "greedy-navigation"
+    exponent: str
+    contacts: str
+
+
+class HeadwayControlRule(_Frozen):
+    """Deviations from the schedule of the buses of one line, from control
+    point to control point (engine E4, no network: bus n follows bus n - 1).
+
+    ``buses`` runs n = 1, 2, ... follow run 0, which keeps its schedule.  With
+    e_n the deviation of run n from its scheduled arrival time, one step (one
+    segment between control points) is
+
+        e_n <- (1 - g) e_n + g e_(n-1) + noise,
+
+    the noise being independent with mean 0 and standard deviation ``noise``.
+    ``control`` names a choice parameter: with ``headway`` g is the parameter
+    named by ``gain`` (buses are held longer when they close in on the bus
+    ahead); with ``none`` g = -(the parameter named by ``attraction``): a bus
+    that falls behind meets more passengers and falls further behind.
+    ``headway`` names the scheduled headway H: the headway of run n is
+    H + e_n - e_(n-1), and a run ends when one of them reaches 0 (two buses
+    have bunched).
+    """
+
+    kind: Literal["headway-control"] = "headway-control"
+    buses: str
+    control: str
+    gain: str
+    attraction: str
+    noise: str
+    headway: str
+
+
+class PumpedDiffusionRule(_Frozen):
+    """Diffusion with a constant inflow at one node and a loss at every node
+    (engine E3; an undirected static graph):
+
+        df/dt = -(L + g I) f + b,
+
+    with L = D - A the Laplacian matrix, g the parameter named by ``leak`` and
+    b = 1 at the source node, 0 elsewhere.  All nodes start empty.  The amounts
+    approach the steady state (L + g I)^-1 b; a run ends when they have
+    reached it to rounding.
+    """
+
+    kind: Literal["pumped-diffusion"] = "pumped-diffusion"
+    leak: str
+
+
 AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProcessRule
            | BranchingRule | LoadRule | StructuralRule
            | TemporalOdeRule | GroupUpdateRule | AgentRule | AssignmentRule | NetworkSolveRule
@@ -3058,7 +3127,8 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | SetActivationRule
            | PushSumRule | BlockPropagationRule | PathVectorRule
            | JobContactRule
-           | GraphSelectionRule | ImageScoringRule)
+           | GraphSelectionRule | ImageScoringRule
+           | GreedyNavigationRule | HeadwayControlRule | PumpedDiffusionRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 

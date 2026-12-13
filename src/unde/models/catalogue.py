@@ -4415,3 +4415,6 @@ from .catalogue_evolution2 import BLOCKED_EVOLUTION2, EVOLUTION2_SPECS  # noqa: 
 
 SPECS = (*SPECS, *EVOLUTION2_SPECS)
 BLOCKED.update(BLOCKED_EVOLUTION2)
+from .catalogue_navigation import NAVIGATION_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *NAVIGATION_SPECS)

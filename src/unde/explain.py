@@ -69,6 +69,9 @@ from . import explain_swarms as explain_swarms
 from . import explain_transients as explain_transients
 from . import explain_walks2 as explain_walks2
 from . import explain_walks3 as explain_walks3
+from .explain_navigation import hints as _navigation_hints
+from .explain_navigation import how as _navigation_how
+from .explain_navigation import watch as _navigation_watch
 from .explain_protocols import hints as _protocols_hints
 from .explain_protocols import how as _protocols_how
 from .explain_protocols import watch as _protocols_watch
@@ -140,6 +143,8 @@ def how_it_works(spec: ModelSpec, variant: str | None = None) -> list[str]:
         return influence
     if (bursts := explain_bursts.how(spec, rule)) is not None:
         return bursts
+    if (navigation := _navigation_how(spec, rule)) is not None:
+        return navigation
     if (protocols := _protocols_how(spec, rule)) is not None:
         return protocols
     if (evolution2 := explain_evolution2.how(spec, rule)) is not None:
@@ -1493,6 +1498,8 @@ def threshold_hints(spec: ModelSpec, graph: Any, p: dict[str, Any]) -> list[dict
         hint(text)
     for text in explain_bursts.hints(spec, graph, p):
         hint(text)
+    for text in _navigation_hints(spec, graph, p):
+        hint(text)
     for text in _protocols_hints(spec, graph, p):
         hint(text)
     for text in explain_cascades3.hints(spec, graph, p):
@@ -1556,6 +1563,8 @@ def what_to_watch(spec: ModelSpec, variant: str | None = None) -> list[str]:
         return influence
     if (bursts := explain_bursts.watch(spec, rule)) is not None:
         return bursts
+    if (navigation := _navigation_watch(spec, rule)) is not None:
+        return navigation
     if (protocols := _protocols_watch(spec, rule)) is not None:
         return protocols
     if (evolution2 := explain_evolution2.watch(spec, rule)) is not None:

@@ -103,6 +103,8 @@ def check(model: str, graph: Any, params: dict[str, Any], variant: str | None,
     errors.extend(explain_protocols.blocking(spec, rule, graph, p, max_time))
     from .. import explain_swarms  # here, so that the shared import line stays as it is
     errors.extend(explain_swarms.blocking(spec, rule, graph, p, max_time))
+    from .. import explain_navigation  # here, so that the shared import line stays as it is
+    errors.extend(explain_navigation.blocking(spec, rule, graph, p, max_time))
     recurrent = spec.id in {"PM-002", "PM-004", "PM-006"}
     if recurrent and max_time is None and max_steps is None:
         hint("warn", "This model can stay active indefinitely. Without a time limit it runs until "

@@ -10687,3 +10687,228 @@ of it read.
   impractical beyond a few types.
 
 ## 19. Found while extending the catalogue (batch 16)
+
+## 19.F navigation package
+
+Three rows: PM-158 (Greedy navigation, engine E10), PM-279 (Bus bunching,
+engine E4) and PM-147 (Insulated heat diffusion, engine E3). All three were
+implemented; none is blocked. The source-access list had no open copy for
+any of them. PM-158 was read as the published article on the author's
+university page, PM-147 as the published article on the first author's
+university page, PM-279 as the author's earlier working paper in the
+University of California repository (19.F.2). The publishers' pages were
+not requested, except that PubMed Central was asked for PM-147 once and
+answered with an automated-access check; nothing further was tried there.
+
+### 19.F.1 PM-158 Greedy navigation: Fig. 1c reproduces in shape and at its minimum, not point by point; ties and the drawing of contacts are our choices
+
+Source read: Kleinberg, "Navigation in a small world", Nature 406, 845
+(24 August 2000), the published one-page article at
+https://www.cs.cornell.edu/home/kleinber/nat00.pdf, in full; Fig. 1 from the
+page image.
+
+- **Rule.** An n × n lattice; every node is connected to its nearest
+  neighbours and has q long-range contacts, node v with probability
+  proportional to r^-α, r the lattice distance. The holder of a message
+  passes it across the connection that brings it closest to the target. The
+  graph given to the model is the lattice (built with the lattice generator,
+  with or without wrap-around); the long-range contacts are drawn during the
+  run. Because the distance to the target falls at every step, no node holds
+  the message twice, so drawing a node's contacts when the message arrives
+  is the same in distribution as drawing all contacts first. This also lets
+  the verification run the source's 20,000 × 20,000 lattice, which could not
+  be stored.
+- **Left open by the source and chosen here.** Which connection is taken
+  when several lead equally close: one of them uniformly. Whether "random
+  source and target" may coincide: they are drawn different. On an open
+  lattice the contact probabilities are normalised over the nodes that
+  exist (the source normalises over all other nodes).
+- **Not implemented.** Short-range connections to all nodes within p > 1
+  steps and lattices of other dimensions, both named by the source as
+  generalisations.
+- **Fig. 1c, not reproduced point by point.** The figure (20,000 × 20,000
+  toroidal lattice, each point the average of 1,000 runs, ln T against α)
+  has no table; the values were read off the page image, good to about
+  0.03. Measured here: ln of the mean delivery time of 4,000 runs
+  (standard error 0.006), random source and target, q = 1.
+
+  | α | 0 | 0.5 | 1.0 | 1.5 | 1.8 | 2.0 | 2.1 | 2.2 | 2.3 | 2.4 | 2.5 |
+  |---|---|---|---|---|---|---|---|---|---|---|---|
+  | figure | 6.44 | 6.06 | 5.61 | 5.06 | 4.93 | 5.08 | 5.33 | 5.58 | 5.97 | 6.42 | 6.85 |
+  | torus (the caption's setting) | 6.63 | 6.23 | 5.75 | 5.17 | 4.97 | 5.07 | 5.25 | 5.50 | 5.83 | 6.22 | 6.63 |
+  | open lattice | 6.64 | 6.22 | 5.69 | 5.11 | 4.94 | 5.11 | n.m. | n.m. | 5.97 | n.m. | 6.84 |
+
+  (n.m.: not measured.) On the torus the shape is the figure's: T falls up
+  to α ≈ 1.8, is smallest there (4.97 against 4.93), and rises steeply
+  beyond 2 (5.07 against 5.08 at α = 2). But the points at α ≤ 1.5 are 0.11
+  to 0.19 higher than the figure and those at α ≥ 2.1 are 0.08 to 0.22
+  lower: 12 to 21 % and 8 to 20 % in T, far outside the reading and
+  sampling errors. Taking the mean of ln T instead of ln of the mean lowers
+  every point by 0.05 to 0.09 and does not remove the difference. On a
+  lattice without wrap-around (which contradicts the caption) the points
+  from α = 1.5 upwards agree with the figure to 0.05 while those below
+  stay 0.08 to 0.19 high. Two contacts per node (q = 2) lower all points by
+  0.2 to 0.8 and fit nowhere. The cause was not found; the source gives no
+  detail of its simulation beyond the caption. The verification asserts
+  what reproduces (the order of the points, the minimum at 1.8 to 2, and
+  the values at α = 1.8 and 2.0 within 0.06) and asserts none of the
+  other points.
+- **Other checks.** The engine against the exact expected delivery time on
+  small lattices, computed by going through every possible contact (four
+  lattices, with and without wrap-around, q = 1 and 2; and the mean over
+  all pairs); the contacts against r^-α by a chi-square test; one run
+  step by step; the growth of T with n against the lower-bound exponents of
+  Fig. 1b (measured between n = 4,000 and 64,000: 0.663 at α = 0, where the
+  bound is 2/3; 0.51 at α = 1, bound 1/3; 0.92 at α = 3, bound 1/2) and
+  T/(ln n)² constant to 15 % at α = 2 (1.51, 1.61, 1.69).
+- **Registry against source.** The row gives "node coordinates or hidden
+  metric" as parameters; the source's parameters are the exponent α and the
+  numbers p and q. The row says the process is deterministic; the rule is,
+  the network is random.
+
+### 19.F.2 PM-279 Bus bunching: read as the working paper that became the article; no network; printed numbers agree with the exact series to a few per cent
+
+Source read: Daganzo, "How to Improve Bus Service", working paper
+UCB-ITS-VWP-2008-6, 12 August 2008 (14 pages), at
+https://escholarship.org/uc/item/6m707144, in full; equations from the page
+images. The registry cites Daganzo, "A headway-based approach to eliminate
+bus bunching: Systematic analysis and comparisons", Transportation Research
+Part B 43(10), 913-921 (2009), which is closed and could not be fetched.
+
+- **Is it the same paper? Inferred, not seen.** Same author; the working
+  paper is from the year before; and a later working paper of the same author (Daganzo and
+  Pilachowski, UCB-ITS-VWP-2009-12, read only for this purpose) cites the
+  article for what the working paper contains: holding at discrete control
+  points, a "Proposition 2" on the headway variance for independent noise,
+  19 s/km of added time against 60 s/km for schedule control (the working
+  paper's Sec. 4.1: slack 19 s per 1 km segment for α = 0.1, and 4σ = 1 min
+  for schedule control). The title changed, and the article is longer (ten
+  references against one; "systematic analysis and comparisons"), so it may
+  contain material, corrections or different numbers not seen here. If the
+  owner does not accept the working paper as the same paper, PM-279 has to
+  be blocked instead.
+- **The repository answers plain scripted requests with an empty page.** The
+  file was obtained with the session's page-fetch tool, which saved the PDF;
+  it was then read locally. No request was disguised.
+- **Rule.** Deviations ε_n of bus run n from its schedule, from control
+  point to control point: ε_n ← (1 − α) ε_n + α ε_(n−1) + noise with
+  headway control (Eq. 8), ε_n ← (1 + β) ε_n − β ε_(n−1) + noise without
+  (Eq. 5 written for the deviations). Run 0 keeps its schedule; all runs
+  start on schedule (the source's boundary conditions).
+- **No network.** The source's buses form a line; the registry's "static
+  graph" is not used and the model takes no network.
+- **Chosen here.** Normal noise (the source gives mean 0 and a variance; it
+  remarks that real delays are skewed). The end of a run when a headway
+  reaches 0: the source's equations hold "as long as the headways are not
+  allowed to deviate much from H" and say nothing beyond. 100 bus runs and
+  150 control points by default (the source: "several thousand consecutive
+  bus runs", "s = 1, 2… 150 control points").
+- **Not implemented.** Kernels over several buses ahead (Eq. 10; their
+  exact variances are in `unde.analytic`), parameters that vary along the
+  line or between runs (Sec. 2.3), refusing passengers when the holding time
+  would be negative (Sec. 2.3), schedule-based control (Sec. 2.1.2) and the
+  comparison of Table III.
+- **Table I** (amplification of the deviations without control; two printed
+  digits). Of the 36 printed entries, 30 are the exact value rounded; six
+  differ by 2 to 7 %: exact 1.73 printed 1.8; 3.61 printed 3.7; 21.0 printed
+  22; 572 printed 560; 2.13 printed 2.2; 1.07 printed 1. The test allows
+  8 % for every entry.
+- **Result 1 (Eq. 14)** reproduces exactly as stated: the errors of the
+  approximation are 6.8 % at s = 10 and 2.0 % at s = 30 for α = 0.1 or 0.9,
+  and smaller inside the range.
+- **Result 2 (Eqs. 17) and Table II.** Both equations are numbered 17a in
+  the working paper. The second, k_h < [α(1 − α)]^(−1/2), is not only a
+  bound: the series of Eq. 16 converges to exactly 1/(α(1 − α)) (shown here
+  from the transfer function of the recursion; the series plus its
+  asymptotic remainder agrees to 0.2 %). The first, k_h ≈ 0.95
+  [α(1 − α)]^(−1/2) "with error below 1 % for α in (0.1, 0.9)", is a fit to
+  simulations of finite routes: against the exact value it is 4.5 %, 1.8 %
+  and 0.3 % high after 30 segments and 1.1 %, 2.1 % and 2.7 % low after 150
+  segments, for α = 0.1, 0.2 and 0.5. The 1 % is not met at any single
+  route length and is not asserted; that the fit is within 5 % for
+  routes of 30 to 2000 segments is. Table II's headway variances (3.8, 5.6,
+  10.5, 2.35, 3.5, 6.4) are 2 to 10 % below the exact limits (4, 6.25,
+  11.11, 2.397, 3.677, 6.600) and within 6 % of the exact values after 150
+  segments (3.82, 5.89, 10.26, 2.38, 3.66, 6.55). The other columns of
+  Table II (segments to equilibrium, slack) were not checked.
+- **Sec. 4.1** reproduces: σ_h ≈ 36 s and d ≈ 25 s for α = 0.2, 47 s and
+  19 s for α = 0.1, added waiting 2 s and 4 s; a run of 20,000 buses over
+  150 control points gives a headway standard deviation within 3 % of the
+  exact 36.4 s.
+- **Registry against source.** The row's parameters "passenger arrival
+  rate, boarding time" enter the source only through their product β; the
+  row's "target headway" is H. The row's time "discrete" is the sequence of
+  control points.
+
+### 19.F.3 PM-147 Insulated heat diffusion: only the diffusion process is a model; the influence is symmetric although the source says it is not in general
+
+Source read: Vandin, Upfal, Raphael, "Algorithms for Detecting Significantly
+Mutated Pathways in Cancer", Journal of Computational Biology 18(3), 507-522
+(2011), the published article at
+https://www.dei.unipd.it/~vandinfa/papers/VandinUR_JCB2011.pdf: abstract,
+Secs. 1, 2 and the opening of Sec. 3 in full; Secs. 3.1 to 3.3, the
+conclusion and the appendix skimmed.
+
+- **Rule.** Sec. 2.2: fluid pumped into a source node at a constant rate,
+  diffusing along the links and lost from every node at rate γ:
+  df/dt = −(L + γI) f + b_s, L = D − A, equilibrium (L + γI)^-1 b_s, read as
+  the influence of the source on every node. γ = 8 by default (Sec. 3: about
+  the mean degree of the source's network; "similar results" with 1 or 30).
+- **What is not a model here.** The rest of the paper is a statistical
+  procedure on mutation data (influence graph on tested genes, the
+  combinatorial and enhanced influence models, the two-stage test). None of
+  it is a process on the network and none is implemented.
+- **Symmetry.** The source defines the edge weight of its influence graph
+  as the smaller of i(g_j, g_k) and i(g_k, g_j) because "in general the
+  influence is not symmetric". With L = D − A of an undirected network, as
+  its footnote 1 defines it, (L + γI)^-1 is symmetric, so the two are
+  equal. The sentence may have directed interactions in mind (the network
+  model of Sec. 2.1 mentions protein-DNA interactions); the experiments use
+  an undirected network. Recorded, and checked by a test; the model is
+  defined for undirected networks only.
+- **Second-hand origin.** The source takes the process from Qi et al.
+  (2008), which was not read. Only what the source prints is used.
+- **Chosen here.** One source node per run (the source's b_s). The time
+  course, which the source does not compute (it inverts the matrix): exact,
+  shown at times spaced 1/(4γ). The end of a run: every amount within 1e-12
+  of its steady value, relative to the largest. Link weights are accepted
+  and enter L (the source's conclusion proposes this; its own network is
+  unweighted).
+- **Work limit.** Networks of more than 1000 nodes are advanced with the
+  action of the matrix exponential, whose work grows with (largest degree)/γ.
+  A run estimated above 1e10 operations is refused before it starts
+  (measured: 20,000 nodes with a hub of several hundred links take 0.8 s at
+  γ = 8 and 11 s at γ = 1; γ = 0.1 is refused). An earlier version solved
+  the steady state with a sparse direct solver and took more than 100 s on
+  that network; it was replaced by conjugate gradients.
+- **Checks.** No published number could be compared: the source's numbers
+  come from its protein network and mutation data. Checked instead: two
+  nodes by hand; the steady state against a dense inverse; the time course
+  against a general differential-equation solver, the eigenvector solution
+  and closed forms on the complete graph; the total amount (1 − e^(−γt))/γ on
+  every network; the source's qualitative claim of Fig. 1 (two nodes joined
+  through a hub influence each other less than along a chain: by the closed
+  form on a star, 22 times less for a hub of 236 links at γ = 8).
+- **Registry against source.** The name "insulated heat diffusion" is not
+  the source's. The row says "continuous time, deterministic", which fits.
+
+### 19.F.4 Shared code touched by the package
+
+- `spec.py`: three new rule kinds, `greedy-navigation`, `headway-control`
+  and `pumped-diffusion`, and their entries in the rule union.
+- New modules: `engines/e10_navigation.py`, `engines/e4_headway.py`,
+  `engines/e3_pumped.py`, `models/catalogue_navigation.py`,
+  `explain_navigation.py`, `analytic_navigation.py`.
+- Hooks in `engines/__init__.py` (three imports and one update of
+  `RULE_ENGINES` after the table), `explain.py`, `analytic.py`,
+  `api/checks.py`, `models/catalogue.py`.
+- Why new rule kinds. The diffusion is linear, but the existing `linear`
+  rule has no inflow and no start from an empty network, and it is used by
+  many models and code paths; a separate small rule keeps them untouched.
+  The bus model is a linear recursion with noise on a line of buses, for
+  which no rule existed. Greedy navigation needs lattice distances and
+  contacts drawn during the run.
+- The web interface needs no change to run the models. PM-158 needs a
+  network built with the lattice generator (two sides) and, with chosen
+  nodes, exactly two of them (source, then target); PM-279 runs without a
+  network; PM-147 takes one source node.
