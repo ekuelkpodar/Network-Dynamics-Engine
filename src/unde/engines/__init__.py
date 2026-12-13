@@ -91,6 +91,7 @@ from .e12_agent import AgentEngine
 from .e12_evolution import CatalyticNetworkEngine, TangledNatureEngine
 from .e13_adaptive import AdaptiveFlowEngine
 from .e13_network_solver import NetworkSolverEngine
+from .e13_power import PowerFlowEngine
 
 ENGINES: dict[str, Engine] = {
     "E1": DiscreteStateEngine(),
@@ -167,6 +168,7 @@ RULE_ENGINES: dict[tuple[str, str], Engine] = {
     ("E13", "adaptive-flow"): AdaptiveFlowEngine(),
     ("E2", "demand-deposit"): DemandDepositEngine(),
     ("E7", "dispatch-cascade"): DispatchCascadeEngine(),
+    ("E13", "ac-power-flow"): PowerFlowEngine(),
 }
 
 

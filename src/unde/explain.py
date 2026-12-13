@@ -37,6 +37,7 @@ from . import explain_evolution as explain_evolution
 from . import explain_exchange as explain_exchange
 from . import explain_finance as explain_finance
 from . import explain_finance2 as explain_finance2
+from . import explain_flows2 as explain_flows2
 from . import explain_grid as explain_grid
 from . import explain_growth as explain_growth
 from . import explain_growthflow as explain_growthflow
@@ -126,6 +127,8 @@ def how_it_works(spec: ModelSpec, variant: str | None = None) -> list[str]:
         return biology2
     if (finance2 := explain_finance2.how(spec, rule)) is not None:
         return finance2
+    if (flows2 := explain_flows2.how(spec, rule)) is not None:
+        return flows2
     if (growthflow := explain_growthflow.how(spec, rule)) is not None:
         return growthflow
     if (grid := explain_grid.how(spec, rule)) is not None:
@@ -1417,6 +1420,8 @@ def threshold_hints(spec: ModelSpec, graph: Any, p: dict[str, Any]) -> list[dict
         hint(text)
     for text in explain_finance2.hints(spec, graph, p):
         hint(text)
+    for text in explain_flows2.hints(spec, graph, p):
+        hint(text)
     for text in explain_growthflow.hints(spec, graph, p):
         hint(text)
     for text in explain_grid.hints(spec, graph, p):
@@ -1478,6 +1483,8 @@ def what_to_watch(spec: ModelSpec, variant: str | None = None) -> list[str]:
         return biology2
     if (finance2 := explain_finance2.watch(spec, rule)) is not None:
         return finance2
+    if (flows2 := explain_flows2.watch(spec, rule)) is not None:
+        return flows2
     if (growthflow := explain_growthflow.watch(spec, rule)) is not None:
         return growthflow
     if (grid := explain_grid.watch(spec, rule)) is not None:

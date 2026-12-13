@@ -7654,3 +7654,212 @@ PM-081 implemented and verified; PM-127 and PM-128 blocked.
   not have and the review does not state.
 - Nothing was implemented. No candidate source is named here: the titles of
   references 31 and 32 were not read from the page images.
+## 16.D flows2 package
+
+Models: PM-150 AC power flow (engine E13, implemented), PM-151 Hydraulic
+network flow (engine E13, blocked), PM-229 Macroscopic fundamental diagram
+(engine E4, blocked). Each entry is also in the notes of the model's spec or
+in its blocking reason. The downloaded papers, the public test cases used
+for one check and the trial scripts are kept outside the repository.
+
+### 16.D.1 PM-150 AC power flow: the source states the equations, not the problem; implemented with the reading written down
+
+Source read: Cetinay, Soltan, Kuipers, Zussman, Van Mieghem, "Analyzing
+cascading failures in power grids under the AC and DC power flow models",
+ACM SIGMETRICS Performance Evaluation Review 45(3), 198-203 (2018), in the
+accepted author manuscript from the TU Delft repository (the copy listed
+for the registry; the same paper and the same copy from which PM-149 was
+built). Read in full: all six pages, text, captions and references.
+
+- **Earlier finding (8.4) revisited.** Phase 5 left this model "not started"
+  because the source "gives the equations but no complete solution
+  procedure". That is still true. It is implemented now because the model
+  the registry row describes ("nonlinear real and reactive power balance at
+  every bus") is exactly the source's Eqs. 1 to 3, which are stated in
+  full, and a numerical method for stated equations is a choice the
+  catalogue already makes elsewhere (PM-245). What is taken from outside
+  the equations is listed below; the owner may prefer to block the model
+  instead (see the question at the end).
+- **What the source states.** Eq. 1, S_i = V_i (YV)*_i, and Eqs. 2 and 3
+  for P_i and Q_i; Eq. 7, the flow on a line is (|S_ik| + |S_ki|)/2; that
+  there are voltage-controlled nodes and a slack node in every component;
+  that the slack node is "the voltage-controlled node with the maximum
+  power output" and makes up the losses; that demands have active and
+  reactive power and supplies active power; that the equations are solved
+  iteratively (with MATPOWER) and that the iteration can fail.
+- **What it leaves to its references, and what is done.**
+  (1) Which quantities are given at which kind of node. The source names
+  the kinds but does not set the problem out. Used: P and Q given where the
+  voltage is not controlled; P and |V| given at a voltage-controlled node;
+  V given at the slack node. This is what the terms mean in the solver the
+  source used; with it there are as many equations as unknowns.
+  (2) How Y is made from the lines (the source cites a textbook). Used:
+  a line is a series admittance y = 1/(r + ix), Y_ik = −y, Y_ii = the sum
+  over the lines at i. The source's own Eqs. 4 and 5 (P = −BΘ) imply this
+  form for B: its rows sum to zero. Line charging, shunts and transformers
+  are not modelled by the engine; its solver function accepts any
+  admittance matrix.
+  (3) The formula for S_ik. Used: V_i conj(y (V_i − V_k)), the power
+  entering the line at i.
+  (4) The method. Used: Newton's method in angles and magnitudes from
+  |V| = 1, θ = 0, one iteration per step, stopping when no equation is off
+  by more than a tolerance (default 1e-8, chosen).
+  (5) Units. None are given for Eqs. 1 to 3; per unit is used, as the
+  source's condition "|V_i| = 1" of Section 2.2 implies.
+- **Input format.** The link weight is the line susceptance b = 1/x, as in
+  PM-149, so that PM-149 on the same network is exactly the source's DC
+  approximation. Resistances enter as one ratio r/x for all lines (default
+  0, chosen: the lossless case). Per-line resistances would need a second
+  number per link, which the network format does not carry.
+- **Registry against source.** The row cites this paper for "AC power
+  flow"; the paper's subject is cascading failures under the AC and the DC
+  model, and it takes the power flow equations as known. Only the
+  equations are implemented. The AC cascade is not: the "reserved loss
+  factor η" has no value in the paper, the amount by which supply and
+  demand are reduced when the iteration fails is not given, and line
+  capacities come from the IEEE cases.
+- **Published results.** The paper prints no number for a power flow by
+  itself: every result is a cascade statistic on the IEEE 30-, 118- and
+  300-bus cases and the Polish grid. None was reproduced or attempted.
+- **A check made outside the repository.** The public MATPOWER case files
+  of the IEEE 30-, 118- and 300-bus systems were downloaded to the scratch
+  directory (not added to the repository). They are the source's networks:
+  30/118/300 nodes, 41/186/411 lines, 189.2/4242/23,525.85 MW of demand,
+  as its Section 4.1.3 says. With their admittance matrices (built in the
+  trial script with line charging, taps and shunts) the engine's solver
+  function converged in 3, 4 and 5 iterations and gave the same voltages as
+  PYPOWER 5.1.21 (a Python port of MATPOWER, run in a temporary environment) to
+  1e-13 per unit and 1e-11 degrees at every node; losses 2.444, 132.863
+  and 409.526 MW from both. This check is not in the test suite.
+- **Convention noted, not a misprint.** Section 3.1 writes the loss on a
+  line as "S_ik − S_ki", which takes S_ki as the power received at k. With
+  both measured into the line, as in the engine's output, the loss is
+  S_ik + S_ki.
+- **Several solutions.** The equations can have more than one solution
+  (two for two nodes: the test suite finds the low-voltage one from a
+  start near it). From the flat start the engine found the high-voltage
+  solution in every case tried; nothing guarantees it.
+- **No solution.** When the load is beyond what the lines can carry the
+  equations have no solution; the run then ends at the step limit (50
+  iterations) with converged = 0. On a network without link weights a line
+  has susceptance 1 and delivers at most 0.5 to a node whose voltage is not
+  held, so powers must be small; the check before a run says so.
+- **Question for the owner.** Accept PM-150 with the reading (1) to (5)
+  above and with one r/x for all lines, or block it because the source
+  does not set out the power flow problem itself.
+
+### 16.D.2 PM-151 Hydraulic network flow: blocked, the source does not state the hydraulic model
+
+Source read: Klise, Bynum, Moriarty, Murray, "A software framework for
+assessing the resilience of drinking water systems to disasters with an
+example earthquake case study", Environmental Modelling & Software 95,
+420-431 (2017), doi 10.1016/j.envsoft.2017.06.022.
+
+- **Copies.** The publisher's accepted-manuscript link listed for the
+  registry answered HTTP 403. Read in full: the authors' manuscript
+  SAND2017-6950J from OSTI (osti.gov/servlets/purl/1399510, 24 pages, all
+  sections and the reference list). The accepted manuscript at PubMed
+  Central (PMC6262876) was fetched as well and its Section 3.6 compared:
+  the same text.
+- **What the paper is.** A description of the software WNTR and a case
+  study of an earthquake on one real water system (3,323 nodes, 3,829
+  pipes; 27 scenarios of 50 realisations).
+- **What it states.** Three attenuation formulas for peak ground
+  acceleration and two for velocity (Eqs. 1-5), two repair-rate formulas
+  and a correction factor (Eqs. 6-8), the leak rate through a hole
+  (Eq. 9), the pressure-driven demand of a node (Eq. 10, from Wagner et
+  al.), and two service metrics (Eqs. 11-13).
+- **What it does not state.** The hydraulic model itself: no equation for
+  the flow or the head loss in a pipe, no mass balance at a node, no pump
+  curve, no tank equation, no valve. Section 3.6 says only that "the set
+  of nonlinear equations describing network pressures and flows comprising
+  the hydraulic model, including (10), is solved directly using a
+  Newton-Raphson algorithm", and elsewhere refers to the EPANET manual and
+  to the software. The registry's key parameters "pipe resistances, pump
+  curves, tank levels" are not defined in the text.
+- **Why blocked.** The model the row describes ("pressure-driven flow in
+  pipes") would have to be taken from the EPANET manual or the WNTR
+  documentation: different sources, not approved. Eqs. 9 and 10 alone are
+  not a network model. Nothing was implemented.
+- **Aside.** In the text of both copies Eqs. 4 and 5 read, for the velocity
+  attenuation, 10^(0.848 + 0.775M + 1.834(R+17)) and
+  10^(−0.285 + 0.711M − 1.85(R+17)), which grow or fall without bound with
+  distance; a "log" before (R+17) is presumably missing. Not used.
+- **Question for the owner.** Name the source for the hydraulic equations
+  (for example the EPANET 2 manual), or leave PM-151 blocked.
+
+### 16.D.3 PM-229 Macroscopic fundamental diagram: blocked, the source reports measurements and states no model
+
+Source read: Geroliminis and Daganzo, "Existence of urban-scale macroscopic
+fundamental diagrams: some experimental findings", Transportation Research
+Part B 42(9), 759-770 (2008), doi 10.1016/j.trb.2008.02.002.
+
+- **Copies.** The publisher's page listed for the registry answered HTTP
+  403. Read in full: the journal's own PDF (13 pages) from the EPFL
+  repository Infoscience, all sections, footnotes and captions.
+- **What the paper is.** An analysis of one month of data from Yokohama
+  (500 fixed detectors, 140 taxis with GPS). It shows that the averages of
+  flow, density and speed over a neighbourhood of about 10 km² lie on one
+  curve whatever the time of day, and that the rate at which trips end is
+  proportional to the production (vehicle-kilometres per unit time).
+- **Numbers it gives.** Largest average flow at an occupancy of 0.3 and a
+  speed of 13 km/h; q_w/D′ about 0.033 in every 5-minute slice;
+  production over trip completion rate about 2.3 km (the average trip
+  length); a best-fitting horizontal scale of 131 lane-km.
+- **What it does not give.** Any equation of motion (how the number of
+  vehicles in the area changes), any formula for the curve (it appears as
+  scatter plots and as a "fitted curve" whose form is not stated), and
+  anything on several regions, transfers between them or boundary
+  capacities. For the dynamics it refers to Daganzo (2005, 2007) and to
+  Geroliminis and Daganzo (2007).
+- **Registry against source.** The row's mechanism ("region-level flow as
+  a function of vehicle accumulation, with transfers between regions") and
+  key parameters ("regional flow-accumulation curve, boundary capacities")
+  describe the model of those other papers, not this one. The cited paper
+  is the experimental evidence for the model's premise.
+- **Why blocked.** A one-region balance "inflow minus outflow(n)" with a
+  curve of one's own choosing would be an invention on both counts.
+  Nothing was implemented.
+- **Question for the owner.** Change the row's source to the paper that
+  defines the dynamics (Daganzo 2007, doi 10.1016/j.trb.2006.03.001, is
+  the one this paper names), or leave PM-229 blocked.
+
+### 16.D.4 Engineering
+
+- PM-150 has a new rule kind `ac-power-flow` and an engine on the
+  stepped-engine base (`engines/e13_power.py`), registered in
+  `RULE_ENGINES`. The existing E13 rule `network-solve` is one linear solve
+  with real potentials (or a burning cascade around it); the AC equations
+  have complex voltages, two unknowns per node of three kinds and a
+  nonlinear iteration, so they do not fit `solve_potentials`. The engine
+  reuses `edge_list` of the existing E13 engine and the same network
+  convention (link weight = susceptance), and a test checks it against
+  `dc_power_flow` in the limit where the two must agree.
+- One step is one Newton iteration, so a run shows the mismatch falling
+  and ends "absorbed" when the equations are met. Not converging within
+  the step limit (50 unless another is given) ends "step-limit" with
+  converged = 0.
+- Memory per step is bounded. The Newton system is factorised (sparse LU)
+  when it has at most 3,000 unknowns or when a reverse Cuthill-McKee
+  ordering shows a band narrow enough that even band factors stay under
+  50 million entries; otherwise it is tried with diagonally preconditioned
+  GMRES (at most 500 steps) and, if that does not meet the equations to a
+  relative 1e-9, the run ends with "size-limit". Reason: in a trial the
+  plain factorisation of a random network of 20,000 nodes was still
+  running after 2.5 minutes with 1 GB in use. Measured with the bound in
+  place: square grid of 10,000 nodes 0.55 s (4 iterations), 25,600 nodes
+  2.6 s (6 iterations), 62,500 nodes "size-limit" after 3.6 s; random
+  network of 20,000 nodes and mean degree 4, 1.25 s (4 iterations,
+  iterative path); random network of 3,000 nodes 3.9 s (factorised).
+  A typical small case (5 x 5 grid, 3 iterations) takes about 15 ms.
+- Closed forms for two nodes in `analytic_flows2.py`, explain text in
+  `explain_flows2.py`, specs and blocking reasons in
+  `models/catalogue_flows2.py`, each hooked in by one to four lines; the
+  rule class is appended to `spec.py` with one line added to the rule
+  union.
+- The web interface needs a change to make PM-150 usable: the model takes
+  three lists with one value per node (active power, reactive power,
+  voltage set-points). If the interface offers per-node lists as it does
+  for PM-149's injections, these work the same way; the per-node and
+  per-line result tables (voltages, angles, line flows, losses) are stored
+  with a single run and are not drawn on the network.

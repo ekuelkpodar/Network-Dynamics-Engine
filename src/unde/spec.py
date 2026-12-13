@@ -2313,6 +2313,32 @@ class AdaptiveFlowRule(_Frozen):
     open_above: str
 
 
+# ------------------ E13 rule: the nonlinear power balance at every node
+class PowerFlowRule(_Frozen):
+    """The AC power flow equations on a network of lines (engine E13; an
+    undirected network whose link weights are the line susceptances 1/x, 1
+    without weights).
+
+    Every node has a complex voltage V; the power fed in at node i is
+    S_i = P_i + iQ_i = V_i conj((Y V)_i) with the admittance matrix Y of the
+    network.  ``active`` and ``reactive`` name the vectors of given P and Q
+    (one value per node); ``voltage`` names the vector of voltage set-points:
+    a positive entry makes the node voltage-controlled (its magnitude is
+    held, its Q follows), 0 leaves the voltage to be solved for.  In every
+    connected part the voltage-controlled node with the largest P is the
+    slack node (angle 0; its P follows).  ``resistance_ratio`` names the
+    ratio r/x of every line.  The equations are solved by Newton's method,
+    one iteration per step, until none is off by more than ``tolerance``.
+    """
+
+    kind: Literal["ac-power-flow"] = "ac-power-flow"
+    active: str
+    reactive: str
+    voltage: str
+    resistance_ratio: str
+    tolerance: str
+
+
 AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProcessRule
            | BranchingRule | LoadRule | StructuralRule
            | TemporalOdeRule | GroupUpdateRule | AgentRule | AssignmentRule | NetworkSolveRule
@@ -2346,7 +2372,8 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | IntegrodifferenceRule
            | DemandDepositRule
            | AdaptiveFlowRule
-           | DispatchCascadeRule)
+           | DispatchCascadeRule
+           | PowerFlowRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 

@@ -4357,3 +4357,7 @@ from .catalogue_grid import BLOCKED_GRID, GRID_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *GRID_SPECS)
 BLOCKED.update(BLOCKED_GRID)
+from .catalogue_flows2 import BLOCKED_FLOWS2, FLOWS2_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *FLOWS2_SPECS)
+BLOCKED.update(BLOCKED_FLOWS2)
