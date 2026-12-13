@@ -161,9 +161,21 @@ class ActivationRule(_Frozen):
     threshold_denominator_param: str | None = None
     threshold_tie_param: str | None = None
     threshold_tie_activates: str = "activates"
+    #: topic-aware rules (Barbieri, Bonchi, Manco 2013): the names of the vector
+    #: parameters holding the item's topic distribution and the strength of
+    #: every topic.  When set, the probability (``edge-probability``) or the
+    #: influence weight (``threshold``) of a link is the average over the topics
+    #: of its topic-wise values, weighted by the item's topic distribution; see
+    #: :mod:`unde.engines.e2_topics`.
+    topic_mix: str | None = None
+    topic_strength: str | None = None
 
     @model_validator(mode="after")
     def _check(self) -> ActivationRule:
+        if (self.topic_mix is None) != (self.topic_strength is None):
+            raise ValueError("a topic-aware rule names both topic_mix and topic_strength")
+        if self.topic_mix is not None and self.mechanism == "edge-weight-cutoff":
+            raise ValueError("topic-aware rules are defined for edge-probability and threshold")
         if self.mechanism == "edge-weight-cutoff":
             if self.cutoff is None:
                 raise ValueError("edge-weight-cutoff needs a cutoff parameter")
@@ -2543,6 +2555,61 @@ class SocialLearningRule(_Frozen):
     default_steps: int | None = None
 
 
+# ---------------- E1 rules: epidemic with local and global contacts (households)
+class TwoLevelMixingRule(_Frozen):
+    """Susceptible-infective-removed epidemic with two levels of mixing in
+    continuous time (engine E1; Ball, Mollison, Scalia-Tomba 1997, Sec. 3.1).
+
+    An infected individual stays infective for a period drawn from the
+    distribution named by the choice parameter ``period`` (``exponential``,
+    ``constant`` or ``gamma`` with shape ``period_shape``) with mean
+    ``period_mean``, and is then removed for good.  While infective it makes
+    contact with every one of its local neighbours at the points of a Poisson
+    process of rate ``local_rate``, and with every other individual of the
+    whole population at the points of a Poisson process of rate
+    ``global_rate`` / N.  A contact infects a susceptible.  The local
+    neighbours are the other members of the individual's group (a hypergraph
+    in which every node is in exactly one group: households) or its neighbours
+    in a static undirected graph (the source's overlapping neighbourhoods,
+    such as a ring).
+    """
+
+    kind: Literal["two-level-mixing"] = "two-level-mixing"
+    states: tuple[str, str, str] = ("S", "I", "R")
+    local_rate: str
+    global_rate: str
+    period: str
+    period_mean: str
+    period_shape: str
+
+
+# ------------- E5 rules: self-exciting point process in the plane and in time
+class SpatialHawkesRule(_Frozen):
+    """A self-exciting point process of events with a place and a time
+    (engine E5, no network; Reinhart 2018, Eq. 2 with the triggering function
+    of his Sec. 4.2).
+
+    The conditional intensity at place s and time t is
+    ``background`` inside the rectangle [0, ``width``] x [0, ``height``] (0
+    outside) plus, for every earlier event at (s_i, t_i),
+    g(s - s_i, t - t_i) = m / (2 pi omega sigma^2) exp(-(t - t_i) / omega)
+    exp(-|s - s_i|^2 / (2 sigma^2)), with m = ``offspring``, omega = ``decay``
+    and sigma = ``bandwidth``.  Equivalently (the cluster form, Reinhart's
+    Algorithm 5): background events form a Poisson process, and every event
+    has a Poisson(m) number of offspring, each after an exponential delay with
+    mean omega at a Gaussian displacement with standard deviation sigma per
+    coordinate.
+    """
+
+    kind: Literal["spatial-hawkes"] = "spatial-hawkes"
+    background: str
+    offspring: str
+    decay: str
+    bandwidth: str
+    width: str
+    height: str
+
+
 AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProcessRule
            | BranchingRule | LoadRule | StructuralRule
            | TemporalOdeRule | GroupUpdateRule | AgentRule | AssignmentRule | NetworkSolveRule
@@ -2580,7 +2647,8 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | PowerFlowRule
            | ReinforcedWalkRule | GraphWaveRule | FastMarchingRule
            | ComplementsGameRule | SocialLearningRule
-           | ProductionNetworkRule)
+           | ProductionNetworkRule
+           | TwoLevelMixingRule | SpatialHawkesRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 

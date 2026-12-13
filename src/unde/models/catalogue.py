@@ -4375,3 +4375,6 @@ from .catalogue_economy import BLOCKED_ECONOMY, ECONOMY_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *ECONOMY_SPECS)
 BLOCKED.update(BLOCKED_ECONOMY)
+from .catalogue_points import POINTS_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *POINTS_SPECS)

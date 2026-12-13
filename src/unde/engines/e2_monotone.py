@@ -164,6 +164,11 @@ class MonotoneActivationEngine:
         rule = spec.rule_for(variant)
         if not isinstance(rule, ActivationRule):
             raise TypeError(f"E2 cannot execute rule kind {rule.kind!r}")
+        if rule.topic_mix is not None:
+            from .e2_topics import mixed_graph
+
+            # topic-aware rules run on the graph that carries the item's link values
+            graph = mixed_graph(spec, graph, params, rule)
         n = graph.n_nodes
         no_w = np.empty(0, np.float64)
         thr_in = np.empty(0, np.float64)
@@ -185,6 +190,8 @@ class MonotoneActivationEngine:
             source = "uniform"
             if rule.probability_source_param is not None:
                 source = str(params[rule.probability_source_param])
+            if rule.topic_mix is not None:
+                source = "edge-weights"
             if source == "edge-weights":
                 if graph.weights is None:
                     raise ValueError("edge-weights requested as probabilities but the graph is unweighted")
@@ -199,6 +206,8 @@ class MonotoneActivationEngine:
             if influence == "parameter":
                 assert rule.influence_param is not None
                 influence = params[rule.influence_param]
+            if rule.topic_mix is not None:
+                influence = "edge-weight"
             if influence == "inverse-in-degree":
                 mech = 1
             else:
