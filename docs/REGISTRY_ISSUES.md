@@ -11057,3 +11057,183 @@ locations) were not read. The spec is marked `read="sections"`.
   a network; its table `min_like` is typed as a list of eight numbers. An
   explicit starting board (PM-113) or explicit starting traits (PM-050)
   can be given from Python only.
+## 19.E circuits package
+
+Models PM-068 (Hill-function regulatory network), PM-307 (Cross-inhibition
+collective decision), PM-240 (Synfire chain). For none of the three does
+`source_access.json` list an open copy.
+
+### 19.E.1 PM-307 Cross-inhibition collective decision: blocked
+
+- **Source.** T. D. Seeley, P. K. Visscher, T. Schlegel, P. M. Hogan,
+  N. R. Franks, J. A. R. Marshall, "Stop signals provide cross inhibition in
+  collective decision-making by honeybee swarms", Science 335, 108-111
+  (2012), doi 10.1126/science.1210361.
+- **What was read.** The published article, in full, as the copy in the
+  publication archive of the Shoals Marine Laboratory (where the experiments
+  were done), fetched by a plain request. A second copy (the first-release
+  version, on rangevoting.org) was fetched and searched for the model's
+  equations, not read in full; it has none either.
+- **Why blocked.** The article describes its three models in words (direct
+  switching; indiscriminate stop signals; stop signals aimed at the other
+  site) and shows their flow in Fig. 3. It contains no equation, no rate and
+  no parameter value: "The results of this modeling work, illustrated in
+  Fig. 3 and presented in detail in (18)", and (18) is the Supporting Online
+  Material. The supplement could not be read: science.org answered HTTP 403
+  to plain requests for the article PDF and for four addresses of the
+  supplement, and OpenAlex, Unpaywall, CORE and Europe PMC list no open
+  copy. The request was not disguised and no other route to the publisher's
+  file was tried.
+- **Not used.** The equations appear in later papers by some of the authors
+  (and in the earlier ref. 3 for model (i)); those are different papers.
+- **Registry.** The row gives "recruitment, abandonment and stop-signal
+  rates" as key parameters, which fits the article's words; it lists a static
+  network, while the article's models are well mixed (ordinary differential
+  equations for the fractions of scouts committed to each site).
+- Nothing was implemented.
+
+### 19.E.2 PM-068 Hill-function regulatory network: implemented (the repressilator)
+
+- **Source read.** M. B. Elowitz, S. Leibler, "A synthetic oscillatory
+  network of transcriptional regulators", Nature 403, 335-338 (2000), doi
+  10.1038/35002125: the published article (journal pages), fetched by a
+  plain request from a course page of Rensselaer Polytechnic Institute
+  (sites.ecse.rpi.edu/~agung/ese680files/elowitz00.pdf). This is a copy of
+  the same paper but **not an authors' copy**: the publisher's page is
+  closed, the first author's laboratory site no longer serves the file, and
+  Caltech's repository holds only the record. All four pages were read as
+  extracted text; the figures were not measured.
+- **What is implemented.** The six equations of Box 1, "Deterministic,
+  continuous approximation", for the symmetric ring of three repressors, in
+  the source's units; a new system `repressilator` of engine E4, integrated
+  by the engine's DOP853. The engine's hook that follows a solution between
+  recorded times locates the maxima of the first protein, for the period.
+- **Registry and source.** The row reads "sigmoidal activation and
+  repression of expression rates" on a static network, with "Hill
+  coefficients, thresholds, rates" as parameters. The source defines one
+  network (three identical genes in a ring, repression only); it mentions
+  other rings and activators in one sentence without equations. The model
+  runs without a network; a version on an arbitrary network was not
+  invented. The threshold of the registry is the source's K_M, which is the
+  unit of protein level and therefore not a parameter.
+- **Defaults.** α = 216.19, α₀ = 0.2164, β = 0.2, n = 2 are **computed**
+  from the dimensional values Box 1 lists for Fig. 1c (0.5 and 5e-4
+  transcripts per second, 20 proteins per transcript, half-lives 10 min and
+  2 min, K_M = 40): α₀ and α + α₀ are, by Box 1's definition, the proteins
+  per cell in units of K_M maintained by a repressed and a free promoter,
+  i.e. transcripts per second × proteins per transcript × protein lifetime /
+  K_M, with lifetime = half-life / ln 2. The source does not print the
+  dimensionless values. The starting state is not given by the source; the
+  default (one K_M of LacI, nothing else) is ours.
+- **Misprint-level remark on the stability condition.** Box 1: unstable when
+  (β+1)²/β < 3X²/(4+2X). For X ≤ −2 the right side is negative or infinite
+  and the inequality as printed says "stable", while the characteristic
+  equation it comes from, ((λ+1)(λ+β))³ = (βX)³, has an unstable root for
+  every β. This is consistent with the source's own remark that for n = 2.1
+  no limit on β remains at large α, and it cannot happen for n ≤ 2.
+  `repressilator_unstable` returns unstable for X ≤ −2; the test compares it
+  with numerically computed eigenvalues at 400 random parameter sets.
+- **Internal inconsistency of the stochastic section, not used.** The
+  stochastic version gives "translation (0.167 mRNA⁻¹ s⁻¹)", which is 20
+  proteins per 120 s, i.e. per mRNA half-life, not per mRNA lifetime (173 s:
+  28.9 proteins per transcript). It does not affect the continuous model.
+- **Not implemented.** The stochastic version of Box 1: the source lists
+  reactions and rates but not what a promoter with one of its two operator
+  sites occupied transcribes, nor whether bound repressor decays.
+- **Numbers.** With the defaults the engine gives a sustained oscillation of
+  period 43.44 mRNA lifetimes (125.3 min for the source's 2 min half-life)
+  and protein peaks of 59.2 K_M (2370 per cell). Fig. 1c was not measured
+  (its axes run to 1000 min and 6000 proteins per cell), so these two numbers
+  are **not compared with the source** and not asserted against it.
+- **Run time.** Default parameters, 346.6 mRNA lifetimes (the 1000 min of
+  Fig. 1c): about 0.5 s.
+
+### 19.E.3 PM-240 Synfire chain: implemented, with open rules and unmatched published positions
+
+- **Source read.** M. Diesmann, M.-O. Gewaltig, A. Aertsen, "Stable
+  propagation of synchronous spiking in cortical neural networks", Nature
+  402, 529-533 (1999), doi 10.1038/990101: the published article, fetched by
+  a plain request from the publication page of the last author's group at
+  the University of Freiburg (brainworks.biologie.uni-freiburg.de, file
+  1999/journal papers/Nature-PP.pdf). All five pages were read as extracted
+  text; the figures were not measured.
+- **What is implemented.** The network of the source's Fig. 1d, e: groups of
+  w leaky integrate-and-fire neurons, full connection from each group to the
+  next, none inside a group, a delay of 5 ms, background Poisson input
+  through 17,600 excitatory and 2,400 inhibitory synapses at 2 and 12.5 Hz,
+  alpha-function currents giving potentials of 0.14 mV that peak after
+  1.7 ms, threshold 15 mV above rest, absolute refractoriness 1 ms, time
+  step 0.1 ms, started by a pulse packet (a spikes, dispersion σ). A new
+  system `synfire-chain` of engine E4, through the engine's hook for
+  fixed-step schemes. The engine gained one small general addition: such a
+  system can end its own run with a stop reason (used for a ceiling on the
+  work of a run, reason `size-limit`).
+- **Rules the source leaves open.** (1) "relative refractoriness (t < 15 ms)
+  modelled by K-conductances": no equation, no value. **Left out.** (2) The
+  potential after a spike: taken as the resting potential (a parameter,
+  marked ours). (3) The scheme inside a time step: the linear equations are
+  advanced exactly. (4) The time constant of the alpha function is not
+  printed; it follows from the time to peak (0.3256 ms), and the half-width
+  that results, 8.54 ms, agrees with the printed 8.5 ms.
+- **What reproduces.** The shape of the potential (0.14 mV, 1.7 ms, 8.5 ms);
+  the standard deviation of the background fluctuations, 2.848 mV by
+  Campbell's theorem and in the engine (source: 2.85 mV); and the central
+  result in kind: a volley either settles on one stable state with
+  sub-millisecond dispersion, whatever the packet it started from, or dies
+  within a few groups; survival depends sharply on the number of spikes of a
+  synchronous packet; groups below a certain size carry nothing.
+- **What does not reproduce (measured over 40 runs each, none asserted).**
+
+  | quantity | source | engine |
+  |---|---|---|
+  | stable volley, groups of 100: spikes | about 95 | 101 |
+  | stable volley: dispersion | 0.5 ms | 0.22 ms (percentile measure), 0.28 ms (s.d. within ±2 ms) |
+  | synchronous packet, groups of 100 | 50 spikes survive, 48 die (Fig. 1d, e) | 48: 40 of 40 survive; 44: 28; 42: 20; 40: 6; 36: 0 |
+  | packet at the source's saddle (65 spikes, 1.2 ms) | on the border | 40 of 40 survive; (50, 1.2 ms): 26 of 40 |
+  | smallest group | 89 | 85: 40 of 40 pass 20 groups; 80: 10 of 40; 75: 0 |
+  | background firing rate | 2 Hz | 2.83 Hz |
+  | mean potential above rest, neuron not firing | 8.25 mV | 8.40 mV (Campbell's theorem with the source's own numbers gives 8.402) |
+
+  The engine's neuron is more excitable than the source's in every row, which
+  is the direction in which leaving out the relative refractoriness acts
+  (after a background spike the source's neuron is harder to fire for 15 ms,
+  and a neuron cannot fire twice in a volley; here about one neuron per
+  volley does, hence 101 spikes from 100 neurons). Whether that accounts for
+  the whole difference cannot be told without the missing equations. The
+  source's 8.25 mV is 1.8% below what its own rates and potential shape give.
+- **Why the model was kept (a judgement under D-050).** The rule is stated
+  except for one mechanism, there is one literal reading (leave the
+  unspecified mechanism out), no quantity was chosen by fit, and the paper's
+  central result appears. Against keeping it: every published position is
+  off by 5 to 50%. If the stricter reading of D-050 is wanted, the model
+  should be removed and blocked; the trial code and the measurements are in
+  the scratch directory of this package.
+- **Registry.** The row lists a static network and the parameters "pool
+  size, spike dispersion", which agree with the source's w and σ. The
+  source's network is a row of groups fixed by two numbers; the model runs
+  without a network. A chain embedded in a given network was not invented.
+- **Volley statistics are a convention of ours.** The source measures a
+  volley from trial averages. Here the volley of a group is the set of its
+  spikes within ±5 ms (a parameter) of the arrival time of the previous
+  volley; its dispersion is half the distance between the 16th and 84th
+  percentiles, so that the few background spikes in the window do not
+  inflate it. "Propagated" means that the last group fired a volley holding
+  at least half its neurons.
+- **Run time.** Default parameters (10 groups of 100 neurons, 90 ms): about
+  0.2 s.
+
+### 19.E.4 Shared code touched by the package
+
+- `spec.py`: `repressilator` and `synfire-chain` added to the systems of the
+  existing `ode` rule (no new rule kind).
+- `engines/e4_ode.py`: a system that integrates itself may end the run by
+  putting a stop reason under `ended` (and the time reached under
+  `ended_at`) in its context; six lines, used by `synfire-chain`.
+- New modules: `engines/e4_circuits.py`, `models/catalogue_circuits.py`,
+  `explain_circuits.py`, `analytic_circuits.py`.
+- One-line hooks in `engines/__init__.py`, `explain.py`, `analytic.py`,
+  `models/catalogue.py`.
+- The web interface needs no change to run the two models: both run without
+  a network and need a time limit. The spike raster of PM-240 is stored with
+  a single run (arrays `spike_time`, `spike_neuron`) but the interface has no
+  raster view; the three vector parameters of PM-068 are typed as lists.
