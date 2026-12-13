@@ -354,6 +354,12 @@ class OdeRule(_Frozen):
       time scales that produce seizure-like events, with an optional white noise
       on the two fast pairs (Jirsa, Stacey, Quilichini, Ivanov, Bernard 2014,
       section 'The Epileptor'; the equations are in ``unde.engines.e4_seizure``).
+    * ``interface-growth``  no network; the height h of an interface above the
+      sites of a ring, dh/dt = nu h'' + (lambda/2) (h')^2 + eta, with eta a
+      Gaussian white noise of strength 2D (Kardar, Parisi, Zhang 1986, Eq. 1,
+      in one dimension), the derivatives replaced by differences between
+      neighbouring sites.  A stochastic equation: integrated with a fixed step
+      by the scheme of ``unde.engines.sde``.
     """
 
     kind: Literal["ode"] = "ode"
@@ -366,7 +372,8 @@ class OdeRule(_Frozen):
                     "fire-diffuse-fire",
                     "lateral-inhibition",
                     "log-periodic",
-                    "epileptor"]
+                    "epileptor",
+                    "interface-growth"]
     variables: tuple[str, ...]
 
 
@@ -2221,6 +2228,33 @@ class IntegrodifferenceRule(_Frozen):
     growth: str
     kernel: str
     start: str
+# ------------------ E13 rule: conductances that adapt to the flow they carry
+class AdaptiveFlowRule(_Frozen):
+    """A flow network whose edge conductivities grow with the flux they carry
+    and decay otherwise (engine E13; an undirected network whose link weights
+    are the tube lengths, 1 without weights).
+
+    One unit of flux enters at a source node and leaves at a sink node (the
+    two initial nodes).  The node pressures solve Kirchhoff's equations with
+    the conductance D / L on every edge; the flux on an edge is Q = (D / L)
+    times the pressure difference.  The conductivities follow
+    dD/dt = f(|Q|) - D, advanced by the semi-implicit step
+    D <- (D + dt f(|Q|)) / (1 + dt) with dt named by ``step``.  The choice
+    parameter ``response`` selects f: ``power`` Q^mu or ``saturating``
+    (1 + a) Q^mu / (1 + a Q^mu), with mu named by ``exponent`` and a by
+    ``saturation``.  Initial conductivities are uniform between ``start_low``
+    and ``start_high`` unless given.  ``open_above`` is the conductivity above
+    which a tube is reported as remaining; it does not change the dynamics.
+    """
+
+    kind: Literal["adaptive-flow"] = "adaptive-flow"
+    response: str
+    exponent: str
+    saturation: str
+    step: str
+    start_low: str
+    start_high: str
+    open_above: str
 
 
 AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProcessRule
@@ -2253,7 +2287,8 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | IntensityRecursionRule
            | MatrixGameRule | NeighbourLearningRule
            | DepositRunRule | LeverageCycleRule
-           | IntegrodifferenceRule)
+           | IntegrodifferenceRule
+           | AdaptiveFlowRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 

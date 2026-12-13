@@ -7115,3 +7115,184 @@ B.1-B.10 were read from the page images.
   the density profile along the line that a single run of PM-323 stores
   (32 768 values with the default grid), which is the natural picture of
   that model.
+## 15.F growthflow package
+
+Models: PM-245 KPZ interface growth (engine E4, implemented), PM-230
+Stepping-stone model (engine E1, blocked), PM-249 Adaptive flow network
+(Physarum) (engine E13, implemented). Each entry is also in the notes of the
+model's spec or in its blocking reason. Trial scripts and the downloaded
+papers are kept outside the repository.
+
+### 15.F.1 PM-230 Stepping-stone model: blocked, the source could not be read
+
+Source: Kimura and Weiss, "The stepping stone model of population structure
+and the decrease of genetic correlation with distance", Genetics 49(4),
+561-576 (1964), doi 10.1093/genetics/49.4.561.
+
+- **What was tried.** (1) The open copy listed, PubMed Central PMC1210594:
+  the plain request for the PDF was answered with an automated-access check
+  (a reCAPTCHA page) and no article. (2) Europe PMC's copy of the same
+  record: HTTP 403 behind an automated-access check. (3) The publisher's PDF
+  at academic.oup.com (the link Crossref gives) and the old genetics.org
+  address: HTTP 403. (4) PubMed Central's programmatic interfaces: the
+  record carries the note "The publisher of this article does not allow
+  downloading of the full text in XML form", the full-text tool returned an
+  empty text, and the article is not in the open-data bucket. (5) Unpaywall,
+  OpenAlex and Crossref list no further location; a web search found no
+  repository or course-page copy. (6) The Internet Archive lists snapshots
+  of the PDF at PubMed Central and at genetics.org; fetching a snapshot was
+  not permitted in the build environment, so it was not read.
+- **What was obtained.** The title and the bibliographic record only; not
+  the abstract.
+- **Nothing was implemented.** No access check was evaded and no other paper
+  was used. A paper of 1964 has no preprint.
+- **Registry row, as far as it can be judged without the source.** Not
+  judged.
+- **What would unblock it.** The owner supplying the article (it is free to
+  read in a browser at PubMed Central), or permission to read the Internet
+  Archive snapshot.
+
+### 15.F.2 PM-245 KPZ interface growth: the source is an equation on a continuous line; the numerical method is chosen
+
+Source read: Kardar, Parisi, Zhang, "Dynamic Scaling of Growing Interfaces",
+Phys. Rev. Lett. 56, 889-892 (1986): the four printed pages as deposited at
+Zenodo (record 1233849; the registry's list calls it a "submitted version",
+the file is a scan of the journal pages with a text layer). All four pages
+read; equations taken from the page images.
+
+- **Registry against source.** The row claims a static network as substrate.
+  The source has no network: it is a stochastic partial differential
+  equation for a height above a d-dimensional continuous space. No network
+  version is invented; the model runs without an input network, on a ring of
+  sites that discretises a line. The row's key parameters (surface tension,
+  nonlinearity, noise strength) are the source's ν, λ and D.
+- **What the source does not contain.** Any simulation, lattice, boundary
+  condition, time step or parameter value. Every default is therefore
+  "chosen", and the whole numerical method is this library's: ring of L
+  sites, spacing Δx, stochastic Heun steps (the existing integrator of
+  engine E4), and the form of the nonlinear term on the sites,
+  (λ/2)(a² + ab + b²)/(3Δx²) with a, b the height differences to the right
+  and left neighbour.
+- **Why that form.** The source states that in one dimension a
+  fluctuation-dissipation theorem holds and the stationary fluctuations are
+  those of the linear equation. With this form the stationary distribution
+  of the linear equation on the ring stays exactly stationary when λ ≠ 0
+  (short derivation in `engines/e4_interface.py`). This gives an exact
+  number to test against. The implementer recalls that the same form
+  appears in later literature on integrating this equation; that literature
+  was not consulted and is not a source here.
+- **Trial of the plain central difference** (λ/2)((h_(i+1) − h_(i−1))/(2Δx))²,
+  the most literal reading, kept outside the repository: it follows Eq. (4)
+  with second-order error as well, but its stationary width² is low by 2%
+  at λ = 1 (64 sites: 5.21 ± 0.04 against 5.33) and by 6 to 9% at λ = 3
+  (16 sites: 1.252 ± 0.009 against 1.328; 32 sites: 2.43 ± 0.02 against
+  2.66), and its growth exponent was 0.31 (4096 sites, times 14 to 1000,
+  8 runs). It is not used.
+- **Checked against the source.** Eq. (4), the exact solution without noise:
+  error falls by four per halving of Δx (5.2e-3, 1.3e-3, 3.3e-4 on 32, 64,
+  128 sites). The uniformly moving solution: satisfied. χ = 1/2 with the
+  amplitude of the linear equation: stationary width² at λ = 3 on 16 sites
+  agrees with the exact (n² − 1)/(12n) within four standard errors (120
+  runs). χ/z = 1/3: fitted growth exponent 0.315 ± 0.016 (2048 sites, times
+  20 to 200, 24 runs; this is the test) and 0.357 ± 0.016 (8192 sites, times
+  100 to 1000, 16 runs, not a test: 3.5 minutes); the linear equation gives
+  0.2475 on the same sites. Both measurements agree with 1/3 within 1.5
+  standard errors and exclude 1/4; they do not pin 1/3 to better than about
+  0.02. z = 3/2 is not measured separately.
+- **Not implemented.** d ≥ 2 (the source has no exact result there), the
+  directed-polymer mapping as a method.
+- **Stability.** The explicit scheme refuses ν Δt/Δx² above 0.125 and can
+  still diverge for very large λ or noise; the run then stops with an error
+  that says so (tested at λ = 400, Δt = 0.1).
+- **For the owner.** Whether a model whose source gives the equation only,
+  with every numerical choice and default made here, should stay.
+
+### 15.F.3 PM-249 Adaptive flow network (Physarum): accepted manuscript read; rule stated in full; time step and maze wiring not given
+
+Source read: Tero, Kobayashi, Nakagaki, "A mathematical model for adaptive
+transport network in path finding by true slime mold", J. Theor. Biol. 244,
+553-564 (2007): the authors' accepted manuscript dated July 11, 2006 from
+the Hokkaido University repository (26 pages, all read). It is the same
+paper, not the publisher's typeset text; the two can differ in detail.
+
+- **Registry against source.** The row's "decay rate" is not a free
+  parameter of the source's model as simulated: the source makes its
+  equations dimensionless with the decay rate as the unit of time and the
+  total flux as the unit of flux, and all its results are in that form. The
+  row's "flux-response function" is the source's f: Type I Q^µ and Type II
+  (1 + a)Q^µ/(1 + aQ^µ), both implemented. The row lists adaptive networks
+  as a substrate: the set of links is fixed in the source and here; only the
+  conductivities change. The row says continuous time: the source integrates
+  with a semi-implicit step, which is what is implemented.
+- **Not stated in the source.** (1) The value of the time step δt: a
+  parameter, default 0.05, chosen; the error against an independent
+  integration of Eq. (8) at time 5 is 0.0035 to 0.0056 at that step and
+  halves with the step. (2) The wiring and edge lengths of the maze graph of
+  Fig. 2(d): only the lengths of the four competing paths are given. The
+  maze is therefore not shipped as a network; the tests use a graph with the
+  structure of Fig. 4(b), the four given lengths and the stated numbers of
+  edges per path, with dead ends added. (3) A number for when a tube has
+  vanished: the reporting parameter `thin` (0.001), which does not enter the
+  dynamics.
+- **Reproduced.** T-shaped graph (Section 5.1): exact. Ring-shaped graph
+  (Section 5.2): equilibrium B for µ < 1 to 1e-8, the shorter tube for
+  µ = 1, constant ratio for equal lengths, the separatrix for µ > 1.
+  Section 5.3: the critical value a_c = 24.73 (µ = 3, L1 = 1, L2 = 1.1) is
+  24.7315 from counting the equilibria of Eq. (8); runs just below and
+  above it end with one tube and with two. Section 4: dead ends cut by time
+  5; µ = 1 leaves the shortest path from three random starts; µ = 0.9 and
+  0.5 leave all four paths at the closed-form conductivities; µ = 1.2 and
+  2.0 leave one path of each pair; a uniform start with µ = 1.2 gives the
+  shortest path and a start biased as in Fig. 5(c) gives β2. Fig. 10
+  (µ = 3; a = 15, 22, 27): one path of each pair; one of α and both of β;
+  all four. The same calculation as for a_c gives 22.50 for the α pair and
+  20.70 for the β pair, which lie between the three values of a as the
+  figure requires.
+- **A limit of the Fig. 10 check.** The Fig. 10 runs here start from equal
+  conductivities, not from the source's random start in [0.5, 1.0]: above
+  the critical value a sufficiently unequal start still loses one tube (the
+  source says so for Fig. 15b), so with a random start the outcome depends
+  on the draw. The source does not say which draw its figure shows.
+- **No misprint found.**
+- **Parallel tubes.** The source's ring-shaped graph has two edges between
+  the same two nodes. The network format merges parallel links, so such a
+  graph is entered with a node in the middle of each tube. Two tubes in
+  series carry the same flux; started equal they stay equal (the difference
+  of their conductivities decays as exp(−t) otherwise), so nothing changes.
+- **Not implemented.** The oscillating total flux mentioned in Section 6
+  ("essentially the same" results, no details given) and more than two
+  food sources (the source says these need oscillator dynamics it does not
+  give).
+
+### 15.F.4 Engineering
+
+- PM-245 is a new system `interface-growth` of the existing ODE engine
+  (`engines/e4_interface.py`), integrated by the existing stochastic Heun
+  scheme; no change to the engine.
+- PM-249 has a new rule kind `adaptive-flow` and an engine on the
+  stepped-engine base (`engines/e13_adaptive.py`). The existing E13 rule
+  (`network-solve`) describes one solve or a burning cascade, not
+  conductances that evolve. The pressure solve is the same balance equation
+  as `solve_potentials` of the existing E13 engine, and a test checks the
+  two against each other; it is laid out once per run and refilled at every
+  step, which makes a step about ten times faster than calling the general
+  solver (85 µs against 1 ms on 15 nodes).
+- Vanishing conductances: a dead end reaches the smallest representable
+  numbers after about 700 time units and the factorisation then failed in
+  a trial. Tubes below 1e-200 of the largest conductance now enter the
+  pressure equations at that floor and carry no flux (tested, including
+  conductivities of exactly 0).
+- Limits: both models need a time limit (said in their explain text). A
+  step of either does a fixed amount of work. PM-245 caps the ring at
+  1,000,000 sites; PM-249 stops at the step limit (100,000 steps unless
+  another is given).
+- Closed forms in `analytic_growthflow.py`, explain text in
+  `explain_growthflow.py`, specs in `models/catalogue_growthflow.py`, each
+  hooked in by one to three lines.
+- The web interface needs no change to run the models, with one
+  qualification for PM-249: its start is "two nodes, source then sink",
+  which the interface can only express through its list of initial nodes
+  (or a random pair); tube lengths need a network with link weights, and
+  initial conductivities per link cannot be entered there. PM-245 has no
+  network view; its final heights are a per-run table the interface does
+  not show.

@@ -838,6 +838,64 @@ The owner answered the open questions O-22 to O-25 and O-34 to O-40 with
   built" for two models that were not built; if the owner meant to allow
   them with chosen settings, they can be built in a later batch.)
 
+## D-057 Batch 12: eighteen more models attempted
+
+- Fourteen models were implemented and verified and four were blocked.
+  Implemented: PM-114, PM-272, PM-303; PM-102, PM-305, PM-273; PM-221,
+  PM-323; PM-143, PM-145; PM-254, PM-252; PM-245, PM-249. Blocked: PM-084,
+  PM-310, PM-225, PM-230.
+- Blocked because the source could not be read: PM-084 (the 1948 note is
+  behind access checks; the readable 1950 RAND paper by the same authors is
+  a later paper, a substitute; 15.D.3), PM-310 (no open file; 15.C.1),
+  PM-230 (all copies behind access checks; 15.F.1). For PM-084 and PM-230 a
+  fetch of an Internet Archive snapshot was refused by the session's
+  permission system and not retried another way. For PM-310 the
+  repository's public API was asked, undisguised, after its web page showed
+  an automated-access check; it refused the file.
+- PM-225 is blocked under the line of D-050: the equations as printed make
+  output explode; only a non-literal reading comes near the paper's Table 3
+  (15.E.5).
+- Printed equations corrected, with measurements for both forms (O-41):
+  PM-252 (the price uses the noise trader's weight of the new step, as the
+  paper's own market clearing requires; the policy rule has a minus sign,
+  as the paper's text says; with these the ranges of Fig. 5 reproduce).
+- Models whose source has no numbers or no simulation, so that defaults or
+  the numerical method are chosen: PM-254 (all six defaults; read as the
+  1998 working paper; O-42), PM-245 (the source is an equation; ring,
+  spacing, step and the form of the nonlinear term are chosen so that the
+  stationary state is the linear one, which the source states for one
+  dimension; exponent 0.315 +- 0.016 against 1/3; O-43), PM-221 (no
+  simulated number is published; noise convention chosen), PM-272 (the
+  two-action example only; starting beliefs chosen; O-44).
+- PM-305: the source's only dynamic, simultaneous best replies, alternates
+  between two profiles from every generic start (1600 of 1600 trial runs);
+  the theorems on equilibria and stability verify (O-45).
+- PM-303: the source has no network; its procedure is run unchanged on the
+  N-person game in which each node plays one matrix game with every
+  neighbour (O-46).
+- PM-143 is the process of PM-196 with the source's estimation and
+  prediction formulas; its immediacy and longevity defaults come from the
+  PM-196 source (O-47). PM-145 is a deterministic recursion kept under E5.
+- Published numbers not reproduced and not asserted: PM-323 (Fig. 5: 14.69
+  against 15.58 km at generation 12; the placing of the point source on the
+  grid is open), PM-145 (the second example of Fig. 2a: 1.0007 against
+  1.88), PM-252 (the border of Fig. 7), PM-273 (P = 10: 0.2 points high),
+  PM-102 (Sec. 6 needs data sets and seed selection, not attempted).
+- Tests whose first version was wrong and was corrected by its author, with
+  the model unchanged: PM-305 (Theorem 2), PM-303 (two), PM-252 (one
+  threshold replaced by a check derived from the figure), PM-245 (the exact
+  lattice exponent), PM-254 (inputs). None loosens a claim of a source.
+- Sources read from copies other than those listed, because the listed
+  repositories refused plain requests: PM-305 (a course page), PM-273 (an
+  author's page), PM-114 and PM-303 (dklevine.com scans), PM-221 (HAL),
+  PM-145 and PM-252 (arXiv) (O-48).
+- Models that run without an input network because their sources define
+  none: PM-273, PM-221, PM-323, PM-143, PM-145, PM-252, PM-245.
+- New rule kinds: matrix-game, neighbour-learning, best-response,
+  tag-donation (E1), signed-cascade (E2), integrodifference and
+  leverage-cycle (E4), intensity-recursion (E5), deposit-run (E11),
+  adaptive-flow (E13). New ODE systems: epileptor, interface-growth.
+
 ## Open, needs the owner's decision
 
 - **O-1** Resolved, see D-020.
@@ -875,3 +933,17 @@ The owner answered the open questions O-22 to O-25 and O-34 to O-40 with
   threshold model, or change the row to the cited paper's model.
 - **O-16** PM-097, PM-260, PM-083 are blocked on unreadable sources: supply
   the papers or approve substitutes.
+- **O-41** PM-252: accept the two corrected equations, or block the model.
+- **O-42** PM-254: accept the chosen defaults and the working-paper source.
+- **O-43** PM-245: accept a model whose numerical method and defaults are
+  all chosen, or block it.
+- **O-44** PM-272: is the two-action example enough, or is the multi-action
+  case wanted.
+- **O-45** PM-305: keep the simultaneous best-reply dynamic although it
+  never settles from a generic start, or block it.
+- **O-46** PM-303: accept the network game as the way to run the source's
+  procedure.
+- **O-47** PM-143: accept it as a second model on PM-196's process.
+- **O-48** Accept the third-party and author-page copies named in D-057.
+- **O-49** PM-084, PM-230, PM-310: supply the papers, permit reading the
+  Internet Archive snapshots, or approve the 1950 RAND paper for PM-084.

@@ -765,3 +765,28 @@ Sixteen models were added in seven packages (D-055), laid out as before.
   and one shared medium).
 - Every engine whose work per step can grow caps it and ends the run with
   "size-limit".
+
+## 25. Batch 12 additions
+
+Fourteen models were added in six packages (D-057), laid out as before.
+
+- **E1**: `e1_games.py` (one `matrix-game` rule with two procedures:
+  log-linear revision for PM-114, regret matching for PM-303),
+  `e1_neighbour_learning.py` (PM-272: Bayesian beliefs from one's own and
+  observed outcomes) and `e1_cooperation.py` (PM-305: simultaneous best
+  replies with period-2 detection; PM-273: tags and tolerances, one
+  generation per step, no network).
+- **E2**: `e2_signed.py` (PM-102: positive and negative activation with one
+  activator drawn per target).
+- **E4**: `e4_seizure.py` (PM-221) and `e4_interface.py` (PM-245) as systems
+  of the ODE engine; `e4_dispersal.py` (PM-323: one generation per step on
+  a line, the integral summed directly because FFT rounding swamps the
+  leading edge) and `e4_leverage.py` (PM-252: a map with early stops).
+- **E5**: the `ageing-attachment` rule gained optional forecast fields
+  (PM-143); `e5_intensity.py` (PM-145: a convolution over the whole
+  history, capped at 100,000 steps).
+- **E11**: `e11_deposits.py` (PM-254: buffers, liquidation values solved
+  jointly, reusing the clearing solver).
+- **E13**: `e13_adaptive.py` (PM-249: the pressure matrix is laid out once
+  and refilled each step; very thin tubes enter at a floor so the
+  factorisation stays regular).
