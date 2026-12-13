@@ -6341,3 +6341,193 @@ answers with an automated-access check and was not fetched.
   is what makes the model instructive; the service accepts a list of nodes.
   The per-agent tags and tolerances that a single run of PM-273 stores have
   no view.
+## 15.D intensity package
+
+Three rows: PM-143 and PM-145 (engine E5) are implemented; PM-084 (engine
+E6) is blocked because its source could not be fetched.
+
+### 15.D.1 PM-143 Reinforced Poisson process: implemented on the rule of PM-196; accuracy on citation data not checked
+
+Source read in full: Shen, Wang, Song, Barabási, AAAI 2014, the published
+open-access PDF from the AAAI proceedings (7 pages), with the TeX source of
+the authors' arXiv version (arXiv:1401.0778v1) read next to it for the exact
+formulas. Equation numbers below are the published ones.
+
+Implemented: the process of Eqs. 1 and 2, rate λ f(t) (m + i) after i
+events, with the log-normal relaxation function of Eq. 16, the only one the
+source uses. The source states that the model of Wang, Song, Barabási 2013
+'is equivalent to the proposed RPP model without prior when the log-normal
+relaxation function is adopted'; that model is PM-196, so PM-143 runs on the
+same rule kind (`ageing-attachment`) and engine, and equal parameters and
+seed give the same events. What PM-143 adds is the source's own content: the
+likelihood (Eq. 5), the fitness estimate (Eq. 6), the prediction (Eq. 8),
+the gamma prior, posterior and Bayesian prediction (Eqs. 9-11), and the
+fitting of the prior (Eqs. 12-15). A run reports the estimate and both
+predictions from its own events up to the observation time.
+
+Registry row against source: no disagreement. The row lists no network and
+the source has none.
+
+Differences between the two versions read: the arXiv preprint prints the
+variance of the Bayesian prediction (its Eq. 12), which the published text
+leaves out, so the numbering differs from there on. The variance is reported
+(as a standard deviation) and is marked as coming from the preprint. In
+Eq. 13 the sum over items is printed with the index i and the summand λ_d;
+it is read as a sum over d.
+
+Not from the source:
+
+- μ_d and σ_d of the relaxation function. The source fits them to every
+  paper and prints no value. The defaults (1.479 and 1.2, time in years) are
+  the fit printed in Wang et al. 2013 (μ = 7.38 for days, σ = 1.2),
+  converted; they are marked as chosen.
+- The unit of time, which the source does not name; years are assumed (the
+  training period is '10 years').
+- A run takes μ and σ as known and estimates the fitness only. The source
+  also estimates μ_d and σ_d by gradient ascent on the likelihood; the
+  likelihood and its gradients (Eqs. 5, 17, 18) are functions in
+  `analytic_intensity` and were checked against numerical derivatives, but
+  no optimiser for them is run.
+- The default fitness, 1.072, is the mean of the prior printed for Reviews of
+  Modern Physics papers of the 1960s (Table 3), not the fitness of an item;
+  the source prints none.
+
+Not checked: every accuracy figure of the source (MAPE and accuracy in
+Fig. 4, Fig. 5, the last columns of Tables 2 and 3, and the fitted prior
+parameters themselves). They are measured on the American Physical Society
+citation data set, which is not public and was not used. What was checked
+instead is that each formula does what the source says of it on histories
+simulated from the model: Eq. 6 recovers the fitness, Eq. 8 with the true
+fitness is the conditional mean, Eq. 11 is unbiased when the fitness is drawn
+from the prior (z = 0.1 over 5000 items; with a wrong prior shape the same
+test gives z = -10), and maximising Eq. 12 returns the prior (4.73, 4.36
+against 4.759, 4.440 from 4000 items). On the same 5000 simulated items the
+prediction of Eq. 8 with the estimated fitness was low by 0.25 events on
+average (z = -2.6) and had a slightly larger error than Eq. 11 (root mean
+square 6.91 against 6.75); the source's claim that the prior improves the
+prediction is in that direction, but the size it reports on real data was
+not tested.
+
+### 15.D.2 PM-145 Hawkes intensity process: implemented; one of two printed endogenous responses not reproduced; engine assignment
+
+Source: Rizoiu, Xie, Sanner, Cebrian, Yu, Van Hentenryck, WWW 2017, read as
+the authors' arXiv version arXiv:1602.06033v8 (the paper in the publisher's
+format with the online appendix attached, 29 pages). The publisher's page
+answered the plain request with HTTP 403, so differences from the ACM text
+are unknown. Read: the main text in full; appendix Sections 1 and 2.1-2.3.
+Not read: appendix Sections 2.4 to 5.
+
+Implemented: the Hawkes intensity process, Eqs. 4 and 5 (written out as
+Eq. 34 of the appendix): ξ[0] = γ + μ s̄[0] and
+ξ[t] = η + μ s̄[t] + C Σ_(τ=1..t) ξ[t−τ] (τ + c)^−(1+θ). It is
+deterministic. The promotion series s̄ is an input (a list; 0 beyond its
+end). Also: the impulse response (Eq. 7), the endogenous response A summed
+over 10,000 steps (Sec. 2.5), and the branching factor n = C / (θ c^θ)
+(appendix Eq. 31).
+
+Not implemented: the marked Hawkes point process of Eqs. 1 and 2 of which
+the recursion is the expectation (Theorem 2.1 was not tested by simulation),
+and the fitting of the six parameters to observed views (Eq. 6: L-BFGS with
+random restarts and an L2 regulariser tuned per video). The forecasting
+results (Fig. 5c: mean percentile error 4.96 % against 6.94 %) are measured
+on the source's data set of tweeted videos and were not checked; the data set
+is public but was not downloaded.
+
+Misprint: Eq. 7 prints the impulse response as
+ξ̂[t] = 1[t] + C Σ_(t=0..T) ξ̂[t−τ] (τ + c)^−(1+θ), with the sum over t from
+0 to T. It is read as Eq. 4 with a unit impulse as the drive (sum over
+τ = 1..t). The printed value of A for the default video confirms that
+reading (below); including the lag τ = 0 gives a different, mostly divergent
+recursion.
+
+Printed numbers:
+
+- Fig. 2(a), video WKJoBeeSWhc: θ = 0.41, c = 3.26, C = 0.95 and
+  A = 1.72 × 10^19. Reproduced: the printed parameters give 1.68 × 10^19
+  (10,000 terms, t = 0 to 9999). The process is above its critical point
+  there, so A depends very strongly on the parameters: over the range that
+  the rounding of the three printed values allows, A runs from 3.2 × 10^16 to
+  1.4 × 10^22. The test asserts that the printed value lies in that range.
+  These are the defaults.
+- Fig. 2(a), video bUORBT9iFKc: θ = 5.37, c = 0.46, C = 0.008 and A = 1.88.
+  Not reproduced: the printed parameters give A = 1.0007 (kernel sum
+  0.00075); the continuous-time value 1 / (1 − n) with n = 0.096 is 1.107;
+  with the kernel taken at lag τ − 1 the sum is 1.126 and A diverges; no
+  value within the rounding of the three parameters gives 1.88 under any of
+  these readings. Recorded and not asserted. Which of the printed numbers of
+  that panel is wrong cannot be told from the paper.
+- Fig. 5: A = 6.94 × 10^72 for video 1PuvXpv0yDM is printed without its
+  kernel parameters and cannot be checked; the other panel prints θ = 0.066,
+  c = 0.174, C = 0.167 without A (they give 777).
+
+Registry row against source: the row files the model under E5 (point
+processes); Section 4.3 already questions that, and reading the source
+confirms it: what the row describes ('models view volume directly') is a
+deterministic linear recursion in discrete time, with no events. It is kept
+under the registry's engine code with a rule kind and engine of its own
+(`intensity-recursion`), which shares nothing with the event-driven E5
+engines. The owner may prefer to move it. The row's 'Randomness: Either'
+does not apply to what was built: the recursion has no random part.
+
+Chosen, not from the source: the default promotion series (one unit at step
+0), since the source's series are data and are not printed; the default of
+120 steps for a run (the span of the source's data); the limit of 100,000
+steps of history.
+
+### 15.D.3 PM-084 Continuous-time branching: blocked, source not accessible
+
+Registry source: Bellman, Harris, 'On the theory of age-dependent stochastic
+branching processes', Proc. Natl. Acad. Sci. 34, 601-604 (1948),
+doi 10.1073/pnas.34.12.601. `source_access.json` lists an open copy at PubMed
+Central (PMC1079176).
+
+What was tried, all with plain requests:
+
+- the PubMed Central PDF and article page: an automated-access challenge
+  page instead of the article;
+- Europe PMC (render and full-text interfaces) and the publisher's PDF:
+  HTTP 403 with a challenge page, or an error;
+- PubMed Central's open-access interfaces (OAI-PMH, the open-data bucket,
+  BioC) and the PubMed full-text connector: no text for this article, which
+  is a scanned back issue and not in the open-access subset;
+- a copy of the PubMed Central PDF held by the Internet Archive's Wayback
+  Machine (snapshot of 23 April 2024) exists; fetching it was refused by this
+  session's permission system and was not retried another way.
+
+One text could be read: RAND paper P-38 by the same authors with the same
+title ('Revised 14 July 1950', 47 pages, held by the Internet Archive as
+DTIC AD0603805). Its first footnote calls it an 'expansion of results
+announced in' the 1948 note: a later and much longer paper, not the
+registry's source (the note has four pages). Under the rule on substitutes
+it is not approved, so nothing was implemented from it. Its first three
+pages were read, to identify it, and no more.
+
+To unblock: the four-page PNAS note itself, fetched by the owner (PubMed
+Central serves it to a browser that passes its check), or the owner's approval of the 1950
+RAND paper as a substitute. The existing E6 engine runs branching in
+generations only; an age-dependent process (random lifetimes, then offspring)
+would need lifetimes added to it.
+
+### 15.D.4 Engineering
+
+- PM-143: no new rule kind. `AgeingAttachmentRule` gained four optional
+  fields (`observe_at`, `predict_at`, `prior_shape`, `prior_rate`, all or
+  none), and `AgeingAttachmentEngine` reports the forecast when they are
+  set. PM-196 is unchanged. `explain_popularity.hints` now leaves a rule with
+  a forecast to `explain_intensity` (one condition added), so that PM-143 is
+  not described with the equation numbers of the other paper.
+- PM-145: a new rule kind `intensity-recursion` with its engine in
+  `engines/e5_intensity.py`. One step costs as many multiplications as there
+  are earlier steps; a run holds at most 100,000 steps (about 3.5 s) and ends
+  with 'size-limit' beyond that or when the intensity passes 1e300. Neither
+  model needs a time limit.
+- Closed forms in `analytic_intensity.py`, explain text in
+  `explain_intensity.py`, specs in `models/catalogue_intensity.py`, hooked in
+  by one to three lines each.
+- An ensemble of PM-145 runs is a set of identical runs. When the endogenous
+  response is infinite in floating point the service shows it as empty, and
+  the ensemble summary of that one scalar raises a NumPy warning.
+- The web interface needs no change to run the models: the promotion series
+  is a list parameter, which it already edits. It has no input for an observed
+  event history, so the estimators of PM-143 can be applied to real data from
+  Python only (`analytic.rpp_forecast`, `analytic.rpp_fit_prior`).

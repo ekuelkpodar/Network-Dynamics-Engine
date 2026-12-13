@@ -1567,6 +1567,12 @@ class AgeingAttachmentRule(_Frozen):
     ``fitness`` * (c + ``attractiveness``) * P(t), where P is the log-normal
     density with the parameters named by ``immediacy`` (mean of ln t) and
     ``longevity`` (standard deviation of ln t).  The count starts at 0.
+
+    With ``observe_at``, ``predict_at``, ``prior_shape`` and ``prior_rate``
+    set, a run also reports, from its events up to the time ``observe_at``
+    alone, an estimate of ``fitness`` and predictions of the count at the
+    later time ``predict_at``, without and with a gamma prior on the fitness
+    (Shen et al. 2014; see :mod:`unde.analytic_intensity`).
     """
 
     kind: Literal["ageing-attachment"] = "ageing-attachment"
@@ -1574,7 +1580,40 @@ class AgeingAttachmentRule(_Frozen):
     immediacy: str
     longevity: str
     attractiveness: str
+    observe_at: str = ""
+    predict_at: str = ""
+    prior_shape: str = ""
+    prior_rate: str = ""
 
+    @model_validator(mode="after")
+    def _check(self) -> AgeingAttachmentRule:
+        forecast = (self.observe_at, self.predict_at, self.prior_shape, self.prior_rate)
+        if any(forecast) and not all(forecast):
+            raise ValueError("a forecast needs observe_at, predict_at, prior_shape and prior_rate together")
+        return self
+
+
+
+class IntensityRecursionRule(_Frozen):
+    """The expected event rate of a self-exciting process driven from outside,
+    in whole time steps (engine E5; no network; deterministic).
+
+    xi[0] = ``shock`` + ``sensitivity`` * s[0], and for t = 1, 2, ...
+
+        xi[t] = ``background`` + ``sensitivity`` * s[t]
+                + ``kernel_scale`` * sum over lags 1..t of xi[t - lag] * (lag + ``kernel_cutoff``)^-(1 + ``kernel_exponent``),
+
+    where s is the series named by ``promotion`` (0 beyond its end).
+    """
+
+    kind: Literal["intensity-recursion"] = "intensity-recursion"
+    sensitivity: str
+    kernel_scale: str
+    kernel_cutoff: str
+    kernel_exponent: str
+    shock: str
+    background: str
+    promotion: str
 
 
 # ------------------------------------- E1 rules: items tried by popularity
@@ -2044,7 +2083,8 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | LoadPropagationRule
            | PortfolioContagionRule
            | TrapHoppingRule | CatalyticNetworkRule | TangledNatureRule
-           | SignedCascadeRule | BestResponseRule | TagDonationRule)
+           | SignedCascadeRule | BestResponseRule | TagDonationRule
+           | IntensityRecursionRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 

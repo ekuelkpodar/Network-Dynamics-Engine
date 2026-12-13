@@ -150,7 +150,7 @@ def hints(spec: ModelSpec, graph: Any, p: dict[str, Any]) -> list[str]:
                 later = results.renewal_growth_rate(rate * factor, mean, sd)
                 out.append(f"After the change the reproduction number is {rate * factor:.4g} and the "
                            f"growth rate {later:.4g} per unit of time.")
-    if isinstance(rule, AgeingAttachmentRule):
+    if isinstance(rule, AgeingAttachmentRule) and not rule.observe_at:  # with a forecast: explain_intensity
         lam, m = float(p[rule.fitness]), float(p[rule.attractiveness])
         if lam < 700.0:
             out.append(f"Ultimate impact: {results.citation_ultimate_impact(lam, m):.4g} citations on "

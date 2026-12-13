@@ -35,6 +35,7 @@ from . import explain_evolution as explain_evolution
 from . import explain_exchange as explain_exchange
 from . import explain_finance as explain_finance
 from . import explain_growth as explain_growth
+from . import explain_intensity as explain_intensity
 from . import explain_markets as explain_markets
 from . import explain_mobility as explain_mobility
 from . import explain_opinion2 as explain_opinion2
@@ -111,6 +112,8 @@ def _a(word: str) -> str:
 def how_it_works(spec: ModelSpec, variant: str | None = None) -> list[str]:
     """The model's rule as a list of plain sentences."""
     rule = spec.rule_for(variant)
+    if (intensity := explain_intensity.how(spec, rule)) is not None:
+        return intensity
     if (spatial := explain_spatial.how(spec, rule)) is not None:
         return spatial
     if (walks3 := explain_walks3.how(spec, rule)) is not None:
@@ -1366,6 +1369,8 @@ def threshold_hints(spec: ModelSpec, graph: Any, p: dict[str, Any]) -> list[dict
         hint(text)
     for text in explain_popularity.hints(spec, graph, p):
         hint(text)
+    for text in explain_intensity.hints(spec, graph, p):
+        hint(text)
     for text in explain_social.hints(spec, graph, p):
         hint(text)
     for text in explain_oscillators.hints(spec, graph, p):
@@ -1435,6 +1440,8 @@ def threshold_hints(spec: ModelSpec, graph: Any, p: dict[str, Any]) -> list[dict
 def what_to_watch(spec: ModelSpec, variant: str | None = None) -> list[str]:
     """The quantities a run reports, in words."""
     rule = spec.rule_for(variant)
+    if (intensity := explain_intensity.watch(spec, rule)) is not None:
+        return intensity
     if (spatial := explain_spatial.watch(spec, rule)) is not None:
         return spatial
     if (walks3 := explain_walks3.watch(spec, rule)) is not None:

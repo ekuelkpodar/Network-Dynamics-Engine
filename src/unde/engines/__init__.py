@@ -57,6 +57,7 @@ from .e4_ode import OdeEngine
 from .e4_temporal import TemporalOdeEngine
 from .e4_tipping import TippingCascadeEngine
 from .e5_activity import CascadingPoissonEngine, DiscountedGrowthEngine, SpikeChainEngine
+from .e5_intensity import IntensityRecursionEngine
 from .e5_point import PointProcessEngine
 from .e5_popularity import AgeingAttachmentEngine, DelayedOffspringEngine
 from .e6_branching import BranchingEngine
@@ -147,6 +148,7 @@ RULE_ENGINES: dict[tuple[str, str], Engine] = {
     ("E2", "signed-cascade"): SignedCascadeEngine(),
     ("E1", "best-response"): BestResponseEngine(),
     ("E1", "tag-donation"): TagDonationEngine(),
+    ("E5", "intensity-recursion"): IntensityRecursionEngine(),
 }
 
 
