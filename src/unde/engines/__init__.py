@@ -67,6 +67,7 @@ from .e5_intensity import IntensityRecursionEngine
 from .e5_point import PointProcessEngine
 from .e5_popularity import AgeingAttachmentEngine, DelayedOffspringEngine
 from .e6_branching import BranchingEngine
+from .e7_dispatch import DispatchCascadeEngine
 from .e7_efficiency import EfficiencyCascadeEngine
 from .e7_fiber import FiberBundleEngine
 from .e7_growth import GrowthOverloadEngine
@@ -163,6 +164,7 @@ RULE_ENGINES: dict[tuple[str, str], Engine] = {
     ("E4", "leverage-cycle"): LeverageCycleEngine(),
     ("E4", "integrodifference"): IntegrodifferenceEngine(),
     ("E13", "adaptive-flow"): AdaptiveFlowEngine(),
+    ("E7", "dispatch-cascade"): DispatchCascadeEngine(),
 }
 
 

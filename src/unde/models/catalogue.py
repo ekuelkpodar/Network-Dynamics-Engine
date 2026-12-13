@@ -4349,3 +4349,7 @@ from .catalogue_growthflow import BLOCKED_GROWTHFLOW, GROWTHFLOW_SPECS  # noqa: 
 
 SPECS = (*SPECS, *GROWTHFLOW_SPECS)
 BLOCKED.update(BLOCKED_GROWTHFLOW)
+from .catalogue_grid import BLOCKED_GRID, GRID_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *GRID_SPECS)
+BLOCKED.update(BLOCKED_GRID)
