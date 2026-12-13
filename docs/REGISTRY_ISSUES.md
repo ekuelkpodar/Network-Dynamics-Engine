@@ -8458,3 +8458,175 @@ A; of Appendix B (proofs) only the statements of the lemmas.
   take no initial condition (their catalogue entries list no start modes).
   PM-304 has no node states, so the network view shows no colours during a
   run; efforts and centralities are per-node outputs of the result.
+
+## 17.F points package
+
+Three rows: PM-264 (household epidemic with two levels of mixing, engine
+E1), PM-096 (spatiotemporal Hawkes process, E5) and PM-103 (topic-aware
+cascade, E2). All three were implemented; none is blocked. For each, the
+text read is the paper the registry cites, in an author's own copy, because
+the publisher's copy could not be fetched plainly.
+
+### 17.F.1 PM-264 Household epidemic: published numbers reproduced, one printed value is not
+
+Source read: Ball, Mollison, Scalia-Tomba, "Epidemics with two levels of
+mixing", Ann. Appl. Probab. 7(1), 46–89 (1997), as the PDF on the second
+author's university page (`www.macs.hw.ac.uk/~denis/epi/mixing.pdf`; the
+journal's own typesetting, 44 pages). Project Euclid, the copy the
+registry's access list names, answered a plain request with an
+automated-access check, and the institutional repository copy at Rome asks
+for a login. Read in full: Secs. 1–3.5, 5.1 and the start of 5.2; not read:
+Secs. 3.6, 4 and the rest of 5.2.
+
+- **Implemented.** The model of Sec. 3.1: an infective contacts each member
+  of its own group at rate λ_L and each other individual at rate λ_G / N for
+  an infectious period with a given distribution (exponential, constant, or
+  gamma), then is removed. Groups of any sizes (a hypergraph that is a
+  partition). Because Secs. 1.1 and 2.2 define local infection for any set
+  of neighbours N(i), the neighbours of an ordinary undirected network can
+  be used instead (the "great circle" model is a ring).
+- **Not implemented.** A latent period, several types of individual,
+  vaccination strategies, and the estimation of Sec. 5.1 from data.
+- **Reproduced: caption of Fig. 2.** The critical global rates 0.6336,
+  0.5321, 0.3296, 0.2429 for λ_L = 0.125, 0.1875, 0.5, 1.25 (households of
+  5, exponential period with mean 1): computed 0.633600, 0.532109, 0.329617,
+  0.242880. The sixteen distributions of the figure have the shapes the text
+  describes (unimodal below the local threshold, bimodal just above the
+  critical global rate when above it); the bar heights are not printed and
+  were only compared by eye with the figure.
+- **Reading of Fig. 2.** The figure labels its rates λ_L. Sec. 3.3.2 rescales
+  the within-group rate to λ_L / (n − 1) "for the purpose of illustration"
+  in Fig. 1; Fig. 2 states R_L = (n − 1) λ_L, the unscaled per-pair rate of
+  Sec. 3.1, and the caption's numbers are reproduced with that reading only.
+- **Reproduced: Sec. 5.1 (Tecumseh).** From the printed estimates (λ̂_L,
+  π̂) and Table 1, constant period: p_L 0.15922 (printed 0.1592), z 0.17746
+  (0.1775), λ_G 0.19505 (0.1950), R_G 0.79969 (0.7995), μ 1.41448 (1.4145),
+  R_* 1.13115 (1.1309). Gamma period: p_L 0.16052 (0.1605), z 0.17750
+  (0.1775), λ_G 0.19547 (0.1955), μ 1.41025 (1.4102), R_* 1.13020 (1.1303).
+  The differences in the last digit come from the four-digit inputs; the
+  test allows 5e-4.
+- **Not reproduced: R̂_G = 0.8006 (gamma case).** The source's own λ̂_G =
+  0.1955 and E[T_I] = 4.1 give 0.8016, and its μ̂ = 1.4102 and R̂_* = 1.1303
+  give 0.8015; computed here 0.80142. The printed 0.8006 looks like a
+  misprint for 0.8016. It is not asserted.
+- **Simulation against the limit results.** Default values (λ_L = λ_G = 0.5,
+  households of 5; R_* = 1.517), 300 runs on 2,000 households from one case:
+  35.3% became global epidemics (Eq. 3.15: 32.9%), mean attack fraction
+  0.5083 (Eq. 3.24: 0.5081). Great circle on a ring of 4,000 (p_L = 0.5,
+  N p_G = 0.8, R_* = 2.4): 71.3% large outbreaks of mean size 0.733
+  (Sec. 2.3: 0.733 for both).
+- **Numerical limit.** The triangular systems of Sec. 3.2 lose accuracy for
+  large groups (the source says "perhaps n = 50 or 100"); R_*, z and the
+  outbreak probability are reported for households of at most 30 and left
+  empty beyond.
+- **Registry.** Engine E1 and continuous time agree with the source. The
+  row claims static, multilayer and higher-order substrates; the source has
+  no multilayer form and none is implemented. The registry's "household
+  sizes" parameter is the network here, not a model parameter.
+
+### 17.F.2 PM-096 Spatiotemporal Hawkes: a review; only what it writes out is implemented
+
+Source read: Reinhart, "A review of self-exciting spatio-temporal point
+processes and their applications", Statist. Sci. 33(3), 299–318 (2018), as
+the author's arXiv version arXiv:1708.02647v2 (20 February 2018, 30 pages).
+Differences from the journal text are not known here. Read in full: Secs. 1,
+2, 3.3, 4.1, 4.2 and the start of 3.1; not read: Secs. 3.2, 3.4–3.6, 4.3,
+4.4, 5.
+
+- **The row's source is a review** (the registry says so: "Review source").
+  It states the model class in full (conditional intensity, Eq. 2; cluster
+  representation; two simulation algorithms) and writes out one triggering
+  function completely: the Gaussian in space and exponential in time of
+  Sec. 4.2 (from Mohler 2014). That is what is implemented, for one type of
+  event. The earthquake kernels of Sec. 4.1 are only cited in their spatial
+  form and are not implemented; nor are marks, backgrounds that vary in
+  space or time, and estimation.
+- **Background.** The review's μ(s) is general and taken from data in its
+  examples; the model here has a constant rate inside a rectangle.
+- **The two algorithms of Sec. 3.3 differ at the edge of the region.**
+  Algorithm 4 (thinning) discards an offspring that falls outside X (step
+  9), so that event does not exist and has no offspring; Algorithm 5
+  (clusters) generates every offspring wherever it falls. They simulate the
+  same process only when X is the whole plane. The engine follows Algorithm
+  5 on the whole plane and counts the events inside the rectangle
+  separately, which is the remedy the review gives for the spatial edge
+  effect. The process starts empty at time 0; the offspring of events before
+  time 0, which the review also mentions, are absent.
+- **Reproduced.** Fig. 2's "average total cluster size of 4" with m = 0.75
+  (Sec. 2.1: 1 / (1 − m)): the clusters of 1,000+ background events had mean
+  size within four standard errors of 4. The simulated times pass the
+  time-rescaling test against the intensity of Eq. (2) integrated over
+  space, and fail it with a wrong m. An independent simulation by thinning
+  (Algorithm 4 without step 9, written in the test) agrees in the numbers of
+  events, of events inside the region and of close pairs.
+- **Not reproducible.** The review prints no parameter values and its
+  figures give none, so nothing else can be compared.
+- **Defaults.** m = 0.75 from Fig. 2; the background rate 50, ω = 1,
+  σ = 0.02 and the unit square are chosen and marked so.
+- **Misprint.** Below Eq. (2) the event times are listed as
+  "{t_1, t_2, ..., s_n}"; t_n is meant.
+- **Registry.** Engine E5, event-driven, no substrate: as implemented. The
+  row's "causal measure" (point-process Granger) concerns estimation and is
+  not implemented.
+
+### 17.F.3 PM-103 Topic-aware cascade: the rule is stated in full; the paper's results need its data
+
+Source read: Barbieri, Bonchi, Manco, "Topic-aware social influence
+propagation models", Knowl. Inf. Syst. 37(3), 555–584 (2013), as the
+authors' accepted manuscript on the third author's page (34 pages, dated
+"Accepted: Mar 29, 2013"). The open copy named in the registry's access list
+(Zenodo record 3412245) has been withdrawn (HTTP 410) and the publisher's
+PDF is not open. The 2012 conference paper of the same title is a different
+paper and was not used. Read in full: Secs. 1, 2, 3 (opening), 3.2, 3.3, 4
+(opening), 4.3, 5.2, 5.3, 5.6; not read: Secs. 3.1, 4.1, 4.2 (parameter
+learning), 5.1, 5.4, 5.5.
+
+- **Implemented.** The Topic-aware Independent Cascade model (Eq. 1) and,
+  as the variant `linear-threshold`, the Topic-aware Linear Threshold model
+  (Eq. 2). The source's Observation 1 says each is the topic-blind model
+  with the link values Σ_z γ_z p^z, so the existing `activation` rule and
+  engine are reused: the rule gained two optional fields and the engine
+  runs on the graph that carries the mixed values.
+- **Not implemented: AIR** (Sec. 4), the paper's main proposal. Its
+  selection scaling factors f_v(i, u, t) and f(i, u, t) are left open ("e.g.
+  by ensuring that f_v ∝ ..."; Sec. 5.2 then uses constants "∝", without the
+  constant), and its parameters exist only as fitted values. The registry
+  row describes the topic-wise edge probabilities, which is the TIC model.
+- **Results not checked.** All results of the paper (log-likelihoods, AUC
+  values of Table 3, spreads of Fig. 10) are measured on the Flixster and
+  Digg propagation logs with learned parameters, none of which is printed.
+  No number of the source could be recomputed. The verification is by exact
+  small cases: enumeration of all live-link patterns, single-topic items,
+  identity of the runs with PM-015 for the mixed probabilities, and the
+  exact activation probabilities of a small threshold example.
+- **Defaults.** The source prints no topic distribution and no topic-wise
+  probability. Three topics follow Sec. 5.6 ("relevance over 3 topics",
+  said of the AIR experiment); the shares (0.5, 0.3, 0.2) and strengths
+  (0.2, 0.1, 0.05) are chosen and marked so.
+- **Substrates.** The source's values are per link and per topic. A network
+  with one layer per topic carries them (link weights of layer z are
+  p^z). On an ordinary network all topics share the links and differ by one
+  strength each, a special case. The web service can build layered networks
+  only with the two-layer generator, without link weights, and cannot
+  upload one; general per-link values need the Python interface.
+- **Linear-threshold variant.** The source requires the weights into every
+  node to sum to at most 1 for every topic. That is checked; an ordinary
+  network without link weights rarely satisfies it.
+- **Registry.** Engine E2, discrete time, binary state: as implemented. The
+  row's "causal measure" (transfer entropy) is not part of the source.
+
+### 17.F.4 Shared code touched by the package
+
+- `spec.py`: `ActivationRule` gained the optional fields `topic_mix` and
+  `topic_strength` (both or neither; not with `edge-weight-cutoff`). Two new
+  rule kinds, `two-level-mixing` and `spatial-hawkes`.
+- `engines/e2_monotone.py`: when a rule has topic fields, `compile` first
+  replaces the graph by the one carrying the mixed link values
+  (`engines/e2_topics.py`) and reads probabilities or weights from it. Rules
+  without topic fields take the same path as before (the verification tests
+  of PM-015 and PM-019 pass unchanged).
+- One-line hooks in `engines/__init__.py`, `explain.py`, `analytic.py`,
+  `models/catalogue.py`, `api/checks.py`.
+- The web interface needs no change to run the models. PM-096 has no
+  network and no node states: a run shows its series only, and the places of
+  the events (in the result's event list) are not drawn.

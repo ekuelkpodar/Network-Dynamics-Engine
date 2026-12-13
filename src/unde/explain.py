@@ -51,6 +51,7 @@ from . import explain_opinion2 as explain_opinion2
 from . import explain_organisations as explain_organisations
 from . import explain_oscillators as explain_oscillators
 from . import explain_overload as explain_overload
+from . import explain_points as explain_points
 from . import explain_popularity as explain_popularity
 from . import explain_social as explain_social
 from . import explain_social2 as explain_social2
@@ -220,6 +221,8 @@ def how_it_works(spec: ModelSpec, variant: str | None = None) -> list[str]:
         return organisations
     if (games2 := explain_games2.how(spec, rule)) is not None:
         return games2
+    if (points := explain_points.how(spec, rule)) is not None:
+        return points
     out: list[str] = []
     if isinstance(rule, CompartmentalRule):
         names = ", ".join(f"{_state(s)} ({s})" for s in rule.states)
@@ -1419,6 +1422,8 @@ def threshold_hints(spec: ModelSpec, graph: Any, p: dict[str, Any]) -> list[dict
         hint(text)
     for text in explain_games2.hints(spec, graph, p):
         hint(text)
+    for text in explain_points.hints(spec, graph, p):
+        hint(text)
     for text in explain_bistable.hints(spec, graph, p):
         hint(text)
     for text in explain_walks2.hints(spec, graph, p):
@@ -1588,6 +1593,8 @@ def what_to_watch(spec: ModelSpec, variant: str | None = None) -> list[str]:
         return organisations
     if (games2 := explain_games2.watch(spec, rule)) is not None:
         return games2
+    if (points := explain_points.watch(spec, rule)) is not None:
+        return points
     if isinstance(rule, CompartmentalRule):
         act = _state(rule.activation_state)
         return [

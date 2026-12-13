@@ -4371,3 +4371,6 @@ SPECS = (*SPECS, *FRONTS_SPECS)
 from .catalogue_games2 import GAMES2_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *GAMES2_SPECS)
+from .catalogue_points import POINTS_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *POINTS_SPECS)

@@ -37,6 +37,7 @@ from .e1_exchange import PairExchangeEngine
 from .e1_field import FieldSweepEngine, ThresholdUnitEngine
 from .e1_games import MatrixGameEngine
 from .e1_group import GroupUpdateEngine
+from .e1_households import TwoLevelMixingEngine
 from .e1_imitation import ImitationEngine
 from .e1_layers import LoadPropagationEngine
 from .e1_market import PopularityMarketEngine
@@ -72,6 +73,7 @@ from .e5_activity import CascadingPoissonEngine, DiscountedGrowthEngine, SpikeCh
 from .e5_intensity import IntensityRecursionEngine
 from .e5_point import PointProcessEngine
 from .e5_popularity import AgeingAttachmentEngine, DelayedOffspringEngine
+from .e5_spatial import SpatialHawkesEngine
 from .e6_branching import BranchingEngine
 from .e7_dispatch import DispatchCascadeEngine
 from .e7_efficiency import EfficiencyCascadeEngine
@@ -180,6 +182,8 @@ RULE_ENGINES: dict[tuple[str, str], Engine] = {
     ("E10", "fast-marching"): FastMarchingEngine(),
     ("E3", "complements-game"): ComplementsGameEngine(),
     ("E4", "social-learning"): SocialLearningEngine(),
+    ("E1", "two-level-mixing"): TwoLevelMixingEngine(),
+    ("E5", "spatial-hawkes"): SpatialHawkesEngine(),
 }
 
 
