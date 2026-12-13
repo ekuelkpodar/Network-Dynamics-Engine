@@ -3006,6 +3006,7 @@ from .analytic_consensus import *  # noqa: E402, F403  (results for PM-235, PM-2
 from .analytic_control import *  # noqa: E402, F403  (results for PM-300)
 from .analytic_cooperation import *  # noqa: E402, F403  (results for PM-102, PM-305 and PM-273)
 from .analytic_crowd import *  # noqa: E402, F403  (closed forms for PM-320)
+from .analytic_culture import *  # noqa: E402, F403  (closed forms for PM-021 and PM-050)
 from .analytic_economy import *  # noqa: E402, F403  (results for PM-140)
 from .analytic_editwar import *  # noqa: E402, F403  (exact results for PM-315)
 from .analytic_epidemic2 import *  # noqa: E402, F403  (results for PM-010 and PM-266)

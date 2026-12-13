@@ -141,6 +141,8 @@ class ActivationRule(_Frozen):
     A node whose influence equals such a ratio exactly activates, unless the
     choice parameter ``threshold_tie_param`` is given and has a value other
     than ``threshold_tie_activates``.
+    With ``threshold_counts`` the threshold parameter is the number of active
+    in-neighbours a node needs, whatever its degree.
 
     ``edge-weight-cutoff``: a newly active node activates every inactive
     out-neighbour it is linked to with a weight strictly greater than the
@@ -169,9 +171,23 @@ class ActivationRule(_Frozen):
     #: :mod:`unde.engines.e2_topics`.
     topic_mix: str | None = None
     topic_strength: str | None = None
+    #: thresholds given as a number of active in-neighbours (a whole number of
+    #: at least 1) instead of a share of them; with ``inverse-in-degree``
+    #: influence and parameter thresholds only
+    threshold_counts: bool = False
+    #: name of a choice parameter; when its value is ``seed_neighbours_value``
+    #: every initially chosen node is activated together with all the nodes it
+    #: has a link to
+    seed_neighbours_param: str | None = None
+    seed_neighbours_value: str = "node-and-neighbours"
 
     @model_validator(mode="after")
     def _check(self) -> ActivationRule:
+        if self.threshold_counts and (self.mechanism != "threshold" or self.influence != "inverse-in-degree"
+                                      or self.thresholds != "parameter"
+                                      or self.threshold_denominator_param is not None):
+            raise ValueError("count thresholds need the threshold mechanism with inverse-in-degree "
+                             "influence and a threshold parameter without a denominator")
         if (self.topic_mix is None) != (self.topic_strength is None):
             raise ValueError("a topic-aware rule names both topic_mix and topic_strength")
         if self.topic_mix is not None and self.mechanism == "edge-weight-cutoff":
@@ -3036,6 +3052,52 @@ class DistributedShortestPathRule(_Frozen):
     destination: str
     order: str
     start: str
+# ---------------------------------------------- culture and segregation (E1, E12)
+class FeatureCopyRule(_Frozen):
+    """Sites that each hold a list of features and copy single traits from
+    neighbours (engine E1; an undirected network without weights): Axelrod's
+    model of the dissemination of culture.
+
+    The culture of a site is a list of ``features`` features, each with one of
+    ``traits`` alternative traits (both name parameters).  One event: a site
+    and one of its neighbours are picked at random; with probability equal to
+    the share of features on which the two have the same trait, the site
+    takes the neighbour's trait on one of the features on which they differ,
+    picked at random (if there is one).  Events are done one at a time; N
+    events (N sites) are one step.  A run starts from traits drawn
+    independently and uniformly and ends when no two neighbours share some
+    but not all features.
+    """
+
+    kind: Literal["feature-copy"] = "feature-copy"
+    features: str
+    traits: str
+
+
+class RelocationRule(_Frozen):
+    """Two groups on a board with vacant squares; a discontent individual
+    moves to the nearest vacant square that satisfies it (engine E12; no
+    network): the area model of Schelling's "Dynamic models of segregation".
+
+    The board has ``rows`` x ``columns`` squares; a share ``vacant`` of them
+    is vacant and a share ``second_share`` of the individuals belongs to the
+    second group (all name parameters).  The neighbours of an individual are
+    the occupants of the eight surrounding squares.  ``min_like`` names a
+    vector parameter with eight entries: entry k is the number of neighbours
+    of its own group that an individual with k neighbours wants; with fewer
+    it is discontent.  In one round the individuals discontent at its start
+    move in turn, in the order named by the choice parameter ``order``, each
+    to the nearest vacant square (distance counted in squares horizontally
+    and vertically) at which it would be content.
+    """
+
+    kind: Literal["relocation"] = "relocation"
+    rows: str
+    columns: str
+    vacant: str
+    second_share: str
+    min_like: str
+    order: str
 
 
 AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProcessRule
@@ -3084,7 +3146,8 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | PushSumRule | BlockPropagationRule | PathVectorRule
            | JobContactRule
            | GraphSelectionRule | ImageScoringRule
-           | DistributedShortestPathRule)
+           | DistributedShortestPathRule
+           | FeatureCopyRule | RelocationRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 

@@ -4419,3 +4419,7 @@ from .catalogue_control import BLOCKED_CONTROL, CONTROL_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *CONTROL_SPECS)
 BLOCKED.update(BLOCKED_CONTROL)
+from .catalogue_culture import BLOCKED_CULTURE, CULTURE_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *CULTURE_SPECS)
+BLOCKED.update(BLOCKED_CULTURE)
