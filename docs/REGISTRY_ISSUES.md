@@ -10687,3 +10687,161 @@ of it read.
   impractical beyond a few types.
 
 ## 19. Found while extending the catalogue (batch 16)
+
+## 19.B spatialgames package
+
+Models PM-055 (spatial prisoner's dilemma), PM-115 (public goods game on
+networks) and PM-302 (fictitious play). PM-115 is implemented; PM-055 and
+PM-302 are blocked because their sources could not be read.
+
+### 19.B.1 PM-115: implemented from the paper; the normalisation M is given in words only
+
+- **Source read.** F. C. Santos, M. D. Santos, J. M. Pacheco, "Social
+  diversity promotes the emergence of cooperation in public goods games",
+  Nature 454, 213-216 (2008): the published letter, its Methods page and the
+  Supplementary Information (15 pages) in one file on the first author's
+  university page (web.tecnico.ulisboa.pt/franciscocsantos/MyArticles/
+  Santosetal.Nature08.pdf). All of it was read as text; Figs. 1 and 2 were
+  also looked at as page images, because the values of Fig. 2 are not in the
+  text. The registry's access list had no open copy.
+- **What is implemented.** A new rule kind `group-game-imitation` and a new
+  implementation of engine E1 (`engines/e1_groupgame.py`). Payoffs follow
+  the Methods (P_D = c r n_C/(k_x + 1), P_C = P_D − c per game for a fixed
+  cost per game; the displayed equation for a fixed cost per individual),
+  accumulated over the k + 1 groups of a node. The update is the Methods'
+  synchronous one: every node draws one neighbour and copies it with
+  probability (P_y − P_x)/M if P_y > P_x.
+- **Open point: M.** The Methods say M "ensures the proper normalization and
+  is given by the maximum possible difference between the payoffs of x and
+  y" and give no formula. The implementation takes this literally for the
+  node x and its drawn neighbour y (`normalisation = pair`, the default): the
+  payoff difference is linear in the strategies of all nodes, so its largest
+  size over all assignments is the larger of the sum of the positive
+  coefficients and minus the sum of the negative ones. The engine computes
+  this exactly for every link; a test compares it with trying all 2^N
+  assignments on small graphs. A second form, `population` (the largest pair
+  value over all links, the same M for every pair), is offered as an
+  alternative; it is the implementers', not the source's.
+- **Reproduction, measured.** Source's protocol: 1,000 nodes, mean degree 4,
+  half cooperators at random, 100,000 generations and then the average over
+  2,000; here 10 graphs with one run each (the source: 100 runs on each of
+  10 graphs), so a mean near 0.5 is uncertain by about 0.15, runs being
+  mostly near 0 or near 0.9. Values of Fig. 2 read from the page image.
+
+  | case | η | `pair` | `population` | Fig. 2 (read off) |
+  |---|---|---|---|---|
+  | scale-free, cost per individual | 0.20 | – | 0.03 | 0 |
+  | | 0.25 | 0 | 0.52 | 0 |
+  | | 0.30 | 0 | 0.77 | 0.02 |
+  | | 0.35 | 0.17 | 0.88 | 0.31 |
+  | | 0.40 | 0.73 | 0.91 | 0.69 |
+  | | 0.45 | 0.92 | – | 0.87 |
+  | scale-free, cost per game | 0.45 | – | 0 | 0 |
+  | | 0.50 | – | 0.09 | 0 |
+  | | 0.55 | 0 | 0.27 | 0.08 |
+  | | 0.60 | 0.09 | 0.68 | 0.43 |
+  | | 0.65 | 0.71 | 0.92 | 0.78 |
+  | | 0.70 | 0.88 | 0.87 | 0.95 |
+  | regular ring (2 neighbours each side) | 0.65 | 0 | 0 | 0 |
+  | | 0.70 | 0 | 0 | 0.75 |
+  | | 0.75 | 0 | 0.89 | 1 |
+  | | 0.80 | 0.98 | 0.98 | 1 |
+
+  With `pair` the curve of Fig. 2b is reproduced and that of Fig. 2a within
+  the uncertainty (a little low at η = 0.6). The paper's central result, the
+  ordering regular < scale-free per game < scale-free per individual, holds
+  with both forms and is what the tests assert.
+- **Not reproduced.** (a) The regular curve: cooperators take over between
+  η = 0.75 and 0.8 (`pair`) or between 0.7 and 0.75 (`population`), against
+  between 0.65 and 0.7 in Fig. 2. Neither of the two forms of M gives it.
+  (b) "The results are robust with respect to changes both in the detailed
+  form of the normalization factor": with the two forms tried here the
+  scale-free per-individual curve moves by about 0.1 in η. Neither number is
+  asserted by a test.
+- **Statements of the source that disagree with each other.** The text says
+  "Cs survive extinction for values of η about 0.25"; Fig. 2b shows 0 at
+  0.25 and about 0.02 at 0.3. The Methods call the scale-free points of
+  Fig. 2 "blue circles"; the figure is black and grey. The caption of
+  Fig. S4 refers to "Figures 3 and 4" where Figs. S2 and S3 are meant.
+- **Registry.** The row agrees with the paper (binary states, discrete time,
+  stochastic, parameters r and c). It also claims higher-order substrates;
+  the source defines the groups from an ordinary graph only, and only that
+  is implemented.
+- **Defaults.** r = 1.7 (the run of Fig. S1), c = 1 (Methods), contribution
+  per individual (the setting of Fig. S1 and of the displayed payoff
+  equation), M `pair` (chosen, see above). With these defaults on a
+  Barabási-Albert graph η is 0.34, below the change at about 0.37: most runs
+  end with all defectors, although the source shows this r as "a
+  representative run" in which cooperators dominate. On small networks the
+  outcome varies from run to run.
+- **Not implemented.** The other update rules the text calls equivalent
+  (asynchronous, birth-death, death-birth, mutations); the classes of
+  Fig. S1 (by degree and wealth) are not reported as such, the node payoffs
+  are.
+- **Limit.** Computing M exactly visits every (link, group of an end node,
+  member of that group) triple; networks for which this exceeds 4 × 10^8
+  operations are refused with a message (measured: a Barabási-Albert graph
+  of 100,000 nodes is accepted and takes 2 seconds; a star of 15,000 nodes
+  is refused). A step does a fixed amount of work (two sparse products).
+- **Run time.** 1,000 nodes, 102,000 generations: 10 seconds for a run
+  that does not end early (up to 30 while the build machine was shared).
+
+### 19.B.2 PM-055: blocked, the source could not be read
+
+- Source: M. A. Nowak, R. M. May, "Evolutionary games and spatial chaos",
+  Nature 359, 826-829 (1992), doi:10.1038/359826a0.
+- The publisher's page and its PDF address return the abstract page only
+  (paywall). OpenAlex and Semantic Scholar list no open copy; the registry's
+  access list has none.
+- The first author's publication pages (ped.fas.harvard.edu), which web
+  searches say list a PDF, answered plain requests with "Access Denied"
+  (HTTP 403), for the file and for the list.
+- Web searches found one more copy: a PDF of the paper in a third party's
+  public code repository. The permission system of the build session refused
+  the download; it was not attempted in another way.
+- Nothing was implemented. The 1993 companion paper ("The spatial dilemmas
+  of evolution") and later texts describing the model are other papers and
+  were not used.
+
+### 19.B.3 PM-302: blocked, the source could not be read
+
+- Source: D. Monderer, L. S. Shapley, "Fictitious play property for games
+  with identical interests", Journal of Economic Theory 68, 258-265 (1996),
+  doi:10.1006/jeth.1996.0014.
+- The publisher's site answered a plain request with HTTP 403 and an
+  automated-access page. OpenAlex and Semantic Scholar list no open copy.
+- The first author's copy (ie.technion.ac.il/~dov/, the link the Wikipedia
+  article on fictitious play gives) could not be reached: the connection was
+  closed on three attempts at different times, and a fetch tool got HTTP
+  503. The archived snapshot of that file (web.archive.org) and the
+  CiteSeerX copy were not reachable from the build session either
+  (connections closed). Three web searches found no other copy.
+- Nothing was implemented. Note for a later attempt: the paper is a
+  convergence theorem for fictitious play in a class of games, not a network
+  model; the registry row claims a static network and lists it under engine
+  E1 with "structured per-node state". Whether the paper defines the process
+  on a network could not be checked.
+
+### 19.B.4 Found in passing: the `barabasi_albert` generator has smaller hubs than attachment in proportion to degree
+
+- Over 20 graphs of 1,000 nodes with two links per new node, the package's
+  `barabasi_albert` gave a mean largest degree of 58.5 and a mean squared
+  degree of 33.8; `networkx.barabasi_albert_graph` gave 78.5 and 42.3 (mean
+  degree 3.99 in both, smallest degree 2 in both). The generator calls
+  igraph's `Barabasi` with its defaults; the cause was not looked into.
+- It matters for PM-115: with a fixed cost per individual, `pair`, η = 0.4,
+  the share of cooperators was 0.18 on the package's graphs against 0.73 on
+  the networkx graphs (10 runs each). The verification tests and the table
+  above use the networkx graphs. Nothing was changed in the generator.
+
+### 19.B.5 Shared code touched by the package
+
+- `spec.py`: one new rule kind, `group-game-imitation`, and its entry in the
+  rule union.
+- New modules: `engines/e1_groupgame.py`, `models/catalogue_spatialgames.py`,
+  `explain_spatialgames.py`, `analytic_spatialgames.py`.
+- One-line hooks in `engines/__init__.py`, `explain.py`, `analytic.py`,
+  `models/catalogue.py`.
+- The web interface needs no change to run the model: it takes an undirected
+  network, initial nodes (the cooperators) and four parameters, two of them
+  choices.

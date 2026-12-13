@@ -43,6 +43,7 @@ from .e1_exchange import PairExchangeEngine
 from .e1_field import FieldSweepEngine, ThresholdUnitEngine
 from .e1_games import MatrixGameEngine
 from .e1_group import GroupUpdateEngine
+from .e1_groupgame import GroupGameEngine
 from .e1_households import TwoLevelMixingEngine
 from .e1_imitation import ImitationEngine
 from .e1_jobs import JobContactEngine
@@ -217,6 +218,7 @@ RULE_ENGINES: dict[tuple[str, str], Engine] = {
     ("E1", "job-contact"): JobContactEngine(),
     ("E1", "graph-selection"): GraphSelectionEngine(),
     ("E1", "image-scoring"): ImageScoringEngine(),
+    ("E1", "group-game-imitation"): GroupGameEngine(),
 }
 
 
