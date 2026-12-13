@@ -3172,6 +3172,43 @@ class PumpedDiffusionRule(_Frozen):
 
     kind: Literal["pumped-diffusion"] = "pumped-diffusion"
     leak: str
+class GroupGameImitationRule(_Frozen):
+    """A public goods game played in the groups a network defines, with
+    strategies that spread by imitation of better-paid neighbours (engine E1;
+    undirected graphs, link weights ignored).
+
+    ``states`` are (defector, cooperator); the initially chosen nodes
+    cooperate.  Every node with its k neighbours forms one group of k + 1
+    members, so a node of degree k belongs to k + 1 groups: its own and one
+    centred on each neighbour.  In every group each cooperating member pays a
+    contribution, the group's total is multiplied by ``enhancement`` and
+    shared equally among the members, defectors included.  ``contribution``
+    names a choice parameter: ``per-game`` (a cooperator pays ``cost`` in
+    every group it belongs to) or ``per-individual`` (it pays ``cost`` in
+    total, ``cost`` / (k + 1) in each of its groups).  A node's payoff is the
+    sum over its groups of its share minus what it paid.
+
+    One step: all payoffs are computed, then all nodes update at once.  Node
+    x draws one of its neighbours y uniformly at random; if y's payoff is
+    higher, x takes y's strategy with probability (P_y - P_x) / M.
+    ``normalisation`` names a choice parameter for M: ``pair`` (the largest
+    difference the payoffs of x and y can have over all strategies of all
+    nodes) or ``population`` (the largest ``pair`` value over all links).  A
+    run ends when all nodes hold the same strategy.
+    """
+
+    kind: Literal["group-game-imitation"] = "group-game-imitation"
+    states: tuple[str, str]
+    enhancement: str
+    cost: str
+    contribution: str
+    normalisation: str
+
+    @model_validator(mode="after")
+    def _check(self) -> GroupGameImitationRule:
+        if self.states[0] == self.states[1]:
+            raise ValueError("needs two different states")
+        return self
 
 
 AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProcessRule
@@ -3222,7 +3259,8 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | GraphSelectionRule | ImageScoringRule
            | DistributedShortestPathRule
            | FeatureCopyRule | RelocationRule
-           | GreedyNavigationRule | HeadwayControlRule | PumpedDiffusionRule)
+           | GreedyNavigationRule | HeadwayControlRule | PumpedDiffusionRule
+           | GroupGameImitationRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 
