@@ -12,6 +12,7 @@ from . import e4_biology as _e4_biology  # noqa: F401  (registers its differenti
 from . import e4_boxes as _e4_boxes  # noqa: F401  (registers its differential-equation systems)
 from . import e4_bursts as _e4_bursts  # noqa: F401  (registers its differential-equation systems)
 from . import e4_circuits as _e4_circuits  # noqa: F401  (registers its differential-equation systems)
+from . import e4_ecology as _e4_ecology  # noqa: F401  (registers its differential-equation systems)
 from . import e4_growth as _e4_growth  # noqa: F401  (registers its differential-equation systems)
 from . import e4_interface as _e4_interface  # noqa: F401  (registers its differential-equation system)
 from . import e4_markets as _e4_markets  # noqa: F401  (registers its differential-equation system)

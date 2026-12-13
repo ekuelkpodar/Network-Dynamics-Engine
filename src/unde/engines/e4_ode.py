@@ -30,6 +30,10 @@ A system whose rates differ by orders of magnitude names another method of
 SciPy's ``solve_ivp`` in ``method`` (``kinase-cascade``: Radau, an implicit
 Runge-Kutta scheme of order 5 for stiff equations) and may give the matrix of
 derivatives of its right-hand side in ``jac``.  The tolerances are the same.
+
+A system whose solution can become infinite in a finite time gives a ``limit``
+function; the run then ends with the reason ``size-limit`` where that function
+first reaches zero.
 """
 
 from __future__ import annotations
@@ -115,6 +119,10 @@ class OdeSystem:
     #: for a system on a graph: raises ``ValueError`` for parameter values that
     #: are wrong on any graph (cheap; an interface calls it before the run)
     check: Callable[[ModelSpec, dict[str, Any]], None] | None = None
+    #: for a system whose solution can grow without bound in a finite time: a
+    #: function of (time, state, context) that is positive while the state is in
+    #: range.  The run ends with the reason ``size-limit`` where it first reaches zero
+    limit: Callable[[float, Vec, dict[str, Any]], float] | None = None
 
 
 # ----------------------------------------------------------------- Bass
@@ -396,6 +404,15 @@ SYSTEMS["replicator"] = OdeSystem(
     names=_replicator_names, summary=_replicator_summary)
 
 
+def _terminal(limit: Callable[[float, Vec, dict[str, Any]], float]) -> Any:
+    """``limit`` as an event of ``solve_ivp`` that stops the integration."""
+    def event(t: float, y: Vec, ctx: dict[str, Any]) -> float:
+        return limit(t, y, ctx)
+
+    event.terminal = True  # type: ignore[attr-defined]
+    return event
+
+
 class OdeEngine(SteppedEngine):
     """Engine E4."""
 
@@ -459,11 +476,16 @@ class OdeEngine(SteppedEngine):
         for a, b in pairwise([t0, *cuts, t1]):
             part = system.piece(ctx, a, b) if system.piece else ctx
             extra: dict[str, Any] = {} if system.jac is None else {"jac": system.jac}
+            if system.limit is not None:
+                extra["events"] = _terminal(system.limit)
             sol = solve_ivp(system.rhs, (a, b), state.data["y"], method=system.method, rtol=RTOL,
                             atol=ATOL, args=(part,), dense_output=track is not None, **extra)
             if not sol.success:
                 raise RuntimeError(f"integration failed: {sol.message}")
             state.data["y"] = sol.y[:, -1]
+            if sol.status == 1:  # the system's limit was reached
+                state.time = float(sol.t[-1])
+                return "size-limit"
             if track is not None and sol.sol is not None:
                 # every step of the solver, cut into TRACK_POINTS equal parts
                 inner = np.linspace(sol.t[:-1], sol.t[1:], TRACK_POINTS, endpoint=False).T.ravel()
