@@ -4371,3 +4371,7 @@ SPECS = (*SPECS, *FRONTS_SPECS)
 from .catalogue_games2 import GAMES2_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *GAMES2_SPECS)
+from .catalogue_boxes import BLOCKED_BOXES, BOXES_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *BOXES_SPECS)
+BLOCKED.update(BLOCKED_BOXES)

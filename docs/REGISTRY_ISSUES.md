@@ -8458,3 +8458,156 @@ A; of Appendix B (proofs) only the statements of the lemmas.
   take no initial condition (their catalogue entries list no start modes).
   PM-304 has no node states, so the network view shows no colours during a
   run; efforts and centralities are per-node outputs of the result.
+
+## 17.D boxes package
+
+Models: PM-275 Lorenz-96 (engine E4, implemented), PM-292 Stommel two-box
+model (engine E4, implemented), PM-037 Multicommodity dynamic flow (engine
+E8, blocked). Each entry is also in the notes of the model's spec or in its
+blocking reason. The downloaded papers and the trial scripts are kept
+outside the repository.
+
+### 17.D.1 PM-275 Lorenz-96: implemented without a network; one statement of the source holds for part of its range only
+
+Source read: Lorenz, Emanuel, "Optimal sites for supplementary weather
+observations: simulation with a small model", Journal of the Atmospheric
+Sciences 55(3), 399-414 (1998). The publisher's site refused a plain request
+(HTTP 403); the copy read is the journal's own pages on the second author's
+file server at MIT (texmex.mit.edu). Read in full: all 16 pages.
+
+- **Registry against source.** The registry claims a static network
+  (confidence "medium"). The source has none: J sites in a closed chain, and
+  the equation of site j uses j+1, j−1 and j−2, so east and west differ. An
+  arbitrary undirected network cannot express that. Implemented as the
+  source defines it: no network, the number of sites is a parameter. The
+  registry's key parameters (forcing F, number of sites) are the source's.
+- **Name.** The cited paper is from 1998. It says the model was "used
+  previously in another context (Lorenz 1996)"; that report was not read.
+- **What is implemented.** Eq. 1, with the random start of Sec. 4, the start
+  of Fig. 1, or given values; a second solution started 0.0001 away (Fig. 4)
+  to show the growth of a small error. Sections 4 to 7 (the experiment on
+  where to put one extra observation) are an experiment run on top of the
+  model and are not implemented.
+- **Chosen, not from the source.** The twin starts at the beginning of the
+  run (the source perturbs a solution already on the attractor); the distance
+  is the root-mean-square difference over the sites; the doubling time of a
+  run is a straight-line fit to the logarithm of the distance while it is
+  below 1; long-term averages are taken over the second half of a run. The
+  integrator is the engine's adaptive Runge-Kutta method of order 8, not the
+  source's fourth-order scheme with a step of 0.05; the Lyapunov exponents
+  are computed with the source's scheme.
+- **Reproduced (F = 8, 40 sites).** Mean 2.340 ± 0.008 and standard
+  deviation 3.640 ± 0.004 over six runs to time 600 (source: 2.3, 3.6). Largest Lyapunov
+  exponent 1.686 over three starts, a doubling time of 0.411 units or 2.06
+  days (source: 0.42 units, 2.1 days: the last digit of 0.42 is not met, 2.1
+  days is). 13 positive exponents (source: 13). Kaplan-Yorke dimension 27.05
+  (source: "about 27.1"). Error saturation at 5.16 ± 0.03 over 24 runs
+  (source: 5.1; σ√2 with the measured σ is 5.15). Eq. 2 holds to 5 parts in
+  10 000 over 300 time units.
+- **Reproduced (F = 10).** Doubling time 1.50 to 1.54 days (source: 1.5);
+  14 positive exponents (source: 14), the 14th being only 0.014 to 0.025 in
+  four estimates over 3000 time units, and not separable from zero over
+  1000; dimension 29.42 to 29.46 (source: "about 29.4").
+- **Reproduced (stability).** Eq. 6 to four digits for a small wave; the
+  steady state loses stability between F = 0.89 and F = 0.90 (source: 0.894
+  from Eq. 6, 0.895 numerically).
+- **Not reproduced in full.** "When F < 4.0, the perturbations ultimately
+  develop into a perfect wavenumber 8, progressing westward." From the start
+  of Fig. 1 this is what happens at F = 1, 1.5, 2, 2.5, 3 and 3.5 (a wave
+  with 8 crests and its overtone, moving west without change of shape). At
+  F = 3.2 the wave left at time 600, and still at time 3000, has 7 crests
+  (97 per cent of the variance). At F = 3.7, 3.9 and 3.99 the state at time
+  600 is a mixture that keeps changing, 7 crests being the largest part (70
+  to 80 per cent). Fourth-order Runge-Kutta with a step of 0.05, the
+  source's scheme, gives the same in every case. From a random start at
+  F = 3 the wave has 7 crests. The tests assert the statement at F = 1.5
+  and F = 3 only; nothing is asserted at the values where it fails.
+- **Onset of chaos.** The source: "When F exceeds 4.0 ... a spatially
+  irregular pattern with chaotic time variations appears." Largest Lyapunov
+  exponent here (600 time units): zero within 0.002 at F = 3.5, 3.7, 3.9 and
+  4.1; 0.087 at F = 4.5; 0.46 at F = 5. So the motion is not chaotic at
+  F = 4.1 in this measurement; chaos sets in between 4.1 and 4.5. Not
+  asserted in a test.
+- **Misprint.** Caption of Fig. 1: "N = 40" for the number of variables,
+  which the text calls J (N is the number of time steps in Sec. 4).
+
+### 17.D.2 PM-292 Stommel two-box model: implemented; two numbers read off a graph in the source are off, one table entry is a misprint
+
+Source read: Stommel, "Thermohaline convection with two stable regimes of
+flow", Tellus 13(2), 224-230 (1961), from the journal's open archive
+(tellusjournal.org; `source_access.json` lists no open copy, the DOI now
+resolves to one). Read in full: all seven pages. The text layer of the scan
+garbles the equations; they were read from the page images.
+
+- **Registry against source.** The registry's key parameters are
+  "freshwater forcing, relaxation times". The source has no freshwater
+  flux: salinity is restored through the walls of the vessels just as
+  temperature is. Its parameters are R (density effect of salinity over
+  that of temperature), δ (ratio of the two transfer rates) and λ (pipe
+  resistance). The freshwater-flux form is from later papers. The paper
+  wins: the parameters are R, δ, λ. The registry claims a static network
+  with low confidence; the source has two vessels and no network, and the
+  symmetric form follows one of them.
+- **Defaults.** R = 2, δ = 1/6, λ = 1/5 are the case of Fig. 7 and
+  Table I. The start is chosen: the source sketches paths from many starts
+  and names none. Default x = y = 0 (the start of the source's
+  single-vessel experiment), with the choice of a random start in the unit
+  square.
+- **Steady states.** Exact: f = −1.068, −0.307, +0.219; (x, y) = (0.135,
+  0.484), (0.352, 0.765), (0.432, 0.820). The source gives "approximate
+  values" −1.1, −0.30, +0.23 and (0.13, 0.48), (0.36, 0.77), (0.42, 0.81),
+  read off Fig. 6. The test compares to within 0.04 in f and 0.015 in x and
+  y, and checks the exact values against the steady-state equations. The
+  kinds agree with Table I (stable node, saddle, stable spiral).
+- **Fig. 8 case (R = 2, δ = 1, λ = 1/5).** Closed form f = (√21 − 1)/2 =
+  1.791, x = y = 0.358. Table I prints f = 1.76 (off by 0.03) and 0.36.
+- **Misprint in Table I.** Last column, row "ad − bc": printed −.08. With
+  the same column's ad = −6.48 and bc = 6.40 the difference is −12.88;
+  −.08 is their sum. The conclusion drawn from its sign (a node) stands.
+- **Not reproduced as stated.** "If λ were to become slightly greater than
+  1/4, the two intersections a and b would vanish." With R = 2, δ = 1/6
+  they vanish above λ = 0.334 (the steepest line through the origin that
+  touches φ(f) for negative f; computed here). At λ = 0.26 and λ = 0.30
+  there are still three steady states. The qualitative claim built on it
+  is reproduced: with λ 3 per cent above 0.334 the flow goes over to the
+  salinity-driven state and stays there when λ is set back to 1/5. Not
+  asserted: the value 1/4.
+- **Measured.** From random starts in the unit square 27.8 ± 1.0 per cent
+  of 2000 runs end in the salinity-driven state.
+
+### 17.D.3 PM-037 Multicommodity dynamic flow: source not obtained; blocked
+
+Registry source: Hall, Hippler, Skutella, "Multicommodity flows over time:
+Efficient algorithms and complexity", Theoretical Computer Science 379(3),
+387-404 (2007), DOI 10.1016/j.tcs.2007.02.046.
+
+- **Access.** `source_access.json` lists the paper as free to read at the
+  DOI. The DOI leads to the publisher's site; plain requests for the
+  article page and for its PDF were answered 403. Two web searches found no
+  copy held by the authors or their institutions, only publisher pages for
+  this article and for the conference version (ICALP 2003, Lecture Notes in
+  Computer Science 2719), which is an earlier and different text and was
+  not obtained either.
+- **Refusal recorded.** One further command (a query to an open repository
+  index, a university report listing and the publisher's programming
+  interface together) was refused by the permission system of the build
+  session. It was not repeated in parts or by another tool.
+- **Result.** Nothing read, nothing implemented, no other text used. The
+  model is in `BLOCKED`.
+- **For whoever obtains the paper.** Its title and abstract (seen in the
+  search results, which is not a reading) are about the complexity of
+  multicommodity flows over time and algorithms for them. Whether the paper
+  defines something that runs as a dynamic on engine E8, as the registry
+  row assumes, has to be judged from the text.
+
+### 17.D.4 Shared code touched by the package
+
+- `spec.py`: two names added to the systems of `OdeRule` (`lorenz96`,
+  `stommel`) and two paragraphs to its description. No new rule kind and no
+  change to the engine: both systems use the existing hooks of
+  `OdeSystem`.
+- One-line hooks in `engines/__init__.py`, `explain.py`, `analytic.py` and
+  `models/catalogue.py`.
+- The web interface needs no change to run the models. Neither takes a
+  network. Initial values for single sites or vessels can be given through
+  the library; through the service the start is set by parameters.
