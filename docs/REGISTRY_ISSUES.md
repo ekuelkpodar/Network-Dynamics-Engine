@@ -9582,7 +9582,7 @@ For none of the three does `source_access.json` list an open copy.
   the resting state loses stability (3.7975 for a = 0.02, b = 0.2). The engine
   agrees: silent at I = 3.7, firing at I = 3.8.
 - **Run time.** One run of the source's network (1000 neurons, 1000 ms):
-  about 0.12 s for the steps, 0.25 s through `simulate`.
+  about 0.1 s (0.25 s for the first run of a session).
 
 ### 18.F.2 PM-126 CASCADE: blocked, source not accessible
 
@@ -9639,7 +9639,7 @@ For none of the three does `source_access.json` list an open copy.
   skeptics); the source's own forward Euler (Section 4.4), written
   independently, converges to the engine at first order and differs by under
   1% of N at the source's step of 0.05; Eq. 3.
-- **Run time.** One run: about 0.04 s.
+- **Run time.** One run to time 40 with the defaults: about 0.05 s.
 
 ### 18.F.4 Shared code touched by the package
 
