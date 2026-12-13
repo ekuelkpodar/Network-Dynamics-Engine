@@ -7,23 +7,105 @@ the right one from :func:`engine_for`.
 
 from __future__ import annotations
 
+from . import e4_attention as _e4_attention  # noqa: F401  (registers its differential-equation system)
+from . import e4_biology as _e4_biology  # noqa: F401  (registers its differential-equation systems)
+from . import e4_boxes as _e4_boxes  # noqa: F401  (registers its differential-equation systems)
+from . import e4_growth as _e4_growth  # noqa: F401  (registers its differential-equation systems)
+from . import e4_interface as _e4_interface  # noqa: F401  (registers its differential-equation system)
+from . import e4_markets as _e4_markets  # noqa: F401  (registers its differential-equation system)
+from . import e4_neural as _e4_neural  # noqa: F401  (registers its differential-equation systems)
+from . import e4_seizure as _e4_seizure  # noqa: F401  (registers its differential-equation system)
+from . import e4_spatial as _e4_spatial  # noqa: F401  (registers its differential-equation system)
+from . import e4_spiking as _e4_spiking  # noqa: F401  (registers its differential-equation systems)
+from . import e4_strains as _e4_strains  # noqa: F401  (registers its differential-equation system)
+from . import e4_traffic as _e4_traffic  # noqa: F401  (registers its differential-equation system)
+from . import e4_transients as _e4_transients  # noqa: F401  (registers its system)
+from . import e12_argument as _e12_argument  # noqa: F401  (registers its agent model)
+from . import e12_barter as _e12_barter  # noqa: F401  (registers its agent model)
+from . import e12_collective as _e12_collective  # noqa: F401  (registers its agent models)
+from . import e12_medium as _e12_medium  # noqa: F401  (registers its agent model)
+from . import e12_pairwise as _e12_pairwise  # noqa: F401  (registers its agent models)
+from . import e12_social as _e12_social  # noqa: F401  (registers its agent models)
+from . import e12_swarm as _e12_swarm  # noqa: F401  (registers its agent model)
 from .base import STOP_REASONS, BatchOutput, Compiled, Engine
 from .dispatch import RuleDispatch
+from .e1_avoid import SelfAvoidingWalkEngine
+from .e1_awareness import AwarenessEpidemicEngine
+from .e1_bistable import ActivityEnergyEngine
+from .e1_cooperation import BestResponseEngine, TagDonationEngine
 from .e1_discrete import DiscreteStateEngine
+from .e1_exchange import PairExchangeEngine
+from .e1_field import FieldSweepEngine, ThresholdUnitEngine
+from .e1_games import MatrixGameEngine
 from .e1_group import GroupUpdateEngine
+from .e1_households import TwoLevelMixingEngine
+from .e1_imitation import ImitationEngine
+from .e1_layers import LoadPropagationEngine
+from .e1_market import PopularityMarketEngine
+from .e1_neighbour_learning import NeighbourLearningEngine
+from .e1_opinion import OpinionUpdateEngine
+from .e1_packets import TrafficEpidemicEngine
+from .e1_pair import PairInfluenceEngine
+from .e1_recovery import FailureRecoveryEngine
+from .e1_reinforced import ReinforcedWalkEngine
+from .e1_renewal import RenewalContagionEngine
+from .e1_rewire import ActivityRewiringEngine
+from .e1_rotor import RotorWalkEngine
+from .e1_step import StepContagionEngine
+from .e1_traffic import VehicleCellEngine
+from .e1_traps import TrapHoppingEngine
+from .e1_urn import UrnContagionEngine
+from .e2_delay import TransmissionDelayEngine
+from .e2_deposit import DemandDepositEngine
 from .e2_monotone import MonotoneActivationEngine
+from .e2_portfolio import PortfolioContagionEngine
+from .e2_signed import SignedCascadeEngine
+from .e3_complements import ComplementsGameEngine
+from .e3_consensus import ConsensusSubgradientEngine, ExpressedPrivateEngine, GossipAveragingEngine
 from .e3_linear import LinearOperatorEngine
+from .e3_production import ProductionNetworkEngine
+from .e3_walkers import WalkerLoadEngine
+from .e4_dispersal import IntegrodifferenceEngine
+from .e4_leverage import LeverageCycleEngine
+from .e4_metapop import ReactionDiffusionEngine
 from .e4_ode import OdeEngine
+from .e4_social_learning import SocialLearningEngine
 from .e4_temporal import TemporalOdeEngine
+from .e4_tipping import TippingCascadeEngine
+from .e4_wave import GraphWaveEngine
+from .e5_activity import CascadingPoissonEngine, DiscountedGrowthEngine, SpikeChainEngine
+from .e5_intensity import IntensityRecursionEngine
 from .e5_point import PointProcessEngine
+from .e5_popularity import AgeingAttachmentEngine, DelayedOffspringEngine
+from .e5_spatial import SpatialHawkesEngine
 from .e6_branching import BranchingEngine
+from .e6_influence import InfluenceGraphEngine
+from .e7_dispatch import DispatchCascadeEngine
+from .e7_efficiency import EfficiencyCascadeEngine
+from .e7_fiber import FiberBundleEngine
+from .e7_growth import GrowthOverloadEngine
 from .e7_load import LoadEngine
+from .e8_cascade import FluxCascadeEngine
 from .e8_flow import FlowEngine
+from .e9_mobility import ExplorationReturnEngine
+from .e9_orderbook import OrderBookEngine
+from .e9_payments import PaymentQueueEngine
 from .e9_queueing import QueueingEngine
+from .e9_routing import PacketRoutingEngine
+from .e9_transport import TransportEngine
+from .e10_choice import EdgeChoiceEngine
+from .e10_clusters import ClusterDemandEngine
+from .e10_extinction import ExtinctionEngine
+from .e10_growth import DirectedPercolationEngine, InvasionEngine
+from .e10_marching import FastMarchingEngine
 from .e10_structural import StructuralEngine
 from .e11_clearing import ClearingEngine
+from .e11_deposits import DepositRunEngine
 from .e12_agent import AgentEngine
+from .e12_evolution import CatalyticNetworkEngine, TangledNatureEngine
+from .e13_adaptive import AdaptiveFlowEngine
 from .e13_network_solver import NetworkSolverEngine
+from .e13_power import PowerFlowEngine
 
 ENGINES: dict[str, Engine] = {
     "E1": DiscreteStateEngine(),
@@ -44,6 +126,77 @@ ENGINES: dict[str, Engine] = {
 #: further implementations of an engine code, by (engine code, rule kind)
 RULE_ENGINES: dict[tuple[str, str], Engine] = {
     ("E1", "group-update"): GroupUpdateEngine(),
+    ("E10", "directed-percolation"): DirectedPercolationEngine(),
+    ("E10", "invasion"): InvasionEngine(),
+    ("E10", "co-extinction"): ExtinctionEngine(),
+    ("E10", "cluster-demand"): ClusterDemandEngine(),
+    ("E1", "pair-influence"): PairInfluenceEngine(),
+    ("E1", "imitation"): ImitationEngine(),
+    ("E1", "step-contagion"): StepContagionEngine(),
+    ("E7", "fiber-bundle"): FiberBundleEngine(),
+    ("E7", "efficiency-cascade"): EfficiencyCascadeEngine(),
+    ("E1", "field-sweep"): FieldSweepEngine(),
+    ("E1", "threshold-unit"): ThresholdUnitEngine(),
+    ("E9", "transport"): TransportEngine(),
+    ("E1", "urn-contagion"): UrnContagionEngine(),
+    ("E1", "pair-exchange"): PairExchangeEngine(),
+    ("E1", "vehicle-cells"): VehicleCellEngine(),
+    ("E1", "awareness-epidemic"): AwarenessEpidemicEngine(),
+    ("E1", "failure-recovery"): FailureRecoveryEngine(),
+    ("E4", "tipping-cascade"): TippingCascadeEngine(),
+    ("E10", "edge-choice"): EdgeChoiceEngine(),
+    ("E7", "growth-overload"): GrowthOverloadEngine(),
+    ("E9", "packet-routing"): PacketRoutingEngine(),
+    ("E1", "opinion-update"): OpinionUpdateEngine(),
+    ("E3", "walker-load"): WalkerLoadEngine(),
+    ("E1", "self-avoiding-walk"): SelfAvoidingWalkEngine(),
+    ("E5", "discounted-growth"): DiscountedGrowthEngine(),
+    ("E5", "cascading-poisson"): CascadingPoissonEngine(),
+    ("E5", "spike-chain"): SpikeChainEngine(),
+    ("E5", "delayed-offspring"): DelayedOffspringEngine(),
+    ("E5", "ageing-attachment"): AgeingAttachmentEngine(),
+    ("E1", "popularity-market"): PopularityMarketEngine(),
+    ("E1", "renewal-contagion"): RenewalContagionEngine(),
+    ("E1", "traffic-epidemic"): TrafficEpidemicEngine(),
+    ("E8", "flux-cascade"): FluxCascadeEngine(),
+    ("E1", "activity-energy"): ActivityEnergyEngine(),
+    ("E1", "activity-rewiring"): ActivityRewiringEngine(),
+    ("E9", "exploration-return"): ExplorationReturnEngine(),
+    ("E9", "payment-queue"): PaymentQueueEngine(),
+    ("E4", "reaction-diffusion"): ReactionDiffusionEngine(),
+    ("E1", "rotor-walk"): RotorWalkEngine(),
+    ("E1", "load-propagation"): LoadPropagationEngine(),
+    ("E2", "portfolio-contagion"): PortfolioContagionEngine(),
+    ("E1", "trap-hopping"): TrapHoppingEngine(),
+    ("E12", "catalytic-network"): CatalyticNetworkEngine(),
+    ("E12", "tangled-nature"): TangledNatureEngine(),
+    ("E2", "signed-cascade"): SignedCascadeEngine(),
+    ("E1", "best-response"): BestResponseEngine(),
+    ("E1", "tag-donation"): TagDonationEngine(),
+    ("E5", "intensity-recursion"): IntensityRecursionEngine(),
+    ("E1", "matrix-game"): MatrixGameEngine(),
+    ("E1", "neighbour-learning"): NeighbourLearningEngine(),
+    ("E11", "deposit-run"): DepositRunEngine(),
+    ("E4", "leverage-cycle"): LeverageCycleEngine(),
+    ("E4", "integrodifference"): IntegrodifferenceEngine(),
+    ("E13", "adaptive-flow"): AdaptiveFlowEngine(),
+    ("E2", "demand-deposit"): DemandDepositEngine(),
+    ("E7", "dispatch-cascade"): DispatchCascadeEngine(),
+    ("E13", "ac-power-flow"): PowerFlowEngine(),
+    ("E1", "reinforced-walk"): ReinforcedWalkEngine(),
+    ("E4", "graph-wave"): GraphWaveEngine(),
+    ("E10", "fast-marching"): FastMarchingEngine(),
+    ("E3", "complements-game"): ComplementsGameEngine(),
+    ("E4", "social-learning"): SocialLearningEngine(),
+    ("E3", "production-network"): ProductionNetworkEngine(),
+    ("E1", "two-level-mixing"): TwoLevelMixingEngine(),
+    ("E5", "spatial-hawkes"): SpatialHawkesEngine(),
+    ("E9", "order-book"): OrderBookEngine(),
+    ("E3", "gossip-averaging"): GossipAveragingEngine(),
+    ("E3", "consensus-subgradient"): ConsensusSubgradientEngine(),
+    ("E3", "expressed-private-opinion"): ExpressedPrivateEngine(),
+    ("E6", "influence-graph"): InfluenceGraphEngine(),
+    ("E2", "transmission-delay"): TransmissionDelayEngine(),
 }
 
 

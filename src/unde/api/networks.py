@@ -107,6 +107,12 @@ GENERATOR_INFO: list[dict[str, Any]] = [
                    "List of side lengths, e.g. [100, 100] for a square grid."),
                 _f("periodic", "Wrap around edges", "bool", True,
                    "Join opposite edges so that no node is on a boundary.")]},
+    {"name": "directed_lattice", "label": "Directed lattice (space and time)", "seeded": False,
+     "summary": "For directed percolation. Rows of sites; every site has two arrows to its two "
+                "nearest sites in the next row, so the rows are successive time steps. Row 0 is "
+                "nodes 0 to width − 1. The rows are closed into rings.",
+     "fields": [_f("width", "Sites per row", "int", 201, "Number of sites in each row.", min=2),
+                _f("steps", "Time steps", "int", 100, "Number of rows after the first.", min=1)]},
     {"name": "ring", "label": "Ring", "seeded": False, "summary": "A single cycle.",
      "fields": [_f("n", "Nodes", "int", 200, "Number of nodes.", min=3, max=MAX_NODES)]},
     {"name": "path", "label": "Path", "seeded": False, "summary": "A line of nodes.",
@@ -124,7 +130,37 @@ GENERATOR_INFO: list[dict[str, Any]] = [
      "fields": [_f("n", "Nodes", "int", 300, "Number of nodes.", min=2, max=5000)]},
     {"name": "star", "label": "Star", "seeded": False, "summary": "One hub linked to all others.",
      "fields": [_f("n", "Nodes", "int", 200, "Number of nodes.", min=2, max=MAX_NODES)]},
+    {"name": "directed_random", "label": "Directed random graph", "seeded": True,
+     "summary": "Every possible one-way link is present independently with the same probability, "
+                "so two nodes can be linked in one direction, in both or not at all. In- and "
+                "out-degrees are close to Poisson. The starting values are the benchmark of Gai "
+                "and Kapadia (2010): 1,000 banks, where a link from u to v means that u owes v.",
+     "fields": [_f("n", "Nodes", "int", 1000, "Number of nodes.", min=2, max=MAX_NODES),
+                _f("mean_degree", "Mean degree", "float", 3.0,
+                   "Average number of links leaving a node (and, equally, arriving at one).", min=0)]},
 ]
+GENERATOR_INFO.append(
+    {"name": "reaction_network", "label": "Reaction network (metabolites and reactions)", "seeded": True,
+     "summary": "For the flux cascade. The first nodes are metabolites, the rest reactions; an arrow "
+                "from a metabolite to a reaction means the reaction consumes it, an arrow from a "
+                "reaction to a metabolite that it produces it. Every reaction consumes one or two "
+                "random metabolites and produces one or two others. A reversible reaction takes two "
+                "nodes, one per direction.",
+     "fields": [_f("metabolites", "Metabolites", "int", 150, "Number of metabolite nodes (numbered "
+                   "from 0).", min=4, max=20000),
+                _f("reactions", "Reactions", "int", 200, "Number of reactions.", min=1, max=20000),
+                _f("reversible", "Share reversible", "float", 0.3,
+                   "Probability that a reaction is reversible.", min=0, max=1)]})
+GENERATOR_INFO.append(
+    {"name": "bank_asset_random", "label": "Banks and assets (random holdings)", "seeded": True,
+     "summary": "For contagion through overlapping portfolios. The first nodes are banks, the rest "
+                "assets; an arrow from a bank to an asset means the bank holds it. Every possible "
+                "holding is present with the same probability, as in Caccioli et al. (2014).",
+     "fields": [_f("banks", "Banks", "int", 1000, "Number of bank nodes (numbered from 0).",
+                   min=1, max=1000000),
+                _f("assets", "Assets", "int", 1000, "Number of asset nodes.", min=1, max=1000000),
+                _f("mean_bank_degree", "Assets per bank", "float", 4.0,
+                   "Average number of assets a bank holds.", min=0)]})
 _INFO = {g["name"]: g for g in GENERATOR_INFO}
 assert set(_INFO) == set(GENERATORS)
 
@@ -151,6 +187,14 @@ def build(generator: str, args: dict[str, Any], seed: int | None) -> Any:
         n = int(np.sum(args["sizes"]))
     elif generator == "lattice":
         n = int(np.prod(args["shape"]))
+    elif generator == "directed_lattice":
+        n = (int(args["steps"]) + 1) * int(args["width"])
+    elif generator == "reaction_network":
+        n = int(args["metabolites"]) + 2 * int(args["reactions"])
+    elif generator == "bank_asset_random":
+        n = int(args["banks"]) + int(args["assets"])
+        if int(args["banks"]) * float(args["mean_bank_degree"]) > MAX_EDGES:
+            raise ValueError(f"too many edges (limit {MAX_EDGES:,})")
     if n is None or n < 1 or n > MAX_NODES:
         raise ValueError(f"number of nodes must be between 1 and {MAX_NODES:,}")
     if generator == "complete" and n > 5000:
@@ -160,6 +204,8 @@ def build(generator: str, args: dict[str, Any], seed: int | None) -> Any:
         raise ValueError(f"too many edges (limit {MAX_EDGES:,})")
     if generator == "activity_driven" and n > 5000:
         raise ValueError("an activity-driven network is limited to 5,000 nodes here")
+    if generator == "directed_random" and n * float(args["mean_degree"]) > MAX_EDGES:
+        raise ValueError(f"too many edges (limit {MAX_EDGES:,})")
     if generator == "erdos_renyi" and n * float(args["mean_degree"]) / 2 > MAX_EDGES:
         raise ValueError(f"too many edges (limit {MAX_EDGES:,})")
     pairs = 0.0  # links drawn between nodes that share a group

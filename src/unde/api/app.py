@@ -137,7 +137,7 @@ def _rule_info(spec: ModelSpec, r: Any) -> dict[str, Any]:
     engine = engine_for(spec.engine, r)
     if isinstance(engine, SteppedEngine):
         return {"kind": r.kind, "mode": None, "needs_max_time": engine.requires_max_time(r),
-                "single_start": False, "init_modes": list(engine.init_modes_for(r)),
+                "single_start": engine.single_start, "init_modes": list(engine.init_modes_for(r)),
                 "states": list(engine.state_names(r)), "time_label": engine.time_label}
     mode = r.mode if isinstance(r, LinearRule) else None
     if isinstance(r, CompartmentalRule):
@@ -147,9 +147,10 @@ def _rule_info(spec: ModelSpec, r: Any) -> dict[str, Any]:
     else:
         states, label = [], {"walker": "Step", "flow": "Time", "iterate": "Iteration"}[r.mode]
     return {"kind": r.kind, "mode": mode,
-            "needs_max_time": mode == "flow",
-            "single_start": mode == "walker",
+            "needs_max_time": mode == "flow" and getattr(r, "horizon", None) is None,
+            "single_start": mode == "walker" or getattr(r, "coherent", False),
             "init_modes": (["random", "nodes"] if mode == "walker" or not isinstance(r, LinearRule)
+                           or r.coherent
                            else ["random", "nodes", "random-values"]),
             "states": states, "time_label": label}
 

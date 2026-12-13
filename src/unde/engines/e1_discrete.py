@@ -166,10 +166,12 @@ def _schedule(  # type: ignore[no-untyped-def]
 
 @njit(cache=True)
 def _init(  # type: ignore[no-untyped-def]
-    n, n_states, seed_nodes, n_random, seed_code, act_code,
+    n, n_states, seed_nodes, n_random, seed_codes, act_code,
     indptr, indices, weights, in_indptr, in_indices, in_weights, weighted,
     sp_ptr, sp_dst, sp_rate, ci_ptr, ci_src, ci_rate, is_target, rng,
 ):
+    # seed_codes: the states given to the initial nodes, in turn (none of them is state 0)
+    n_codes = seed_codes.shape[0]
     state = np.zeros(n, np.int8)
     epoch = np.zeros(n, np.int32)
     exit_time = np.full(n, math.inf)
@@ -179,12 +181,12 @@ def _init(  # type: ignore[no-untyped-def]
         placed = 0
         while placed < n_random:
             u = randint(rng, n)
-            if state[u] != seed_code:
-                state[u] = seed_code
+            if state[u] == 0:
+                state[u] = seed_codes[placed % n_codes]
                 placed += 1
     else:
         for i in range(seed_nodes.shape[0]):
-            state[seed_nodes[i]] = seed_code
+            state[seed_nodes[i]] = seed_codes[i % n_codes]
     for u in range(n):
         counts[state[u]] += 1
         if state[u] == act_code:
@@ -331,7 +333,7 @@ def _advance(  # type: ignore[no-untyped-def]
 
 @njit(cache=True, parallel=True)
 def _batch(  # type: ignore[no-untyped-def]
-    seeds, n, n_states, seed_nodes, n_random, seed_code, act_code, t_stop, max_events,
+    seeds, n, n_states, seed_nodes, n_random, seed_codes, act_code, t_stop, max_events,
     indptr, indices, weights, in_indptr, in_indices, in_weights, weighted,
     sp_ptr, sp_dst, sp_rate, ci_ptr, ci_src, ci_dst, ci_rate, is_target,
     grid, keep_series, keep_node,
@@ -350,7 +352,7 @@ def _batch(  # type: ignore[no-untyped-def]
     for r in prange(n_real):
         rng = seed_state(seeds[r])
         state, epoch, exit_time, first_time, counts, ht, ha, hb, hc, size = _init(
-            n, n_states, seed_nodes, n_random, seed_code, act_code,
+            n, n_states, seed_nodes, n_random, seed_codes, act_code,
             indptr, indices, weights, in_indptr, in_indices, in_weights, weighted,
             sp_ptr, sp_dst, sp_rate, ci_ptr, ci_src, ci_rate, is_target, rng,
         )
@@ -416,6 +418,14 @@ def _coef(table: list[tuple[int, ...]], n_states: int, key: int) -> tuple[NDArra
     return np.cumsum(ptr), rows
 
 
+def _rate_value(params: dict[str, Any], expr: str) -> float:
+    """The value of a rate: one parameter, or a product of parameters ``"a*b"``."""
+    value = 1.0
+    for name in expr.split("*"):
+        value *= float(params[name.strip()])
+    return value
+
+
 class DiscreteStateEngine:
     """E1.  Executes :class:`CompartmentalRule` specs on static graphs."""
 
@@ -436,7 +446,7 @@ class DiscreteStateEngine:
         sp_rates: dict[tuple[int, ...], float] = {}
         ci_rates: dict[tuple[int, ...], float] = {}
         for k, tr in enumerate(rule.transitions):
-            rate = float(params[tr.rate])
+            rate = _rate_value(params, tr.rate)
             if rate < 0:
                 raise ValueError(f"rate {tr.rate} must be non-negative")
             if isinstance(tr, Spontaneous):
@@ -457,7 +467,7 @@ class DiscreteStateEngine:
         empty = np.empty(0, np.float64)
         data = {
             "n_states": n_states,
-            "seed_code": idx[rule.seed_state],
+            "seed_codes": np.array([idx[s] for s in rule.seed_states or (rule.seed_state,)], np.int64),
             "act_code": idx[rule.activation_state],
             "graph": (
                 graph.indptr, graph.indices, graph.weights if weighted else empty,
@@ -499,7 +509,7 @@ class DiscreteStateEngine:
         nodes, n_random = self._seeding(compiled, init)
         rng = seed_state(np.uint64(seed))
         out = _init(  # type: ignore[call-arg]
-            compiled.graph.n_nodes, d["n_states"], nodes, n_random, d["seed_code"], d["act_code"],
+            compiled.graph.n_nodes, d["n_states"], nodes, n_random, d["seed_codes"], d["act_code"],
             *d["graph"], *d["sp"], d["ci_ptr"], d["ci_src"], d["ci_rate"], d["is_target"], rng,
         )
         names = ("state", "epoch", "exit_time", "first_time", "counts", "ht", "ha", "hb", "hc")
@@ -622,7 +632,7 @@ class DiscreteStateEngine:
         grid = np.linspace(0.0, t_stop, n_grid) if keep_series else np.empty(0, np.float64)
         final, ever, duration, events, reason, pk, pt, series, node = _batch(  # type: ignore[call-arg]
             np.asarray(seeds, np.uint64), compiled.graph.n_nodes, d["n_states"], nodes, n_random,
-            d["seed_code"], d["act_code"], t_stop, self._limit(stop), *d["graph"], *d["sp"],
+            d["seed_codes"], d["act_code"], t_stop, self._limit(stop), *d["graph"], *d["sp"],
             d["ci_ptr"], d["ci_src"], d["ci_dst"], d["ci_rate"], d["is_target"], grid, keep_series, keep_node_times,
         )
         scalars: dict[str, NDArray[Any]] = {

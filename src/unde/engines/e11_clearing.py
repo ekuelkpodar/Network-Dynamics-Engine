@@ -16,6 +16,14 @@ undirected edge is a pair of equal obligations in both directions.
   algorithm of Rogers & Veraart (2013, Definition 3.6).
 * ``debtrank``  the DebtRank dynamics of Battiston et al. (2012, Methods,
   Eqs. 3-5).
+* ``fire-sale``  payment clearing with one common asset marked to market,
+  sold under a capital requirement and priced by an exponential demand curve
+  (Cifuentes, Ferrucci & Shin 2005, Sec. 2).
+
+One model reads the edges differently: for ``cross-holdings`` (Elliott, Golub &
+Jackson 2014) the edge ``u -> v`` of weight ``w`` means that **v holds the
+share w of u**.  Losses still travel along the edges, from the node that is
+held to its holders.
 """
 
 from __future__ import annotations
@@ -45,6 +53,11 @@ RTOL = 1e-12
 #: but its cost grows steeply on large random networks.
 DIRECT_LIMIT = 500
 ITERATIVE_RTOL = 1e-13
+
+
+#: the price iteration of ``fire-sale`` ends when one step changes the price
+#: by less than this share of it
+PRICE_RTOL = 1e-12
 
 
 def solve_payments(lhs: sp.csc_array, rhs: NDArray[np.float64],
@@ -88,6 +101,80 @@ def relative_liabilities(graph: Any) -> tuple[NDArray[np.float64], sp.csr_array]
     return total, sp.csr_array(pi.T)
 
 
+def default_round(owed: NDArray[np.float64], pi_t: sp.csr_array, e: NDArray[np.float64],
+                  alpha: float, beta: float, paid: NDArray[np.float64],
+                  insolvent: NDArray[np.bool_]) -> tuple[NDArray[np.float64], NDArray[np.bool_]] | None:
+    """One pass of steps 2-5 of the greatest clearing vector algorithm
+    (Rogers & Veraart, Definition 3.6); with alpha = beta = 1 it is one
+    iteration of Eisenberg & Noe's fictitious default sequence (FDS).
+
+    ``paid`` and ``insolvent`` are the payments and the default set of the
+    pass before.  Returns the new payments and default set, or ``None`` when
+    no further node defaults.  Raises ``ArithmeticError`` when the payments of
+    the defaulting nodes are not determined.
+    """
+    # what each node has minus what it owes, if payments are as in the last round
+    v = pi_t @ paid + e - owed
+    marked = insolvent | (v < -RTOL * owed)
+    if np.array_equal(marked, insolvent):
+        return None
+    bad = np.flatnonzero(marked)
+    good = np.flatnonzero(~marked)
+    # insolvent nodes pay x = alpha e + beta (receipts); solvent nodes pay in full
+    from_good = pi_t[bad][:, good] @ owed[good]
+    among_bad = pi_t[bad][:, bad]
+    lhs = sp.eye_array(bad.size, format="csc") - beta * sp.csc_array(among_bad)
+    rhs = alpha * e[bad] + beta * from_good
+    x = solve_payments(lhs, rhs, paid[bad])
+    if not np.all(np.isfinite(x)):
+        raise ArithmeticError("the payments of the defaulting nodes are not determined (singular system)")
+    p = owed.copy()
+    p[bad] = x
+    return p, marked
+
+
+def clearing_vector(owed: NDArray[np.float64], pi_t: sp.csr_array,
+                    e: NDArray[np.float64]) -> tuple[NDArray[np.float64], NDArray[np.bool_]]:
+    """The greatest clearing vector of Eisenberg & Noe for outside assets ``e``
+    and the nodes that pay less than they owe (the fictitious default
+    sequence run to its end)."""
+    paid = owed.copy()
+    insolvent = np.zeros(owed.size, np.bool_)
+    while True:
+        nxt = default_round(owed, pi_t, e, 1.0, 1.0, paid, insolvent)
+        if nxt is None:
+            return paid, insolvent
+        paid, insolvent = nxt
+
+
+def forced_sales(owed: NDArray[np.float64], pi_t: sp.csr_array, illiquid: NDArray[np.float64],
+                 liquid: NDArray[np.float64], ratio: float, price: float) -> dict[str, NDArray[Any]]:
+    """Balance sheets of all nodes at one price of the common asset
+    (Cifuentes, Ferrucci & Shin 2005, Sec. 2).
+
+    The payments are the clearing vector for outside assets
+    ``price * illiquid + liquid`` (their Eqs. 2-3).  A node sells the smallest
+    amounts that bring its equity up to ``ratio`` times its remaining assets,
+    cash first (their Eq. 4 and Sec. 2.2): with assets a and equity q it sells
+    cash t = a - q / ratio, at most all of it, and then
+    s = (x - (1 - ratio) (receipts + price * illiquid) - liquid) / (ratio * price)
+    units of the asset, at most all of them.
+    """
+    paid, insolvent = clearing_vector(owed, pi_t, price * illiquid + liquid)
+    receipts = np.asarray(pi_t @ paid, np.float64)
+    assets = price * illiquid + liquid + receipts
+    equity = assets - paid
+    equity[insolvent] = 0.0
+    cash = np.clip(assets - equity / ratio, 0.0, liquid)
+    need = (paid - (1.0 - ratio) * (receipts + price * illiquid) - liquid) / (ratio * price)
+    sold = np.clip(need, 0.0, illiquid)
+    # a need within rounding of zero is no sale: a node exactly at the required ratio keeps its asset
+    sold[need <= RTOL * np.maximum(illiquid, 1.0)] = 0.0
+    sold[insolvent] = illiquid[insolvent]
+    return {"paid": paid, "insolvent": insolvent, "receipts": receipts, "equity": equity,
+            "cash_sold": cash, "sold": sold}
+
+
 class ClearingEngine(SteppedEngine):
     """Engine E11."""
 
@@ -100,6 +187,18 @@ class ClearingEngine(SteppedEngine):
     # ---- parameters ------------------------------------------------------
     def check_params(self, spec: ModelSpec, params: dict[str, Any], rule: Any) -> None:
         assert isinstance(rule, ClearingRule)
+        if rule.process == "cross-holdings":
+            assert rule.integration is not None
+            if not 0.0 <= float(params[rule.integration]) < 1.0:
+                raise ValueError(f"{spec.id}: {rule.integration} must be at least 0 and below 1")
+            return
+        if rule.process == "fire-sale":
+            assert rule.capital_ratio is not None and rule.initial_price is not None
+            if not 0.0 < float(params[rule.capital_ratio]) < 1.0:
+                raise ValueError(f"{spec.id}: {rule.capital_ratio} must be above 0 and below 1")
+            if not 0.0 < float(params[rule.initial_price]) <= 1.0:
+                raise ValueError(f"{spec.id}: {rule.initial_price} must be above 0 and at most 1")
+            return
         if rule.process == "payments":
             for name in (rule.recovery_external, rule.recovery_interbank):
                 if name is not None and not 0.0 < float(params[name]) <= 1.0:
@@ -112,8 +211,20 @@ class ClearingEngine(SteppedEngine):
     def _check(self, spec: ModelSpec, graph: Any, params: dict[str, Any], rule: Any) -> dict[str, Any]:
         assert isinstance(rule, ClearingRule)
         n = graph.n_nodes
+        if rule.process == "cross-holdings":
+            return self._check_holdings(spec, graph, params, rule)
         if graph.weights is not None and np.any(graph.weights < 0):
             raise ValueError(f"{spec.id}: amounts owed (edge weights) must not be negative")
+        if rule.process == "fire-sale":
+            assert (rule.illiquid is not None and rule.liquid is not None and rule.capital_ratio is not None
+                    and rule.price_impact is not None and rule.initial_price is not None)
+            owed, pi_t = relative_liabilities(graph)
+            return {"owed": owed, "pi_t": pi_t,
+                    "illiquid": node_vector(spec, rule.illiquid, params[rule.illiquid], n),
+                    "liquid": node_vector(spec, rule.liquid, params[rule.liquid], n),
+                    "ratio": float(params[rule.capital_ratio]),
+                    "impact": float(params[rule.price_impact]),
+                    "price0": float(params[rule.initial_price])}
         if rule.process == "payments":
             assert rule.external is not None
             owed, pi_t = relative_liabilities(graph)
@@ -138,28 +249,84 @@ class ClearingEngine(SteppedEngine):
         return {"impact_t": sp.csr_array(impact.T), "value": value, "equity": equity,
                 "psi": float(params[rule.shock])}
 
+    def _check_holdings(self, spec: ModelSpec, graph: Any, params: dict[str, Any],
+                        rule: ClearingRule) -> dict[str, Any]:
+        """Cross-holdings matrix C (C[i, j] the share of j held by i), the outside
+        shares 1 - column sums, and a factorisation of I - C (Elliott, Golub &
+        Jackson, Sec. I.A-I.B and III.A)."""
+        assert (rule.asset is not None and rule.holdings is not None and rule.integration is not None
+                and rule.threshold is not None and rule.failure_cost is not None
+                and rule.threshold_rule is not None and rule.failure_cost_rule is not None)
+        n = graph.n_nodes
+        a = sp.csr_array(graph.to_scipy(), dtype=np.float64)
+        if params[rule.holdings] == "edge-weights":
+            if a.nnz and a.data.min() < 0:
+                raise ValueError(f"{spec.id}: shares held (edge weights) must not be negative")
+            held = np.asarray(a.sum(axis=1), np.float64).ravel()
+            if np.any(held >= 1.0):
+                raise ValueError(f"{spec.id}: the shares of a node held by other nodes (the weights "
+                                 "of its outgoing edges) must add up to less than 1")
+            c = sp.csc_array(a.T)
+        else:
+            # a share `integration` of every node that has holders, split evenly among them
+            holders = np.diff(a.indptr).astype(np.float64)
+            share = np.zeros(n)
+            share[holders > 0] = float(params[rule.integration]) / holders[holders > 0]
+            pattern = sp.csr_array((np.ones(a.nnz), a.indices, a.indptr), shape=a.shape)
+            c = sp.csc_array((sp.diags_array(share) @ pattern).T)
+        outside = 1.0 - np.asarray(c.sum(axis=0), np.float64).ravel()
+        return {"c": c, "outside": outside, "lu": spla.splu(sp.csc_array(sp.eye_array(n, format="csc") - c)),
+                "asset": node_vector(spec, rule.asset, params[rule.asset], n),
+                "threshold": node_vector(spec, rule.threshold, params[rule.threshold], n),
+                "cost": node_vector(spec, rule.failure_cost, params[rule.failure_cost], n),
+                "shock": float(params[rule.shock]) if rule.shock is not None else 0.0,
+                "threshold_rule": str(params[rule.threshold_rule]),
+                "cost_rule": str(params[rule.failure_cost_rule])}
+
+    @staticmethod
+    def market_values(data: dict[str, Any], assets: NDArray[np.float64]) -> NDArray[np.float64]:
+        """v = C^ (I - C)^-1 y, the dependency matrix A applied to ``assets``
+        (Elliott, Golub & Jackson Eqs. 3 and 5 with D = I)."""
+        return np.asarray(data["outside"] * data["lu"].solve(np.asarray(assets, np.float64)), np.float64)
+
     # ---- description -----------------------------------------------------
     def state_names(self, rule: Any) -> tuple[str, ...]:
         assert isinstance(rule, ClearingRule)
         if rule.process == "payments":
             return ("solvent", "in default")
+        if rule.process == "cross-holdings":
+            return ("solvent", "failed")
+        if rule.process == "fire-sale":
+            return ("not selling", "selling", "in default")
         return ("undistressed", "distressed", "inactive")
 
     def series_names(self, compiled: Compiled) -> tuple[str, ...]:
         if compiled.rule.process == "payments":
             return (*self.states(compiled), "total payments", "shortfall")
+        if compiled.rule.process == "cross-holdings":
+            return (*self.states(compiled), "total value", "failure costs")
+        if compiled.rule.process == "fire-sale":
+            return (*self.states(compiled), "price", "units sold", "shortfall")
         return (*self.states(compiled), "induced distress")
 
     #: DebtRank starts from chosen nodes; payment clearing has no free initial condition
     init_modes = ("random", "nodes")
 
     def init_modes_for(self, rule: Any) -> tuple[str, ...]:
-        return () if rule.process == "payments" else self.init_modes
+        return () if rule.process in ("payments", "fire-sale") else self.init_modes
 
     # ---- run -------------------------------------------------------------
     def _begin(self, state: SteppedState, init: InitSpec) -> None:
         c = state.compiled
         n = c.graph.n_nodes
+        if c.rule.process == "cross-holdings":
+            self._begin_holdings(state, init)
+            return
+        if c.rule.process == "fire-sale":
+            state.codes = np.zeros(n, np.int8)
+            state.data["price"] = c.data["price0"]
+            self._mark_to_market(state)
+            return
         if c.rule.process == "payments":
             state.codes = np.zeros(n, np.int8)
             state.data.update(p=c.data["owed"].copy(), insolvent=np.zeros(n, np.bool_),
@@ -177,6 +344,14 @@ class ClearingEngine(SteppedEngine):
     def _row(self, state: SteppedState) -> list[float]:
         c, d = state.compiled, state.data
         assert state.codes is not None
+        if c.rule.process == "cross-holdings":
+            counts = np.bincount(state.codes, minlength=2)
+            return [float(counts[0]), float(counts[1]), float(d["v"].sum()),
+                    float(d["beta"][d["failed"]].sum())]
+        if c.rule.process == "fire-sale":
+            counts = np.bincount(state.codes, minlength=3)
+            return [*(float(x) for x in counts), float(d["price"]), float(d["sold"].sum()),
+                    float(c.data["owed"].sum() - d["paid"].sum())]
         if c.rule.process == "payments":
             counts = np.bincount(state.codes, minlength=2)
             paid = float(d["p"].sum())
@@ -188,37 +363,90 @@ class ClearingEngine(SteppedEngine):
         state.time = float(state.step + 1)
         if state.compiled.rule.process == "payments":
             return self._payments_round(state)
+        if state.compiled.rule.process == "cross-holdings":
+            return self._holdings_round(state)
+        if state.compiled.rule.process == "fire-sale":
+            return self._price_round(state)
         return self._debtrank_round(state)
 
-    def _payments_round(self, state: SteppedState) -> str | None:
-        """One pass of steps 2-5 of the greatest clearing vector algorithm
-        (Rogers & Veraart, Definition 3.6); with alpha = beta = 1 it is one
-        iteration of Eisenberg & Noe's fictitious default sequence (FDS)."""
+    # ---- cross-holdings --------------------------------------------------
+    def _begin_holdings(self, state: SteppedState, init: InitSpec) -> None:
+        """Asset values after the shock, thresholds and failure costs
+        (Elliott, Golub & Jackson Sec. III.B, steps 3-4)."""
+        c = state.compiled.data
+        n = state.compiled.graph.n_nodes
+        start = choose_nodes(init, n, generator(state.seed))
+        before = self.market_values(c, c["asset"])
+        asset = c["asset"].copy()
+        asset[start] *= 1.0 - c["shock"]
+        vbar = c["threshold"] * before if c["threshold_rule"] == "share-of-initial-value" else c["threshold"]
+        if c["cost_rule"] == "share-of-threshold":
+            beta = c["cost"] * vbar
+        elif c["cost_rule"] == "share-of-asset":
+            beta = c["cost"] * asset
+        else:
+            beta = c["cost"].copy()
+        state.codes = np.zeros(n, np.int8)
+        state.data.update(start=start, asset=asset, before=before, vbar=vbar, beta=beta,
+                          failed=np.zeros(n, np.bool_), v=self.market_values(c, asset),
+                          level=np.full(n, np.nan), waves=0)
+
+    def _holdings_round(self, state: SteppedState) -> str | None:
+        """One step of the algorithm of Elliott, Golub & Jackson, Sec. II.B: with
+        the failure costs of the nodes that have failed so far taken off their
+        assets, every node whose value is below its threshold fails."""
         c, d = state.compiled.data, state.data
-        owed, pi_t, e = c["owed"], c["pi_t"], c["e"]
-        # what each node has minus what it owes, if payments are as in the last round
-        v = pi_t @ d["p"] + e - owed
-        insolvent = d["insolvent"] | (v < -RTOL * owed)
-        if np.array_equal(insolvent, d["insolvent"]):
+        # values only fall as costs are added, so the failed set can only grow;
+        # the union keeps it so under rounding
+        failed = d["failed"] | (d["v"] < d["vbar"] - RTOL * np.abs(d["vbar"]))
+        if np.array_equal(failed, d["failed"]):
             return "absorbed"
         d["waves"] += 1
+        d["level"][failed & ~d["failed"]] = float(d["waves"])
+        d["failed"] = failed
+        d["v"] = self.market_values(c, d["asset"] - np.where(failed, d["beta"], 0.0))
+        assert state.codes is not None
+        state.codes[failed] = 1
+        return None
+
+    # ---- fire sales ------------------------------------------------------
+    def _mark_to_market(self, state: SteppedState) -> None:
+        """Payments, sales and node states at the current price."""
+        c, d = state.compiled.data, state.data
+        try:
+            d.update(forced_sales(c["owed"], c["pi_t"], c["illiquid"], c["liquid"], c["ratio"], d["price"]))
+        except ArithmeticError as exc:
+            raise RuntimeError(f"{state.compiled.spec.id}: {exc}") from exc
+        assert state.codes is not None
+        state.codes[:] = np.where(d["insolvent"], 2, np.where(d["sold"] > 0.0, 1, 0))
+
+    def _price_round(self, state: SteppedState) -> str | None:
+        """One step of the price adjustment of Cifuentes, Ferrucci & Shin,
+        Sec. 2.3: the units sold at the current price set the next price
+        (their Eq. 5), at which all balance sheets are valued again."""
+        c, d = state.compiled.data, state.data
+        price = float(np.exp(-c["impact"] * d["sold"].sum()))
+        if abs(price - d["price"]) <= PRICE_RTOL * d["price"]:
+            return "absorbed"
+        d["price"] = price
+        self._mark_to_market(state)
+        return None
+
+    def _payments_round(self, state: SteppedState) -> str | None:
+        """One pass of the default algorithm (see :func:`default_round`)."""
+        c, d = state.compiled.data, state.data
+        try:
+            nxt = default_round(c["owed"], c["pi_t"], c["e"], c["alpha"], c["beta"], d["p"], d["insolvent"])
+        except ArithmeticError as exc:
+            raise RuntimeError(f"{state.compiled.spec.id}: {exc}") from exc
+        if nxt is None:
+            return "absorbed"
+        p, insolvent = nxt
+        d["waves"] += 1
         d["level"][insolvent & ~d["insolvent"]] = float(d["waves"])
-        bad = np.flatnonzero(insolvent)
-        good = np.flatnonzero(~insolvent)
-        # insolvent nodes pay x = alpha e + beta (receipts); solvent nodes pay in full
-        from_good = pi_t[bad][:, good] @ owed[good]
-        among_bad = pi_t[bad][:, bad]
-        lhs = sp.eye_array(bad.size, format="csc") - c["beta"] * sp.csc_array(among_bad)
-        rhs = c["alpha"] * e[bad] + c["beta"] * from_good
-        x = solve_payments(lhs, rhs, d["p"][bad])
-        if not np.all(np.isfinite(x)):
-            raise RuntimeError(f"{state.compiled.spec.id}: the payments of the defaulting nodes "
-                               "are not determined (singular system)")
-        p = owed.copy()
-        p[bad] = x
         d.update(p=p, insolvent=insolvent)
         assert state.codes is not None
-        state.codes[bad] = 1
+        state.codes[insolvent] = 1
         return None
 
     def _debtrank_round(self, state: SteppedState) -> str | None:
@@ -253,6 +481,25 @@ class ClearingEngine(SteppedEngine):
     def scalars(self, state: SteppedState) -> dict[str, Any]:
         c, d = state.compiled.data, state.data
         n = state.compiled.graph.n_nodes
+        if state.compiled.rule.process == "cross-holdings":
+            n_failed = int(np.count_nonzero(d["failed"]))
+            return {"n_nodes": n, "n_failed": n_failed, "failed_fraction": n_failed / n,
+                    "n_start_failed": int(np.count_nonzero(d["failed"][d["start"]])),
+                    "n_rounds": int(d["waves"]), "total_value": float(d["v"].sum()),
+                    "initial_total_value": float(d["before"].sum()),
+                    "failure_costs": float(d["beta"][d["failed"]].sum())}
+        if state.compiled.rule.process == "fire-sale":
+            owed = float(c["owed"].sum())
+            paid = float(d["paid"].sum())
+            n_bad = int(np.count_nonzero(d["insolvent"]))
+            held = float(c["illiquid"].sum())
+            sold = float(d["sold"].sum())
+            return {"n_nodes": n, "price": float(d["price"]), "units_sold": sold,
+                    "sold_fraction": sold / held if held > 0 else 0.0,
+                    "n_selling": int(np.count_nonzero((d["sold"] > 0.0) & ~d["insolvent"])),
+                    "n_default": n_bad, "default_fraction": n_bad / n, "n_rounds": int(state.step),
+                    "total_obligations": owed, "total_payments": paid, "shortfall": owed - paid,
+                    "total_equity": float(d["equity"].sum())}
         if state.compiled.rule.process == "payments":
             receipts, value = self._values(state)
             bad = d["insolvent"]
@@ -276,6 +523,16 @@ class ClearingEngine(SteppedEngine):
     def node(self, state: SteppedState) -> dict[str, NDArray[Any]]:
         c, d = state.compiled.data, state.data
         assert state.codes is not None
+        if state.compiled.rule.process == "cross-holdings":
+            return {"final_state": state.codes.copy(), "value": d["v"].copy(),
+                    "initial_value": d["before"], "threshold": d["vbar"],
+                    "failure_cost": d["beta"], "failure_round": d["level"].copy()}
+        if state.compiled.rule.process == "fire-sale":
+            with np.errstate(invalid="ignore", divide="ignore"):
+                recovery = np.where(c["owed"] > 0, d["paid"] / c["owed"], np.nan)
+            return {"final_state": state.codes.copy(), "payment": d["paid"].copy(),
+                    "obligation": c["owed"], "recovery_rate": recovery, "equity": d["equity"].copy(),
+                    "units_sold": d["sold"].copy(), "cash_sold": d["cash_sold"].copy()}
         if state.compiled.rule.process == "payments":
             _receipts, value = self._values(state)
             with np.errstate(invalid="ignore", divide="ignore"):

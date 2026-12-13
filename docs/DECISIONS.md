@@ -486,6 +486,548 @@ Each is also recorded in the model's spec.
 - The `assignment_problem` generator and keeping whole-number node names on
   upload are conveniences of this library.
 
+## D-048 Batch 6: eighteen models attempted after Phase 5
+
+- Seventeen models were implemented and verified and one was blocked (PM-070
+  FitzHugh–Nagumo: the source could not be read). The models are PM-117,
+  PM-053; PM-243, PM-075, PM-077; PM-048, PM-111, PM-106; PM-105, PM-109,
+  PM-174; PM-012, PM-013, PM-122; PM-079, PM-125, PM-090.
+- Sources, as in D-038: the authors' arXiv or working-paper version of the
+  registry's own paper where the journal page is closed (PM-117, PM-243,
+  PM-111, PM-106, PM-174, PM-012, PM-013, PM-122, PM-125; PM-048 from HAL;
+  PM-090 from the Bank of England working paper). Three registry sources are
+  reviews, read in the sections that define the model (PM-075, PM-109,
+  PM-079). PM-077 was read from a copy of the published pages on a
+  university site, not the publisher's (O-9). PM-053 was read from the scan
+  listed in `source_access.json`.
+- Where the registry row describes a different model from its source, the
+  source was implemented: PM-012 (discrete-time two-disease model, not
+  continuous-time rates), PM-174 (one zealot that can be persuaded and is
+  biased at a rate, not inflexible nodes), PM-077 (site version first, bond
+  as a variant), PM-117 (no inertia parameter in the normalised equation),
+  PM-048, PM-111, PM-106 (no general networks in the sources).
+- PM-013: the source defines only rate equations for a well-mixed population.
+  The implementation is the individual-level process with the paper's states
+  and rates, infection passing along links, as for PM-001 to PM-006; it
+  agrees with the paper's equations on a complete network. This reading is
+  ours (O-8).
+- New rule kinds: imitation (three voter models), pair influence (Sznajd),
+  one-step contagion (PM-012 and PM-122), directed percolation, invasion,
+  fiber bundle, efficiency cascade. Existing rules were extended for the
+  rest. ARCHITECTURE §18 lists them.
+- Choices that are not from a source are marked as chosen in each spec and
+  listed in REGISTRY_ISSUES §9; the ones that change results most are the tie
+  rule of PM-012 (random), the loss-equal-to-buffer rule of PM-090
+  (survive), whether a node's load counts paths ending at it in PM-125 (not
+  counted), and the stop rule of PM-048.
+- Existing tests changed because they listed models by ID: the engine
+  dispatch test now derives the list from `RULE_ENGINES`; the E12 substrate
+  assertion allows a model that also runs on a network; the explain test
+  accepts a rate that is a product of two parameters; the E2 model list
+  includes PM-090.
+
+## D-049 Batch 7: eighteen more models attempted
+
+- Fourteen models were implemented and verified and four were blocked.
+  Implemented: PM-169, PM-166, PM-030; PM-181, PM-120; PM-040, PM-039,
+  PM-282; PM-116, PM-173, PM-176; PM-072, PM-187, PM-069. Blocked: PM-097,
+  PM-260, PM-083 (sources could not be retrieved) and PM-213 (the cited paper
+  defines a different model from the registry row; the row's mechanism is in
+  later papers by the same group, which would be substitutes).
+- Sources: authors' arXiv versions of the registry's own papers (PM-169,
+  PM-166, PM-030, PM-181, PM-039, PM-116, PM-173, PM-176); the published
+  article from a repository (PM-040 from HAL, PM-120 from Caltech's
+  repository); copies of the published article on university course pages
+  (PM-072, PM-069) and page images from PubMed Central (PM-187) (O-12).
+  PM-282 was built from Part 1 of its source only, the part the author
+  offers openly; it defines the model and every formula used (O-11).
+- The three neural sources each define a single unit, not a network. They
+  are implemented as single units without a network; no coupling was
+  invented (O-13). PM-040 and PM-176 likewise run without a network because
+  their sources define none; PM-173 runs on a network only, as in its source.
+- PM-187: the caption of Fig. 9 prints V2 = -15. With that value no
+  oscillation exists at any current of the figure; +15, as in three other
+  figures of the paper, reproduces it and is the default (O-14).
+- PM-120: three recall statistics of the paper do not reproduce
+  (REGISTRY_ISSUES 10.F.3); the model matches an exact calculation, a separate
+  implementation, and the paper's stability figures for 5 and 10 memories.
+- New rule kinds: field sweep and threshold unit (E1), transport (E9: the
+  exclusion process, zero-range process and loss network). The other models
+  extend existing rules: the linear rule (adjacency operator, growth, a
+  natural end time, reweighted walks), the agent rule (three rule sets), and
+  three ODE systems with a hook that tracks maxima along the solution.
+- One existing test was changed: the E12 substrate assertion now compares
+  each spec's substrates with those its rule functions declare.
+- Ghostscript was installed in the container to render one PostScript
+  source; it is not a dependency of the library.
+
+## D-050 Batch 8: eighteen more models attempted
+
+- Fifteen models were implemented and verified and three were blocked.
+  Implemented: PM-026, PM-256; PM-193, PM-277, PM-162; PM-091, PM-135,
+  PM-137; PM-212, PM-257; PM-154, PM-246, PM-199; PM-052, PM-104. Blocked:
+  PM-217 (source could not be read), PM-239 and PM-238.
+- PM-239 and PM-238 were built and then removed. In both, the source leaves
+  rules of the simulation open (PM-239: how rates and time are counted;
+  PM-238: the shape of vision, movement, jail) and with the most literal
+  reading the paper's central result did not appear (PM-239: the extinction
+  curve of Fig. 2b; PM-238: the outbursts of Run 2). Choosing a reading by
+  fit would be guessing, so nothing for either is in the repository; the
+  trial code is kept outside it (REGISTRY_ISSUES 11.E.1, 11.D). This is a
+  stricter line than batches 6 and 7 took, where a model stayed when its
+  rule was fully stated and only some published numbers failed.
+- PM-104 stays implemented although Table 1 of its source does not follow
+  from the rule its text states (11.D): the rule itself is stated in full,
+  and the checks are exact calculations and a second implementation (O-19).
+- Sources: published open-access articles (PM-104, PM-091 from Caltech's
+  repository, PM-154 from HAL, PM-026 from a university library scan, PM-052
+  from a scan on an author-run site); authors' arXiv versions of the
+  registry's own papers (PM-256, PM-193, PM-277, PM-212, PM-257, PM-246,
+  PM-199); working-paper versions of the cited articles (PM-135 Bank of
+  England WP 264, PM-137 the November 2011 draft), whose differences from
+  the journal texts are unknown (O-18); a course-page copy (PM-162).
+- PM-257: the registry's DOI is Dragulescu and Yakovenko (2000), while the
+  row's key parameter, the saving propensity, is the subject of Chakraborti
+  and Chakrabarti (2000). The cited paper states the saving rule in its
+  Sec. VII, and the model is built from that statement alone.
+- PM-091: the failure cost printed for the simulations (Sec. III.B) does
+  not reproduce Fig. 2; the rule of Sec. III.A does and is the default. The
+  printed rule remains selectable. Table 1 is not reproduced exactly (O-20).
+- PM-193: the source redraws its random graph each period; that is what is
+  implemented, so the model takes no input network. PM-277: exponents for
+  a > 1 are not reproduced and no test asserts them.
+- Models that run without a network because their sources define none:
+  PM-026, PM-256 (mean-field form and network form both from the source),
+  PM-193, PM-257, PM-052, PM-154, PM-246, PM-199.
+- New rule kinds: urn contagion and pair exchange (E1), vehicles on cells
+  (E1), cluster demand and extinction (E10). E4 gained a fixed-step
+  stochastic integrator and three systems; E11 two clearing processes; E3 a
+  holdings operator; E12 two rule sets and directed networks per rule.
+- Parameter defaults marked as chosen, each with its reason in the spec:
+  PM-212 starting urns (1 red, 1 black), PM-257 saving 0, PM-052 p = 0.75,
+  PM-154 slowdown 0.5 (read from a label inside Fig. 6), PM-199 ring size,
+  vehicle count and perturbation.
+
+## D-051 Owner's answers after batch 8 (2026-12-12)
+
+- **O-20 closed.** The owner confirmed the PM-091 default failure cost (share
+  of the asset, Sec. III.A).
+- **O-21 closed.** The owner confirmed building PM-257's saving rule from
+  Sec. VII of the cited paper.
+- **O-18 closed.** No journal texts were supplied and the owner confirmed the
+  item, read as accepting the working-paper copies (PM-135, PM-137) and the
+  course-page copy (PM-162).
+- **O-17 closed.** PM-239, PM-238 and PM-217 stay blocked.
+- **O-19 closed.** PM-104 and PM-277 stay verified against exact
+  calculations, with their non-reproduced published numbers recorded and not
+  asserted.
+
+## D-052 Batch 9: eighteen more models attempted
+
+- Seventeen models were implemented and verified and one was blocked.
+  Implemented: PM-014, PM-191; PM-204, PM-033, PM-168; PM-313, PM-314,
+  PM-236; PM-163, PM-265, PM-312; PM-206, PM-185, PM-184; PM-124, PM-189,
+  PM-156. Blocked: PM-099.
+- PM-099 was tried and removed under the line of D-050: the text says only
+  susceptible individuals receive doses, while the paper's Eq. 3, which it
+  calls exact, holds only if everyone does; the memory of the starting
+  individuals is not given either (REGISTRY_ISSUES 12.A.1, O-22).
+- Models kept although some published numbers do not reproduce, because
+  their rule is stated in full and the central result does reproduce (none
+  of the failed numbers is asserted): PM-191 (the lifetimes of Fig. 2d),
+  PM-189 (late-run quantities and the giant-component share at larger m;
+  a one-at-a-time removal order, not in the text, comes closer: O-24),
+  PM-124 (the Bohman-Frieze window of Fig. 2A, about 10% low), PM-314
+  (Fig. 4d), PM-236 (Fig. 3C for h below 7), PM-312 (a few table entries in
+  the second digit).
+- PM-163: the source is a review that says there is no single Ross-Macdonald
+  model. Three of its four listed forms are implemented, chosen by a
+  parameter; the default form and all numerical defaults except v are the
+  implementer's and marked so. The delay form is not implemented (O-23).
+- PM-265: the source's game is static. The SIR model runs at a fixed uptake
+  (default: the stable uptake of the game); the game's formulas are in
+  `unde.analytic`. No uptake dynamics from later papers were used.
+- PM-312: the source gives no rate constants. All equal is the most literal
+  reading and reproduces the Hill coefficients 1.0, 1.7 and 4.9.
+- Sources: authors' arXiv versions of the registry's own papers (PM-014,
+  PM-204, PM-033, PM-168, PM-313, PM-314, PM-206, PM-185, PM-184, PM-189,
+  PM-156); published open-access articles (PM-236, PM-163, PM-312 as page
+  images); an authors' manuscript from a university repository (PM-265);
+  copies on an author's own pages (PM-124, and PM-191 with the publisher's
+  open supplement) (O-25).
+- Models that run without an input network because their sources define
+  none: PM-313, PM-236, PM-163, PM-265, PM-312, PM-185, PM-184, PM-124,
+  PM-189. PM-014 needs a two-layer network.
+- New rule kinds: awareness-epidemic, failure-recovery, opinion-update and
+  self-avoiding-walk (E1), walker-load (E3), tipping-cascade (E4),
+  growth-overload (E7), packet-routing (E9), edge-choice (E10). The ODE
+  engine gained an `advance` hook for systems that step themselves and a
+  per-system solver method and Jacobian.
+- A subagent reported that one fetch with a crawler user-agent was refused
+  by the permission system and not repeated; the article was read from
+  PubMed Central page images instead.
+
+## D-053 Batch 10: eighteen more models attempted
+
+- Fourteen models were implemented and verified and four were blocked.
+  Implemented: PM-010, PM-101, PM-266; PM-241; PM-195, PM-228, PM-242;
+  PM-270; PM-250, PM-255, PM-211; PM-316, PM-278, PM-291. Blocked: PM-205,
+  PM-190, PM-315, PM-269.
+- Blocked under the line of D-050 after trials (trial code is outside the
+  repository): PM-205 (the supplement's diode current cannot be right, and
+  no reading of it gives both of the paper's sizes; 13.B.2), PM-190 (the
+  size of the uniform level, the source strength and what a removal does to
+  the flow are open, and the literal reading gives no cascades at all;
+  13.B.3), PM-315 (simulated as stated, the start is two large groups, not
+  the paper's mainstream and two extremist groups, and the central result
+  does not appear; 13.D).
+- PM-269 is blocked because the source could not be read: every plain
+  request was refused, and a summarising reader's answers are not a reading.
+- PM-266 is kept although its running text was read only through a
+  summarising fetch tool; the equations and the four figures were read
+  directly as images, and the computed wave speeds and cluster spacing match
+  Figs. 2b and 3a. The spec says `read="sections"`. This is weaker than the
+  rule for PM-269, where nothing but the abstract was seen directly (O-26).
+- Models kept although some published numbers do not reproduce or could not
+  be tried, because their rule is stated in full (none of these numbers is
+  asserted): PM-195 (the printed variance of Eq. 3 is an algebra slip:
+  mean-to-variance ratio 31.1 simulated against 6.947 printed; O-27),
+  PM-228 (the fits need the data), PM-270 (Table 1 and Figs. 4, 5 need the
+  unpublished per-song inputs; appeal, quality and availability defaults
+  are chosen; O-28), PM-266 (Fig. 2a: the caption's values allow no growth,
+  probably a misprint), PM-241 (the caption and the text of Fig. 2a differ;
+  "a few percent" is 8%), PM-278 (Fig. 1 does not follow the written rule;
+  the text was followed; largest cascades on current reconstructions exceed
+  the paper's; O-30), PM-291 (exponents), PM-250 (the rank exponent is
+  approached slowly; see below), PM-255 (levels on a different network),
+  PM-211 (N = 32 just below the range of Eq. 4), PM-316 (Fig. 3e-h).
+- Readings chosen where the source's words leave a point open and the
+  central result then reproduces: PM-010 (one renewal process per link),
+  PM-101 (the order of recovery and infection in a step was settled from
+  the figures; O-29), PM-211 (sgn(0) = +1; "leave unchanged" does not
+  reproduce the paper), PM-291 (time step 0.01, avalanche size), PM-250
+  (pure power laws above 1), PM-242 (one chosen member of the source's
+  class of models).
+- PM-250: one test case was changed after it failed (gamma = 0: rho = 0.6
+  and ranks 10 to 300 gave 0.418 +- 0.006 against 0.4; the case now uses
+  rho = 0.3 and ranks 30 to 1000). The value moved towards 0.4 with more
+  moves, so the change is to a range where the asymptotic law holds, but it
+  is a change after a failure and is recorded as such (13.E.1, O-31).
+- Parts not implemented: PM-101 greedy routing and bounded delivery; PM-255
+  the liquidity market and the source's network generator; PM-270
+  Experiment 1; PM-266 the two-dimensional strain space; PM-278 the null
+  model and the supernode decomposition; PM-291 the sandpile and the
+  mean-field equation as models.
+- Sources: authors' arXiv versions of the registry's own papers (PM-101,
+  PM-250, PM-211, PM-291, PM-205, PM-190, PM-315); published open-access
+  articles (PM-270, PM-316, PM-278 at PubMed Central); a university
+  repository copy of the typeset article (PM-010, PM-241); the authors'
+  working-paper version (PM-255, Federal Reserve Bank of New York Staff
+  Report 259; the journal text was not compared; O-32); PM-266 as above.
+  No request was disguised to pass a publisher's access check.
+- Models that run without an input network because their sources define
+  none: PM-266, PM-241, PM-195, PM-228, PM-270, PM-250, PM-211,
+  PM-316, PM-291. PM-278 needs a directed reaction network.
+- New rule kinds: renewal-contagion, traffic-epidemic, popularity-market,
+  activity-rewiring and activity-energy (E1), discounted-growth,
+  cascading-poisson and spike-chain (E5), flux-cascade (E8), exploration-return and payment-queue (E9).
+  New ODE systems: multi-strain, fire-diffuse-fire, attention-competition.
+
+## D-054 Owner's answers after batch 10 (2026-12-12)
+
+- **O-26** PM-266 stays: a source whose equations and figures were read
+  directly and whose running text was read through a summarising fetch is
+  accepted for this model.
+- **O-27** PM-195 stays with the rule as stated; the paper's printed
+  variance is not asserted.
+- **O-28** PM-270 stays with its chosen appeal, quality and availability
+  defaults and no paper number checked.
+- **O-29** PM-101: the within-step order of recovery and infection settled
+  from the figures is accepted.
+- **O-30** PM-278: the written rule holds where Fig. 1 differs from it.
+- **O-31** PM-250: the changed test case for gamma = 0 is accepted.
+- **O-32** PM-255: the authors' staff report is accepted as the source.
+- **O-33** PM-315 may be built with a three-group start given as parameters
+  marked "chosen". It is built with batch 11.
+
+## D-055 Batch 11: eighteen more models attempted, and PM-315
+
+- Fifteen of the eighteen were implemented and verified and three were
+  blocked. Implemented: PM-148, PM-167, PM-321; PM-320; PM-164, PM-144,
+  PM-196; PM-209, PM-210, PM-286; PM-136, PM-226, PM-192; PM-159, PM-311.
+  Blocked: PM-065, PM-247, PM-215. PM-315, blocked in batch 10, was built
+  after the owner's answer to O-33 (D-054).
+- PM-315: the three-group start (15% of agents at 0 and at 1, the rest at
+  0.5) is chosen; 15% was picked partly because the relaxation time of
+  regime II then depends only weakly on the population size, as the source
+  says. The three regimes come out as the source describes; the exponential
+  growth of the regime I relaxation time could not be measured (14.G.1).
+- Blocked under the line of D-050 after trials: PM-065 (the force law is
+  stated in full, but entry rule, start and time step are open and lanes do
+  not form under the literal reading; 14.B.2), PM-247 (room, crowd, door
+  and static field are not stated; a trial gives evacuation times about 1.8
+  times the paper's and no optimal decay; the second variant lacks a
+  preference matrix; 14.B.3). PM-215 is blocked because the model is a
+  replay of a day of real flight schedules that are not in the paper
+  (14.F.1).
+- Models kept with a part removed or a result not reproduced (none
+  asserted): PM-286 (the hopping process is kept; the magnetisation law of
+  Eqs. 9-12 does not follow from the literal per-hop rule and was removed;
+  O-34), PM-321 (Fig. 3: about 9,300 to 10,300 sites against 12,500),
+  PM-136 (Figs. 2, 3 and 4-left reproduce with market impact 1, not the
+  stated 1.0536, which stays the default; O-35), PM-226 (rule only: the
+  trade data are not available and no result of the paper is checked;
+  O-36), PM-210 (time scales agree in order of magnitude; Fig. 4 not run),
+  PM-209 (Fig. 5 exponents not checked; asexual reproduction only), PM-159
+  (the mean-field levels are not followed, in the source's figures as
+  here).
+- Chosen readings and defaults: PM-144 (the source leaves the
+  infectiousness process and the follower distribution to the data; the
+  simulation uses a constant infectiousness and equal follower counts; the
+  estimator and predictor reproduce the paper's error percentiles on the
+  authors' published data in `scripts/seismic_twitter_check.py`, which is
+  not a test because the data are 299 MB; O-37), PM-196 (built from the
+  main text; the supplement could not be fetched; the rate that Eq. 3
+  implies is used where Eq. 2 prints it without m; O-38), PM-159 (mu = 0.5
+  and beta = 0.25 are a fit to figure heights; the source gives only their
+  ratio; O-39), PM-192 (phase -2.0 where the caption prints 2.0, and
+  exponent 0.33 from the caption, because only these give the drawn
+  curve), PM-209 (per-gene couplings), PM-311 (the `contacts` parameter for
+  the boundary and the dividing line between low and high Notch), PM-320
+  (the power family follows the paper's transform, not its misprinted
+  density).
+- Misprints found: PM-148 (star-graph return probability, ring averages),
+  PM-320 (two), PM-144 (the printed kernel constant does not normalise the
+  kernel), PM-286 (Eq. 8), PM-192 (above), PM-210 (range of m).
+- Two existing tests were edited by the packages and checked here:
+  `test_core.py::test_model_lookup_and_search` (PM-136 and PM-226 added to
+  the listed E2 models) and
+  `test_e12_unit.py::test_every_agent_rule_has_rule_functions` (skips the
+  two E12 rule kinds that are not agent rules; unchanged for agent rules).
+- Sources: authors' arXiv versions of the registry's own papers for all but
+  PM-164 and PM-215 (published open-access articles), PM-286 (the journal
+  pages at HAL) and PM-311 (the journal article at the Oxford archive).
+  PM-148 was read in sections.
+- Models that run without an input network because their sources define
+  none: PM-320, PM-164, PM-144, PM-196, PM-209, PM-210, PM-286, PM-192,
+  PM-315. PM-136 needs a directed bank-to-asset network (new generator
+  `bank_asset_random`); PM-226 needs link weights.
+- New rule kinds: rotor-walk, load-propagation, trap-hopping (E1),
+  portfolio-contagion (E2), reaction-diffusion (E4), delayed-offspring and
+  ageing-attachment (E5), catalytic-network and tangled-nature (E12). The
+  linear rule gained `coherent` and `no_return`; the activation rule gained
+  the mechanism `edge-weight-cutoff`. New ODE systems: lateral-inhibition,
+  log-periodic. New agent rule set: shared-medium.
+
+## D-056 Owner's answer after batch 11 (2026-12-12): keep them all as built
+
+The owner answered the open questions O-22 to O-25 and O-34 to O-40 with
+"keep them all as built". Read as: every model stays in the state it has.
+
+- **O-22** PM-099 stays blocked.
+- **O-23** PM-163 keeps its three forms and the chosen default.
+- **O-24** PM-189 keeps simultaneous removal.
+- **O-25** The author-page copies of PM-191 and PM-124 are accepted.
+- **O-34** PM-286 stays without the magnetisation law.
+- **O-35** PM-136 keeps the stated market impact 1.0536 as its default.
+- **O-36** PM-226 stays with the rule verified and no paper result checked.
+- **O-37** PM-144 keeps its simulation with constant infectiousness.
+- **O-38** PM-196 stays, built from the main text.
+- **O-39** PM-159 keeps mu = 0.5 and beta = 0.25.
+- **O-40** PM-065 and PM-247 stay blocked. (This is the reading of "as
+  built" for two models that were not built; if the owner meant to allow
+  them with chosen settings, they can be built in a later batch.)
+
+## D-057 Batch 12: eighteen more models attempted
+
+- Fourteen models were implemented and verified and four were blocked.
+  Implemented: PM-114, PM-272, PM-303; PM-102, PM-305, PM-273; PM-221,
+  PM-323; PM-143, PM-145; PM-254, PM-252; PM-245, PM-249. Blocked: PM-084,
+  PM-310, PM-225, PM-230.
+- Blocked because the source could not be read: PM-084 (the 1948 note is
+  behind access checks; the readable 1950 RAND paper by the same authors is
+  a later paper, a substitute; 15.D.3), PM-310 (no open file; 15.C.1),
+  PM-230 (all copies behind access checks; 15.F.1). For PM-084 and PM-230 a
+  fetch of an Internet Archive snapshot was refused by the session's
+  permission system and not retried another way. For PM-310 the
+  repository's public API was asked, undisguised, after its web page showed
+  an automated-access check; it refused the file.
+- PM-225 is blocked under the line of D-050: the equations as printed make
+  output explode; only a non-literal reading comes near the paper's Table 3
+  (15.E.5).
+- Printed equations corrected, with measurements for both forms (O-41):
+  PM-252 (the price uses the noise trader's weight of the new step, as the
+  paper's own market clearing requires; the policy rule has a minus sign,
+  as the paper's text says; with these the ranges of Fig. 5 reproduce).
+- Models whose source has no numbers or no simulation, so that defaults or
+  the numerical method are chosen: PM-254 (all six defaults; read as the
+  1998 working paper; O-42), PM-245 (the source is an equation; ring,
+  spacing, step and the form of the nonlinear term are chosen so that the
+  stationary state is the linear one, which the source states for one
+  dimension; exponent 0.315 +- 0.016 against 1/3; O-43), PM-221 (no
+  simulated number is published; noise convention chosen), PM-272 (the
+  two-action example only; starting beliefs chosen; O-44).
+- PM-305: the source's only dynamic, simultaneous best replies, alternates
+  between two profiles from every generic start (1600 of 1600 trial runs);
+  the theorems on equilibria and stability verify (O-45).
+- PM-303: the source has no network; its procedure is run unchanged on the
+  N-person game in which each node plays one matrix game with every
+  neighbour (O-46).
+- PM-143 is the process of PM-196 with the source's estimation and
+  prediction formulas; its immediacy and longevity defaults come from the
+  PM-196 source (O-47). PM-145 is a deterministic recursion kept under E5.
+- Published numbers not reproduced and not asserted: PM-323 (Fig. 5: 14.69
+  against 15.58 km at generation 12; the placing of the point source on the
+  grid is open), PM-145 (the second example of Fig. 2a: 1.0007 against
+  1.88), PM-252 (the border of Fig. 7), PM-273 (P = 10: 0.2 points high),
+  PM-102 (Sec. 6 needs data sets and seed selection, not attempted).
+- Tests whose first version was wrong and was corrected by its author, with
+  the model unchanged: PM-305 (Theorem 2), PM-303 (two), PM-252 (one
+  threshold replaced by a check derived from the figure), PM-245 (the exact
+  lattice exponent), PM-254 (inputs). None loosens a claim of a source.
+- Sources read from copies other than those listed, because the listed
+  repositories refused plain requests: PM-305 (a course page), PM-273 (an
+  author's page), PM-114 and PM-303 (dklevine.com scans), PM-221 (HAL),
+  PM-145 and PM-252 (arXiv) (O-48).
+- Models that run without an input network because their sources define
+  none: PM-273, PM-221, PM-323, PM-143, PM-145, PM-252, PM-245.
+- New rule kinds: matrix-game, neighbour-learning, best-response,
+  tag-donation (E1), signed-cascade (E2), integrodifference and
+  leverage-cycle (E4), intensity-recursion (E5), deposit-run (E11),
+  adaptive-flow (E13). New ODE systems: epileptor, interface-growth.
+
+## D-058 Batch 13 started on the owner's instruction
+
+- The owner asked for the next batch of 18 without answering O-41 to O-49;
+  those stay open and the batch 12 models stay as built until answered.
+- Batch 13 attempts PM-301, PM-304, PM-234; PM-263, PM-262, PM-227; PM-253,
+  PM-318, PM-258; PM-150, PM-151, PM-229; PM-081, PM-127, PM-128; PM-322,
+  PM-041, PM-043, chosen because an open copy of each source is listed.
+
+## D-059 Batch 13: eighteen more models attempted
+
+- Ten models were implemented and verified and eight were blocked.
+  Implemented: PM-301, PM-304, PM-234; PM-262; PM-253; PM-150; PM-081;
+  PM-322, PM-041, PM-043. Blocked: PM-263, PM-227, PM-318, PM-258, PM-151,
+  PM-229, PM-127, PM-128.
+- Blocked because the source could not be read: PM-258 (16.C.3).
+- Blocked because the cited text does not state the model: PM-151 (the
+  paper describes software and prints no hydraulic equations; 16.D.2),
+  PM-229 (a report of measurements; the dynamics are in other papers;
+  16.D.3), PM-127 and PM-128 (a review giving a paragraph each; 16.E.2,
+  16.E.3).
+- Blocked under the line of D-050 after a trial of the literal reading:
+  PM-263 (Fig. 1 not reproduced under six readings; 16.B.2), PM-227 (eight
+  open rules; sizes of Table 4 not reproduced and two results reversed;
+  16.B.3), PM-318 (no downward spread of bankruptcies; 16.C.2).
+- Kept although a rule is open or a result is outside what was built, each
+  a question for the owner: PM-262 (the placing of experts is open; the
+  shape of Figs. 3-4 reproduces, the levels do not; O-50), PM-081 (the cost
+  function is corrected from the paper's text; only the fast cascade on a
+  fixed network; the power tails of Sec. V need data the paper does not
+  give; line-outage counts about twice the paper's; O-51), PM-150 (the
+  equations are the source's; node kinds, admittance matrix and Newton's
+  method are the standard readings, not stated in the source; O-52),
+  PM-253 (a static game; the revision of the anticipation until confirmed
+  is the implementers' reading of the equilibrium; all six defaults chosen;
+  O-53).
+- Read from the authors' working papers because the articles could not be
+  fetched; differences from the printed articles are unknown: PM-301
+  (Caltech WP 1003; its tables are not in that version), PM-304 (Barcelona
+  WP 178), PM-234 (PIER WP 10-005; the article has a fourth author and was
+  revised; O-54), PM-262 (MERIT memorandum 1999), PM-043 (the author's
+  manuscript) (O-55).
+- Models narrower or other than the registry row: PM-043 runs only on
+  square and cubic lattices, as the source's method is defined (O-56);
+  PM-041 has the vertex-based equation as the main rule and the paper's
+  edge-based equation as a variant; PM-301 is run as a network game, which
+  the source does not have; PM-304 is a static equilibrium, its steps are
+  walk lengths.
+- Misprints found and tested: PM-304 (footnote 20's bound), PM-041 (two
+  signs), PM-322 (Eq. 2.2), PM-081 (captions of Figs. 3-4, Eq. 4, Table I).
+- Partial readings: PM-322 (the survey's sections on reinforced walks
+  only), PM-127/PM-128 (the review's sections on those models only).
+- Existing code changed by packages: the matrix-game rule gained the
+  procedure `attraction` and its `start` field became optional with a
+  validator; the pre-run check now asks two more packages for blocking
+  conditions; `test_core.py::test_model_lookup_and_search` gained PM-253.
+- New rule kinds: reinforced-walk (E1), demand-deposit (E2),
+  complements-game (E3), social-learning and graph-wave (E4),
+  dispatch-cascade (E7), fast-marching (E10), ac-power-flow (E13); new E12
+  model knowledge-barter.
+
+## D-060 Batch 14 started on the owner's instruction
+
+- The owner asked for another batch of 18 without answering O-41 to O-57;
+  those stay open and the models stay as built until answered.
+- Only seven not-started models still had an open copy of their source
+  listed (PM-037, PM-096, PM-103, PM-130, PM-142, PM-264, PM-268). The
+  other eleven were chosen among rows with no open copy listed because an
+  authors' copy of the same paper is likely to exist (arXiv, an author's
+  page, a journal that has since opened its archive): PM-016, PM-129,
+  PM-140, PM-155, PM-208, PM-222, PM-223, PM-235, PM-275, PM-290, PM-292.
+  The rule is unchanged: the same paper read by a plain request, or the
+  model is blocked.
+
+## D-061 Batch 14: eighteen more models attempted
+
+- Twelve models were implemented and verified and six were blocked.
+  Implemented: PM-235, PM-290, PM-268; PM-140; PM-223; PM-275, PM-292;
+  PM-129, PM-016; PM-264, PM-096, PM-103. Blocked: PM-142, PM-222, PM-155,
+  PM-208, PM-037, PM-130.
+- Blocked because the source could not be read: PM-222 (17.B.3), PM-155
+  (17.C.1), PM-037 (17.D.3). For PM-155 the session's network refused the
+  host of an archive snapshot, and for PM-037 one command of lookups was
+  refused by the permission system; neither was tried another way.
+- Blocked because the cited text does not state the model: PM-130 (the
+  review gives one paragraph; 17.E.3), PM-142 (the article is closed; the
+  authors' earlier discussion paper has another title, leaves rules open
+  and has only results on licensed data; 17.B.2).
+- Blocked under the line of D-050: PM-208 (the predictor set is "etc.";
+  the six named predictors give cycles and a mean of 51 to 56, not the
+  paper's 60; 17.C.3).
+- Kept with a reading or completion that is the implementers', each a
+  question for the owner:
+  PM-129 (step 4(b) of the simulation has two readings; the main rule is
+  the one that reproduces the paper's 0.05, 85% and 96%; the literal one is
+  a variant and gives 0.0456 and 70%; O-58),
+  PM-223 (the rule is the cited paper's restatement of an earlier model;
+  all defaults chosen; the mean-field spread of Eq. 1 is not reproduced,
+  59 to 76% of it under the reading used; O-59),
+  PM-290 (the source has no example: cost functions, start and step are
+  chosen; O-60),
+  PM-140 (own use is a parameter and a sector without suppliers uses its
+  own product, forced by the network type; link direction follows the
+  definition of w_ij, against one sentence of the paper; O-61),
+  PM-103 (the two models stated in full are built, not the paper's own
+  proposal, whose scaling factors are open; all defaults chosen; O-62),
+  PM-096 (the source is a review; only the process it writes out in full
+  is built; five of six defaults chosen; O-63).
+- Read from the authors' own versions, the printed articles not compared:
+  PM-140 (working paper of October 2011), PM-290 (manuscript of 2007),
+  PM-268, PM-096, PM-129, PM-223 (arXiv versions). Read from copies of the
+  printed article on authors' pages: PM-235, PM-264, PM-275. (O-64)
+- Partial readings: PM-235 (Secs. I-III and VI), PM-264 (Secs. 1-3.5, 5.1),
+  PM-096 and PM-103 (the sections on the parts built).
+- Published statements not reproduced and not asserted: PM-275 (a wave of
+  8 crests for every F below 4: 7 crests at F = 3.2 and mixtures above 3.7;
+  chaos begins between 4.1 and 4.5, not at 4.0), PM-292 (states a and b
+  vanish above lambda = 0.334, not "slightly above 1/4"; Table I's 1.76 is
+  1.791), PM-264 (R_G 0.8006 against 0.8014), PM-223 (Eq. 1; Eq. 2 not
+  checked).
+- Misprints found: PM-129 (Eq. 23), PM-140 (Definition 1), PM-292 (Table
+  I), PM-268 (three), PM-096, PM-275 (a caption).
+- Existing code changed by packages: `ActivationRule` gained two optional
+  topic fields and the E2 engine a branch for them (PM-103; the earlier E2
+  verification tests pass); `OdeRule` gained two systems; the pre-run
+  check asks three more packages for blocking conditions;
+  `test_core.py::test_model_lookup_and_search` gained PM-103 and PM-016
+  (a merge of the two one-line additions, done by hand).
+- New rule kinds: two-level-mixing (E1), transmission-delay (E2),
+  gossip-averaging, consensus-subgradient, expressed-private-opinion and
+  production-network (E3), spatial-hawkes (E5), influence-graph (E6),
+  order-book (E9). New ODE systems: lorenz96, stommel.
+
 ## Open, needs the owner's decision
 
 - **O-1** Resolved, see D-020.
@@ -500,3 +1042,68 @@ Each is also recorded in the model's spec.
   of Eisenberg–Noe.
 - **O-7** PM-038 Jackson network is blocked (paywalled, no open copy listed):
   supply the paper, approve a substitute, or leave blocked.
+- **O-8** PM-013 Cooperative epidemic is implemented as a per-link process on
+  a network, which the source does not define (D-048). Accept, restrict it
+  to the source's rate equations, or block it.
+- **O-9** PM-077 Invasion percolation was read from a copy of the published
+  article on a university site because the publisher refused access. Accept
+  that copy or supply the article.
+- **O-10** PM-070 FitzHugh–Nagumo is blocked (source not readable; its
+  abstract describes a single membrane, not a network): supply the paper and
+  say which paper defines the network coupling, or leave blocked.
+- **O-11** PM-282 Loss network was built from Part 1 of Kelly (1991) only.
+  Accept, supply the full article, or block it.
+- **O-12** PM-072, PM-069 and PM-187 were read from copies of the published
+  articles on course pages and from PubMed Central page images, and PM-120
+  from a repository copy. Accept these copies or supply the articles.
+- **O-13** The neural rows (PM-072, PM-187, PM-069) ask for networks; their
+  sources define single units, which is what is implemented. Say which paper
+  defines the network coupling if a network version is wanted.
+- **O-14** PM-187: confirm reading V2 = +15 where the Fig. 9 caption prints
+  -15.
+- **O-15** PM-213: correct the row's source to the paper that defines the
+  threshold model, or change the row to the cited paper's model.
+- **O-16** PM-097, PM-260, PM-083 are blocked on unreadable sources: supply
+  the papers or approve substitutes.
+- **O-41** PM-252: accept the two corrected equations, or block the model.
+- **O-42** PM-254: accept the chosen defaults and the working-paper source.
+- **O-43** PM-245: accept a model whose numerical method and defaults are
+  all chosen, or block it.
+- **O-44** PM-272: is the two-action example enough, or is the multi-action
+  case wanted.
+- **O-45** PM-305: keep the simultaneous best-reply dynamic although it
+  never settles from a generic start, or block it.
+- **O-46** PM-303: accept the network game as the way to run the source's
+  procedure.
+- **O-47** PM-143: accept it as a second model on PM-196's process.
+- **O-48** Accept the third-party and author-page copies named in D-057.
+- **O-49** PM-084, PM-230, PM-310: supply the papers, permit reading the
+  Internet Archive snapshots, or approve the 1950 RAND paper for PM-084.
+- **O-50** PM-262: keep it with the expert placing chosen and the published
+  levels not reproduced, or block it.
+- **O-51** PM-081: accept the corrected cost function and the scope (fast
+  cascade only), or block it.
+- **O-52** PM-150: accept the standard readings named in 16.D.1, or block it.
+- **O-53** PM-253: accept the confirmed-anticipation run and six chosen
+  defaults for a static source, or block it.
+- **O-54** PM-234: is the 2010 working paper the same paper as the 2012
+  article with a fourth author.
+- **O-55** Accept the working-paper and manuscript versions named in D-059.
+- **O-56** PM-043: keep a lattice-only model in the catalogue.
+- **O-57** PM-151, PM-229, PM-127, PM-128: name other sources (for PM-229
+  the paper itself points to Daganzo 2007; for PM-127 to Chen, Thorp and
+  Dobson 2005), or leave blocked. PM-258: supply the paper.
+- **O-58** PM-129: which reading of the simulation step is the main rule.
+- **O-59** PM-223: keep it on the cited paper's restatement with Eq. 1 not
+  reproduced, or block it until the papers that define the model are
+  approved as sources.
+- **O-60** PM-290: accept chosen cost functions, start and step, or block.
+- **O-61** PM-140: accept the completion for own use and the link direction.
+- **O-62** PM-103: are the two fully stated models enough without the
+  paper's own proposal.
+- **O-63** PM-096: accept a model built from a review's worked case.
+- **O-64** Accept the author versions named in D-061.
+- **O-65** PM-222, PM-155, PM-037: supply the papers. PM-208: name a source
+  that lists the predictors (the paper points to Arthur 1992). PM-142:
+  supply the article's Methods and say whether the authors' code may
+  settle open points. PM-130: name another source or leave blocked.

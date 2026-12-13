@@ -8,7 +8,7 @@ run on a **substrate** (a network), by one of 13 generic **engines**. The
 catalogue of 323 models comes from the registry workbook bundled with the
 package.
 
-**State: Phase 5 of 5.** 36 models are implemented from their source papers
+**State: Phase 5 of 5 complete; the catalogue is being extended.** 165 models are implemented from their source papers
 and verified against known results, with at least one model on each of the 13
 engines: epidemics, cascades, random walks and opinion averaging (E1-E3);
 ODEs, including oscillators on a network and opinions on a changing network
@@ -20,8 +20,8 @@ interdependent networks, networks of groups, activity-driven networks, and no
 network at all. Three network problems are solved in `unde.problems`. A web
 interface lets you browse all 323 models, build a network, set up an
 experiment, watch it run, study the rare outcomes of an ensemble and compare
-saved results, with guided walkthroughs for a first visit. Three models are
-blocked on their sources and 284 are not started; `docs/STATUS.md` gives the
+saved results, with guided walkthroughs for a first visit. Thirty-six models are
+blocked on their sources and 122 are not started; `docs/STATUS.md` gives the
 state of every model and the reason.
 
 ## Install and try
@@ -161,7 +161,7 @@ uv run mypy src
 uv run unde status --write docs/STATUS.md
 uv run unde bench
 cd web && npm run build      # type-checks and builds the front end
-node web/e2e/flow-mouse.cjs  # browser tests (six scripts in web/e2e); need Playwright and a running service
+node web/e2e/flow-mouse.cjs  # browser tests (seven scripts in web/e2e); need Playwright and a running service
 uv run --group docs mkdocs serve   # the documentation site
 ```
 

@@ -9,7 +9,9 @@ in :data:`MODELS` under the name the spec's rule refers to.
 
 The agents are not nodes of a network (substrate ``none``).  Their number is
 ``InitSpec.count``; a model may also accept an explicit initial vector
-(``InitSpec.values``).
+(``InitSpec.values``).  A model that says so (``AgentModel.substrates``) also
+runs on a static network; its agents are then the nodes, and the model decides
+what the links mean.
 """
 
 from __future__ import annotations
@@ -47,6 +49,16 @@ class AgentModel:
     row: Callable[[SteppedState], list[float]]
     scalars: Callable[[SteppedState], dict[str, Any]]
     node: Callable[[SteppedState], dict[str, NDArray[Any]]]
+    #: substrate kinds the model is defined on
+    substrates: tuple[str, ...] = ("none",)
+    #: precomputation on the substrate (the result becomes ``Compiled.data``), if any
+    prepare: Callable[[ModelSpec, Any, Params], dict[str, Any]] | None = None
+    #: whether the model is defined on directed networks as well (a link then has a meaning
+    #: that depends on its direction, which the model states)
+    directed: bool = False
+    #: initial-condition modes of the model when they differ from the engine's
+    #: (empty: the model has no free initial condition, not even a number of agents)
+    init_modes: tuple[str, ...] | None = None
 
 
 def _count(init: InitSpec, what: str) -> int:
@@ -242,7 +254,7 @@ class AgentEngine(SteppedEngine):
     default_max_steps = 1_000
     time_label = "Step"
     threaded = True  # the kernels release the GIL
-    substrate_kinds = ("none",)
+    substrate_kinds = ("none", "static")
     #: what the interface offers; from Python, models that say so also accept ``values``
     init_modes = ("random",)
 
@@ -253,6 +265,19 @@ class AgentEngine(SteppedEngine):
 
     def check_params(self, spec: ModelSpec, params: dict[str, Any], rule: Any) -> None:
         self._model(rule).check(spec, params)
+
+    def allows_directed(self, rule: Any) -> bool:
+        return self._model(rule).directed
+
+    def init_modes_for(self, rule: Any) -> tuple[str, ...]:
+        modes = self._model(rule).init_modes
+        return self.init_modes if modes is None else modes
+
+    def _check(self, spec: ModelSpec, graph: Any, params: dict[str, Any], rule: Any) -> dict[str, Any]:
+        model = self._model(rule)
+        if graph.kind not in model.substrates:
+            raise ValueError(f"{spec.id}: this model does not run on {graph.kind} substrates")
+        return {} if model.prepare is None else model.prepare(spec, graph, params)
 
     def series_names(self, compiled: Compiled) -> tuple[str, ...]:
         return self._model(compiled.rule).series

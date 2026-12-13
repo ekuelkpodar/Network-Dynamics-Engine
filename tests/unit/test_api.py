@@ -40,7 +40,7 @@ def test_catalogue_lists_all_models_with_states(client: TestClient) -> None:
     for r in rows:
         by_state[r["state"]] = by_state.get(r["state"], 0) + 1
     assert by_state == meta["state_counts"]
-    assert by_state["blocked"] == 3 and by_state["not started"] == 284
+    assert by_state["blocked"] == 36 and by_state["not started"] == 122
     assert len(client.get("/api/glossary").json()) == 155
 
 
@@ -451,3 +451,10 @@ def test_activity_driven_network_and_echo_chamber_run(client: TestClient) -> Non
                                             "params": body["params"]}).json()
     assert len(out["steps"]) == 6 and "tanh" in " ".join(out["steps"])
     assert len(out["thresholds"]) == 2 and "α_c" in out["thresholds"][0]
+
+
+def test_models_that_start_from_one_node_say_so(client: TestClient) -> None:
+    """The interface asks for one node, and sends a count of 1, when the rule says so."""
+    for model, single in (("PM-168", True), ("PM-206", True), ("PM-001", False), ("PM-191", False)):
+        rule = client.get(f"/api/models/{model}").json()["spec"]["rule"]
+        assert rule["single_start"] is single, model
