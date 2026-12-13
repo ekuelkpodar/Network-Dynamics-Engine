@@ -2346,7 +2346,6 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | IntegrodifferenceRule
            | DemandDepositRule
            | AdaptiveFlowRule
-           | AdaptiveFlowRule
            | DispatchCascadeRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
