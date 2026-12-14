@@ -111,6 +111,8 @@ def check(model: str, graph: Any, params: dict[str, Any], variant: str | None,
     errors.extend(explain_ecology.blocking(spec, rule, graph, p, max_time))
     from .. import explain_automata  # here, for the same reason
     errors.extend(explain_automata.blocking(spec, rule, graph, p, max_time))
+    from .. import explain_foodwebs  # here, for the same reason
+    errors.extend(explain_foodwebs.blocking(spec, rule, graph, p, max_time))
     from .. import explain_criticality  # here, for the same reason
     errors.extend(explain_criticality.blocking(spec, rule, graph, p, max_time))
     from .. import explain_markets3  # here, for the same reason

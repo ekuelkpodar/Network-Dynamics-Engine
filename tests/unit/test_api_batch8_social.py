@@ -126,10 +126,11 @@ def test_agent_models_say_whether_they_take_directed_networks_and_a_count() -> N
     assert engine.init_modes_for(by_id["PM-052"]) == ("random",)
     assert engine.init_modes_for(by_id["PM-116"]) == ("random",)
     assert engine.init_modes_for(by_id["PM-104"]) == ()
-    # the hook defaults to the engine's own setting everywhere else
+    # the hook defaults to the engine's own setting everywhere else (PM-161: a system of the
+    # differential-equation engine that says itself that it takes directed networks)
     for spec in models.implemented():
         other = engine_for(spec.engine, spec.rule)
-        if isinstance(other, SteppedEngine) and other is not engine:
+        if isinstance(other, SteppedEngine) and other is not engine and spec.id != "PM-161":
             assert other.allows_directed(spec.rule) == other.allow_directed
     directed = directed_random(40, 3.0, seed=1)
     assert simulate("PM-104", directed, max_steps=3).scalars["time_units"] == 3

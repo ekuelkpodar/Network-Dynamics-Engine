@@ -123,6 +123,8 @@ class OdeSystem:
     #: function of (time, state, context) that is positive while the state is in
     #: range.  The run ends with the reason ``size-limit`` where it first reaches zero
     limit: Callable[[float, Vec, dict[str, Any]], float] | None = None
+    #: whether a system on a graph is also defined on a directed graph
+    directed: bool = False
 
 
 # ----------------------------------------------------------------- Bass
@@ -421,6 +423,9 @@ class OdeEngine(SteppedEngine):
     time_label = "Time"
     substrate_kinds = ("none", "static")
     needs_max_time = True
+
+    def allows_directed(self, rule: Any) -> bool:
+        return isinstance(rule, OdeRule) and SYSTEMS[rule.system].directed
 
     def check_params(self, spec: ModelSpec, params: dict[str, Any], rule: Any) -> None:
         """A system without a network is prepared from its parameters alone,
