@@ -254,6 +254,10 @@ RULE_ENGINES.update({("E9", "backpressure"): BackpressureEngine(),
                      ("E1", "random-access"): RandomAccessEngine(),
                      ("E4", "belief-propagation"): BeliefPropagationEngine()})
 
+from .e1_automaton import NeighbourhoodTableEngine  # noqa: E402
+
+RULE_ENGINES[("E1", "neighbourhood-table")] = NeighbourhoodTableEngine()
+
 
 def engine_for(code: str, rule: object) -> Engine:
     """The implementation of engine ``code`` that executes ``rule``."""

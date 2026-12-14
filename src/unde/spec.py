@@ -3336,6 +3336,27 @@ class FundingWithdrawalRule(_Frozen):
     own_haircut: str
     shock: str
     withdrawn: str
+class NeighbourhoodTableRule(_Frozen):
+    """A deterministic cellular automaton on a line of sites: every site holds
+    0 or 1 and all sites change at the same moment, each to the value a fixed
+    table gives for the three values (left neighbour, the site itself, right
+    neighbour) of the step before (engine E1; a ring or an open chain).
+
+    ``rule_number`` names the parameter holding the table as a whole number
+    from 0 to 255: written as eight binary digits, the digits are the new
+    values for the neighbourhoods 111, 110, 101, 100, 011, 010, 001, 000 in
+    that order, so the neighbourhood (l, c, r) reads binary digit 4l + 2c + r.
+    On a ring the first and last sites are neighbours; on an open chain the
+    sites beyond each end are held at 0.  ``density`` names the probability
+    with which each site starts at 1, independently, when the start is drawn
+    at random.
+    """
+
+    kind: Literal["neighbourhood-table"] = "neighbourhood-table"
+    rule_number: str
+    density: str
+
+
 class BackpressureRule(_Frozen):
     """Maximum-weight scheduling by queue differences (backpressure; engine
     E9; a static graph, directed or not: nodes hold queues, links serve them).
@@ -3461,7 +3482,7 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | FeatureCopyRule | RelocationRule
            | GreedyNavigationRule | HeadwayControlRule | PumpedDiffusionRule
            | GroupGameImitationRule
-           | ThresholdReleaseRule
+           | ThresholdReleaseRule | NeighbourhoodTableRule
            | ThresholdPlayRule | FundingWithdrawalRule
            | BackpressureRule | RandomAccessRule | BeliefPropagationRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]

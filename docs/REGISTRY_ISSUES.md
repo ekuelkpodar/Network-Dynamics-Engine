@@ -12912,3 +12912,151 @@ these are listed below and are not asserted by any test.
   network.
 
 ## 21. Found while extending the catalogue (batch 18)
+
+## 21.B automata package
+
+Three rows: PM-180 (Elementary cellular automata, engine E1), PM-232
+(Domany–Kinzel automaton, engine E1) and PM-182 (Manna sandpile, engine E1).
+PM-180 was implemented from the published article, read in part in the scan
+on the author's own site. PM-232 and PM-182 are blocked: no copy of either
+letter could be read. The source-access list had no open copy for any of the
+three.
+
+### 21.B.1 PM-180 Elementary cellular automata: implemented; two published statements do not reproduce; three statements disagree with the paper's own tables
+
+Source read: Wolfram, "Statistical mechanics of cellular automata", Rev. Mod.
+Phys. 55(3), 601-644 (July 1983), the scan of the published article at
+https://www.stephenwolfram.com/publications/academic/statistical-mechanics-cellular-automata.pdf
+(the author's own site; it redirects to files.wolframcdn.com; 45 pages, 71 MB,
+no text layer, read page by page as images). The address first tried on
+content.wolfram.com answered 403 and was left. Read: pp. 601-608, 611-615 and
+621-623 (Sec. I, Sec. II, the first half of Sec. III, the first three pages
+of Sec. IV). Not read: pp. 609-610 (Fig. 8), pp. 616-620, the rest of
+Sec. IV, Sec. V and Sec. VI.
+
+- **Rule (Sec. II, Fig. 1).** Sites on a line with values 0 or 1; the
+  neighbourhood is the site and its two neighbours; all sites are updated at
+  once; the rule is an eight-digit binary number giving the new value for the
+  neighbourhoods 111, 110, 101, 100, 011, 010, 001, 000, quoted by its
+  decimal value. Implemented exactly so, as a new rule kind
+  `neighbourhood-table` of engine E1, for all 256 rules. The source restricts
+  most of its study to the 32 "legal" rules but shows illegal ones in Fig. 7;
+  none is refused.
+- **Boundaries (p. 607, Fig. 9, Sec. IV).** Periodic (a ring) and null (sites
+  beyond the ends held at 0). Both are implemented: `ring(n)` and `path(n)`.
+- **Registry against source.** The row claims static graphs in general
+  ("lattice or graph"). The source defines the model on a line, where a site
+  has a left and a right neighbour; nothing in the pages read defines it on a
+  general graph. The implementation is restricted to a ring or an open chain
+  whose nodes are numbered along the line, and refuses any other network. The
+  row's "Interaction order: Group" and "Deterministic" agree with the source
+  (the only randomness is the disordered starting configuration).
+- **Defaults.** `rule_number` = 90: the rule of Fig. 1, Fig. 2 and Eq. (2.1).
+  `density` = 0.5: Fig. 8 and p. 607. Both from the source.
+- **Chosen by the implementer.** (a) A run ends when a step changes no site;
+  the source's Fig. 3 stops at the first repeated configuration of any period,
+  which would need the whole history; only period 1 is detected. (b) The
+  default limit of 1000 time steps. (c) In the "random" start the count of
+  starting nodes of the general interface is not used; each site is 1 with
+  probability `density`, as the source's disordered configurations are. (d)
+  The scalar `mean_density` averages the T + 1 configurations of times 0 to
+  T; the source's time average on p. 613 is written (1/T) Σ from τ = 0 to T.
+- **Compared and asserted.** Fig. 1 (table of rule 90); Fig. 2 (one step of
+  rule 90, all 19 printed digits); all 256 rules against an independent
+  evaluation; Fig. 4 and Eq. (3.2) (rule 90 from one site is Pascal's
+  triangle modulo two, 2^#1(τ) ones) for 64 steps; rule 150 as the
+  coefficients of (x² + x + 1)^n modulo two for 40 steps; Eq. (3.1) for every
+  rule, exactly, over all configurations of a ring of 8; Eq. (3.3) for rule
+  90 at ρ0 = 0.2 for τ = 0..50 (24 rings of 20000 sites, every point within 5
+  standard errors); limiting density of rule 18: 0.2513 at t = 4000 on
+  200000 sites from ρ0 = 0.2 and 0.5 (source: 1/4; distance from 1/4
+  0.0058, 0.0027, 0.0013 at t = 200, 1000, 4000, falling as t^(-1/2) as the
+  source's kink argument says); rule 182: 0.7487 (source: 3/4); rule 22:
+  0.351 (source: 0.35 ± 0.02); rule 36 at ρ0 = 1/2: 0.0623 (source: about
+  1/16); rule 50: 0.500 (source: 1/2); rule 254: a site is still 0 after τ
+  steps with probability (1 − ρ0)^(2τ+1), exactly; rule 90 on a ring reaches
+  exactly 1/2 of the configurations for N = 7, 9 and 1/4 for N = 6, 8, 10;
+  rules 0 and 204 reach one and all configurations; Hamming distance of rule
+  90 equal to 2^#1(τ) for 100 steps; the 32 legal rules are those of Fig. 3
+  and the additive ones among them are 0, 90, 150, 204.
+- **Did not reproduce (not asserted).**
+  (1) p. 614: "asymptotic densities ρ∞ = 1/4 for the complex nonadditive
+  rules 146, 122, and 126". Rule 146 gives 0.2513 at t = 4000 (agrees). Rules
+  122 and 126 give 0.5015 and 0.5016 (ring of 100000, mean over t = 1500 to
+  3000, starting densities 0.1, 0.5 and 0.9; on 200000 sites at t = 4000:
+  0.5014 for both). The tables of rules 122 and 126 are unambiguous, so the
+  model stays; the explanation text says what the source states and what
+  runs give.
+  (2) Fig. 21 caption: the null configuration "occurs with the largest
+  probability ≃ 0.13" (ring of N = 10, rule 126, ten steps from the
+  equiprobable ensemble). Exact enumeration gives 124/1024 = 0.121 at every
+  time from 2 steps on (counted independently: the 122 rings with no three
+  equal values in a row, which become all 1 and then all 0, plus the two
+  uniform rings). It is the most probable configuration, as the caption
+  says. The test asserts 124 and does not assert 0.13.
+  (3) p. 622: for rule 126 the Hamming distance after a change of one site
+  "tend[s] at large τ to the form H_τ ≃ τ". Measured over 40 random starts on
+  a ring of 2001: the difference had died out in 12 of them by τ = 200; among
+  the other 28 the mean distance at τ = 191 to 200 was 168; the mean over all
+  40 was 56 at τ = 100 and 117 at τ = 200. Linear growth is seen; the factor
+  1 is not. Asserted only loosely (between 0.5 τ and 1.5 τ among the pairs
+  still apart).
+- **Statements that disagree with the paper's own tables (misprints or loose
+  wording; the tables were followed).**
+  (1) p. 603, as read from the scan: "rule 18 is equivalent to s+ = s ∨ (s− ⊕
+  s+) ..., rule 22 to s+ = s ∨ (s− ∧ s+)". Neither expression gives the
+  table of that rule number (the first is the table of rule 222, the second
+  of rule 236; reading the second operator as ⊕ gives rule 108, not 22). Rule 18 (00010010) is "not s, and exactly one neighbour"; rule 22
+  (00010110) is "exactly one of the three". An overbar or operator may be
+  lost in print or scan. The forms printed for rules 54, 90 and 150 agree
+  with their tables.
+  (2) p. 613: "For rule 4, the final density is equal to the initial density
+  of 101 sequences, so that ρ∞ = ρ0²(1 − ρ0)". Rule 4 is 00000100: only 010
+  gives 1, so the final density is that of 010 sequences, ρ0(1 − ρ0)². Exact
+  enumeration on a ring of 12 confirms ρ0(1 − ρ0)² at ρ0 = 0.2, 0.5, 0.7; the
+  printed form agrees only at ρ0 = 1/2.
+  (3) p. 623: "Rule 4 generates only those configurations in which no two
+  adjacent sites have the same value." Exact: it reaches exactly the
+  configurations in which no two adjacent sites both have value 1.
+- **Not implemented.** Sec. V (more than two values, larger neighbourhoods,
+  two dimensions): not read. Detection of cycles longer than 1.
+- **Run time.** Ring of 100000 sites, rule 110, 1000 time steps: 0.34 s.
+
+### 21.B.2 PM-232 Domany–Kinzel automaton: blocked, source not readable
+
+Source of the row: Domany, Kinzel, "Equivalence of Cellular Automata to
+Ising Models and Directed Percolation", Phys. Rev. Lett. 53(4), 311-314
+(1984), doi 10.1103/PhysRevLett.53.311.
+
+- The source-access list, OpenAlex, Unpaywall and Semantic Scholar give it as
+  closed, with no repository file. There is no arXiv version (1984).
+- doi.org and journals.aps.org/prl/pdf/... answered 403 to a plain request.
+- A web search named one copy, a file on a teaching platform of the
+  University of Florence (e-l.unifi.it/mod/resource/view.php?id=382098). A
+  plain request got 404. It is a course copy, not an author's or a
+  repository copy; nothing more was tried.
+- Openly available: other papers that restate the automaton, among them the
+  review that is the source of PM-075 (Hinrichsen 2000, Eqs. 82-84), whose
+  update rule is already in `analytic.domany_kinzel_probabilities`. These are
+  different papers and were not used.
+- Nothing was implemented. If the owner supplies the letter, or approves the
+  review as the source, the model is a probabilistic table on the same line
+  of sites as PM-180.
+
+### 21.B.3 PM-182 Manna sandpile: blocked, source not readable
+
+Source of the row: Manna, "Two-state model of self-organized criticality",
+J. Phys. A: Math. Gen. 24(7), L363-L369 (1991), doi
+10.1088/0305-4470/24/7/009.
+
+- The source-access list, OpenAlex, Unpaywall and Semantic Scholar give it as
+  closed, with no repository file. There is no arXiv version (1991).
+- doi.org and iopscience.iop.org/article/.../pdf answered 403.
+- The author's page at bose.res.in lists the letter in its publication lists
+  without a file. (That host's robots.txt disallows automated access; this
+  was seen only after the directory listing and three list pages had been
+  fetched. Nothing else was fetched from it.)
+- Openly available: other papers that restate the model (the author's 1999
+  review arXiv cond-mat/9908316; papers by others). Different papers, not
+  used.
+- Nothing was implemented.
