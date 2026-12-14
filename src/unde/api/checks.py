@@ -100,6 +100,8 @@ def check(model: str, graph: Any, params: dict[str, Any], variant: str | None,
     from .. import explain_markets2  # here, for the same reason
     errors.extend(explain_markets2.blocking(spec, rule, graph, p, max_time))
     errors.extend(explain_points.blocking(spec, rule, graph, p, max_time))
+    from .. import explain_points2  # here, so that the shared import line stays as it is
+    errors.extend(explain_points2.blocking(spec, rule, graph, p, max_time))
     errors.extend(explain_consensus.blocking(spec, rule, graph, p, max_time))
     from .. import explain_protocols  # here, so that the shared import line stays as it is
     errors.extend(explain_protocols.blocking(spec, rule, graph, p, max_time))
