@@ -14535,3 +14535,120 @@ blocked because their sources could not be read.
   pattern, are returned with a single run (`node`) and not drawn live.
 
 ## 23. Found while extending the catalogue (batch 20)
+
+## 23.C aggregates package
+
+PM-244 (diffusion-limited aggregation), PM-285 (diffusion-limited
+annihilation) and PM-259 (Yule–Simon process). PM-259 is implemented; PM-244
+and PM-285 are blocked because their sources could not be read.
+
+### 23.C.1 PM-244 Diffusion-limited aggregation: blocked, source not accessible
+
+- **Source.** Witten and Sander, "Diffusion-limited aggregation, a kinetic
+  critical phenomenon", Phys. Rev. Lett. 47, 1400–1403 (1981),
+  doi 10.1103/PhysRevLett.47.1400. `source_access.json` lists no open copy.
+- **What was tried (plain requests only).** The DOI resolves to link.aps.org,
+  which answered HTTP 403; harvest.aps.org (the publisher's full-text
+  address a search listed) answered HTTP 401. OpenAlex, Unpaywall and
+  Semantic Scholar list the paper as closed; CORE and OSTI have no record.
+  A web search named one copy on a page of a research institute
+  (ifisc.uib-csic.es, `~tomas/MFCS/EdenDLA/PhysRevLett.47.1400.pdf`; the
+  site's robots.txt does not disallow it): the address answered HTTP 404, as
+  did its parent directories. Four web searches found no other copy on an
+  author's or institution's page. The paper predates arXiv.
+- **Not fetched.** The record at cds.cern.ch answered with an
+  automated-access check ("Making sure you're not a bot"); it was left alone.
+- **Not used.** Sander's article "Diffusion-limited aggregation: a kinetic
+  critical phenomenon?" (Contemporary Physics 41, 2000), the authors' 1993
+  "Citation Classic" note and encyclopaedia pages are open, but they are
+  different texts. No substitute is approved, so nothing was implemented.
+- **Registry row, for when the source is read.** The row gives one key
+  parameter, a "sticking probability"; whether the 1981 letter has such a
+  parameter could not be checked.
+
+### 23.C.2 PM-285 Diffusion-limited annihilation: blocked, source not accessible
+
+- **Source.** Toussaint and Wilczek, "Particle–antiparticle annihilation in
+  diffusive motion", J. Chem. Phys. 78, 2642–2647 (1983),
+  doi 10.1063/1.445022. `source_access.json` lists no open copy.
+- **What was tried (plain requests only).** The DOI resolves to
+  pubs.aip.org, which answered HTTP 403. OpenAlex, Unpaywall and Semantic
+  Scholar list the paper as closed; OSTI has no record. The authors'
+  preprint exists (NSF-ITP-82-117, October 1982, 19 pages; INSPIRE record
+  180835), but the record holds no file. The scanned-preprint library at KEK
+  (lib-extopc.kek.jp) rejected a plain request ("Request Rejected"). The
+  second author's publication page (frankwilczek.mit.edu), which lists the
+  paper, could not be reached from this environment (the connection failed
+  three times with HTTP 502 from the outbound proxy). Four web searches
+  found no copy on an author's or institution's page.
+- **Not used.** Later papers on arXiv that restate the model and its decay
+  law (for example cond-mat/9412063, math-ph/0003022, arXiv 1309.4387) are
+  different texts. No substitute is approved, so nothing was implemented.
+- **Worth a second attempt.** If frankwilczek.mit.edu holds a file of the
+  paper, it would be the author's own copy and acceptable; it could not be
+  checked here.
+
+### 23.C.3 PM-259 Yule–Simon process: implemented; registry and source notes
+
+- **Source read.** Simon, "On a class of skew distribution functions",
+  Biometrika 42(3/4), 425–440 (1955): the published article, in full, as the
+  scan of the journal pages (JSTOR copy) kept on a course page of Stanford
+  University (snap.stanford.edu/class/cs224w-readings/). The publisher's
+  page (academic.oup.com) answered HTTP 403. The text layer of the scan
+  garbles some formulae; the pages with Eqs. 2.3–2.12 and with Table 1 were
+  read as images.
+- **Engine.** The registry files the row under E6 (branching in
+  generations) with a static network. The source has no network and the
+  process is not a branching process in generations (already noted in §4.3).
+  It is implemented under E6 as a rule of its own
+  (`proportional-growth`), without a network.
+- **Which assumption is run.** The source derives its results from
+  assumption I (the probability that the next word is one of those that
+  have occurred i times is proportional to i f(i, k)), which does not say
+  which word of a class recurs. It also states the stronger assumption I′
+  (each word recurs with probability proportional to its own count) and
+  identifies it with Yule's process (Sec. IV E). The engine runs I′ with II
+  (a new word with constant probability α); I alone is not a complete rule.
+- **Starting state.** The source analyses a steady state and names no
+  starting state. A run starts from the first unit, which is necessarily
+  new: k = 1, f(1, 1) = 1. The limits do not depend on it.
+- **Not implemented.** α varying with k (cases I and II of Sec. II), the
+  process of Sec. III with removal of classes (assumption III), its
+  generalisation Eq. 3.7, and the association-and-imitation mixture of
+  Sec. IV A (Eq. 4.2).
+- **Default.** The source names no single α. The default 0.1 is a row of its
+  Table 1, the one nearest its two word-count estimates (0.115 and 0.136,
+  Table 2); marked "chosen".
+- **Table 1, two last-digit discrepancies.** Eqs. 2.11, 2.12 and 2.21
+  reproduce the printed ρ and 19 of the 21 printed shares to the printed
+  three decimals. f*(1)/n_k at α = 0.1 is printed 0.527; 1/(2 − 0.1) =
+  0.52632. f*(2)/n_k at α = 0.3 is printed 0.171; the formulae give 0.17157.
+  Both differ by less than one unit of the last digit. The test asserts the
+  formulae and names the two entries.
+- **Tables 2 and 3, estimates for sizes 2 and 3 not reproduced.** The text
+  says the "estimate" columns come from Eqs. 2.11 and 2.21 with α = n_k/k.
+  With the printed α the estimates for size 1 are reproduced where n_k is
+  printed (Table 3: 4053.5 against 4,050; 823.0 against 824; 453.5 against
+  453), but those for sizes 2 and 3 are not; the printed values are lower
+  than the formulae give:
+
+  | Count | α | printed f(2), f(3) | Eq. 2.11 from the printed f(1) |
+  | --- | --- | --- | --- |
+  | Ulysses | 0.115 | 4,870; 2,220 | 5,064; 2,452 |
+  | Eldridge | 0.136 | 977; 400 | 1,020; 491 |
+  | Chem. Abstracts | 0.30 | 1,160; 522 | 1,181; 533 |
+  | Physicists | 0.39 | 217; 94 | 226; 98 |
+  | Econometrica | 0.41 | 119; 51 | 123; 52 |
+
+  The printed ratios f(2)/f(1) (0.307, 0.303, 0.286, 0.263, 0.263) do not
+  match (1 − α)/(1 + 2(1 − α)) (0.320, 0.317, 0.292, 0.275, 0.271) for the
+  printed α, and no single ρ fits both printed ratios of a row. How the
+  columns were computed is not stated beyond the two equation numbers.
+  These are fits to data, not results of the process; no test asserts them.
+  (The Chicago column of Table 3 uses a different estimate, Eqs. 2.31–2.32,
+  and was not examined.)
+- **Service and web interface.** The model runs through the service without
+  a network. The web interface needs no change to run it, but it draws only
+  the time series; the distribution of class sizes, which is the result the
+  model is about, is returned with a single run (`node`, `class_size`) and
+  is not drawn.

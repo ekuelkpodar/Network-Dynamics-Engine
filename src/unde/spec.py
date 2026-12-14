@@ -3492,6 +3492,20 @@ class RoadRiemannRule(_Frozen):
     cells: str
 
 
+class ProportionalGrowthRule(_Frozen):
+    """Growth of a collection one unit at a time, with units sorted into
+    classes (engine E6, no network).
+
+    Each new unit either founds a new class, with the probability named by
+    ``entry``, or joins an existing class chosen with probability proportional
+    to the number of units the class already holds.  (Units are word
+    occurrences and classes distinct words in the source's first reading.)
+    """
+
+    kind: Literal["proportional-growth"] = "proportional-growth"
+    entry: str
+
+
 AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProcessRule
            | BranchingRule | LoadRule | StructuralRule
            | TemporalOdeRule | GroupUpdateRule | AgentRule | AssignmentRule | NetworkSolveRule
@@ -3545,7 +3559,8 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | ThresholdReleaseRule | NeighbourhoodTableRule
            | ThresholdPlayRule | FundingWithdrawalRule
            | BackpressureRule | RandomAccessRule | BeliefPropagationRule
-           | RoadRiemannRule)
+           | RoadRiemannRule
+           | ProportionalGrowthRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 
