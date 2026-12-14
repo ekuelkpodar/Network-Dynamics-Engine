@@ -12912,3 +12912,140 @@ these are listed below and are not asserted by any test.
   network.
 
 ## 21. Found while extending the catalogue (batch 18)
+
+## 21.D chains package
+
+Three rows: PM-171 implemented, PM-216 and PM-170 blocked because their
+sources could not be obtained.
+
+### 21.D.1 PM-171 Frenkel–Kontorova: implemented
+
+- **Source.** Braun and Kivshar, "Nonlinear dynamics of the
+  Frenkel-Kontorova model", Physics Reports 306, 1–108 (1998), the
+  registry's DOI. `source_access.json` lists no open copy and the
+  publisher's page did not give the PDF; the published article was read
+  from the first author's page at the Institute of Physics, Kiev
+  (`http://www.iop.kiev.ua/~obraun/myreprints/surveyfk.pdf`, 108 pages,
+  with text layer). It is a review. Read in full: Secs. 1 and 2
+  (pages 4–26), Secs. 5.1–5.2 and the paragraph on incommensurable chains
+  of Sec. 8; Figs. 3 and 6 and Eqs. 2.50, 2.62–2.67 and 2.79 were also
+  looked at as page images, because the text layer garbles formulas. Not
+  read: Secs. 3, 4, 5.3–5.5, 6 and 7; nothing of them is implemented.
+- **What is implemented.** The classical model of Sec. 2, which the review
+  states in full: the dimensionless Hamiltonian (Eq. 2.11), the equation of
+  motion (Eq. 2.13), the closed chain with p kinks (Eq. 2.15), and the
+  viscous friction of Eq. 5.7 without its random force. Not implemented:
+  temperature (the random force), external forces, free ends, other
+  substrate or spring potentials.
+- **Registry against source.** The row claims a static network; the model
+  is a chain, runs without a network, and the number of atoms is a
+  parameter. The row's key parameters are "spring constant, substrate
+  amplitude, period ratio". In the source's units the substrate amplitude
+  is scaled away (Eqs. 2.9–2.12) and g is the only parameter of the
+  equation. The source treats only the case in which the spring length
+  equals the substrate period (Sec. 2.1; Sec. 8 says so again), so there is
+  no period ratio; a different number of atoms and wells enters as the
+  number of kinks in the closed chain.
+- **Numbers of the source that were not reproduced** (none is asserted in
+  a test):
+  1. Sec. 2.4.3: "at g = 1 the PN frequency is calculated to be
+     ω_PN ≈ 0.18". The smallest eigenfrequency of the static kink at g = 1
+     is 0.2458, and a run with a kink displaced by 0.02 sites gives 0.2456
+     (the small difference is that of a pendulum at that amplitude). 0.18
+     would be the value at g of about 1.2.
+  2. Eq. 2.79 prints ω_PN² with the prefactor 2π⁶/3. Eqs. 2.74, 2.50 and
+     2.33 combined give 8π⁴ (ω_PN² = E_PN / 2m with E_PN of Eq. 2.50 and
+     m = 2/(π²√g)). At g = 1 the printed form gives 0.264, the combined one
+     0.291; neither is 0.18 nor the 0.2458 of the chain. Probably a
+     misprint; `fk_pn_frequency_bare` implements the combination and says
+     so.
+  3. Sec. 2.4.2: for √g = 0.75 a kink launched at 0.8 c "cannot propagate
+     through the lattice more than for two lattice spacings". Started as
+     the sine-Gordon kink of Eq. 2.31 with that velocity, the kink is
+     trapped after 6.8 sites (start midway between two atoms), 7.4 (a
+     quarter of a site on) or 7.7 (on an atom); the same on 400 and 1600
+     atoms. That it is trapped at once is reproduced and tested. The
+     statement is from Peyrard and Kruskal (1984), whose start may differ;
+     that paper is a different one and was not consulted.
+  4. Eq. 2.67 (energy of the saddle state for g < 1, after Furuya and
+     Ozorio de Almeida) as printed gives 2.300 at g = 0.05 where the saddle
+     state has 2.471, and for g → 0 it tends to 2 + (π² + 1) g / 2 where
+     an atom on top of the substrate with both springs stretched by π
+     gives 2 + π² g. Probably a misprint. Eq. 2.66 for the lowest state
+     agrees (0.897 against 0.900 at g = 0.05, 1.642 against 1.663 at
+     g = 0.1). Neither is implemented.
+- **Reproduced.** Fig. 6 (√g = 0.95, v0 = 0.8 c): mean velocity 0.14 c
+  over τ = 170–510, still above 0.10 c at τ = 1020–1190, the fall to the
+  second plateau between τ = 1190 and 1530, 0.08 c over τ = 1530–1700; the
+  figure shows v1 ≈ 0.14, v2 ≈ 0.08 and t2 ≈ 1350 (read off the figure).
+  A run to τ = 2500 on 4000 atoms ended at 0.067 c (the figure ends near
+  0.06 c).
+  The prefactor A = 712.26784 of Eq. 2.62: 712.06 from the barrier at
+  √g = 2, 2.5 and 3 in double precision (tested), and 712.27 from
+  √g = 5, 6 and 7 in 60-digit arithmetic (a scratch calculation with
+  another library, not in the repository). The "1.13 times" of the
+  sentence after Eq. 2.62 is A / 64π² = 1.128. At g = 4 the barrier of the
+  chain (6.25e-6) is still below the bare one of Eq. 2.50 (6.85e-6): the
+  ratio 1.13 is reached only for much larger g.
+- **Defaults.** g = 0.9025 and v = 0.8: caption of Fig. 6. start = kinks:
+  Sec. 2.4.1. η = 0: Eq. 2.13. Chosen here, with the reason in the spec:
+  400 atoms, one kink, position 49.5, Ω = 0.5, A = 0.01, mode 1.
+- **Limits.** At most 20 000 atoms and g up to 10⁴. A run needs a time
+  limit; the work is proportional to atoms × time × √(1 + 4g).
+- **Run time.** Default chain (400 atoms) for 200 time units: 0.5 s. The
+  run of Fig. 6 in the tests (1200 atoms, 1790 time units): 6 s.
+- **Shared code touched.** `spec.py`: one name added to the systems of the
+  existing `ode` rule (`frenkel-kontorova`) and one entry in its docstring.
+  No new rule kind, engine or hook. New modules: `engines/e4_chains.py`,
+  `models/catalogue_chains.py`, `explain_chains.py`, `analytic_chains.py`.
+  One-line hooks in `engines/__init__.py`, `analytic.py`,
+  `models/catalogue.py` (three lines) and `explain.py` (seven lines). The
+  web interface needs no change for the model to run (no network). It has
+  no view of the displacement of every atom along the chain, which is what
+  one would want to look at; the values are stored with a single run.
+
+### 21.D.2 PM-216 Toda lattice: blocked, source not obtained
+
+The registry's source is Toda, "Vibration of a chain with nonlinear
+interaction", J. Phys. Soc. Jpn. 22, 431–436 (1967),
+doi 10.1143/JPSJ.22.431. `source_access.json` lists no open copy.
+
+- `https://doi.org/10.1143/jpsj.22.431` leads to journals.jps.jp, which
+  answers a plain request with an automated-access check (HTTP 403, a
+  "Just a moment..." page). Not pursued (no disguised requests).
+- The J-STAGE record
+  (`https://www.jstage.jst.go.jp/article/jpsj1946/22/2/22_2_431/_article`)
+  shows the abstract; a request for its PDF is sent to a subscriber login.
+- OpenAlex, Unpaywall and Semantic Scholar list no open copy; two web
+  searches found none. There is no preprint of a 1967 paper.
+- A look-up of archive snapshots (archive.org) was refused by the
+  session's permission system and was not tried another way.
+
+Only the abstract was seen. Later papers, reviews and textbooks state the
+model, but they are different texts. Nothing was implemented.
+
+### 21.D.3 PM-170 Discrete nonlinear Schrödinger: blocked, source not obtained
+
+The registry's source is Eilbeck, Lomdahl and Scott, "The discrete
+self-trapping equation", Physica D 16, 318–338 (1985),
+doi 10.1016/0167-2789(85)90012-0. `source_access.json` lists no open copy.
+
+- The DOI leads to Elsevier's linking page; a plain request for the PDF at
+  sciencedirect.com is answered with HTTP 403.
+- OpenAlex and Semantic Scholar list no open copy; two web searches found
+  none.
+- The first author's page on the equation
+  (`https://www.macs.hw.ac.uk/~chris/dst/`) cites the paper and offers a
+  bibliography and scans of two other papers (conference papers of 1986 and
+  1987), not this one.
+- A search of osti.gov for a Los Alamos report version found only other
+  papers (among them a 1984 conference paper by the same three authors
+  with another title).
+- A look-up of archive snapshots was refused by the session's permission
+  system (the same request as in 21.D.2) and was not tried another way.
+
+Texts that state the equation and were seen in passing (the author's web
+page; the review by Eilbeck and Johansson, arXiv:nlin/0211049, which
+appeared in the search results and was not opened; Sec. 6.2 of the review
+read for PM-171, which was not read) are different texts and were not
+used. Nothing was implemented.

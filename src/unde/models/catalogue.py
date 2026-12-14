@@ -4460,3 +4460,7 @@ SPECS = (*SPECS, *WIRELESS_SPECS)
 from .catalogue_neurons2 import NEURONS2_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *NEURONS2_SPECS)
+from .catalogue_chains import BLOCKED_CHAINS, CHAINS_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *CHAINS_SPECS)
+BLOCKED.update(BLOCKED_CHAINS)

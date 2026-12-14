@@ -441,6 +441,10 @@ class OdeRule(_Frozen):
       with instantaneous pulses, a transmission delay, random wiring with a
       fixed number of inputs and independent Poisson external input, advanced
       exactly from pulse to pulse (Brunel 2000, model A).
+    * ``frenkel-kontorova``  no network to give: a closed chain of atoms in a
+      sinusoidal substrate potential, joined by harmonic springs,
+      d2u_n/dt2 + eta du_n/dt + sin u_n - g (u_(n+1) + u_(n-1) - 2 u_n) = 0
+      (Braun and Kivshar 1998, Eqs. 2.13, 2.15 and 5.7; ``unde.engines.e4_chains``).
     """
 
     kind: Literal["ode"] = "ode"
@@ -461,7 +465,8 @@ class OdeRule(_Frozen):
                     "replicator-mutator",
                     "repressilator", "synfire-chain",
                     "language-competition", "siwr", "mutualistic-network",
-                    "pulse-coupled", "balanced-binary", "lif-network"]
+                    "pulse-coupled", "balanced-binary", "lif-network",
+                    "frenkel-kontorova"]
     variables: tuple[str, ...]
 
 
