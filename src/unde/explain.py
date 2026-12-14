@@ -83,6 +83,7 @@ from . import explain_social2 as explain_social2
 from . import explain_spatial as explain_spatial
 from . import explain_spatialgames as explain_spatialgames
 from . import explain_streams as explain_streams
+from . import explain_supply as explain_supply
 from . import explain_swarms as explain_swarms
 from . import explain_transients as explain_transients
 from . import explain_transport2 as explain_transport2
@@ -190,6 +191,8 @@ def how_it_works(spec: ModelSpec, variant: str | None = None) -> list[str]:
         return wireless
     if (roadflow := explain_roadflow.how(spec, rule)) is not None:
         return roadflow
+    if (supply := explain_supply.how(spec, rule)) is not None:
+        return supply
     if (control := _control_how(spec, rule)) is not None:
         return control
     if (evolution2 := explain_evolution2.how(spec, rule)) is not None:
@@ -1603,6 +1606,8 @@ def threshold_hints(spec: ModelSpec, graph: Any, p: dict[str, Any]) -> list[dict
         hint(text)
     for text in explain_roadflow.hints(spec, graph, p):
         hint(text)
+    for text in explain_supply.hints(spec, graph, p):
+        hint(text)
     for text in _control_hints(spec, graph, p):
         hint(text)
     for text in explain_cascades3.hints(spec, graph, p):
@@ -1694,6 +1699,8 @@ def what_to_watch(spec: ModelSpec, variant: str | None = None) -> list[str]:
         return wireless
     if (roadflow := explain_roadflow.watch(spec, rule)) is not None:
         return roadflow
+    if (supply := explain_supply.watch(spec, rule)) is not None:
+        return supply
     if (control := _control_watch(spec, rule)) is not None:
         return control
     if (evolution2 := explain_evolution2.watch(spec, rule)) is not None:

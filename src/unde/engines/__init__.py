@@ -270,6 +270,11 @@ RULE_ENGINES[("E1", "neighbourhood-table")] = NeighbourhoodTableEngine()
 from .e6_proportional import ProportionalGrowthEngine  # noqa: E402
 
 RULE_ENGINES[("E6", "proportional-growth")] = ProportionalGrowthEngine()
+from .e4_supply import OrderUpToEngine  # noqa: E402
+from .e12_landscape import AdaptiveWalkEngine  # noqa: E402
+
+RULE_ENGINES[("E4", "order-up-to")] = OrderUpToEngine()
+RULE_ENGINES[("E12", "adaptive-walk")] = AdaptiveWalkEngine()
 
 
 def engine_for(code: str, rule: object) -> Engine:

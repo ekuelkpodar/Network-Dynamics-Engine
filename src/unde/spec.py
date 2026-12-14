@@ -3519,6 +3519,49 @@ class ProportionalGrowthRule(_Frozen):
 
     kind: Literal["proportional-growth"] = "proportional-growth"
     entry: str
+class OrderUpToRule(_Frozen):
+    """One retailer who orders from a supplier every period under an
+    order-up-to policy, facing demand that is correlated from one period to
+    the next (engine E4, no network, discrete time, random).
+
+    Demand follows D_t = ``mean`` + ``correlation`` * D_(t-1) + u_t with u_t
+    normal, mean 0, standard deviation ``noise``.  At the start of period t
+    the retailer, who knows the demands up to period t - 1 and waits
+    ``lead_time`` periods for a delivery, orders
+
+        z_t = D_(t-1) + a (D_(t-1) - D_(t-2)),
+        a = correlation (1 - correlation^(lead_time + 1)) / (1 - correlation).
+
+    A run lasts ``periods`` periods.  The fields name the parameters.
+    """
+
+    kind: Literal["order-up-to"] = "order-up-to"
+    mean: str
+    correlation: str
+    noise: str
+    lead_time: str
+    periods: str
+
+
+class AdaptiveWalkRule(_Frozen):
+    """A walk through fitter one-mutant neighbours on a fitness landscape
+    whose values are drawn independently for every sequence (engine E12, no
+    network, discrete time, random).
+
+    A sequence has ``sites`` positions, each holding one of ``letters``
+    letters; its neighbours are the sequences that differ at exactly one
+    position.  ``move`` names the choice parameter that says how the next
+    sequence is picked among the fitter neighbours (``random`` or
+    ``fittest``) and ``start`` the one that says where the walk begins
+    (``random`` or ``lowest``).  The walk ends at a sequence without a
+    fitter neighbour.
+    """
+
+    kind: Literal["adaptive-walk"] = "adaptive-walk"
+    sites: str
+    letters: str
+    move: str
+    start: str
 
 
 AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProcessRule
@@ -3575,7 +3618,8 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | ThresholdPlayRule | FundingWithdrawalRule
            | BackpressureRule | RandomAccessRule | BeliefPropagationRule
            | RoadRiemannRule
-           | ProportionalGrowthRule)
+           | ProportionalGrowthRule
+           | OrderUpToRule | AdaptiveWalkRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 

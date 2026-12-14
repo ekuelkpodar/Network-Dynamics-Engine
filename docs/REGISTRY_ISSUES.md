@@ -15094,3 +15094,212 @@ Population Biology 1 (1), 1–11 (1970).
   the companion paper (May and Anderson 1978), which is a different paper.
 - **Front end.** No change is needed; the two choice parameters use the
   existing kind of input.
+## 23.F supply package
+
+Three registry rows: PM-141 and PM-207 implemented from the printed papers,
+each under a name that says what the paper defines; PM-025 blocked.
+
+### 23.F.1 PM-141 Bullwhip (beer game): implemented as the source's one-retailer model; no chain, no beer game; an error in the source
+
+- **Source read.** Lee, Padmanabhan and Whang, "Information Distortion in
+  a Supply Chain: The Bullwhip Effect", Management Science 43(4), 546-558
+  (1997), doi 10.1287/mnsc.43.4.546. The publisher's page answers HTTP 403;
+  OpenAlex lists no open copy. Read: the printed article as a scan with a
+  JSTOR cover page (14 pages with the cover), hosted on a course page of
+  Bilkent University (`courses.ie.bilkent.edu.tr/ie102/wp-content/uploads/
+  sites/12/2019/02/Lee-Padmanabhan-Whang-1997-MS.pdf`; the site's
+  robots.txt allows it). It is neither the publisher's copy nor an
+  author's; it is the printed text. All of it was read from the text
+  layer; pp. 549-550 (Sec. 3.1) also as page images, because the text
+  layer garbles the equations. For the owner to accept or reject, as in
+  D-045.
+- **Registry against source.** The registry names the row "Bullwhip (beer
+  game)", claims a static network and lists "lead times, ordering policy,
+  demand process". The source is an analysis, not a simulation: four
+  separate models of one retailer (or N retailers) and one supplier, one
+  per cause of the effect (demand signal processing, rationing game, order
+  batching, price variations). It has no network and no chain of stages.
+  The beer game is Sterman's experiment (1989), which the source discusses
+  in Secs. 2 and 3.1 and does not define. Of a chain it says only that the
+  effect "will propagate in an amplified form upwards the supply chain if
+  each member in the supply chain processes order signals coming from
+  below", without an ordering rule for an upstream member, whose incoming
+  orders no longer follow the demand process the rule of Eq. 3.3 is
+  derived for. The source is clear about what it defines, so it wins:
+  the model of Sec. 3.1 is implemented, under the name "Bullwhip:
+  order-up-to retailer with correlated demand", with no network. No chain
+  and no beer game were invented. If the owner wants the beer game or a
+  multi-stage chain, the row needs another source (for the beer game,
+  Sterman 1989, which this paper cites).
+- **What is implemented.** Demand D_t = d + ρ D_(t-1) + u_t with normal
+  u_t; the order of Eq. 3.3, z_t = D_(t-1) + a (D_(t-1) − D_(t-2)) with
+  a = ρ(1 − ρ^(ν+1))/(1 − ρ); the engine reports the measured variances of
+  demand and orders next to Eq. 3.5. The other three causes (Secs. 3.2 to
+  3.4) are different models (a one-period game, a counting argument, a
+  dynamic program whose solution is only characterised) and are not
+  implemented.
+- **Left out, with the reason.** The stock itself and the constant part of
+  the order-up-to level (Eq. 3.2: the safety stock K*σ√(...), with K* from
+  the costs h, π, c and the discount factor β). It cancels in the orders,
+  the source gives no values for the four costs, and its formula for the
+  variance is wrong (next item).
+- **Error in the source (Sec. 3.1, above Eq. 3.2).** The variance of the
+  total demand of the next ν + 1 periods is printed as Σ = Σ_(k=1..ν+1)
+  Σ_(i=1..k) ρ^(2(k−i)) σ². That is the sum of the variances of the single
+  demands; the demands of different periods share noise terms and their
+  covariances are missing. The variance is σ² Σ_(i=1..ν+1)
+  ((1 − ρ^(ν+2−i))/(1 − ρ))². For ρ = 0.5, σ = 10, ν = 3: printed 489.06,
+  correct 982.81; the forecast errors of a run of 100 000 periods have the
+  second (test `test_printed_variance_of_lead_time_demand_omits_covariances`).
+  The two agree for ν = 0 and for ρ = 0. Eq. 3.3 and Eq. 3.5, and with
+  them everything implemented, do not depend on Σ. Both values are in
+  `unde.analytic.lead_time_demand_variance`.
+- **Misprint.** After Eq. 3.5: "when 0 < ρ < 1 and ν = 0, we have Var(z_1)
+  = Var(D_0) + 2ρ"; Eq. 3.5 gives Var(D_0) + 2ρσ².
+- **Checked.** Eq. 3.5 follows from Eq. 3.4 with the three moments printed
+  below it (worked through). Measured order variances agree with Eq. 3.5
+  within five standard errors for (ρ, ν) = (0.5, 3), (0.3, 0), (0.8, 5),
+  (0.9, 1) and (−0.4, 2); the standard errors are below 2 % of the value.
+- **Chosen here because the source is silent.** All numerical defaults
+  (the source works in symbols): d = 100, ρ = 0.5, σ = 10, ν = 3 (the
+  lead time the source names for the beer game), 1000 periods. The start:
+  the two demands before the first period are drawn from the long-run
+  distribution, so that the variances of Eq. 3.5 hold from the first
+  period. The normal demand is not cut off at zero and orders may be
+  negative, as in the source ("excess inventory can be returned without
+  cost"); both are counted in the output.
+- **Outside the source.** For ρ < 0 the rule gives orders that vary less
+  than the demand; the source's theorem is for 0 < ρ < 1. The engine
+  accepts −1 < ρ < 1, the range of the source's demand process.
+
+### 23.F.2 PM-207 NK fitness landscape: the cited paper has no NK landscape; its uncorrelated landscape is implemented; two estimates do not hold as printed
+
+- **Source read.** Kauffman and Levin, "Towards a general theory of
+  adaptive walks on rugged landscapes", Journal of Theoretical Biology
+  128, 11-45 (1987), doi 10.1016/s0022-5193(87)80029-2. Closed at the
+  publisher; OpenAlex lists no open copy. Read: the printed article as a
+  scan (35 pages) kept among the papers of the public code repository of
+  the book "Think Complexity", 2nd edition
+  (`raw.githubusercontent.com/AllenDowney/ThinkComplexity2/master/papers/
+  kauffman87towards.pdf`, fetched with a plain request; the host has no
+  robots.txt). A copy of the same file on cocalc.com redirected to a page
+  its robots.txt disallows and was not fetched. Neither the publisher's
+  copy nor an author's; it is the printed text. Read from the text layer:
+  abstract, introduction, framework, examples and questions (pp. 11-19),
+  "Adaptation on an uncorrelated landscape" and "Branching probabilities"
+  (pp. 19-24), "Some implications" (pp. 24-27), the long-jump theory
+  (pp. 27-29), most of the section on correlated landscapes (pp. 34-38),
+  "Two limitations on adaptation" (pp. 38-43); pp. 21-23 and Table 1 also
+  as page images. Skimmed: the numerical tests (pp. 29-34) and the
+  conclusions. For the owner to accept or reject, as in D-045.
+- **Registry against source.** The registry names the row "NK fitness
+  landscape", mechanism "adaptive walks on a landscape whose ruggedness is
+  set by K interacting traits", parameters "N traits, K interactions".
+  The cited paper contains no such landscape. Its "N" and "K" are the
+  number of genes and of inputs per gene of random Boolean networks ("NK
+  Boolean models"), which serve as one of two numerical examples of
+  adaptation on correlated landscapes. The landscape with ruggedness tuned
+  by K was published later (Kauffman and Weinberger 1989; Kauffman's 1993
+  book); those texts were not read and are not approved. What the cited
+  paper states in full is its baseline case, the uncorrelated landscape
+  (which in the later family is the extreme K = N − 1, a statement from
+  outside the source). The source is clear about what it defines, so it
+  wins: the uncorrelated landscape is implemented, under the name
+  "Adaptive walk on an uncorrelated fitness landscape", with the
+  parameters N (positions) and B (letters) of the source and no K. If the
+  owner wants the NK landscape itself, the row needs the 1989 paper as
+  its source.
+- **What is implemented.** B^N sequences, neighbours at one change,
+  fitness independent and uniform (the source's stated assumption); the
+  walk through fitter neighbours with the source's two moves (one of the
+  fitter neighbours with equal probability; the fittest) from the least
+  fit sequence or from a random one. No network: the registry claims no
+  substrate.
+- **Reproduced.** Eqs. 1, 2 and 4 (number of local optima: agreement
+  within five standard errors, each below 1 % of the value, for (N, B) =
+  (10, 2), (6, 4), (4, 8)); Eq. 5b (chance of being a local optimum by rank, in
+  four bands of rank, N = 6); that walks are short and lengthen with the
+  logarithm of the number of neighbours D; that greedy walks are shorter
+  and average less than 2 steps (measured 1.59 to 1.67).
+- **Does not hold as printed, recorded and not asserted.** (1) The source
+  calls R = log2(D − 1) "the upper bound on average walk length" from the
+  least fit sequence. Measured means (1500 to 4000 runs, standard error
+  0.02 to 0.04): D = 3: 2.09 against 1.00; D = 4: 2.44 against 1.58;
+  D = 8: 3.16 against 2.81; D = 12: 3.53 against 3.46; D = 16: 3.83
+  against 3.91; D = 18 (B = 4): 3.95 against 4.09; D = 28 (B = 8): 4.39
+  against 4.75. It is not an upper bound for D up to 12, and the mean
+  grows by about 0.7 of a step per doubling of D where log2 gives 1. The
+  source derives the value by placing the walk at its average rank after
+  every step and says that this ignores the spread. The small cases are
+  confirmed by an exact calculation over all orderings (N = 2: 5/3 by
+  hand; N = 3 and (N, B) = (2, 3) by enumeration), which the engine
+  matches. The test asserts only that the mean is within one step of
+  log2(D − 1) for D = 12, 18 and 28. (2) The source estimates that a
+  greedy walk from the least fit sequence ends after one step with
+  probability ((D − 1)/D)^(D−1), "which tends to 1/e", 0.37. Measured
+  0.52 for D = 12 (two letters). The estimate again puts the fittest
+  neighbour at its average rank; integrating over its rank gives
+  D/(2D − 1), which tends to 1/2 (worked out here, not in the source; the
+  finite-size form is in the test, and the runs match it). With more than
+  two letters the measured share is higher still (0.53 for B = 4, D = 18;
+  0.58 for B = 8, D = 28), because some neighbours of the fittest
+  neighbour are neighbours of the start too. The 0.37 is not asserted;
+  the explanation text gives both values.
+- **Not implemented.** Long-jump adaptation (Eqs. 8a, 8b), the Boolean
+  network and travelling salesman experiments (Figs. 2 to 8, Table 1),
+  the "random Boolean hypercube" with binomial fitness values, and the
+  population-genetic limits of the last section. Table 1 prints 0.448
+  for N = 50 at generation 50, between 0.724 at generation 20 and 0.766
+  at generation 100, although the best network is kept from one
+  generation to the next; probably a misprint (seen on the page image);
+  nothing here depends on it.
+- **Chosen here.** N = 10 (the source treats general N; its drawing has
+  N = 4). From the source: B = 2 (its concrete example), the random move
+  (its stated assumption) and the start at the least fit sequence (the
+  start of its estimates). The landscape is held in memory, so B^N is
+  limited to 2^20; a run then takes about 0.4 s, most of it counting the
+  local optima of the whole landscape for the output.
+
+### 23.F.3 PM-025 Generalized Bass: source not obtained; blocked
+
+- **Source.** Bass, Krishnan and Jain, "Why the Bass Model Fits without
+  Decision Variables", Marketing Science 13(3), 203-223 (1994), doi
+  10.1287/mksc.13.3.203.
+- **What was tried.** The publisher's page answers HTTP 403. OpenAlex,
+  Unpaywall and Semantic Scholar list the paper as closed with no
+  repository copy; CORE has the record without a file. The first author's
+  own site (bassbasement.org), which used to host his papers, answers
+  "Error 403 - This web app is stopped" over plain HTTP and has a
+  certificate that does not match over HTTPS (not overridden).
+  ResearchGate lists a copy; its page refused the plain request (HTTP 403)
+  and was not tried another way. Four web searches (title; title with
+  "jstor"; title with the journal's issue; title with phrases expected in
+  the text) found no copy on an author's, course or repository page. Archive snapshots were
+  not tried (see 21.F.1).
+- **Not used.** The open texts that state the generalized Bass model are
+  other papers: a chapter of a Padova thesis, a 2020 CEIBS working paper
+  by one of the authors that reviews diffusion models, and Fruchter and
+  Van den Bulte (2011) on the model's advertising policies. None is the
+  cited paper; no substitute approved.
+- **To unblock.** Supply the article. Note for whoever implements it: the
+  registry's row (continuous time, deterministic, no substrate, parameters
+  p, q, m and covariate coefficients) describes an aggregate curve with no
+  network; the plain Bass model is in the catalogue as PM-024.
+
+### 23.F.4 Shared code touched by the package
+
+- `spec.py`: two rule classes appended (`OrderUpToRule`, `AdaptiveWalkRule`)
+  and added to the union of rules.
+- New modules: `engines/e4_supply.py`, `engines/e12_landscape.py`,
+  `models/catalogue_supply.py`, `explain_supply.py`, `analytic_supply.py`.
+- Hooks: five lines in `engines/__init__.py`, one in `analytic.py`, four in
+  `models/catalogue.py`, seven in `explain.py`.
+- The web interface needs no change to run the two models. It draws the
+  time series (demand and orders; fitness, relative rank and fitter
+  neighbours). The two choice parameters of PM-207 (`move`, `start`) use
+  the existing kind of parameter for choices.
+- One existing test changed, by one word:
+  `tests/unit/test_e12_unit.py::test_every_agent_rule_has_rule_functions`
+  assumes that every E12 model uses the `agent` rule except the kinds it
+  lists as having engines of their own; `adaptive-walk` was added to that
+  list.
