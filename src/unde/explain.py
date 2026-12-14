@@ -72,6 +72,7 @@ from . import explain_oscillators as explain_oscillators
 from . import explain_oscillators3 as explain_oscillators3
 from . import explain_overload as explain_overload
 from . import explain_points as explain_points
+from . import explain_points2 as explain_points2
 from . import explain_popularity as explain_popularity
 from . import explain_queues as explain_queues
 from . import explain_roadflow as explain_roadflow
@@ -312,6 +313,8 @@ def how_it_works(spec: ModelSpec, variant: str | None = None) -> list[str]:
         return economy
     if (points := explain_points.how(spec, rule)) is not None:
         return points
+    if (points2 := explain_points2.how(spec, rule)) is not None:
+        return points2
     if (queues := explain_queues.how(spec, rule)) is not None:
         return queues
     if (consensus := explain_consensus.how(spec, rule)) is not None:
@@ -1535,6 +1538,8 @@ def threshold_hints(spec: ModelSpec, graph: Any, p: dict[str, Any]) -> list[dict
         hint(text)
     for text in explain_points.hints(spec, graph, p):
         hint(text)
+    for text in explain_points2.hints(spec, graph, p):
+        hint(text)
     for text in explain_queues.hints(spec, graph, p):
         hint(text)
     for text in explain_consensus.hints(spec, graph, p):
@@ -1800,6 +1805,8 @@ def what_to_watch(spec: ModelSpec, variant: str | None = None) -> list[str]:
         return economy
     if (points := explain_points.watch(spec, rule)) is not None:
         return points
+    if (points2 := explain_points2.watch(spec, rule)) is not None:
+        return points2
     if (queues := explain_queues.watch(spec, rule)) is not None:
         return queues
     if (consensus := explain_consensus.watch(spec, rule)) is not None:

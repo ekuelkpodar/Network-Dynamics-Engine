@@ -14535,3 +14535,155 @@ blocked because their sources could not be read.
   pattern, are returned with a single run (`node`) and not drawn live.
 
 ## 23. Found while extending the catalogue (batch 20)
+
+## 23.D points2 package
+
+### 23.D.1 PM-098 ETAS: the cited paper has no spatial part
+
+- The registry describes the model as "Marked spatiotemporal Hawkes with
+  magnitude-dependent productivity and power-law decay" with the key
+  parameters "μ, K, α, c, p, spatial kernel". The cited source (Ogata,
+  J. Amer. Statist. Assoc. 83, 9-27, 1988) models occurrence times and
+  magnitudes only: its conditional intensity, Eq. 17, is a function of
+  time, and the last section names the modelling of space as a task for
+  the future. The paper wins: PM-098 is implemented without places.
+- The registry writes α for the effect of magnitude. The source writes β
+  (Eq. 16) and uses the same letter for the magnitude-frequency law of
+  Eq. 2 (β = b ln 10 there). The implementation calls the first `beta` and
+  the slope of the second `b`.
+- The source's name for the model is "epidemic-type model"; the name ETAS
+  is later. The catalogue shows "ETAS (epidemic-type aftershock model)".
+- Source read: the published article, as a scan (a JSTOR copy, page images
+  without a text layer) kept on a server of the author's institute
+  (bemlar.ism.ac.jp), which has no robots.txt. The publisher's page
+  answered a plain request with status 403. All pages were read as images.
+- The best model of the source has p = 1.0 (Table 3). The integral of
+  K / (t + c)^p over all time is then infinite: the expected number of
+  direct aftershocks of a shock grows as the logarithm of the time since
+  it, and the process has no stationary state. A shock of the reference
+  magnitude at the start of the span of the data (35,064 days) has 0.249
+  direct aftershocks on average by its end. This is a property of the
+  printed estimates and is stated in the explanation text.
+
+### 23.D.2 PM-098: number of shocks with the printed estimates, and the magnitudes
+
+- The source does not print the slope b of the magnitude-frequency law for
+  its data, and its simulations (Fig. 16) reuse the magnitudes of the
+  catalogue (Table 1) in their order. The implementation draws magnitudes
+  from the exponential law of Eqs. 2-3 with b = 1 (marked as chosen): the
+  source says b is "near unity", and its counts of Sec. 4 (47, 19 and 6 of
+  the 483 shocks with M ≥ 7.0, 7.4 and 7.7) agree with b = 1 within the
+  scatter of such counts.
+- Comparison with the data, not asserted in any test: the catalogue has
+  483 shocks in 35,064 days. 2000 runs with the defaults over that span
+  gave a mean of 783 shocks (standard error 17; the renewal equation gives
+  804), a median of 627, quartiles 526 and 801, and 15% of the runs had
+  483 or fewer. The mean is carried by rare runs with a very large shock:
+  the exponential law has no upper bound and the median of the largest
+  magnitude of a run was 8.9, against 8.2 in the catalogue. The 7% of the
+  runs whose largest magnitude was at most 8.2 had 461 shocks on average
+  (median 460). So the printed estimates with catalogue-like magnitudes
+  give about the observed number, and the unbounded law gives more.
+- With β = 1.61 and b ln 10 = 2.30 the productivity exp(β (M − M_r)) has a
+  finite mean (3.34) and an infinite variance.
+- Not attempted: the log-likelihoods and AIC values of Table 2 and the
+  re-estimation of Table 3. They need the catalogue of Table 1 (483 rows,
+  available only as page images), which is data and was not transcribed.
+- The simulation method the source refers to (Ogata 1981, thinning with
+  the conditional intensity) is a different paper and was not read; the
+  engine's thinning is written from the principle and is tested against
+  the time-change property of the source's own Sec. 3.3.
+
+### 23.D.3 PM-293 Log-Gaussian Cox process: version read, what is left out
+
+- Source read: the authors' manuscript of the same paper (PostScript dated
+  21 September 1997, 50 pages) from the third author's university page.
+  The publisher's page answered a plain request with status 403. The
+  link on the author's page names a `.ps.gz` file that does not exist;
+  the file without `.gz` does. Differences from the journal text are
+  unknown.
+- The registry gives the substrate as a static network (confidence Low)
+  and the time as continuous. The source has neither a network nor time:
+  it is a pattern of points in the plane. It is implemented on the unit
+  square without a network; a run sweeps the square column by column only
+  so that it can be watched.
+- Of the seven correlation functions of Table 1, five can be chosen.
+  (a) Cardinal sine, sin(a/β)/(a/β): with the method of Sec. 6.1 the
+  covariance matrix on the extended grid has negative eigenvalues of about
+  −0.07 to −0.14 of the largest one at extensions of 128 to 1024 points
+  per side (β = 0.094 and 0.027, 65 cells), so the method does not apply.
+  The source used this function in Figs. 1 to 3 and names the turning
+  bands method as its alternative, without describing it. The function is
+  kept in `lgcp_correlation` for the comparison of 23.D.4.
+  (b) Bessel: the table prints "exp(−(a/β)²)J0(a/ β)" with a gap before the
+  last β in the copy read; a symbol may be missing, so it is left out.
+- Sec. 6.1 says the smallest extension, 2(M − 1) points per side, may not
+  give a positive semi-definite matrix and that a larger one may help. The
+  engine doubles the side up to 2048 points and refuses the parameters if
+  none works (for example the exponential function with β = 50). The
+  tolerance for "negative" is 10⁻⁹ of the largest eigenvalue (an
+  implementation choice; the Gaussian function gives values of −10⁻¹⁶ from
+  rounding).
+- Not implemented: the multivariate process (Sec. 5), simulation
+  conditional on the number of points (Sec. 6.2, used for Figs. 2 and 3),
+  estimation (Sec. 7) and prediction (Sec. 8). Sec. 8 was read only at its
+  end (the simulation study that supplies the defaults).
+
+### 23.D.4 PM-293: the scales of Fig. 3 and equal variances
+
+- Fig. 3 says the scales β of its four columns are chosen so that the mean
+  and the variance of the number of points are equal within a row. With
+  the variance formula of Sec. 2 and each printed scale taken as known to
+  ±0.0005, 17 of the 18 pairs of columns in the three rows are consistent.
+  One is not, by a hair: in the first row (σ² = 1) the exponential function
+  with β = 0.143 gives the integral 0.10251 (0.10193 to 0.10309 over the
+  rounding interval) and the cardinal sine with β = 0.094 gives 0.10091
+  (0.09988 to 0.10193); the intervals miss by 6·10⁻⁶. The same holds with
+  the variance of the process on a grid of 65 or 129 cells. The pair is
+  left out of the test and nothing is asserted about it.
+- The printed intensity ρ = 148.41 of the simulation study of Sec. 8
+  (μ = 4, σ² = 2) is exp(5) and is reproduced.
+- Not reproduced because not attempted: the estimates of the simulation
+  studies (Sec. 7: means .0513 and 2.08 over 20 simulations; Sec. 8: 3.78,
+  2.46, .077) and of the two data sets; they need the estimation
+  procedure, which is not part of the model, and the data.
+
+### 23.D.5 PM-085 Branching random walk: blocked, source not readable
+
+- The registry's source is Biggins, "Martingale convergence in the
+  branching random walk", J. Appl. Probab. 14(1), 25-37 (1977),
+  doi:10.2307/3213258. `source_access.json` lists the DOI as not found.
+- Tried with plain requests: the DOI (resolves to the publisher's page at
+  cambridge.org, which shows the abstract and "Get access"; the PDF address
+  in the page's metadata returns an HTML page, not a PDF); the article's
+  page at jstor.org (answers with an automated-access check, "Client
+  Challenge"; not pursued); OpenAlex, Unpaywall and Semantic Scholar (all:
+  closed, no open copy, no repository copy); guesses at a page of the
+  author at Sheffield (no answer or not found). Two web searches found no
+  copy either.
+- What exists openly are later papers that restate the theorem (Lyons,
+  arXiv math/9803100; Kyprianou 2000). They are different papers and not
+  approved substitutes, so nothing is implemented.
+- Note for a later attempt: the paper is about the convergence of a
+  martingale of the branching random walk; the walk itself is defined
+  there in a few lines, and the registry row ("offspring are displaced
+  from the parent's position") names no offspring or displacement law, so
+  defaults would have to come from the paper.
+
+### 23.D.6 Shared code touched by the package
+
+- `spec.py`: two rule classes (`MarkedHawkesRule`, `LogGaussianCoxRule`)
+  after `SpatialHawkesRule`, and one line in the union of rules.
+- New modules: `engines/e5_marked.py`, `engines/e5_cox.py`,
+  `models/catalogue_points2.py`, `explain_points2.py`,
+  `analytic_points2.py`.
+- Hooks: five lines in `engines/__init__.py`, one in `analytic.py`, four
+  in `models/catalogue.py`, seven in `explain.py`, two in `api/checks.py`
+  (so that the check before a run reports parameters the simulation
+  method of PM-293 cannot handle).
+- The web interface needs no change to run the two models, but it draws
+  only the time series. The points of PM-293 (their places) and the shocks
+  of PM-098 (times and magnitudes) are returned with a single run
+  (`events`) and are not drawn; for PM-293 the pattern is the result, so a
+  scatter plot of the events would be needed to see it. The horizontal
+  axis of a PM-293 run is labelled "Position".

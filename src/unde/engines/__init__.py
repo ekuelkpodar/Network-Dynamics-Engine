@@ -265,6 +265,12 @@ from .e1_automaton import NeighbourhoodTableEngine  # noqa: E402
 
 RULE_ENGINES[("E1", "neighbourhood-table")] = NeighbourhoodTableEngine()
 
+from .e5_cox import LogGaussianCoxEngine  # noqa: E402
+from .e5_marked import MarkedHawkesEngine  # noqa: E402
+
+RULE_ENGINES.update({("E5", "marked-hawkes"): MarkedHawkesEngine(),
+                     ("E5", "log-gaussian-cox"): LogGaussianCoxEngine()})
+
 
 def engine_for(code: str, rule: object) -> Engine:
     """The implementation of engine ``code`` that executes ``rule``."""

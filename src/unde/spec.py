@@ -2756,6 +2756,51 @@ class SpatialHawkesRule(_Frozen):
     bandwidth: str
     width: str
     height: str
+
+
+class MarkedHawkesRule(_Frozen):
+    """A self-exciting point process in time whose events carry a magnitude
+    (engine E5, no network; the epidemic-type model of Ogata 1988, Eq. 17
+    with the response function of Eq. 14).
+
+    The conditional intensity at time t is ``background`` plus, for every
+    earlier event at time t_i with magnitude m_i,
+    K exp(beta (m_i - M_r)) / (t - t_i + c)^p, with K = ``productivity``,
+    beta = ``magnitude_effect``, M_r = ``reference``, c = ``offset`` and
+    p = ``exponent``.  Magnitudes are independent of the past and exceed M_r
+    by an exponentially distributed amount: P(magnitude > M) =
+    10^(-b (M - M_r)) with b = ``magnitude_slope`` (the source's Eqs. 2
+    and 3).
+    """
+
+    kind: Literal["marked-hawkes"] = "marked-hawkes"
+    background: str
+    productivity: str
+    offset: str
+    exponent: str
+    magnitude_effect: str
+    magnitude_slope: str
+    reference: str
+
+
+class LogGaussianCoxRule(_Frozen):
+    """A Cox process in the unit square whose intensity is the exponential of
+    a stationary Gaussian field (engine E5, no network; Moller, Syversveen,
+    Waagepetersen 1998, Eq. 1, simulated on a grid as in their Sec. 6).
+
+    The field has mean ``mean``, variance ``variance`` and the isotropic
+    correlation function named by ``correlation`` at the distance divided by
+    ``scale``.  Given the field, the points form a Poisson process whose
+    intensity in a grid cell is the exponential of the field's value at the
+    centre of the cell; ``grid`` is the number of cells per side.
+    """
+
+    kind: Literal["log-gaussian-cox"] = "log-gaussian-cox"
+    mean: str
+    variance: str
+    scale: str
+    correlation: str
+    grid: str
 # ------------------------------- E9 rule: a limit order book fed by random orders
 class OrderBookRule(_Frozen):
     """A continuous double auction in which orders are placed and cancelled at
@@ -3531,6 +3576,7 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | ComplementsGameRule | SocialLearningRule
            | ProductionNetworkRule
            | TwoLevelMixingRule | SpatialHawkesRule
+           | MarkedHawkesRule | LogGaussianCoxRule
            | OrderBookRule
            | GossipAveragingRule | ConsensusSubgradientRule | ExpressedPrivateRule
            | InfluenceGraphRule | TransmissionDelayRule
