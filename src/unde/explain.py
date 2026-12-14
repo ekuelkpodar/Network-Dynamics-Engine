@@ -24,6 +24,7 @@ from . import (
     models,
 )
 from . import explain_activity as explain_activity
+from . import explain_aggregates as explain_aggregates
 from . import explain_automata as explain_automata
 from . import explain_banking as explain_banking
 from . import explain_biology as explain_biology
@@ -302,6 +303,8 @@ def how_it_works(spec: ModelSpec, variant: str | None = None) -> list[str]:
         return lattices
     if (rumours := explain_rumours.how(spec, rule)) is not None:
         return rumours
+    if (aggregates := explain_aggregates.how(spec, rule)) is not None:
+        return aggregates
     if (learning := explain_learning.how(spec, rule)) is not None:
         return learning
     if (organisations := explain_organisations.how(spec, rule)) is not None:
@@ -1527,6 +1530,8 @@ def threshold_hints(spec: ModelSpec, graph: Any, p: dict[str, Any]) -> list[dict
         hint(text)
     for text in explain_rumours.hints(spec, graph, p):
         hint(text)
+    for text in explain_aggregates.hints(spec, graph, p):
+        hint(text)
     for text in explain_learning.hints(spec, graph, p):
         hint(text)
     for text in explain_organisations.hints(spec, graph, p):
@@ -1798,6 +1803,8 @@ def what_to_watch(spec: ModelSpec, variant: str | None = None) -> list[str]:
         return lattices
     if (rumours := explain_rumours.watch(spec, rule)) is not None:
         return rumours
+    if (aggregates := explain_aggregates.watch(spec, rule)) is not None:
+        return aggregates
     if (learning := explain_learning.watch(spec, rule)) is not None:
         return learning
     if (organisations := explain_organisations.watch(spec, rule)) is not None:

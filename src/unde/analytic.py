@@ -2999,6 +2999,7 @@ def argument_exchange_partner_probabilities(opinions: Any, agent: int, h: float)
 
     return partner_probabilities(np.asarray(opinions, np.float64), int(agent), float(h))
 from .analytic_activity import *  # noqa: E402, F403  (results for PM-195, PM-228 and PM-242)
+from .analytic_aggregates import *  # noqa: E402, F403  (results for PM-259)
 from .analytic_automata import *  # noqa: E402, F403  (results for PM-180)
 from .analytic_banking import *  # noqa: E402, F403  (results for PM-254 and PM-252)
 from .analytic_biology2 import *  # noqa: E402, F403  (results for PM-221 and PM-323)

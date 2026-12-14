@@ -266,6 +266,10 @@ from .e1_automaton import NeighbourhoodTableEngine  # noqa: E402
 
 RULE_ENGINES[("E1", "neighbourhood-table")] = NeighbourhoodTableEngine()
 
+from .e6_proportional import ProportionalGrowthEngine  # noqa: E402
+
+RULE_ENGINES[("E6", "proportional-growth")] = ProportionalGrowthEngine()
+
 
 def engine_for(code: str, rule: object) -> Engine:
     """The implementation of engine ``code`` that executes ``rule``."""
