@@ -402,3 +402,24 @@ where each run ended.
 
 A PM-115 run that does not end early was measured by its package at 10.4 s
 for 1,000 nodes and 102,000 generations (one measurement, machine shared).
+
+## Models added in batch 17
+
+Same machine (4 cores, shared), machine otherwise idle, best of three runs
+(two for PM-219, one for PM-071). Single runs. Run lengths are the settings
+given, not a statement about where each run ended.
+
+| What | Time |
+|---|---|
+| PM-011 competitive SIS, random network of 400 nodes, both strengths above threshold, to time 80 | 0.043 s |
+| PM-087 Olami-Feder-Christensen, 35 x 35, defaults (10,000 earthquakes) | 0.063 s |
+| PM-056 coordination game, scale-free network of 10,000 nodes, defaults | 0.006 s |
+| PM-138 liquidity hoarding, scale-free network of 10,000 nodes, defaults | 0.008 s |
+| PM-237 self-organizing hierarchy, defaults (500 individuals, 100,000 steps) | 1.5 s |
+| PM-066 Ant System, defaults (4 x 4 towns) | 0.089 s |
+| PM-157 backpressure, 60 nodes, defaults, 2,000 slots | 1.9 s |
+| PM-281 ALOHA, defaults, 34,000 s | 0.009 s |
+| PM-289 belief propagation, tree of 1,000 nodes, one evidence node | 0.12 s |
+| PM-062 pulse-coupled oscillators, defaults, 20 cycles | 0.007 s |
+| PM-219 balanced network, defaults (10,000 units), 120 time units | 0.57 s |
+| PM-071 integrate-and-fire network, defaults (12,500 neurons), 200 ms | 3.7 s |

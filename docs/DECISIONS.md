@@ -1148,6 +1148,9 @@ The owner answered the open questions O-22 to O-25 and O-34 to O-40 with
 - **O-84** PM-281: the row is named "Slotted ALOHA" but its cited paper
   is the unslotted protocol, which is what was built and how it is named.
   Keep it under this row, or give the row a slotted source.
+  Note: the service and the web picker list models by the registry's
+  name, so this model is offered as "Slotted ALOHA"; only its detail page
+  and explanation say "unslotted". Not changed here.
 - **O-85** PM-306: accept the reading that holds the stimulus at zero
   (not in the text; gives Figs. 2 and 4, not Fig. 3), or leave blocked.
 - **O-86** PM-138: keep the Eq. 1 reading of exact ties, chosen because

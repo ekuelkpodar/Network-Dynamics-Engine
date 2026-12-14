@@ -74,7 +74,7 @@ const NO_NETWORK = [
   ['Abrams', '60', null, []],
   ['Self-organizing hierarchy', null, null, []],
   ['Ant colony', null, null, []],
-  ['ALOHA', '3400', null, []],
+  ['Slotted ALOHA', '3400', null, []],
   ['Pulse-coupled', '20', null, []],
   ['Leaky integrate', '100', null, []],
   ['Balanced', '120', null, []],
