@@ -84,6 +84,8 @@ def check(model: str, graph: Any, params: dict[str, Any], variant: str | None,
         if (rule.no_return and not graph.directed and graph.n_nodes
                 and 0 < int(graph.out_degree.min()) < 2):
             errors.append(f"{spec.name} needs every node to have at least two neighbours.")
+        if rule.nonnegative_weights and graph.weights is not None and graph.weights.min(initial=0.0) < 0:
+            errors.append(f"{spec.name} needs link weights that are not negative.")
         if rule.simple_graph and (graph.directed or graph.weights is not None):
             errors.append(f"{spec.name} is defined for undirected networks without link weights.")
         elif rule.reweight != "none" and not graph.directed and not metrics.is_connected(graph):

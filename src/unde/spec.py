@@ -278,6 +278,8 @@ class LinearRule(_Frozen):
     d psi/dt = -i * rate * M psi, started with amplitude 1 on one node; the
     values reported are the probabilities |psi|^2.  Needs a symmetric M (an
     undirected graph).
+
+    ``nonnegative_weights`` refuses a graph with a negative link weight.
     """
 
     kind: Literal["linear"] = "linear"
@@ -300,6 +302,7 @@ class LinearRule(_Frozen):
     default_steps: int | None = None
     no_return: bool = False
     coherent: bool = False
+    nonnegative_weights: bool = False
 
 
 # ---------------------------------------------------------------- E4 rules

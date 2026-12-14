@@ -209,6 +209,8 @@ class LinearOperatorEngine:
             data["graph"] = graph_used
         else:
             graph_used = graph
+        if rule.nonnegative_weights and graph_used.weights is not None and graph_used.weights.min(initial=0.0) < 0:
+            raise ValueError(f"{spec.name}: link weights must not be negative")
         if rule.no_return:
             # the walk never goes back along the link just used; its exact
             # distribution lives on the directed links

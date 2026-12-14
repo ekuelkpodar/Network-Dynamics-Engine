@@ -14535,3 +14535,141 @@ blocked because their sources could not be read.
   pattern, are returned with a single run (`node`) and not drawn live.
 
 ## 23. Found while extending the catalogue (batch 20)
+
+## 23.B transport package
+
+PM-034 (advection on a directed network) is implemented; PM-028
+(continuous-time random walk) and PM-042 (telegraph equation) are blocked
+because their sources could not be read. No request was refused by the
+session's permission system; every refusal below came from the site asked.
+
+### 23.B.1 PM-034: registry row against the source; copy read
+
+- Source read in full: Chapman, Mesbahi, "Advection on graphs", CDC-ECC 2011,
+  pp. 1461–1466. `source_access.json` lists no open copy and the DOI leads to
+  IEEE Xplore (no text returned to a plain request). The copy read is the
+  conference paper itself as kept on the authors' laboratory pages at the
+  University of Washington
+  (depts.washington.edu/uwrainlab/.../2019/02/Advection_on_Graphs_2011.pdf,
+  six pages, with the conference header, the IEEE copyright line and the page
+  numbers 1461–1466; SHA-256 0f2542dc…5a747da5). The laboratory's
+  publication list links the same paper at an older address
+  (rain.aa.washington.edu), which answered HTTP 503.
+- Not used: A. Chapman's dissertation (University of Washington, 2013), whose
+  Chapter 1 has the same title; it is a different text. Its first pages were
+  opened only to identify the file. A copy on typeset.io was not fetched:
+  that site's robots.txt disallows this kind of automated client.
+- The registry names the row "Advection–diffusion", mechanism "directed drift
+  along edges plus diffusion". The source defines advection only,
+  dx/dt = −L_out x (Eq. 3); it has no separate diffusion term. Diffusion is
+  its special case of a balanced network (Proposition 2), which includes
+  every undirected network. The paper wins: the model is the source's Eq. 3
+  and is listed as "Advection on a directed network".
+- The registry's key parameter "directed flow weights" is the link weights
+  of the network, not a model parameter; the source has no other parameter,
+  so the model has none. Time is in the inverse unit of the weights.
+- The registry's engine (E3) fits: the rule is the existing linear flow with
+  the transposed Laplacian matrix (the rule of PM-031) on a directed,
+  weighted network. One general option was added to that rule,
+  `nonnegative_weights`, which refuses a negative link weight (the source's
+  weights are flows; its Proposition 8 needs them non-negative).
+
+### 23.B.2 PM-034: misprints and an example that does not reproduce
+
+- Eq. (1) prints both summation ranges with mismatched indices
+  ("{∀j | i → k}", "{∀j | j → i}"), and the sentence before it gives the flow
+  along the link i → j as w_ij x_i. By the definitions that follow (w_ij is
+  the weight of the link from j to i; [A]_ij = w_ij) and by Eq. (2) it is
+  w_ji x_i. Eq. (2) is implemented.
+- Proposition 10 prints the limit as (1/√n)(1ᵀx0) v with v of unit length
+  (and the same in Figure 1). That vector sums to (1ᵀx0)(1ᵀv)/√n, which is
+  the starting sum required by Proposition 1 only if 1ᵀv = √n. The limit is
+  (1ᵀx0) v / (1ᵀv); `advection_equilibrium` returns that, and a test shows
+  that the printed form has another sum.
+- Example 1 (Sec. IV.A), x direction: reproduced. With the printed weights
+  (1, 1/2, 1, 1/3, 1/2, 1) as the weights of the links leaving vehicles
+  1…6, the end state is the printed shape x_s = (1, 2, 1, 3, 2, 1) times
+  1ᵀx0/10, as the source's formula x̃_i = α_x / w_(i,i+1) says (tested). This
+  takes w_(i,i+1) as the weight of the link leaving vehicle i. Footnote 2
+  with the paper's adjacency convention would make it the link leaving
+  vehicle i+1, and the same formula would then give the shape moved on by
+  one vehicle; the source's own formula decides.
+- Example 1, y direction: does not reproduce. The printed weights are
+  √2 (1, 1/2, 0, 0, −1/2, −1) + 2 = (3.414, 2.707, 2, 2, 1.293, 0.586). By
+  the source's formula the end state is proportional to their reciprocals,
+  (0.293, 0.369, 0.5, 0.5, 0.773, 1.707): shares (0.071, 0.089, 0.121,
+  0.121, 0.187, 0.412) of the sum, computed both from the formula and by a
+  run to t = 200. That rises from vehicle 1 to vehicle 6 and is not the
+  printed y_s = (1, 2, 0, 0, −2, −1)/√2 shifted or scaled by any constants.
+  (The printed row is the entry-wise reciprocal of √2 y_s with 0 kept as 0,
+  plus 2.) Not asserted in any test.
+- Figure 2 (positions after 8 s from a random start) and Example 2's numbers
+  (advection needs 1.25 times the optimal power, a uniform allocation 2.5
+  times; Figures 3 and 4) depend on random positions that are not given;
+  they were not reproduced and nothing is asserted about them. Measured for
+  the x weights: the slowest decay rate is 0.361 per second, and from three
+  random starts in [0, 8] the largest distance from the final x shape after
+  8 s was 0.03, 0.09 and 0.23 of the scale α_x. For Example 2 a test checks
+  the equilibrium condition x̃_i = (1/δ_i) Σ x̃_k on a graph built by the
+  stated rule from the test's own sensor positions.
+- The remark that unit out-weights give the PageRank ranking is checked
+  against the stationary distribution of the random walk (PageRank without
+  damping, which is what the source's equation states).
+
+### 23.B.3 PM-028 Continuous-time random walk: source not obtained; blocked
+
+The registry cites Montroll, Weiss, "Random walks on lattices. II",
+J. Math. Phys. 6, 167–181 (1965), doi 10.1063/1.1704269.
+
+Tried, each with one plain request on 14 December 2026:
+
+- The DOI (pubs.aip.org) and the publisher's PDF address: HTTP 403 with an
+  automated-access check page. The older address aip.scitation.org: HTTP 403.
+- OpenAlex, Unpaywall and Semantic Scholar: closed, no repository copy.
+- Two web searches for a copy kept by an author or an institution: none.
+  They return abstract records, later papers and a 2017 review of the
+  Montroll–Weiss walk; these are different texts, so substitutes; none was
+  opened.
+
+Nothing was built. Not examined, because the paper was not read: the
+abstract record describes first-passage times and the number of distinct
+sites visited on lattices, so how much of the paper defines the walk with
+random waiting times, and whether the registry's parameters ("P,
+waiting-time distribution") and its network substrates match it, is unknown.
+
+### 23.B.4 PM-042 Telegraph equation: source not obtained; blocked
+
+The registry cites Goldstein, "On diffusion by discontinuous movements, and
+on the telegraph equation", Q. J. Mech. Appl. Math. 4, 129–156 (1951),
+doi 10.1093/qjmam/4.2.129.
+
+Tried, each with one plain request on 14 December 2026:
+
+- The DOI (academic.oup.com) and the publisher's PDF address: HTTP 403 with
+  an automated-access check page.
+- OpenAlex, Unpaywall and Semantic Scholar: closed, no repository copy.
+- A page at scienceopen.com that a search returned: HTTP 403.
+- Two web searches for a copy kept by an institution: none. They return
+  abstract records and later papers that cite the article; these are
+  different texts, so substitutes; none was opened.
+
+Nothing was built. Not examined, because the paper was not read: whether the
+paper defines anything on a network (the registry lists a static-graph
+substrate with low confidence and engine E4); its title suggests a walk on
+a line and its continuum limit.
+
+### 23.B.5 Shared code touched by the package
+
+- `spec.py`: one optional field of the existing linear rule
+  (`nonnegative_weights`) and one sentence in its docstring;
+  `engines/e3_linear.py` and `api/checks.py`: two lines each that apply it.
+- New modules: `models/catalogue_transport2.py`, `explain_transport2.py`,
+  `analytic_transport2.py` (the names `explain_transport.py` and a
+  `transport` service test exist from batch 7, hence the digit).
+- One-line hook in `analytic.py`, four lines in `models/catalogue.py`, seven
+  lines in `explain.py`.
+- The web front end (`web/`) was not examined or changed. Through the
+  service the model runs on generated and uploaded networks (tested); the
+  source's examples need a directed network with link weights and a start
+  with one amount per node, which the service accepts as an uploaded edge
+  list and `initial` values.
