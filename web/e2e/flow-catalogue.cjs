@@ -72,6 +72,12 @@ const NO_NETWORK = [
   ['Bus bunching', null, null, []],
   ['Environmental-reservoir', '56', null, []],
   ['Abrams', '60', null, []],
+  ['Self-organizing hierarchy', null, null, []],
+  ['Ant colony', null, null, []],
+  ['ALOHA', '3400', null, []],
+  ['Pulse-coupled', '20', null, []],
+  ['Leaky integrate', '100', null, []],
+  ['Balanced', '120', null, []],
 ];
 const ON_NETWORK = [
   ['Polya urn', null, '100', []],
@@ -125,6 +131,9 @@ const ON_NETWORK = [
   ['Absolute-threshold', null, null, []],
   ['Public goods', null, '200', []],
   ['Insulated heat', null, null, []],
+  ['Network coordination', null, null, []],
+  ['Liquidity hoarding', null, null, []],
+  ['Backpressure', '200', null, []],
 ];
 
 (async () => {
