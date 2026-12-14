@@ -525,6 +525,26 @@ class SandpileRule(_Frozen):
     pile_seed: str
 
 
+class ThresholdReleaseRule(_Frozen):
+    """A slowly driven threshold automaton with a continuous variable and a
+    partial, non-conservative release (engine E7; an open square lattice).
+
+    Every site carries a real number F.  All sites are raised by the same
+    amount until the largest reaches ``threshold``.  A site with
+    F >= ``threshold`` is set to 0 and each of its nearest neighbours gains
+    ``alpha`` times the value it had; what is sent over the edge of the lattice
+    is lost.  This is repeated, all such sites at once, until no site is at the
+    threshold; then the drive resumes.  One step of a run is one such event.
+    ``warmup`` is the number of events carried out before the run is recorded.
+    Each field names a parameter.
+    """
+
+    kind: Literal["threshold-release"] = "threshold-release"
+    alpha: str
+    threshold: str
+    warmup: str
+
+
 # ---------------------------------------------------------------- E10 rules
 class StructuralRule(_Frozen):
     """A structural process: what remains connected after removals (engine E10).
@@ -3271,7 +3291,8 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | DistributedShortestPathRule
            | FeatureCopyRule | RelocationRule
            | GreedyNavigationRule | HeadwayControlRule | PumpedDiffusionRule
-           | GroupGameImitationRule)
+           | GroupGameImitationRule
+           | ThresholdReleaseRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 

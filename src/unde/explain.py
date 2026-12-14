@@ -35,6 +35,7 @@ from . import explain_circuits as explain_circuits
 from . import explain_consensus as explain_consensus
 from . import explain_contagion as explain_contagion
 from . import explain_cooperation as explain_cooperation
+from . import explain_criticality as explain_criticality
 from . import explain_crowd as explain_crowd
 from . import explain_culture as explain_culture
 from . import explain_ecology as explain_ecology
@@ -167,6 +168,8 @@ def how_it_works(spec: ModelSpec, variant: str | None = None) -> list[str]:
         return evolution2
     if (cascades3 := explain_cascades3.how(spec, rule)) is not None:
         return cascades3
+    if (criticality := explain_criticality.how(spec, rule)) is not None:
+        return criticality
     if (fronts := explain_fronts.how(spec, rule)) is not None:
         return fronts
     if (intensity := explain_intensity.how(spec, rule)) is not None:
@@ -1536,6 +1539,8 @@ def threshold_hints(spec: ModelSpec, graph: Any, p: dict[str, Any]) -> list[dict
         hint(text)
     for text in explain_cascades3.hints(spec, graph, p):
         hint(text)
+    for text in explain_criticality.hints(spec, graph, p):
+        hint(text)
     for text in explain_influence.hints(spec, graph, p):
         hint(text)
     for text in explain_evolution2.hints(spec, graph, p):
@@ -1611,6 +1616,8 @@ def what_to_watch(spec: ModelSpec, variant: str | None = None) -> list[str]:
         return evolution2
     if (cascades3 := explain_cascades3.watch(spec, rule)) is not None:
         return cascades3
+    if (criticality := explain_criticality.watch(spec, rule)) is not None:
+        return criticality
     if (fronts := explain_fronts.watch(spec, rule)) is not None:
         return fronts
     if (intensity := explain_intensity.watch(spec, rule)) is not None:

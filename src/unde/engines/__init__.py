@@ -235,6 +235,9 @@ from .e10_navigation import GreedyNavigationEngine  # noqa: E402
 RULE_ENGINES.update({("E10", "greedy-navigation"): GreedyNavigationEngine(),
                      ("E4", "headway-control"): HeadwayControlEngine(),
                      ("E3", "pumped-diffusion"): PumpedDiffusionEngine()})
+from .e7_release import ThresholdReleaseEngine  # noqa: E402
+
+RULE_ENGINES[("E7", "threshold-release")] = ThresholdReleaseEngine()
 
 
 def engine_for(code: str, rule: object) -> Engine:
