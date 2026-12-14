@@ -14535,3 +14535,134 @@ blocked because their sources could not be read.
   pattern, are returned with a single run (`node`) and not drawn live.
 
 ## 23. Found while extending the catalogue (batch 20)
+
+## 23.A rumours package
+
+PM-007 (Daley–Kendall rumor), PM-009 (SIHR rumor, forgetting–remembering) and
+PM-100 (two-factor worm model). PM-100 is implemented; PM-007 and PM-009 are
+blocked because their sources could not be read. For the two blocked models
+no code, no spec, no explanation text and no verification test was written;
+the package adds only their reasons (`models/catalogue_rumours.py`) and a
+test that the service reports them as blocked. No request was refused by the
+session's permission system; every refusal below came from the site asked.
+All requests were plain and were made on 14 December 2026.
+
+### 23.A.1 PM-007 Daley–Kendall rumor: source not obtained; blocked
+
+The registry cites Daley, Kendall, "Epidemics and rumours", Nature 204, 1118
+(1964), doi 10.1038/2041118a0, a one-page letter. `source_access.json` lists
+it as closed.
+
+Tried:
+
+- The DOI (nature.com): the article page, which shows the abstract and the
+  three references behind "This is a preview of subscription content". The
+  PDF address (nature.com/articles/2041118a0.pdf) returned the same page, not
+  a PDF.
+- OpenAlex and Semantic Scholar: closed, no repository copy. Europe PMC
+  (PMID 14243408) has no full text and lists only the publisher's PDF
+  address above as "free", which it is not.
+- arXiv: no version (the letter is from 1964).
+- One web search for a copy kept by an author or an institution: the only
+  repository entry found, at the Harvard T.H. Chan School of Public Health,
+  holds the abstract and a link to the DOI.
+
+Not used: the abstract itself says the work is "to be published in detail
+elsewhere"; that paper (Daley and Kendall, "Stochastic rumours", J. Inst.
+Math. Appl. 1, 42–55, 1965) and the later books and reviews that state the
+model are different texts, so substitutes. None was opened. Nothing was
+built.
+
+Not examined, because the letter was not read: whether the registry's
+"spreading rate, stifling rate" are parameters of the letter's model (the
+model usually given under this name has a single contact rate), and whether
+the letter defines the model on a network at all (the registry claims a
+static graph with medium confidence).
+
+### 23.A.2 PM-009 SIHR rumor: source not obtained; blocked
+
+The registry cites doi 10.1016/j.physa.2011.12.008: Zhao, Wang, Chen, Wang,
+Cheng, Cui, "SIHR rumor spreading model in social networks", Physica A 391,
+2444–2453 (2012). `source_access.json` lists it as closed.
+
+Tried:
+
+- The DOI: an Elsevier linking page without the text. The article page
+  (sciencedirect.com/science/article/pii/S0378437111009058): HTTP 403.
+- OpenAlex and Semantic Scholar: closed, no repository copy.
+- arXiv (title search): no version.
+- Two web searches: bibliographic records only (RePEc, EconBiz) and other
+  papers.
+
+Not used: later papers that restate or extend the SIHR model (several are
+open) are different texts, so substitutes. None was opened. Nothing was
+built.
+
+Not examined, because the paper was not read: the registry's mechanism
+("spreaders can hibernate and later resume spreading") against the paper's
+rules. The abstract, as indexed, also mentions "a direct link from ignorants
+to stiflers", which the registry row does not.
+
+### 23.A.3 PM-100 Two-factor worm model: implemented; Fig. 7 is not the solution of the printed equations
+
+- **Source.** Zou, Gong, Towsley, "Code Red worm propagation modeling and
+  analysis", CCS 2002, pp. 138–147, doi 10.1145/586110.586130. The ACM copy
+  is closed; the ten pages of the conference paper were read in full as the
+  copy on the first author's page (cs.ucf.edu/~czou/research/codered.pdf),
+  which carries the CCS'02 copyright notice.
+- **What is implemented.** Eq. (17), the differential equations of Section 6,
+  as a new system `two-factor-worm` of the existing `ode` rule of engine E4
+  (`engines/e4_worm.py`). No new rule kind and no engine change. Defaults are
+  the values the source gives for its Fig. 7 (N = 1,000,000, I0 = 1, η = 3,
+  γ = 0.05, µ = 0.06/N, β0 = 0.8/N). The library's parameters
+  `infection_rate` and `immunisation_rate` are β0·N and µ·N.
+- **Not implemented.** The discrete-time simulation of Section 5 (Eqs.
+  10–13): a different, stochastic procedure. The source does not say in what
+  order infection attempts and immunisation happen, which hosts are
+  immunised, or how the delay D(t) of a worm copy that is already waiting
+  changes; it was not attempted.
+- **Registry against source.** No disagreement: the registry row (aggregate
+  curve, deterministic, continuous time, no substrate claimed) matches the
+  paper. The paper states that the model has no topology.
+- **Fig. 7 does not reproduce with the printed equations.** With Eq. (17) as
+  printed and the values above, at t = 80: J = 7.63×10^5, Q = 2.36×10^5,
+  I = 0.51×10^5, peak of I 3.95×10^5 at t = 27.55. Read from the figure
+  (page rendered at 300 dpi, curves located by colour; about ±0.03×10^5):
+  J = 8.18×10^5, Q = 1.79×10^5 at the right edge, peak of I 4.0×10^5.
+  The differences in J and Q are 0.55×10^5 and 0.57×10^5, far beyond the
+  reading precision.
+- **What the figure is.** The same equations with dQ/dt = µ S(t) I(t) in
+  place of the printed dQ/dt = µ S(t) J(t) (Eq. 15, repeated in Eq. 17) give
+  J = 8.18×10^5 and Q = 1.79×10^5 at t = 80 and a peak of 3.99×10^5, and
+  eleven further points read along the three curves agree within 0.06×10^5
+  once the figure's time axis is taken to be shifted by one unit (next
+  item). Two other readings were tried and do not match: β depending on J
+  instead of I (J(80) = 5.99×10^5), and forward-Euler integration of the
+  printed equations with steps 1 and 0.5 (J(80) = 7.66×10^5 and 7.65×10^5).
+  So either Eq. (15) is misprinted (J for I) or the figure was computed
+  with a different equation from the one printed; the paper cannot settle
+  which. The printed equation is the default (`immunisation_driver =
+  "infected"`); the other is offered as `"infectious"` and is labelled in
+  the spec, the explanation and the hints as the implementers' reading of
+  the figure, not as the source's text. Both are verified against closed
+  forms and an independent integration; the figure's values are asserted
+  only for `"infectious"`.
+- **Time axis of Fig. 7, and "maximum value at t = 29".** The figure's
+  dotted curve (the simple epidemic model, Eq. 1) passes N/2 at about
+  t = 18.3; the solution of Eq. (1) with β0·N = 0.8 and J(0) = 1 passes N/2
+  at ln(10^6 − 1)/0.8 = 17.27. The solid J curve is displaced by the same
+  amount (levels 3, 5 and 7×10^5 at 20.3, 25.1 and 36.1 in the figure, at
+  19.3, 24.1 and 35.1 in the `"infectious"` solution), and the curves start
+  at t = 1 on the axis. The axis therefore seems to count from 1 (a plot
+  against the sample index). The text's "I(t) reaches its maximum value at
+  t = 29" agrees with that: the maximum is at t = 27.9 (`"infectious"`) or
+  27.5 (printed equation), 28.9 or 28.5 on the shifted axis. The peak time
+  is not asserted in any test.
+- **Not checked.** "Only roughly 60% of all susceptible IIS servers online
+  have been infected around [19:00 UTC]" and Fig. 9: the source does not
+  give the mapping between t and the hours of 19 July. Fig. 5 (the
+  simulation of Section 5) was not reproduced.
+- **Tests.** `tests/verification/test_batch20_worm.py` (10 cases),
+  `tests/unit/test_api_batch20_rumours.py` (7 cases).
+- **Web interface.** No change is needed to run the model; the choice
+  parameter and the seven series use existing controls.
