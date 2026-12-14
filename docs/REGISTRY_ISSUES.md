@@ -14740,3 +14740,8 @@ each under a name that says what the paper defines; PM-025 blocked.
   time series (demand and orders; fitness, relative rank and fitter
   neighbours). The two choice parameters of PM-207 (`move`, `start`) use
   the existing kind of parameter for choices.
+- One existing test changed, by one word:
+  `tests/unit/test_e12_unit.py::test_every_agent_rule_has_rule_functions`
+  assumes that every E12 model uses the `agent` rule except the kinds it
+  lists as having engines of their own; `adaptive-walk` was added to that
+  list.
