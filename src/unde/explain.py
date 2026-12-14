@@ -73,6 +73,7 @@ from . import explain_swarms as explain_swarms
 from . import explain_transients as explain_transients
 from . import explain_walks2 as explain_walks2
 from . import explain_walks3 as explain_walks3
+from . import explain_wireless as explain_wireless
 from .explain_control import hints as _control_hints
 from .explain_control import how as _control_how
 from .explain_control import watch as _control_watch
@@ -158,6 +159,8 @@ def how_it_works(spec: ModelSpec, variant: str | None = None) -> list[str]:
         return ecology
     if (protocols := _protocols_how(spec, rule)) is not None:
         return protocols
+    if (wireless := explain_wireless.how(spec, rule)) is not None:
+        return wireless
     if (control := _control_how(spec, rule)) is not None:
         return control
     if (evolution2 := explain_evolution2.how(spec, rule)) is not None:
@@ -1527,6 +1530,8 @@ def threshold_hints(spec: ModelSpec, graph: Any, p: dict[str, Any]) -> list[dict
         hint(text)
     for text in _protocols_hints(spec, graph, p):
         hint(text)
+    for text in explain_wireless.hints(spec, graph, p):
+        hint(text)
     for text in _control_hints(spec, graph, p):
         hint(text)
     for text in explain_cascades3.hints(spec, graph, p):
@@ -1598,6 +1603,8 @@ def what_to_watch(spec: ModelSpec, variant: str | None = None) -> list[str]:
         return ecology
     if (protocols := _protocols_watch(spec, rule)) is not None:
         return protocols
+    if (wireless := explain_wireless.watch(spec, rule)) is not None:
+        return wireless
     if (control := _control_watch(spec, rule)) is not None:
         return control
     if (evolution2 := explain_evolution2.watch(spec, rule)) is not None:

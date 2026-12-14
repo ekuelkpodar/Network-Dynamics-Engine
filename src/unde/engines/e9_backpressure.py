@@ -118,7 +118,8 @@ def switched_on(queues: Ints, tail: Ints, classes: Ints, chosen: Bools, out_link
 def can_reach(indptr: Ints, heads: Ints, n: int, target: int) -> Bools:
     """Nodes from which ``target`` can be reached along the links."""
     a = sp.csr_array((np.ones(heads.size), heads, indptr), shape=(n, n))
-    order = breadth_first_order(sp.csr_array(a.T), target, directed=True, return_predecessors=False)
+    reverse: Any = sp.csr_array(a.T)
+    order = breadth_first_order(reverse, target, directed=True, return_predecessors=False)
     out = np.zeros(n, bool)
     out[order] = True
     return out

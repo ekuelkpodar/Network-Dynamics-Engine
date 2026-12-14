@@ -5,7 +5,14 @@ trees (PM-289, engine E4).  Added to :data:`unde.models.catalogue.SPECS`.
 
 from __future__ import annotations
 
-from ..spec import BackpressureRule, BeliefPropagationRule, ModelSpec, ParamSpec, RandomAccessRule, SourceRef
+from ..spec import (
+    BackpressureRule,
+    BeliefPropagationRule,
+    ModelSpec,
+    ParamSpec,
+    RandomAccessRule,
+    SourceRef,
+)
 
 _TB = "tests/verification/test_batch17_backpressure.py::"
 _TA = "tests/verification/test_batch17_aloha.py::"

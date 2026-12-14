@@ -33,6 +33,7 @@ no message (by more than rounding, 1e-12 relative).
 from __future__ import annotations
 
 from collections.abc import Callable
+from functools import partial
 from typing import Any
 
 import numpy as np
@@ -206,7 +207,7 @@ class Tree:
         new_down = self.pi_down.copy()
         for b in self.nonroot:
             a = int(self.parent[b])
-            rest = _others(lam[a], self.lam_up[b], lambda a=a, b=b: self._factors(a, b))
+            rest = _others(lam[a], self.lam_up[b], partial(self._factors, a, int(b)))
             new_down[b] = _normalise(pi[a] * rest)
         up, down = _differs(new_up, self.lam_up), _differs(new_down, self.pi_down)
         self.lam_up[up] = new_up[up]
@@ -229,7 +230,7 @@ class Tree:
         else:
             pi = self.prior
         for c in self.children[b]:
-            rest = _others(lam, self.lam_up[c], lambda c=c: self._factors(b, c))
+            rest = _others(lam, self.lam_up[c], partial(self._factors, b, c))
             down = _normalise(pi * rest)
             if _differs(down, self.pi_down[c]):
                 self.pi_down[c] = down
