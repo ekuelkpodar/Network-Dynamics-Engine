@@ -81,6 +81,14 @@ const NO_NETWORK = [
   ['Aw-Rascle', null, null, []],
   ['Frenkel', '50', null, []],
   ['Stuart', '50', null, []],
+  ['Two-factor worm', '80', null, []],
+  ['Yule-Simon', null, null, []],
+  ['Levins', '300', null, []],
+  ['Macroparasite', '15', null, []],
+  ['Bullwhip', null, null, []],
+  ['NK fitness', null, null, []],
+  ['ETAS', '2000', null, []],
+  ['Log-Gaussian', null, null, []],
 ];
 const ON_NETWORK = [
   ['Polya urn', null, '100', []],
@@ -139,6 +147,7 @@ const ON_NETWORK = [
   ['Backpressure', '200', null, []],
   ['Generalized Lotka', '40', null, []],
   ['Reaction–diffusion', '20', null, []],
+  ['Advection–diffusion', '10', null, []],
 ];
 
 (async () => {

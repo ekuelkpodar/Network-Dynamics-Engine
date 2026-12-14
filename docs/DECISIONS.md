@@ -1210,6 +1210,32 @@ The owner answered the open questions O-22 to O-25 and O-34 to O-40 with
   PM-093; or permit the hosts named in 22.A (the publisher's text-mining
   server) and 22.D (the institute copy of PM-123 could not be reached).
 - **O-104** Accept the copies named in D-074.
+- **O-105** PM-141 and PM-207: each row names something its cited paper
+  does not contain (a beer game and chain; a tunable-K landscape). The
+  paper's own fully stated model was built under a new name ("Bullwhip:
+  order-up-to retailer with correlated demand"; "Adaptive walk on an
+  uncorrelated fitness landscape"), as for PM-161. The picker shows the
+  registry names. Keep, or block as row/paper mismatches. PM-141: all
+  defaults chosen. PM-207: read in sections; two statements of the paper
+  not matched (23.F.2); one test threshold redesigned after seeing data.
+- **O-106** PM-100: Fig. 7 is matched by dQ/dt = mu S I, not by the
+  printed mu S J. The printed form is the default; the other is an option
+  labelled as the implementer's reading. Keep the option or remove it.
+- **O-107** PM-034: built as advection only (the paper has no separate
+  diffusion term), no parameters; Example 1's y direction and the
+  figures are not matched (23.B.2).
+- **O-108** PM-309: the threshold of Eqs. 15-16 is implemented as derived
+  (b where a is printed), as the paper's appendix and Fig. 4 require;
+  start values chosen. PM-160: three of four defaults chosen; Eq. 3 not
+  built. PM-259: alpha = 0.1 chosen; starts from one unit.
+- **O-109** PM-098: b = 1 chosen; the thinning is written from the
+  principle (the paper points to another paper for it); the mean shock
+  count of default runs (783) is above the catalogue's 483. PM-293: read
+  from the authors' manuscript; two correlation families left out; the
+  conditional simulation of Sec. 6.2 not built.
+- **O-110** Accept the copies named in D-077.
+- **O-111** Supply the papers for PM-007, PM-009, PM-028, PM-042, PM-244,
+  PM-285, PM-085, PM-251, PM-025.
 
 ## D-062 Batch 15 started on the owner's instruction
 
@@ -1602,3 +1628,36 @@ all as built". Read as: every batch 19 model stays in the state it has.
   PM-085; PM-160, PM-251, PM-309; PM-141, PM-207, PM-025. The rule is
   unchanged: the same paper read by a plain request, or the model is
   blocked.
+
+## D-077 Batch 20: eighteen more models attempted
+
+- Nine models were implemented and verified and nine were blocked.
+  Implemented: PM-100; PM-034; PM-259; PM-098, PM-293; PM-160, PM-309;
+  PM-141, PM-207. Blocked, each because the source could not be read by a
+  plain request: PM-007, PM-009 (23.A); PM-028, PM-042 (23.B); PM-244,
+  PM-285 (23.C); PM-085 (23.D.5); PM-251 (23.E.2); PM-025 (23.F.3).
+- Registry against source: PM-141 and PM-207 are rows whose cited papers
+  do not contain the named model; the papers' own models were implemented
+  under new names (O-105). PM-034: advection only. PM-098: no spatial
+  kernel in the paper. PM-259, PM-293, PM-309, PM-160, PM-100, PM-141,
+  PM-207: no network in the source; they run without one.
+- Copies read: the publisher's own site (PM-309); authors' or their
+  institutes' pages (PM-100, PM-034, PM-098, PM-293 as the authors'
+  manuscript); university course pages hosting the printed article
+  (PM-259, PM-160, PM-141); a public repository of a textbook hosting the
+  printed article (PM-207) (O-110). PM-207 was read in sections.
+- Errors found in sources and handled as recorded: PM-309 (threshold of
+  Eqs. 15-16; implemented as derived), PM-141 (the lead-time variance
+  printed above Eq. 3.2 omits covariances; nothing built depends on it),
+  PM-034 (Eq. 1 indices; the limit of Proposition 10), PM-100 (Fig. 7
+  against Eq. 15).
+- Published statements not matched and not asserted: PM-100 (peak at
+  t = 29: 27.5 here), PM-034 (Example 1, y direction), PM-207 (log2(D-1)
+  as an upper bound; 1/e for one-step greedy walks: about 1/2), PM-098
+  (shock count against the catalogue), PM-259 (two entries of Table 1 by
+  less than a last digit; estimate columns of Tables 2 and 3), PM-293
+  (one pair of Fig. 3).
+- Existing tests changed by subagents, smallest change each:
+  `test_api.py::test_model_detail` (took PM-100 as its not-started
+  example) and one exclusion in `test_e12_unit.py`.
+- Counts: 221 implemented, 88 blocked, 14 not started.

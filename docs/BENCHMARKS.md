@@ -449,3 +449,21 @@ Single runs, each ended at the time limit given.
 | PM-032 Turing reaction-diffusion, ring of 20 cells, defaults, 400 time units | 0.53 s |
 | PM-032 Turing reaction-diffusion, 30 x 30 periodic lattice, defaults, 400 time units | 11.1 s |
 
+## Models added in batch 20
+
+Same machine (4 cores, shared), machine otherwise idle, best of three runs.
+Single runs. Run lengths are the settings given, not a statement about
+where each run ended.
+
+| What | Time |
+|---|---|
+| PM-034 advection, directed random network of 2,000 nodes, to time 10 | 0.026 s |
+| PM-100 two-factor worm, defaults, to time 80 | 0.097 s |
+| PM-259 Yule-Simon, defaults (100,000 steps) | 0.18 s |
+| PM-160 Levins patch occupancy, defaults, to time 300 | 0.055 s |
+| PM-309 macroparasite, defaults, to time 15 | 0.057 s |
+| PM-141 bullwhip, defaults (1,000 periods) | 0.0076 s |
+| PM-207 adaptive walk, defaults (N = 10) | 0.0065 s |
+| PM-098 ETAS, defaults, 35,064 days | 0.019 s |
+| PM-293 log-Gaussian Cox, defaults (65 x 65 grid) | 0.0085 s |
+

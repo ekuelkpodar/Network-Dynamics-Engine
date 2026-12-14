@@ -950,3 +950,24 @@ blocked entries (`catalogue_spins2.py`, `catalogue_media.py`,
   and ends with `size-limit` above a fixed amount of work or when a
   concentration passes 1e9.
 
+## 33. Batch 20 additions
+
+Nine models were added in six packages (D-077), laid out as before.
+
+- **E3**: PM-034 is the existing linear flow with operator `L-left`;
+  `LinearRule` gained `nonnegative_weights`.
+- **E4**: three new systems of the `ode` rule: `two-factor-worm`
+  (PM-100, `e4_worm.py`), `patch-occupancy` (PM-160) and `macroparasite`
+  (PM-309, both `e4_ecology2.py`; the latter integrates in ln H and P/H
+  and stops with `size-limit`). `e4_supply.py` (PM-141: the rule kind
+  `order-up-to`, a stepped engine, no network).
+- **E5**: `e5_marked.py` (PM-098: the rule kind `marked-hawkes`, thinning
+  with magnitudes and a power-law response, capped at 50,000 events) and
+  `e5_cox.py` (PM-293: the rule kind `log-gaussian-cox`, a Gaussian field
+  by the Fourier method on an extended grid; no time, one step per
+  column).
+- **E6**: `e6_proportional.py` (PM-259: the rule kind
+  `proportional-growth`, one unit per step, series thinned).
+- **E12**: `e12_landscape.py` (PM-207: the rule kind `adaptive-walk`;
+  the landscape is held in memory and capped at 2^20 sequences).
+
