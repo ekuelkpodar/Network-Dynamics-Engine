@@ -12527,3 +12527,166 @@ Washington course page was fetched as well and not used. Read in full.
   they are: the state counts in `tests/unit/test_api.py` and
   `test_model_pages_list_every_implemented_model` in
   `tests/unit/test_status.py`.
+## 20.C wireless package
+
+Three rows: PM-157 (Backpressure routing, engine E9), PM-281 (Slotted ALOHA,
+engine E1) and PM-289 (Belief propagation, engine E4). All three were
+implemented from the cited paper, each read in full. The source-access list
+had no open copy for any of the three; the copies read are an institutional
+deposit, a course page and the author's own site. All requests were plain
+requests.
+
+### 20.C.1 PM-157 Backpressure routing: implemented; restrictions, and the points the source leaves to choice
+
+Source read: Tassiulas and Ephremides, "Stability Properties of Constrained
+Queueing Systems and Scheduling Policies for Maximum Throughput in Multihop
+Radio Networks", IEEE Transactions on Automatic Control 37(12), 1936-1948
+(1992), as deposited in the University of Maryland repository
+(http://hdl.handle.net/1903/5346): a technical report cover (CSHCN TR 92-3 /
+ISR TR 92-129) followed by the journal pages. The file has no text layer;
+all pages were read as page images. One plain request to the DOI returned
+an empty reply from the publisher; it was not pursued.
+
+- **Rule.** The source's policy pi_0 (Sec. III.B) on its constrained
+  queueing system (Sec. II, Eq. 2.1). Stage 1: each link gets, per class,
+  the weight (queue at its origin minus queue at its end) times the service
+  probability, the whole origin queue if the end is the destination; the
+  link's weight is the largest over classes. Stage 2: an allowed set of
+  links of largest total weight is chosen. Stage 3: a chosen link is
+  switched on only if the queue it serves holds more packets than there are
+  links leaving its node. Then service (success with the service
+  probability), then arrivals.
+- **Restrictions.** One destination node per class (the source allows a set
+  of nodes); one service probability for all links; Poisson arrivals, equal
+  at all source nodes (the source asks only for independent, identically
+  distributed arrivals with finite second moments); two constraint sets:
+  the matchings of the network (the source's radio network with secondary
+  interference tolerated, Sec. V.A) and all link sets. Not implemented: the
+  radio network without that tolerance, the systems of Sec. V.B-C.
+- **Chosen here (the source says "arbitrarily" or is silent).** Among
+  classes of equal weight a link takes the first; links of weight 0 are
+  left out of the chosen set; ties between sets of equal weight are broken
+  by the matching routine; an undirected link is two servers, one per
+  direction; the network starts empty. All parameter defaults are chosen:
+  the source has no simulations and no numerical example.
+- **Registry against source.** The registry names temporal networks as a
+  substrate; the source defines the model on a fixed network only. Static
+  networks only here. The registry files the model as "Either" random or
+  deterministic; arrivals and service are random here.
+- **What was checked.** The three stages by hand; the chosen set against
+  all matchings of small networks; a single queue against its exact Markov
+  chain; Theorems 3.2 and 4.1 on a two-hop line, where the boundary of the
+  stability region is known (one half of the service probability under
+  'matching', the service probability under 'none'): below it the number of
+  packets stays bounded, above it it grows at least at the rate the
+  capacity implies.
+- **Observation, not a disagreement.** Above capacity on the two-hop line
+  with matchings the policy delivered about 0.48 packets per slot, not the
+  capacity 0.5, because the middle node fills to half of the first node's
+  queue and the literal Stage 3 holds packets back. The theorems say
+  nothing about throughput above capacity, so nothing is contradicted; the
+  test asserts only the lower bound on growth that the capacity implies.
+- **Limits.** A maximum-weight matching is computed in every slot: networks
+  of at most 400 nodes under 'matching'. A run needs a time limit.
+
+### 20.C.2 PM-281 "Slotted ALOHA": the cited paper is the unslotted ALOHA; implemented as the paper has it
+
+Source read: Abramson, "THE ALOHA SYSTEM - Another alternative for computer
+communications", Proc. AFIPS Fall Joint Computer Conference 37, 281-285
+(1970), a scan of the proceedings pages on a course page of the University
+of California, Berkeley
+(https://people.eecs.berkeley.edu/~pister/290Q/Papers/MAC%20protocols/ALOHA%20abramson%201970.pdf),
+all five pages, from its text layer. The publisher's file answered 403 (an
+automated-access check) to a plain request, and so did the archive holding
+the author's technical report; neither was pursued. A file fetched from a
+guessed address on another university site turned out to be a different
+paper of 1985; it was deleted and not used.
+
+- **Registry against source.** The registry names the row "Slotted ALOHA",
+  files it as discrete in time, and lists a retransmission probability. The
+  cited paper has no slots and no retransmission probability: users send
+  "in a completely unsynchronized" manner, a packet is lost if any other
+  packet starts within one packet duration before or after it, the relation
+  between utilization and traffic is r tau = R tau exp(-2 R tau) (Eq. 2)
+  and the capacity is 1/2e. The slotted protocol, with exp(-G) and 1/e, is
+  not in this paper. The paper is clear, so it won: the model is unslotted
+  ALOHA in continuous time, named "ALOHA random access (unslotted)" in the
+  catalogue. The registry row should be renamed or its source changed.
+  The registry also claims a static network; the source has none (every
+  console reaches one receiver), and the model takes no network.
+- **From the source.** Packet duration 34 ms; message rate 1/60 per second
+  per active user; overlap loses both packets; repetition until success.
+- **Chosen here (source silent).** New packets are a Poisson process of
+  rate k lambda (the source gives an average rate and assumes exponential
+  gaps between all packet starts). A lost packet is repeated after a delay
+  uniform between 0 and D packet durations after its end; the source says
+  only that repetition follows a time-out and that users may have
+  different delays. Default D = 200. Default number of users 162, half the
+  source's maximum of 324. Users are not followed one by one. Noise errors
+  are not modelled.
+- **Does the literal reading give the central result?** Yes. Eight runs of
+  2 000 000 packet durations each; deviation of the measured utilization
+  from Eq. 2 applied to the measured traffic, at offered loads 0.05, 0.10,
+  0.15: with D = 1000: +0.01 %, -0.12 %, -0.19 % (spread between runs about
+  0.1 %); with D = 200: -0.14 %, -0.42 %, -1.26 %. The source's own
+  statement is that simulations agree with Eq. 2 "for values of the channel
+  utilization less than 0.15"; it gives no figures. The deviation grows
+  with shorter delays, as expected: Eq. 2 assumes that repeats are as
+  random as new packets. In a separate trial with D = 100 the channel
+  collapsed at load 0.15 within 500 000 packet durations, and with D = 20 at
+  load 0.10. Above 1/2e the channel collapses for every D tried.
+- **Misprint in the source.** The maximum 1/2e is printed as 0.186;
+  1/(2e) = 0.1839. The source's k_max = 324 follows from 0.1839 (324.6,
+  rounded down), not from 0.186 (328).
+- **Limits.** A run needs a time limit. A run stops with 'size-limit' when
+  more than 20 000 packets wait to be repeated (the channel has collapsed)
+  and loads above 100 packets per packet duration are refused.
+
+### 20.C.3 PM-289 Belief propagation: implemented for trees; several parents not implemented; two printed numbers of Example 2.2 do not follow from the paper's own rules
+
+Source read: Pearl, "Fusion, Propagation, and Structuring in Belief
+Networks", Artificial Intelligence 29, 241-288 (1986), the reprint on the
+author's site (https://ftp.cs.ucla.edu/pub/stat_ser/r42-reprint.pdf, UCLA
+Cognitive Systems Laboratory report R-42: the journal pages under a report
+cover), all 48 pages; prose from the text layer, and Eqs. 21-22, Example
+2.2 and Figs. 3-4 from page images. One plain request to the DOI returned
+only the publisher's redirect page, without the article; it was not pursued.
+
+- **Rule.** Sec. 2.2, propagation in trees: lambda messages to the parent,
+  pi messages to the children, beliefs as the normalised product, Steps 1
+  to 6; evidence as virtual evidence (a dummy child posting one lambda
+  message), of which certain evidence is the special case.
+- **Not implemented.** Sec. 2.3 (singly connected networks with several
+  parents per node): it needs a table P(A | B, C) per node, for which the
+  parameters have no place. A network in which a node has two parents, or
+  any cycle, is refused. Sec. 3 and Appendix B (building a tree from data)
+  are a different task. The registry also claims hypergraphs; the source's
+  only link to them is the remark that a node with several parents acts as
+  a hyperedge, i.e. Sec. 2.3. Static trees only.
+- **From the source.** Defaults are the source's worked example: prior
+  (0.8, 0.1, 0.1) (Example 2.2), link matrix 0.8 on the diagonal and 0.1
+  elsewhere (Example 2.1), evidence (0.8, 0.6, 0.5) (Example 2.2).
+- **Chosen here.** Every starting node receives the same evidence vector;
+  one link matrix for all links or one per link; the root of an undirected
+  tree (default node 0); two schedules (all nodes at once; one after
+  another in random order), the source allowing any order; a run starts
+  from the equilibrium without evidence and ends with the first step in
+  which no message changes (a change below 1e-12 relative does not count).
+- **Inconsistency in the source, Example 2.2.** After the alibi evidence
+  the paper prints BEL(A) = (0.404, 0.333, 0.263) and BEL(B) = (0.423,
+  0.326, 0.251). The paper's own rules, and the exact posterior by
+  enumeration of the joint distribution, give BEL(A) = (0.343, 0.349,
+  0.309) and BEL(B) = (0.384, 0.336, 0.280). The printed BEL(A) is what one
+  gets by multiplying lambda(A) with the previous belief of A instead of
+  pi(A), which counts the laboratory report twice; the printed BEL(B)
+  corresponds to pi(B) = (0.334, 0.343, 0.317), not to the (0.30, 0.35,
+  0.35) printed two lines above it. These two printed vectors are not
+  reproduced and are not asserted in any test; every other number of
+  Secs. 2.2.1 and 2.2.2 is reproduced and asserted.
+- **What was checked.** The printed numbers above; final beliefs against
+  enumeration of the joint distribution on random trees, for both
+  schedules; the number of steps against the longest path from the
+  evidence; independence of the final beliefs from the schedule; refusal
+  of networks that are not trees.
+- **Registry.** Filed as deterministic: true for the schedule 'parallel'
+  with listed starting nodes.

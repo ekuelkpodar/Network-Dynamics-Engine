@@ -113,6 +113,8 @@ def check(model: str, graph: Any, params: dict[str, Any], variant: str | None,
     errors.extend(explain_criticality.blocking(spec, rule, graph, p, max_time))
     from .. import explain_markets3  # here, for the same reason
     errors.extend(explain_markets3.blocking(spec, rule, graph, p, max_time))
+    from .. import explain_wireless  # here, for the same reason
+    errors.extend(explain_wireless.blocking(spec, rule, graph, p, max_time))
     recurrent = spec.id in {"PM-002", "PM-004", "PM-006"}
     if recurrent and max_time is None and max_steps is None:
         hint("warn", "This model can stay active indefinitely. Without a time limit it runs until "

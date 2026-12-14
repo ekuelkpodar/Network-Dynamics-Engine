@@ -4454,3 +4454,6 @@ from .catalogue_insects import BLOCKED_INSECTS, INSECTS_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *INSECTS_SPECS)
 BLOCKED.update(BLOCKED_INSECTS)
+from .catalogue_wireless import WIRELESS_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *WIRELESS_SPECS)
