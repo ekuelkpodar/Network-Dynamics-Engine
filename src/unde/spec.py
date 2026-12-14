@@ -441,6 +441,10 @@ class OdeRule(_Frozen):
       with instantaneous pulses, a transmission delay, random wiring with a
       fixed number of inputs and independent Poisson external input, advanced
       exactly from pulse to pulse (Brunel 2000, model A).
+    * ``random-community``  one disturbance per node of a static graph,
+      dx/dt = (B - I) x, where b_jk is a random number of mean zero and mean
+      square alpha^2 for every link from k to j, drawn once per realisation
+      (May 1972, Eqs. 1-2; ``unde.engines.e4_foodwebs``).
     """
 
     kind: Literal["ode"] = "ode"
@@ -461,7 +465,8 @@ class OdeRule(_Frozen):
                     "replicator-mutator",
                     "repressilator", "synfire-chain",
                     "language-competition", "siwr", "mutualistic-network",
-                    "pulse-coupled", "balanced-binary", "lif-network"]
+                    "pulse-coupled", "balanced-binary", "lif-network",
+                    "random-community"]
     variables: tuple[str, ...]
 
 

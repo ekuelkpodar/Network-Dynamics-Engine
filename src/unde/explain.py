@@ -48,6 +48,7 @@ from . import explain_exchange as explain_exchange
 from . import explain_finance as explain_finance
 from . import explain_finance2 as explain_finance2
 from . import explain_flows2 as explain_flows2
+from . import explain_foodwebs as explain_foodwebs
 from . import explain_fronts as explain_fronts
 from . import explain_games2 as explain_games2
 from . import explain_grid as explain_grid
@@ -166,6 +167,8 @@ def how_it_works(spec: ModelSpec, variant: str | None = None) -> list[str]:
         return navigation
     if (ecology := explain_ecology.how(spec, rule)) is not None:
         return ecology
+    if (foodwebs := explain_foodwebs.how(spec, rule)) is not None:
+        return foodwebs
     if (markets3 := explain_markets3.how(spec, rule)) is not None:
         return markets3
     if (protocols := _protocols_how(spec, rule)) is not None:
@@ -1547,6 +1550,8 @@ def threshold_hints(spec: ModelSpec, graph: Any, p: dict[str, Any]) -> list[dict
         hint(text)
     for text in explain_ecology.hints(spec, graph, p):
         hint(text)
+    for text in explain_foodwebs.hints(spec, graph, p):
+        hint(text)
     for text in explain_streams.hints(spec, graph, p):
         hint(text)
     for text in explain_markets3.hints(spec, graph, p):
@@ -1630,6 +1635,8 @@ def what_to_watch(spec: ModelSpec, variant: str | None = None) -> list[str]:
         return navigation
     if (ecology := explain_ecology.watch(spec, rule)) is not None:
         return ecology
+    if (foodwebs := explain_foodwebs.watch(spec, rule)) is not None:
+        return foodwebs
     if (markets3 := explain_markets3.watch(spec, rule)) is not None:
         return markets3
     if (protocols := _protocols_watch(spec, rule)) is not None:

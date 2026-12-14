@@ -12912,3 +12912,172 @@ these are listed below and are not asserted by any test.
   network.
 
 ## 21. Found while extending the catalogue (batch 18)
+
+## 21.E foodwebs package
+
+### 21.E.1 PM-161 Generalized Lotka–Volterra community: implemented as the source's linear model
+
+- **Source read.** R. M. May, "Will a large complex system be stable?",
+  Nature 238, 413-414 (18 August 1972), doi 10.1038/238413a0: the published
+  letter, as a scan of the two journal pages kept among the seminar papers
+  of a faculty page of MIT (`www.mit.edu/~kardar/research/seminars/
+  Populations/papers/May1972.pdf`). OpenAlex, Unpaywall and Semantic
+  Scholar list no open copy; the publisher's page was not requested. The
+  copy is neither the publisher's nor an author's; it is the printed text.
+  All of it was read: the text layer (OCR) and both pages as images; the
+  equations were read from the images, because the text layer garbles
+  exponents and puts the equations out of order. For the owner to accept or
+  reject, as in D-045.
+- **Registry against source.** The registry names the row "Generalized
+  Lotka–Volterra community", with the mechanism "species abundances coupled
+  through an interaction matrix" and the parameters "growth rates r,
+  interaction matrix A". The source has no Lotka–Volterra equations, no
+  abundances and no growth rates. It says the populations "may obey some
+  quite nonlinear set of first-order differential equations", which it does
+  not write down, and studies only the linearisation near an equilibrium:
+  dx/dt = A x for the disturbances x (Eq. 1), A = B − I with B a random
+  matrix (Eq. 2). The source is clear, so it wins: the linear model is
+  implemented, under the name "Random community stability (May)". No
+  Lotka–Volterra model was invented. If the owner wants the generalized
+  Lotka–Volterra equations themselves, the row needs another source.
+- **What is implemented.** One disturbance per node; diagonal of A equal to
+  −1; an element b_jk for every link from k to j, drawn once per
+  realisation with mean zero and mean square α², then fixed. The registry
+  claims a static network and the source's own words are that "a diagram of
+  the trophic web immediately determines which a_jk are zero", so the
+  network gives the pattern of B. On the library's directed random network
+  (every possible directed link present with probability C) this is exactly
+  the source's ensemble of connectance C.
+- **Wording slip in the source.** P. 414: the distribution "has mean value
+  zero and mean square value α". Eqs. 3-7, and the sentence "α²C plays the
+  role previously played by α²", need the mean square to be α² (α the root
+  mean square). Implemented so; with it the transition is found where
+  Eqs. 5-6 put it.
+- **Left open by the source, chosen here.** (1) The distribution of the
+  elements: "some statistical distribution", none named. Three are offered
+  (normal, the default; uniform; two values ±α); the transition is at the
+  same place for all three. (2) The source says a pair of species
+  "will interact" with probability C and also that each matrix element is
+  drawn with probability C; the second, which is the stated rule of the
+  matrix, is what a directed network gives. On an undirected network both
+  elements of a linked pair are present, with separate strengths: that is
+  a different ensemble from the source's, and the explanation says so.
+  (3) The initial disturbances: the source integrates nothing; independent
+  standard normal numbers are used, or given values. (4) The default
+  α = 1/√3: the source gives no value for its own ensemble; this is the
+  value it quotes for Gardner and Ashby's computations.
+- **Central result reproduced.** Measured with the engine's own drawing
+  routine (scratch script, not in the repository; normal distribution,
+  connectance 1 unless stated): the critical value of α√(nC) of single
+  draws had 10th percentile, median and 90th percentile 0.947, 1.080, 1.211
+  at n = 50 (400 draws); 0.961, 1.041, 1.119 at n = 100 (300); 0.967,
+  1.018, 1.075 at n = 200 (200); 0.983, 1.014, 1.043 at n = 400 (100);
+  0.975, 1.016, 1.049 at n = 400 with C = 0.2 (100); 0.988, 1.007, 1.021 at
+  n = 800 (40). Uniform and two-point distributions at n = 200: medians
+  1.024 and 1.023. The transition is at α√(nC) = 1 and sharpens with n, as
+  Eqs. 3-6 say.
+- **Published statements not asserted in a test.** (1) "The relative width
+  of the transition region scales as n^(−2/3)": the 10-to-90 per cent
+  widths above (0.244, 0.152, 0.106, 0.060, 0.032 for n = 50 to 800) fall
+  as about n^(−0.73) over this range, by a straight-line fit of the two
+  ends. That is near the stated exponent, but the widths at n = 400 and 800
+  rest on 100 and 40 draws and the fit is rough; no test asserts the
+  exponent. (2) The agreement "not more than 30% discrepant even for
+  n = 4" with Gardner and Ashby, and the example of 12 species in three
+  blocks (35 per cent stable), use numbers of Gardner and Ashby's paper,
+  whose model differs (diagonal −0.55 on average) and is not specified in
+  the source; neither was attempted.
+- **Engine.** A new system `random-community` of the existing `ode` rule
+  on engine E4, in `engines/e4_foodwebs.py`. Because the equations are
+  linear the solution can shrink or grow by any factor, and an absolute
+  tolerance would lose it; the system therefore uses the engine's existing
+  `advance` hook: it holds a vector of length 1 and the logarithm of the
+  length, and integrates pieces with DOP853 at the engine's tolerances. One
+  small general addition to `e4_ode.py`: a field `directed` of a system and
+  `OdeEngine.allows_directed`, because until now no system of this engine
+  ran on a directed network (every other system keeps the default, false).
+- **Limits.** At most 5000 species and 2,000,000 interactions; a run ends
+  with size-limit when the length of the disturbance reaches 10¹², or after
+  20,000 integrated pieces (a time of about 100,000 divided by the largest
+  rate of the matrix); the leading eigenvalue is put in the summary up to
+  400 species; the drawn strengths are listed up to 200,000 interactions.
+- **Checks.** The run against SciPy's matrix exponential of the matrix it
+  lists (to 10⁻⁸, also where the solution has shrunk by e⁻²⁰); the closed
+  form for two species with strengths ±α (growth at α − 1 or a shrinking
+  rotation); no links (decay at rate 1, exact in the logarithm down to
+  e⁻²⁰⁰⁰); mean, sign balance and mean square of the drawn strengths for
+  the three distributions; Eqs. 5-6 at n = 400, C = 0.25 (12 draws at
+  α√(nC) = 0.8 all stable, 12 at 1.2 all unstable, eigenvalues computed in
+  the test); Eq. 7 (C = 0.5 against C = 0.125 at equal α²C: equal mean
+  leading eigenvalue within four standard errors); the late growth rate of
+  a run against the leading eigenvalue; the transition for the uniform and
+  two-point distributions.
+- **Run time.** 200 species, 3966 interactions, time 40: 0.43 s. 5000
+  species, 499,582 interactions, time 50: 3.8 s.
+
+### 21.E.2 PM-202 Rosenzweig–MacArthur predator–prey: blocked
+
+The registry's source is M. L. Rosenzweig, R. H. MacArthur, "Graphical
+representation and stability conditions of predator-prey interactions",
+The American Naturalist 97(895), 209-223 (1963), doi 10.1086/282272. It
+could not be read:
+
+- journals.uchicago.edu answered a plain request for the PDF with HTTP 403;
+- JSTOR (stable/2458702) answered with an automated-access check page,
+  which was not worked around;
+- OpenAlex, Unpaywall and Semantic Scholar list the paper as closed, with
+  no repository copy; two requests to CORE's search timed out;
+- web searches found no author's or institutional copy. What they offer is
+  other texts: H. L. Smith's lecture notes "The Rosenzweig-MacArthur
+  predator-prey model", Noy-Meir (1975), and later papers. These are
+  different works and were not used.
+
+Nothing was implemented. Note for whoever unblocks it: the search results
+quote the abstract as describing a graph of predator against prey
+densities from which stability is predicted, so the paper may not contain
+the pair of equations with logistic growth and a saturating functional
+response that now carries the authors' names; the registry row
+("saturating consumption; growth rate, carrying capacity, attack rate,
+handling time") describes that later form. This could not be checked. To
+unblock: the paper from the owner.
+
+### 21.E.3 PM-203 Allometric trophic network: blocked
+
+The registry's source is U. Brose, R. J. Williams, N. D. Martinez,
+"Allometric scaling enhances stability in complex food webs", Ecology
+Letters 9(11), 1228-1236 (2006), doi 10.1111/j.1461-0248.2006.00978.x. It
+could not be read:
+
+- onlinelibrary.wiley.com answered a plain request for the PDF with HTTP
+  403;
+- OpenAlex, Unpaywall and Semantic Scholar list the paper as closed, with
+  no repository copy; the record of TU Darmstadt's repository that OpenAlex
+  names has no file;
+- a web search found one copy, on the wiki of the Santa Fe Institute
+  (`wiki.santafe.edu/images/archive/1/1d/20070606150408!Brose_et_al_2006_
+  Ecol_Lett.pdf`). Several plain requests to that host (two paths, HTTP/1.1,
+  TLS 1.2 as the highest version) were all reset during the TLS handshake;
+  the unencrypted address is not served by the session's proxy (503). A
+  summarising page reader was not used on it, since its answer would not
+  be a reading of the source;
+- two further web searches found no other copy. Later papers that restate the model (the bioenergetic model
+  of Yodzis and Innes, Williams and Martinez 2004, and others) are
+  different works and were not used.
+
+Nothing was implemented. To unblock: the paper from the owner, or a
+session that can reach the Santa Fe copy.
+
+### 21.E.4 Shared code touched by the package
+
+- `spec.py`: one name added to the systems of the existing `ode` rule
+  (`random-community`) and one entry in its docstring.
+- `engines/e4_ode.py`: the field `directed` of `OdeSystem` (default
+  false) and the method `allows_directed` of the engine, which reads it.
+- New modules: `engines/e4_foodwebs.py`, `models/catalogue_foodwebs.py`,
+  `explain_foodwebs.py`, `analytic_foodwebs.py`.
+- One-line hooks in `engines/__init__.py` and `analytic.py`; three lines at
+  the end of `models/catalogue.py`; `explain.py` (seven lines);
+  `api/checks.py` (two lines).
+- The web interface needs no change: the model runs on any network without
+  weights; the directed random network of the network builder is the
+  source's ensemble.
