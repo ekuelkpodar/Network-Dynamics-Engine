@@ -59,6 +59,7 @@ from . import explain_growthflow as explain_growthflow
 from . import explain_influence as explain_influence
 from . import explain_insects as explain_insects
 from . import explain_intensity as explain_intensity
+from . import explain_lattices as explain_lattices
 from . import explain_learning as explain_learning
 from . import explain_markets as explain_markets
 from . import explain_markets2 as explain_markets2
@@ -293,6 +294,8 @@ def how_it_works(spec: ModelSpec, variant: str | None = None) -> list[str]:
         return editwar
     if (crowd := explain_crowd.how(spec, rule)) is not None:
         return crowd
+    if (lattices := explain_lattices.how(spec, rule)) is not None:
+        return lattices
     if (learning := explain_learning.how(spec, rule)) is not None:
         return learning
     if (organisations := explain_organisations.how(spec, rule)) is not None:
@@ -1514,6 +1517,8 @@ def threshold_hints(spec: ModelSpec, graph: Any, p: dict[str, Any]) -> list[dict
         hint(text)
     for text in explain_crowd.hints(spec, graph, p):
         hint(text)
+    for text in explain_lattices.hints(spec, graph, p):
+        hint(text)
     for text in explain_learning.hints(spec, graph, p):
         hint(text)
     for text in explain_organisations.hints(spec, graph, p):
@@ -1777,6 +1782,8 @@ def what_to_watch(spec: ModelSpec, variant: str | None = None) -> list[str]:
         return editwar
     if (crowd := explain_crowd.watch(spec, rule)) is not None:
         return crowd
+    if (lattices := explain_lattices.watch(spec, rule)) is not None:
+        return lattices
     if (learning := explain_learning.watch(spec, rule)) is not None:
         return learning
     if (organisations := explain_organisations.watch(spec, rule)) is not None:

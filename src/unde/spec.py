@@ -454,6 +454,11 @@ class OdeRule(_Frozen):
       dz_j/dt = (1 - |z_j|^2 + i omega_j) z_j + (K/N) sum_i (z_i - z_j), with
       natural frequencies at the quantiles of a distribution (Matthews, Mirollo
       and Strogatz 1991, Eq. 2.2 and Table 1).
+    * ``morphogens``  the concentrations X_i, Y_i of two substances in every node
+      (cell) of a static graph, dX_i/dt = f(X_i, Y_i) + mu sum_j A_ij (X_j - X_i),
+      dY_i/dt = g(X_i, Y_i) + nu sum_j A_ij (Y_j - Y_i), never negative (Turing
+      1952, Eq. 6.1 and the reaction systems of Secs. 6 and 10;
+      ``unde.engines.e4_lattices``).
     """
 
     kind: Literal["ode"] = "ode"
@@ -477,7 +482,8 @@ class OdeRule(_Frozen):
                     "pulse-coupled", "balanced-binary", "lif-network",
                     "random-community",
                     "frenkel-kontorova",
-                    "stuart-landau"]
+                    "stuart-landau",
+                    "morphogens"]
     variables: tuple[str, ...]
 
 

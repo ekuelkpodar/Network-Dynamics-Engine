@@ -17,6 +17,7 @@ from . import e4_ecology as _e4_ecology  # noqa: F401  (registers its differenti
 from . import e4_foodwebs as _e4_foodwebs  # noqa: F401  (registers its differential-equation system)
 from . import e4_growth as _e4_growth  # noqa: F401  (registers its differential-equation systems)
 from . import e4_interface as _e4_interface  # noqa: F401  (registers its differential-equation system)
+from . import e4_lattices as _e4_lattices  # noqa: F401  (registers its differential-equation system)
 from . import e4_markets as _e4_markets  # noqa: F401  (registers its differential-equation system)
 from . import e4_mutation as _e4_mutation  # noqa: F401  (registers its differential-equation system)
 from . import e4_neural as _e4_neural  # noqa: F401  (registers its differential-equation systems)

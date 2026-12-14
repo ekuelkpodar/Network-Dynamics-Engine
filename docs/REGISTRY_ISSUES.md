@@ -13847,3 +13847,168 @@ their sources could not be read.
 - The web interface needs no change: the model runs without a network.
 
 ## 22. Found while extending the catalogue (batch 19)
+
+## 22.C lattices package
+
+PM-060 (coupled map lattice), PM-032 (reaction–diffusion) and PM-186
+(Hindmarsh–Rose network). PM-032 is implemented; PM-060 and PM-186 are
+blocked because their sources could not be read.
+
+### 22.C.1 PM-060 Coupled map lattice: blocked, source not accessible
+
+- **Source.** Kaneko, "Period-doubling of kink-antikink patterns,
+  quasiperiodicity in antiferro-like structures and spatial intermittency in
+  coupled logistic lattice: towards a prelude of a 'field theory of chaos'",
+  Prog. Theor. Phys. 72, 480–486 (1984), doi 10.1143/PTP.72.480.
+  `source_access.json` lists no open copy.
+- **What was tried (plain requests only).** The DOI resolves to
+  academic.oup.com, which answered HTTP 403 (an automated-access check) for
+  the article page and for the PDF address that Semantic Scholar lists as
+  free to read ("bronze"). OpenAlex and Unpaywall list the paper as closed;
+  CORE has a record without a file. The author's laboratory site
+  (chaos.c.u-tokyo.ac.jp) did not answer. Three web searches found no copy on
+  an author's or institution's page.
+- **Not fetched.** A copy is listed on typeset.io. That site is neither a
+  publisher nor a repository, and its robots.txt disallows automated agents
+  (several by name), so nothing was fetched from it.
+- **Not used.** Later papers on coupled map lattices on arXiv (several by
+  the same author) and the Scholarpedia article "Coupled maps" are open, but
+  they are different texts. No substitute is approved, so nothing was
+  implemented.
+
+### 22.C.2 PM-186 Hindmarsh–Rose network: blocked, source not accessible
+
+- **Source.** Hindmarsh and Rose, "A model of neuronal bursting using three
+  coupled first order differential equations", Proc. R. Soc. Lond. B 221,
+  87–102 (1984), doi 10.1098/rspb.1984.0024. `source_access.json` lists no
+  open copy.
+- **What was tried (plain requests only).** royalsocietypublishing.org
+  answered HTTP 403 for the article page and for its PDF address. OpenAlex,
+  Unpaywall, Semantic Scholar and Europe PMC (PMID 6144106, not in PMC) list
+  no open copy. Two web searches found no copy on an author's or
+  institution's page.
+- **Not fetched.** A copy is listed on typeset.io; see 22.C.1.
+- **Not used.** Later papers that restate the equations (several on arXiv),
+  encyclopaedia articles and a code example of a simulator's distribution
+  are different texts. No substitute is approved, so nothing was
+  implemented.
+- **Registry row.** The row asks for a network of such neurons; the title
+  and abstract of the source describe a single model neuron. Not examined
+  further, since the text could not be read.
+
+### 22.C.3 PM-032 Reaction–diffusion: registry row against the source
+
+- **Source read.** Turing, "The chemical basis of morphogenesis", Phil.
+  Trans. R. Soc. Lond. B 237, 37–72 (1952): the published article, as the
+  JSTOR scan on a course page of the Massachusetts Institute of Technology
+  (https://www.mit.edu/~kardar/research/seminars/EPB/Turing.pdf; the same
+  scan is on course pages of two other universities). The publisher's page
+  answered HTTP 403. Read in full; every equation and table used was checked
+  against the page images, because the text layer of the scan garbles them.
+- **"Fisher–KPP fronts are the standard case".** The source contains no
+  such equation and no travelling front of one substance; its subject is the
+  instability of a uniform state of two (or three) substances. Fronts are
+  not implemented. The row's "absorbs #51" was not examined.
+- **Substrates.** The row lists static and multilayer networks. The source
+  defines the model for cells that exchange substances with their neighbours
+  (Sec. 3) and works out two cells, a ring and a sphere. The model runs on
+  any undirected static network (the ring is the network `ring`); nothing in
+  the source corresponds to a multilayer network, and none is offered.
+- **What is implemented.** The deterministic equations 6.1 for two
+  morphogens with the three reaction systems the source states in full (the
+  two examples of Sec. 10; linear rates, Eq. 6.2, which include the two
+  cells of Sec. 4), the rule that keeps concentrations from going below zero
+  as the source states it for each system, and the ramp of the catalyst
+  parameter γ of Sec. 10 (vi).
+- **Not implemented.** The continuing molecular noise of Sec. 10 (v): the
+  source gives its root-mean-square size per reaction and per cell wall but
+  not how the computation applied it. The model displaces the cells once, at
+  the start, which is the assumption of the source's Sec. 6; the size of
+  that displacement is a parameter whose default (0.05) is the
+  implementer's. On a ring of 20 cells with the source's ramp, 0 of 100
+  starts ended patterned with a displacement of 0.004, 72 of 100 with 0.02,
+  100 of 100 with 0.05 (99 three-lobed, 1 four-lobed) and with 0.1 (95 and
+  5). Also not implemented: three morphogens (cases (e), (f)), the
+  continuous ring and the sphere.
+
+### 22.C.4 PM-032: misprint in the equations for the final equilibria (p. 64)
+
+- The source says the final equilibria of Table 1 are solutions of Eq. 6.1
+  with "32f(X, Y) = 57 − 50XY − 7Y², 32g(X, Y) = 50XY + 7Y² − 2Y − 55".
+  Seven lines below, f and g are printed with 7X², and the reactions of
+  Sec. 10 (iv) (2X → W at the rate (7/64)X²), the marginal rates printed
+  (a = −2, c = 2) and the three-lobed pattern of Table 1 all need 7X².
+  Implemented with 7X².
+
+### 22.C.5 PM-032: Table 1 and the values of p. 64, reproduced in part
+
+- **Three-lobed final pattern (columns 3 and 4).** Started from the printed
+  values at γ = 0, the equations settle on an equilibrium with the same six
+  empty cells (3, 4, 9, 10, 16, 17). Largest difference from the printed
+  values 0.044, mean difference 0.008. The equilibrium is regular (lobes of
+  5, 4 and 5 cells, mirror-symmetric); the printed values are not, which
+  fits a pattern recorded while the noise was still acting. The test
+  asserts the empty cells and that the largest difference lies between
+  0.040 and 0.045.
+- **Four-lobed equilibrium (last two columns).** The Y column (0, 0, 2.5,
+  2.5, 0, repeated) is reproduced exactly: it follows from the balance of X
+  + Y alone. The X column is not. The equations give X = 2.119, 2.056,
+  0.619, 0.619, 2.056 (in closed form: the root of 7X² + 125X − 80 = 0, that
+  plus 23/16, that plus 24/16); printed are 1.747, 1.685, 1.445, 0.445,
+  1.685. The printed X values do not balance the printed equations whichever
+  of X² and Y² is read (cell 1 would need X = 0.248 in cell 2), and the
+  printed column is not periodic: cell 2 has 1.445 where cells 7, 12 and 17
+  have 0.445. The test asserts the Y column and the closed-form X values.
+- **Roots printed on p. 64.** p₀ = −0.25 ± 0.25i is exact. Printed
+  p₂ = −0.0648, p₃ = −0.0034, p₄ = −0.0118 and p₃ − p₄ = 0.0084; Eq. 6.8
+  with the printed rates gives −0.0663, −0.0035, −0.0120 and 0.0085. The
+  test asserts agreement to 0.0016 and says so.
+- **Not checked.** The incipient patterns of Table 1 and Fig. 3 and the
+  "slow cooking" column: they depend on the noise.
+
+### 22.C.6 PM-032: the instability range printed for the second example (p. 65)
+
+- For f = (16 − XY)/16, g = (XY − Y − β)/16, μ = 1/4, ν = 1/16 the source
+  prints: case (d) applies if 4/k + k/4 < 2.75, "i.e. if k lies between
+  1.725 and 9.257"; there is instability if in addition 8/k + k/8 > √3 + 1/2,
+  "i.e. if k does not lie between 4.98 and 12.8"; the wave-length at
+  k = 4.98 is 4.86 cell diameters.
+- The first condition is what Eq. 9.4a gives; its upper end is 9.275 (the
+  root of k² − 11k + 16), so 9.257 is a transposition.
+- The second is not what Eq. 9.4b gives. With a = −k/16, b = −1/k, c = k/16,
+  d = (16/k − 1)/16 the left side of 9.4b is 8/k + k/8 − 1/2, so the
+  condition is 8/k + k/8 > 5/2: instability for k below 4 only (k above 16
+  is outside case (d), and stable). Eq. 9.3 gives a wave-length of 2π = 6.28
+  cells at k = 4 in continuous tissue and exactly 6 cells on a ring.
+- Simulation agrees with the equations, not with the printed range: on a
+  ring of 24 cells the uniform state is stable at k = 4.5 (a displacement of
+  0.01 decays to below 1e-9) and breaks into four lobes at k = 3.8. The
+  source's own Table 2 (six cells, β = 12, i.e. k = 4) fits the corrected
+  values: the uniform state is then exactly marginal for a wave of six
+  cells. Table 2 itself is reproduced exactly (every rate is zero in the
+  printed state, and the state attracts).
+- The explanation text of the model states the corrected range and that the
+  source prints another.
+
+### 22.C.7 PM-032: instability condition printed for case (c) (Sec. 9)
+
+- Sec. 9 gives for case (c) (one morphogen does not diffuse) "there is
+  instability if, in addition, a + d > 0". That is the condition for the
+  uniform mode. The example of case (c) in Sec. 8 (ν = 0, μ = 1, d = I,
+  a = I − 1, b = −c = 1) has roots that approach I for short waves, so it is
+  unstable for I > 0, i.e. for d > 0, while a + d > 0 would need I > 1/2.
+  `turing_case` computes the case and the largest growth rate from Eq. 9.2
+  itself; for two diffusing morphogens it agrees with the printed
+  conditions of cases (a), (b) and (d) (tested on 400 random sets of rates).
+
+### 22.C.8 Shared code touched by the package
+
+- `spec.py`: one name added to the systems of the existing `ode` rule
+  (`morphogens`) and one entry in its docstring.
+- New modules: `engines/e4_lattices.py`, `models/catalogue_lattices.py`,
+  `explain_lattices.py`, `analytic_lattices.py`.
+- One-line hooks in `engines/__init__.py` and `analytic.py`, four lines in
+  `models/catalogue.py`, and seven lines in `explain.py`.
+- The web interface needs no change to run the model, but it draws only the
+  time series: the concentrations of the single cells, which are the
+  pattern, are returned with a single run (`node`) and not drawn live.
