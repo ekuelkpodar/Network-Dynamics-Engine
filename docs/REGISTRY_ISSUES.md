@@ -11801,3 +11801,153 @@ are implemented; nothing is blocked.
   Supplementary Fig. 1 (50 plants, 25 animals, all linked) needs an upload.
 
 ## 20. Found while extending the catalogue (batch 17)
+
+## 20.A criticality package
+
+Three rows: PM-087 (Olami–Feder–Christensen, engine E7), PM-131 (Forest-fire
+model, engine E1) and PM-132 (Bak–Sneppen, engine E1). PM-087 was implemented
+from the published letter, read in full in the copy on the third author's
+university page. PM-131 and PM-132 are blocked: no copy of either letter
+could be read. The source-access list had no open copy for any of the three.
+
+### 20.A.1 PM-087 Olami–Feder–Christensen: implemented; B at α = 0.20 and at α = 0.25 reproduce; what the letter leaves open
+
+Source read: Olami, Feder, Christensen, "Self-Organized Criticality in a
+Continuous, Nonconservative Cellular Automaton Modeling Earthquakes", Phys.
+Rev. Lett. 68, 1244-1247 (24 February 1992), the scan of the published letter
+at https://zeeman.cmth.ph.ic.ac.uk/people/k.christensen/papers/published/prl68_1992a.pdf
+(linked from the author's page on the model; the page names the host
+www.cmth.ph.ic.ac.uk, whose certificate is issued to zeeman.cmth.ph.ic.ac.uk,
+so that name was requested). The scan has no text layer; all four pages were
+read as images.
+
+- **Rule (p. 1245, steps 1 to 4, Eq. 7).** An L × L array; every site starts
+  with a random value between 0 and F_th; any site with F ≥ F_th is set to 0
+  and each of its four nearest neighbours gains αF; this is repeated until
+  the earthquake is "fully evolved"; then the largest value F_max is found
+  and F_th − F_max is added to all sites. The boundary is "rigid, implying
+  that F = 0 on the boundary". The size of an earthquake is "the total number
+  of relaxations". Implemented exactly so, as a new rule kind
+  `threshold-release` of engine E7; one step of a run is one earthquake.
+- **Registry against source.** The row says "Deterministic": the dynamics is,
+  the starting values are random. "Key parameters: conservation level α,
+  threshold": the source calls 4α the level of conservation and gives no
+  value for the threshold F_th, which only sets the unit of force. The row
+  claims static graphs in general; the source defines the model on the
+  square array with the rigid boundary only, and the implementation is
+  restricted to that (an open two-dimensional lattice; rectangular allowed).
+- **Left open by the source, and what was done.**
+  (a) Whether the sites at the threshold relax together or one after the
+  other. Here: together, sweep after sweep. On the square lattice nothing is
+  open within a sweep: an earthquake starts at one site, so the sites of a
+  sweep lie on one sublattice and are never neighbours. A depth-first order
+  across sweeps would be a different reading; it was not tried.
+  (b) How many earthquakes are left out before measuring. Here: a parameter
+  `warmup`, default 0 (chosen).
+  (c) The value of F_th. Here 1 (chosen; unit only; checked exactly against
+  F_th = 4).
+  (d) The fit range of the exponents. In the tests: 3 ≤ E ≤ 100 on 35 × 35.
+- **Published numbers compared.** B ≈ 0.91 at α = 0.20 (Fig. 3, L = 15 to
+  50): measured 1 + B = 1.909 on 35 × 35 (10^6 earthquakes left out, 2 × 10^6
+  measured, least-squares slope of log P(E) for 3 ≤ E ≤ 100; other seeds
+  1.912, 1.919, 1.927; on 50 × 50 one run gave 1.874). B = 0.22 in the
+  conservative case α = 0.25 (p. 1247, Fig. 2b): measured 1 + B = 1.200,
+  1.197, 1.197 for three seeds, 0.02 below the published value; within the
+  test's tolerance of 0.05, which is meant to cover the unstated fit range
+  (moving the range within 3..100 moves the slope at α = 0.20 by about 0.03).
+  Both are asserted in tests marked slow.
+- **Not compared.** The other points of Fig. 2(b) (given only as a plot),
+  the cutoff scaling L^2.2, the transition to localised behaviour near
+  α ≈ 0.05 and B = 2 near α ≈ 0.07.
+- **Not implemented.** The anisotropic case α1 ≠ α2 (Eq. 6 defines it; the
+  letter leaves it to a later paper) and the test with noise "with zero mean
+  and with a variance up to 0.25 F_th in each relaxing site" (one sentence,
+  no distribution, not said where the noise enters).
+- **Floating point and ties.** Two sites that relax in the same earthquake
+  are both 0 and rise together; if neither receives anything they reach the
+  threshold at the same moment and, in exact arithmetic, slip in the same
+  earthquake. The engine puts every site that is exactly equal to the largest
+  at the threshold. Sites that are equal in exact arithmetic but received the
+  same amounts in a different order can differ in the last binary digit and
+  then slip in two earthquakes separated by a loading of about 1e-16. On
+  35 × 35 at α = 0.20 this was 139 of 300000 earthquakes (0.05%), 110 of
+  them of size 1. Any floating-point implementation has this; the letter does not
+  discuss it. For this reason the comparison with the exact-arithmetic
+  reference implementation in the tests runs up to the first exact tie of
+  each case (103 and 184 earthquakes in two of the three cases; the third had
+  no tie in its 400).
+- **A guard that is ours.** An earthquake that would pass 1000 relaxations
+  per site is cut off and the run ends with "size-limit". With α ≤ 0.25 on an
+  open lattice every earthquake ends by itself; the largest seen at α = 0.25
+  on 35 × 35 had 6786 relaxations (5.5 per site). `warmup` times the number
+  of sites may not exceed 10^10 (the drive touches every site once per
+  earthquake).
+
+### 20.A.2 PM-131 Forest-fire model: blocked, the source could not be read
+
+- Source: B. Drossel, F. Schwabl, "Self-organized critical forest-fire
+  model", Phys. Rev. Lett. 69(11), 1629-1632 (1992),
+  doi:10.1103/PhysRevLett.69.1629.
+- OpenAlex, Unpaywall and Semantic Scholar list the letter as closed; CORE
+  has two records of it, neither with a file; a title search at OSTI did not
+  return it; a lookup at fatcat answered 404. No arXiv version and no author
+  or institutional copy was found by web search; the address tried for the
+  first author's group publication page did not exist.
+- The publisher's PDF address answered a plain request for the companion
+  row's letter (PM-132) with HTTP 403; it was not requested again for this
+  one.
+- A web search returned a text copy on a publisher host
+  (harvest.aps.org/v2/journals/articles/10.1103/PhysRevLett.69.1629/fulltext).
+  The permission system of the build session refused the request; nothing
+  was tried to reach it another way.
+- What is openly available are other papers: the review by Clar, Drossel and
+  Schwabl (arXiv cond-mat/9610201), Drossel and Schwabl's later papers, the
+  Physica A paper of the same year. They were not used.
+- Nothing was implemented. Note for whoever obtains the letter: the row's
+  engine is E1 with "growth probability p, lightning probability f"; the
+  abstract says the critical state needs the limit f → 0 with the time
+  scales of growth and burning separated, so check which update the letter
+  itself prints (synchronous with fire lasting one step, or instantaneous
+  burning of a cluster).
+
+### 20.A.3 PM-132 Bak–Sneppen: blocked, the source could not be read
+
+- Source: P. Bak, K. Sneppen, "Punctuated equilibrium and criticality in a
+  simple model of evolution", Phys. Rev. Lett. 71(24), 4083-4086 (1993),
+  doi:10.1103/PhysRevLett.71.4083.
+- OpenAlex, Unpaywall and Semantic Scholar list the letter as closed; CORE
+  has a record without a file; OSTI has the bibliographic record only (id
+  5207364, no full text); a lookup at fatcat answered 404; no arXiv version
+  was found. The
+  publisher's PDF address answered a plain request with HTTP 403. Two
+  addresses tried for the second author's pages did not exist or did not
+  answer.
+- The same publisher host as in 20.A.2 was not requested for this letter
+  after the refusal there.
+- What is openly available are other texts: Flyvbjerg, Sneppen, Bak (PRL
+  71, 4087), Sneppen et al. (PNAS 1995), the review by Bak and Boettcher
+  (cond-mat/9701157), de Boer et al. (cond-mat/9409074), and teaching
+  hand-outs. They were not used.
+- Nothing was implemented. The row's remark in section 4.2 stands: the state
+  is continuous, which fits E1 only under a broad reading.
+
+### 20.A.4 Shared code touched by the package
+
+- `spec.py`: one new rule kind, `threshold-release` (placed after the
+  sandpile rule), and its entry in the rule union.
+- New modules: `engines/e7_release.py`, `models/catalogue_criticality.py`,
+  `explain_criticality.py`.
+- Hooks: `engines/__init__.py` (one import and one entry added to
+  `RULE_ENGINES` after the table), `explain.py` (import, how, hints, watch),
+  `api/checks.py` (the check of the network before a run),
+  `models/catalogue.py` (three lines at the end).
+- Why a new rule kind and not the sandpile rule. The sandpile rule has
+  integer heights, a fixed quantum, one avalanche per run from a prepared
+  pile and a perturbation at one site. This model has real-valued forces, a
+  transfer proportional to the force, a global drive and a run that is a
+  sequence of earthquakes. The kernels share nothing but the shape of a
+  sweep.
+- The web interface needs no change to run the model: it needs a network
+  built with the lattice generator, two sides, not wrapping around; there is
+  no initial condition to choose and no node states, so a run shows series
+  only.
