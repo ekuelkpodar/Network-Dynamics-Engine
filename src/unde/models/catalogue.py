@@ -4484,3 +4484,6 @@ from .catalogue_oscillators3 import BLOCKED_OSCILLATORS3, OSCILLATORS3_SPECS  # 
 
 SPECS = (*SPECS, *OSCILLATORS3_SPECS)
 BLOCKED.update(BLOCKED_OSCILLATORS3)
+from .catalogue_media import BLOCKED_MEDIA  # noqa: E402
+
+BLOCKED.update(BLOCKED_MEDIA)

@@ -13847,3 +13847,88 @@ their sources could not be read.
 - The web interface needs no change: the model runs without a network.
 
 ## 22. Found while extending the catalogue (batch 19)
+
+## 22.B media package
+
+PM-044 (excitable-media cellular automaton), PM-067 (Boolean regulatory
+network) and PM-284 (ZGB surface reaction). All three are blocked: none of
+the three sources could be read. Each is a journal article from before
+preprint servers (1978, 1969, 1986); `source_access.json` lists no open copy
+of any of them, and OpenAlex, Unpaywall and Semantic Scholar, asked again on
+14 December 2026, list each as closed, without a repository copy. No code, no
+spec, no explanation text and no verification test was written for them. The
+package adds only the three reasons (`models/catalogue_media.py`, three lines
+in `models/catalogue.py`) and a test that the service reports the models as
+blocked. No request was refused by the session's permission system; every
+refusal below came from the site asked.
+
+### 22.B.1 PM-044 Excitable-media cellular automaton: source not obtained; blocked
+
+The registry cites Greenberg, Hastings, "Spatial patterns for discrete models
+of diffusion in excitable media", SIAM J. Appl. Math. 34, 515–523 (1978),
+doi 10.1137/0134040.
+
+Tried, each with one plain request on 14 December 2026:
+
+- The DOI and the publisher's PDF address (epubs.siam.org): HTTP 403.
+- The JSTOR page of the article (jstor.org/stable/2100765): a 3 kB
+  automated-access check page, no text.
+- Four web searches for a copy kept by an author or an institution: none.
+  They return only the publisher's page, pages about the automaton, and other
+  papers: Greenberg, Hassard, Hastings, "Pattern formation and periodic
+  structures in systems modeled by reaction-diffusion equations", Bull. AMS
+  84 (1978), which is open, and later papers by other authors. These are
+  different texts, so substitutes; none was opened.
+
+Nothing was built. Not examined, because the paper was not read: whether the
+registry's "excited and refractory durations" are parameters of the paper's
+automaton or of later generalisations of it. One of the search results
+reports the volume as 54 on an encyclopaedia page; the registry's DOI and the
+publisher's record give volume 34.
+
+### 22.B.2 PM-067 Boolean regulatory network: source not obtained; blocked
+
+The registry cites Kauffman, "Metabolic stability and epigenesis in randomly
+constructed genetic nets", J. Theor. Biol. 22, 437–467 (1969),
+doi 10.1016/0022-5193(69)90015-0.
+
+Tried, each with one plain request on 14 December 2026:
+
+- The DOI: an Elsevier linking page (linkinghub.elsevier.com) without the
+  text. The PDF address at sciencedirect.com: HTTP 403.
+- Four web searches for a copy kept by the author or an institution: none.
+  They return the abstract records (ADS, PubMed, Scilit, ScienceOpen), the
+  author's letter "Homeostasis and differentiation in random genetic control
+  networks", Nature 224, 177–178 (1969), and later reviews of random Boolean
+  networks on arXiv. These are different texts, so substitutes; none was
+  opened.
+
+Nothing was built. Not examined, because the paper was not read: the
+registry's "update schedule" parameter (the abstract records describe only
+nets of binary genes with two or three inputs each).
+
+### 22.B.3 PM-284 ZGB surface reaction: source not obtained; blocked
+
+The registry cites Ziff, Gulari, Barshad, "Kinetic phase transitions in an
+irreversible surface-reaction model", Phys. Rev. Lett. 56, 2553–2556 (1986),
+doi 10.1103/PhysRevLett.56.2553.
+
+Tried, each with one plain request on 14 December 2026:
+
+- The DOI and the publisher's PDF address (link.aps.org, journals.aps.org):
+  HTTP 403.
+- The first author's pages at the University of Michigan
+  (websites.umich.edu/~rziff/, also reached from www-personal.umich.edu):
+  HTTP 403, so whether a copy is kept there is not known.
+- The search page of that university's repository (deepblue.lib.umich.edu):
+  HTTP 403.
+- The ResearchGate page of the paper (its robots.txt allows the address):
+  HTTP 403. An academia.edu page found by a search was not requested: that
+  site's robots.txt disallows its attachment addresses.
+- api.core.ac.uk: no usable answer.
+- Four web searches: besides the above, only later papers that restate the
+  model (for example arXiv cond-mat/9710211, 0908.0758, 2003.10493). These
+  are different texts, so substitutes; none was opened.
+
+Nothing was built. The model is short and widely restated, but every
+restatement is another text; the owner's rule does not allow it.
