@@ -4501,3 +4501,7 @@ BLOCKED.update(BLOCKED_NEURAL)
 from .catalogue_swarms2 import BLOCKED_SWARMS2  # noqa: E402
 
 BLOCKED.update(BLOCKED_SWARMS2)
+from .catalogue_lattices import BLOCKED_LATTICES, LATTICES_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *LATTICES_SPECS)
+BLOCKED.update(BLOCKED_LATTICES)
