@@ -445,6 +445,10 @@ class OdeRule(_Frozen):
       dx/dt = (B - I) x, where b_jk is a random number of mean zero and mean
       square alpha^2 for every link from k to j, drawn once per realisation
       (May 1972, Eqs. 1-2; ``unde.engines.e4_foodwebs``).
+    * ``frenkel-kontorova``  no network to give: a closed chain of atoms in a
+      sinusoidal substrate potential, joined by harmonic springs,
+      d2u_n/dt2 + eta du_n/dt + sin u_n - g (u_(n+1) + u_(n-1) - 2 u_n) = 0
+      (Braun and Kivshar 1998, Eqs. 2.13, 2.15 and 5.7; ``unde.engines.e4_chains``).
     """
 
     kind: Literal["ode"] = "ode"
@@ -466,7 +470,8 @@ class OdeRule(_Frozen):
                     "repressilator", "synfire-chain",
                     "language-competition", "siwr", "mutualistic-network",
                     "pulse-coupled", "balanced-binary", "lif-network",
-                    "random-community"]
+                    "random-community",
+                    "frenkel-kontorova"]
     variables: tuple[str, ...]
 
 

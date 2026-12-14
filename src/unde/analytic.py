@@ -2726,6 +2726,7 @@ def spontaneous_recovery_mean_field(external: float, share: float, degrees: Any,
     for i in np.flatnonzero(values[:-1] * values[1:] < 0):
         roots.append(float(brentq(lambda a: float(excess(a)[0]), xs[i], xs[i + 1], xtol=1e-14)))
     return sorted(roots)
+from .analytic_chains import *  # noqa: E402, F403  (closed forms and static states for PM-171)
 from .analytic_neurons2 import *  # noqa: E402, F403  (results for PM-062, PM-071 and PM-219)
 from .analytic_oscillators import *  # noqa: E402, F403  (closed forms for PM-184, PM-185, PM-206)
 from .analytic_transients import *  # noqa: E402, F403  (closed forms for PM-241)

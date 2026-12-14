@@ -4476,3 +4476,7 @@ from .catalogue_roadflow import BLOCKED_ROADFLOW, ROADFLOW_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *ROADFLOW_SPECS)
 BLOCKED.update(BLOCKED_ROADFLOW)
+from .catalogue_chains import BLOCKED_CHAINS, CHAINS_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *CHAINS_SPECS)
+BLOCKED.update(BLOCKED_CHAINS)
