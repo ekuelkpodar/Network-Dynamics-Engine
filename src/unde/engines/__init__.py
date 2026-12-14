@@ -19,6 +19,7 @@ from . import e4_markets as _e4_markets  # noqa: F401  (registers its differenti
 from . import e4_mutation as _e4_mutation  # noqa: F401  (registers its differential-equation system)
 from . import e4_neural as _e4_neural  # noqa: F401  (registers its differential-equation systems)
 from . import e4_neurons2 as _e4_neurons2  # noqa: F401  (registers its systems)
+from . import e4_oscillators3 as _e4_oscillators3  # noqa: F401  (registers its system)
 from . import e4_ratecontrol as _e4_ratecontrol  # noqa: F401  (registers its differential-equation systems)
 from . import e4_seizure as _e4_seizure  # noqa: F401  (registers its differential-equation system)
 from . import e4_spatial as _e4_spatial  # noqa: F401  (registers its differential-equation system)

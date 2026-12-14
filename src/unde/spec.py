@@ -441,6 +441,11 @@ class OdeRule(_Frozen):
       with instantaneous pulses, a transmission delay, random wiring with a
       fixed number of inputs and independent Poisson external input, advanced
       exactly from pulse to pulse (Brunel 2000, model A).
+    * ``stuart-landau``  no network to give: N limit-cycle oscillators z_j in the
+      complex plane, each coupled equally to all the others,
+      dz_j/dt = (1 - |z_j|^2 + i omega_j) z_j + (K/N) sum_i (z_i - z_j), with
+      natural frequencies at the quantiles of a distribution (Matthews, Mirollo
+      and Strogatz 1991, Eq. 2.2 and Table 1).
     """
 
     kind: Literal["ode"] = "ode"
@@ -461,7 +466,8 @@ class OdeRule(_Frozen):
                     "replicator-mutator",
                     "repressilator", "synfire-chain",
                     "language-competition", "siwr", "mutualistic-network",
-                    "pulse-coupled", "balanced-binary", "lif-network"]
+                    "pulse-coupled", "balanced-binary", "lif-network",
+                    "stuart-landau"]
     variables: tuple[str, ...]
 
 

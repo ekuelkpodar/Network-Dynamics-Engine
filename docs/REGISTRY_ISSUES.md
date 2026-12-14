@@ -12912,3 +12912,169 @@ these are listed below and are not asserted by any test.
   network.
 
 ## 21. Found while extending the catalogue (batch 18)
+
+## 21.C oscillators3 package
+
+PM-059 (Winfree), PM-061 (Stuart–Landau network) and PM-183 (coupled chaotic
+oscillators). PM-061 is implemented; PM-059 and PM-183 are blocked because
+their sources could not be read.
+
+### 21.C.1 PM-059 Winfree: blocked, source not accessible
+
+- **Source.** Winfree, "Biological rhythms and the behavior of populations of
+  coupled oscillators", J. Theor. Biol. 16, 15–42 (1967),
+  doi 10.1016/0022-5193(67)90051-3. `source_access.json` lists no open copy.
+- **What was tried (plain requests only).** The DOI resolves to
+  linkinghub.elsevier.com; the article's PDF address at sciencedirect.com
+  answered HTTP 403 and the publisher's text-mining address HTTP 400 (it
+  needs a key). OpenAlex, Unpaywall, Semantic Scholar and Europe PMC
+  (PMID 6035757) list no open copy and no repository copy. Four web searches
+  for the title, with and without phrases of the paper, found only the
+  publisher's page, PubMed and other papers.
+- **Not used.** Ariaratnam and Strogatz, "Phase diagram for the Winfree model
+  of coupled nonlinear oscillators" (arXiv:nlin/0012017), and later papers on
+  the model are open, but they are different papers that restate the model
+  with their own choice of pulse and response functions. No substitute is
+  approved, so nothing was implemented.
+
+### 21.C.2 PM-183 Coupled chaotic oscillators: blocked, source not accessible
+
+- **Source.** Pecora and Carroll, "Synchronization in chaotic systems", Phys.
+  Rev. Lett. 64, 821–824 (1990), doi 10.1103/PhysRevLett.64.821.
+  `source_access.json` lists no open copy.
+- **What was tried (plain requests only).** link.aps.org and journals.aps.org
+  (abstract and PDF addresses) answered HTTP 403. OpenAlex, Unpaywall,
+  Semantic Scholar and Europe PMC (PMID 10042089) list no open copy. Four web
+  searches, one with the first sentence of the abstract, found no copy on an
+  author's or institution's page.
+- **Not used.** Open texts by the same authors on the same subject were
+  found (Pecora, Carroll, Johnson, Mar, Heagy, "Fundamentals of
+  synchronization in chaotic systems, concepts, and applications", Chaos 7,
+  520 (1997), on a university page; Pecora and Carroll, "Synchronization of
+  chaotic systems", Chaos 25, 097611 (2015)); they are different papers. No
+  substitute is approved, so nothing was implemented.
+- **Note on the registry row.** The row's mechanism names "a drive signal or
+  diffusive coupling" and its substrates include multilayer and adaptive
+  networks. The abstract of the cited paper (the only part seen) speaks of
+  subsystems linked "with common signals", that is the drive–response
+  arrangement of two systems; whether the paper contains any network could
+  not be checked.
+
+### 21.C.3 PM-061 Stuart–Landau network: implemented, without a network
+
+- **Source read.** Matthews, Mirollo, Strogatz, "Dynamics of a large system
+  of coupled nonlinear oscillators", Physica D 52, 293–331 (1991),
+  doi 10.1016/0167-2789(91)90129-W. `source_access.json` lists no open copy.
+  The published article (a scan of the journal pages with a text layer,
+  39 pages) was fetched by a plain request from the third author's web page
+  (stevenstrogatz.com, article page "dynamics-of-a-large-system-of-coupled-
+  nonlinear-oscillators", which links the file) and read in full. The text
+  layer garbles the displayed equations; Table 1 and Eqs. 5.1, 6.1.12–6.1.14
+  and 7.7.6–7.7.7 were read from the page images, Fig. 7 was measured on the
+  page image.
+- **What is implemented.** Eq. 2.2: N oscillators z_j in the complex plane,
+  dz_j/dt = (1 − |z_j|² + iω_j) z_j + (K/N) Σ_i (z_i − z_j), with the
+  frequencies ω_j at the quantiles of one of the four distributions of
+  Table 1 and the three kinds of start of Sec. 3. A new system
+  `stuart-landau` of the existing differential-equation rule and engine; no
+  new rule kind, engine or hook.
+- **Registry and source.** (1) The registry calls the model a network and
+  lists static and multilayer substrates. The source defines it for
+  all-to-all coupling only (Sec. 8: "each oscillator is coupled equally to
+  all the others") and names coupling on a random net or a lattice as
+  another author's work and as future research. The model therefore runs
+  without a network; no network version was invented. (2) The registry's
+  key parameters are "ω, coupling K". In the source ω is not a free
+  parameter: the frequencies follow from the distribution, its width Δ and
+  N. The parameters are K, Δ, the distribution, N and the start. (3) The
+  registry's name suggests the general Stuart–Landau oscillator. The source
+  uses the normal form of the Hopf bifurcation "neglecting the term
+  corresponding to amplitude-dependent frequency" (Eq. 2.1), scaled so that
+  the limit cycle is the unit circle and the growth rate is 1; that is what
+  is implemented. The catalogue name is "Stuart–Landau oscillators
+  (all-to-all)".
+- **Numerical method.** The source used a fourth-order Runge–Kutta scheme
+  with a step of 0.25 (some results checked with 0.125). The engine's
+  adaptive scheme (DOP853, relative tolerance 1e-10) is used instead; the
+  model's equation is tested against Runge–Kutta of step 0.002 written in the
+  test.
+- **Limits.** At most 100 000 oscillators. The solver's steps shorten with
+  the fastest natural frequency, and the outermost Lorentzian quantiles grow
+  in proportion to N (255 Δ for N = 800), so the system drives the solver
+  itself (same scheme and tolerances), counts oscillator updates and ends a
+  run with the reason size-limit after 5e9 of them (a few minutes).
+- **Run time.** Default run (800 oscillators, 100 time units, locking):
+  0.3 s, 4.5e6 oscillator updates. Chaotic state for 500 time units: 0.6 s.
+  Lorentzian, 800 oscillators, 100 time units: 4.7 s.
+- **Defaults.** All from the source: K = 0.8, Δ = 0.4, uniform distribution
+  (caption of Fig. 1); N = 800 (Sec. 3); start at random in the square
+  |x| < 1, |y| < 1 (Sec. 3, initial condition (a); Fig. 1 starts off the
+  circle |z|² = 1 − K, which excludes (c)).
+- **Not reproduced: accuracy of the locking series (Eq. 7.7.6).** Sec. 7.7
+  says the three-term series Δ = K/2 + K²/12 + (7/72 − π/128)K³ gives the
+  boundary of frequency locking for the uniform distribution "correct to 1%
+  for any K up to 0.7, when compared with our numerical results". Here the
+  largest width at which a locked state exists (every oscillator on the
+  largest root of the cubic 7.1.5, the self-consistency sum 7.1.9 solved for
+  the N oscillators), as a fraction of the series, is 0.998, 0.995, 0.991,
+  0.985, 0.980, 0.974, 0.969 at K = 0.1, 0.2, …, 0.7 for N = 800, and 0.999,
+  0.992, 0.980, 0.970 at K = 0.1, 0.3, 0.5, 0.7 for N = 3200. For N = 800 the
+  linearisation about that state is stable up to the same widths, and runs
+  from the aligned start lock 0.4% below them and do not lock 0.4% above
+  them. The series is therefore within 1% up to about K = 0.3 and 2 to 3%
+  too high at K = 0.5 to 0.7. Whether the authors' simulations differed
+  (their step of 0.25, a hysteretic region near K = 0.5 that they mention)
+  cannot be told. The test asserts the series at K = 0.1, 0.2 and 0.3 only.
+- **Could not be followed: the comparison with Satoh (Sec. 8.2).** "when
+  n = 10 and Δ = 2/7, he found a sudden transition to locking at a coupling
+  strength corresponding to K = 0.580; our three-term power series (7.7.6)
+  predicts the onset of locking at K = 0.573". The series as printed gives
+  Δ = 0.328 at K = 0.573 and K = 0.509 at Δ = 2/7. Satoh's paper was not
+  read, so how his width and coupling translate is not known; nothing rests
+  on this.
+- **Reproduced.** Death boundary (Eq. 5.1) and the decay rate of R beyond it;
+  locked states of Figs. 2–3 against Eqs. 7.1.1–7.1.9; partial locking of
+  Fig. 7 (centroid at 0.370, figure 0.37; arc reaching x = 0.765 and
+  |y| = 0.574, figure 0.76 and 0.57); symmetric large oscillations of Fig. 8
+  (period 27.9; the figure shows half a cycle in eight snapshots 2 apart;
+  the text's "smaller than Δ by a factor of 3" is 3.3 here); radial
+  oscillations of Fig. 10 with the frequency of the unstable pair of the
+  linearised locked state; chaos at K = 0.8, Δ = 0.65 with a largest
+  Lyapunov exponent of 0.042 from three perturbations (source: "typically
+  around 0.04").
+
+### 21.C.4 PM-061: the factor of two of Sec. 3.7 holds only early in a run
+
+- Sec. 3.7, test (iii): "When the number of oscillators is increased from
+  800 to 3200, the amplitude of the motion of the centroid falls by a factor
+  of two for the incoherent state but remains constant for the chaotic
+  state."
+- Chaotic state (K = 0.8, Δ = 0.64): root-mean-square R 0.186 for 800 and
+  0.191 for 3200 oscillators (t = 100 to 600, three starts): constant, as
+  stated.
+- Incoherent state (K = 0.8, Δ = 0.76, the values of Fig. 5; the boundary of
+  Eq. 6.1.14 is at Δ = 0.713): over t = 20 to 100, the span of Fig. 5, the
+  root-mean-square R of 12 random starts is 0.071 for 800 and 0.034 for
+  3200, a factor of 2.10 ± 0.18. R keeps sinking slowly afterwards: over
+  t = 100 to 400 the factor is 1.89 ± 0.16, and over t = 300 to 1500 (eight
+  starts) 0.028 against 0.017, a factor of 1.6. Further from the boundary,
+  at Δ = 0.8, the factor is 1.64 ± 0.06 over t = 20 to 100 and 1.33 ± 0.04
+  over t = 100 to 400; at Δ = 0.85 and t = 300 to 1500 it is 1.4, and
+  12 800 oscillators give 0.012 where random phases alone would give
+  sqrt((1 − K)/N) = 0.004. The late motion of the centroid is slow (its
+  spectrum peaks at the lowest frequencies) and falls more slowly than
+  N^(-1/2).
+- The equation is not in doubt (it is tested against an independent
+  integration). The test asserts the factor of two over the span of Fig. 5
+  to within three standard errors, and that R falls with N; the later
+  factors are recorded here and in the notes of the model, not asserted.
+
+### 21.C.5 Shared code touched by the package
+
+- `spec.py`: one name added to the systems of the existing `ode` rule
+  (`stuart-landau`) and one entry in its docstring.
+- New modules: `engines/e4_oscillators3.py`, `models/catalogue_oscillators3.py`,
+  `explain_oscillators3.py`, `analytic_oscillators3.py`.
+- One-line hooks in `engines/__init__.py` and `analytic.py`, four lines in
+  `models/catalogue.py`, and seven lines in `explain.py`.
+- The web interface needs no change: the model runs without a network.
