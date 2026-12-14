@@ -11,11 +11,14 @@ from . import e4_attention as _e4_attention  # noqa: F401  (registers its differ
 from . import e4_biology as _e4_biology  # noqa: F401  (registers its differential-equation systems)
 from . import e4_boxes as _e4_boxes  # noqa: F401  (registers its differential-equation systems)
 from . import e4_bursts as _e4_bursts  # noqa: F401  (registers its differential-equation systems)
+from . import e4_circuits as _e4_circuits  # noqa: F401  (registers its differential-equation systems)
+from . import e4_ecology as _e4_ecology  # noqa: F401  (registers its differential-equation systems)
 from . import e4_growth as _e4_growth  # noqa: F401  (registers its differential-equation systems)
 from . import e4_interface as _e4_interface  # noqa: F401  (registers its differential-equation system)
 from . import e4_markets as _e4_markets  # noqa: F401  (registers its differential-equation system)
 from . import e4_mutation as _e4_mutation  # noqa: F401  (registers its differential-equation system)
 from . import e4_neural as _e4_neural  # noqa: F401  (registers its differential-equation systems)
+from . import e4_neurons2 as _e4_neurons2  # noqa: F401  (registers its systems)
 from . import e4_ratecontrol as _e4_ratecontrol  # noqa: F401  (registers its differential-equation systems)
 from . import e4_seizure as _e4_seizure  # noqa: F401  (registers its differential-equation system)
 from . import e4_spatial as _e4_spatial  # noqa: F401  (registers its differential-equation system)
@@ -28,6 +31,7 @@ from . import e12_barter as _e12_barter  # noqa: F401  (registers its agent mode
 from . import e12_collective as _e12_collective  # noqa: F401  (registers its agent models)
 from . import e12_flock as _e12_flock  # noqa: F401  (registers its agent models)
 from . import e12_formation as _e12_formation  # noqa: F401  (registers its agent model)
+from . import e12_insects as _e12_insects  # noqa: F401  (registers its agent models)
 from . import e12_medium as _e12_medium  # noqa: F401  (registers its agent model)
 from . import e12_pairwise as _e12_pairwise  # noqa: F401  (registers its agent models)
 from . import e12_social as _e12_social  # noqa: F401  (registers its agent models)
@@ -38,11 +42,13 @@ from .e1_avoid import SelfAvoidingWalkEngine
 from .e1_awareness import AwarenessEpidemicEngine
 from .e1_bistable import ActivityEnergyEngine
 from .e1_cooperation import BestResponseEngine, TagDonationEngine
+from .e1_culture import FeatureCopyEngine
 from .e1_discrete import DiscreteStateEngine
 from .e1_exchange import PairExchangeEngine
 from .e1_field import FieldSweepEngine, ThresholdUnitEngine
 from .e1_games import MatrixGameEngine
 from .e1_group import GroupUpdateEngine
+from .e1_groupgame import GroupGameEngine
 from .e1_households import TwoLevelMixingEngine
 from .e1_imitation import ImitationEngine
 from .e1_jobs import JobContactEngine
@@ -71,6 +77,7 @@ from .e2_sets import SetActivationEngine
 from .e2_signed import SignedCascadeEngine
 from .e3_complements import ComplementsGameEngine
 from .e3_consensus import ConsensusSubgradientEngine, ExpressedPrivateEngine, GossipAveragingEngine
+from .e3_distance import DistributedShortestPathEngine
 from .e3_linear import LinearOperatorEngine
 from .e3_production import ProductionNetworkEngine
 from .e3_pushsum import PushSumEngine
@@ -114,6 +121,7 @@ from .e11_clearing import ClearingEngine
 from .e11_deposits import DepositRunEngine
 from .e12_agent import AgentEngine
 from .e12_evolution import CatalyticNetworkEngine, TangledNatureEngine
+from .e12_relocation import RelocationEngine
 from .e13_adaptive import AdaptiveFlowEngine
 from .e13_network_solver import NetworkSolverEngine
 from .e13_power import PowerFlowEngine
@@ -217,7 +225,34 @@ RULE_ENGINES: dict[tuple[str, str], Engine] = {
     ("E1", "job-contact"): JobContactEngine(),
     ("E1", "graph-selection"): GraphSelectionEngine(),
     ("E1", "image-scoring"): ImageScoringEngine(),
+    ("E3", "distributed-shortest-path"): DistributedShortestPathEngine(),
+    ("E1", "feature-copy"): FeatureCopyEngine(),
+    ("E12", "relocation"): RelocationEngine(),
+    ("E1", "group-game-imitation"): GroupGameEngine(),
 }
+from .e3_pumped import PumpedDiffusionEngine  # noqa: E402
+from .e4_headway import HeadwayControlEngine  # noqa: E402
+from .e10_navigation import GreedyNavigationEngine  # noqa: E402
+
+RULE_ENGINES.update({("E10", "greedy-navigation"): GreedyNavigationEngine(),
+                     ("E4", "headway-control"): HeadwayControlEngine(),
+                     ("E3", "pumped-diffusion"): PumpedDiffusionEngine()})
+from .e7_release import ThresholdReleaseEngine  # noqa: E402
+
+RULE_ENGINES[("E7", "threshold-release")] = ThresholdReleaseEngine()
+from .e2_markets3 import FundingWithdrawalEngine, ThresholdPlayEngine  # noqa: E402
+
+RULE_ENGINES.update({("E2", "threshold-play"): ThresholdPlayEngine(),
+                     ("E2", "funding-withdrawal"): FundingWithdrawalEngine()})
+
+
+from .e1_aloha import RandomAccessEngine  # noqa: E402
+from .e4_beliefs import BeliefPropagationEngine  # noqa: E402
+from .e9_backpressure import BackpressureEngine  # noqa: E402
+
+RULE_ENGINES.update({("E9", "backpressure"): BackpressureEngine(),
+                     ("E1", "random-access"): RandomAccessEngine(),
+                     ("E4", "belief-propagation"): BeliefPropagationEngine()})
 
 
 def engine_for(code: str, rule: object) -> Engine:

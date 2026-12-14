@@ -862,3 +862,59 @@ Fifteen models were added in six packages (D-063), laid out as before.
   `prepare` hook), `e12_formation.py` (PM-271: one pair of players per
   step until pairwise stable; the final links are returned as events).
 
+
+## 29. Batch 16 additions
+
+Thirteen models were added in six packages (D-066), laid out as before.
+
+- **E1**: `e1_culture.py` (PM-050: the rule kind `feature-copy`, a vector
+  of traits per node, one step is N events), `e1_groupgame.py` (PM-115:
+  `group-game-imitation`, every node and its neighbours form a group; the
+  largest possible payoff difference is computed per link at compile time,
+  with a ceiling on that work).
+- **E2**: the activation rule gained optional per-count thresholds and
+  seeding of a node with its neighbours (PM-021); earlier models are
+  unchanged.
+- **E3**: `e3_distance.py` (PM-300: `distributed-shortest-path`, an
+  estimate per node and a buffer per link, transmit and compute events),
+  `e3_pumped.py` (PM-147: `pumped-diffusion`, exact by eigenvectors up to
+  1,000 nodes, iterative above; a run estimated above 1e10 operations is
+  refused).
+- **E4**: `e4_circuits.py` (PM-068 `repressilator`; PM-240
+  `synfire-chain`, self-integrating on a 0.1 ms grid), `e4_ecology.py`
+  (PM-201 `mutualistic-network` on a two-sided network, PM-267 `siwr`,
+  PM-175 `language-competition`), `e4_headway.py` (PM-279: the rule kind
+  `headway-control`, no network). The ODE engine gained two small general
+  hooks: a self-integrating system can end its own run with a stop reason,
+  and a system can name a `limit` function whose zero ends the run with
+  "size-limit".
+- **E10**: `e10_navigation.py` (PM-158: `greedy-navigation` on a lattice;
+  long-range contacts are drawn when the message arrives).
+- **E12**: `e12_relocation.py` (PM-113: the rule kind `relocation` on a
+  board with vacancies, no network).
+
+## 30. Batch 17 additions
+
+Twelve models were added in six packages (D-068), laid out as before.
+
+- **E1**: PM-011 is a parameterisation of the existing compartmental rule
+  (two contagions, no new code in the engine). `e1_aloha.py` (PM-281: the
+  rule kind `random-access`, event-driven, no network). PM-219 is the ODE
+  engine under code E1 (system `balanced-binary`, self-integrating, wiring
+  drawn inside).
+- **E2**: `e2_markets3.py` (PM-056: `threshold-play`, synchronous best
+  replies that can switch back, ends at a fixed point or a 2-cycle;
+  PM-138: `funding-withdrawal`, thresholds from balance sheets, reusing the
+  monotone round kernel).
+- **E4**: `e4_beliefs.py` (PM-289: `belief-propagation` on trees; a
+  network with a cycle or a node of two parents is refused).
+- **E5**: `e4_neurons2.py` (PM-062 `pulse-coupled` and PM-071
+  `lif-network`, both exact from event to event through the ODE engine's
+  `advance` hook, filed under E5).
+- **E7**: `e7_release.py` (PM-087: `threshold-release` on an open
+  two-dimensional lattice; one step is one earthquake).
+- **E9**: `e9_backpressure.py` (PM-157: `backpressure`, queues per
+  destination and a heaviest allowed link set each slot; at most 400 nodes
+  under the matching constraint).
+- **E12**: `e12_insects.py` (PM-237 `contest-hierarchy` and PM-066
+  `ant-system`, agent models on their own lattice or towns, no network).

@@ -4415,3 +4415,48 @@ from .catalogue_evolution2 import BLOCKED_EVOLUTION2, EVOLUTION2_SPECS  # noqa: 
 
 SPECS = (*SPECS, *EVOLUTION2_SPECS)
 BLOCKED.update(BLOCKED_EVOLUTION2)
+from .catalogue_control import BLOCKED_CONTROL, CONTROL_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *CONTROL_SPECS)
+BLOCKED.update(BLOCKED_CONTROL)
+from .catalogue_culture import BLOCKED_CULTURE, CULTURE_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *CULTURE_SPECS)
+BLOCKED.update(BLOCKED_CULTURE)
+from .catalogue_circuits import BLOCKED_CIRCUITS, CIRCUITS_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *CIRCUITS_SPECS)
+BLOCKED.update(BLOCKED_CIRCUITS)
+from .catalogue_navigation import NAVIGATION_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *NAVIGATION_SPECS)
+from .catalogue_spatialgames import BLOCKED_SPATIALGAMES, SPATIALGAMES_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *SPATIALGAMES_SPECS)
+BLOCKED.update(BLOCKED_SPATIALGAMES)
+from .catalogue_ecology import BLOCKED_ECOLOGY, ECOLOGY_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *ECOLOGY_SPECS)
+BLOCKED.update(BLOCKED_ECOLOGY)
+from .catalogue_streams import BLOCKED_STREAMS, STREAMS_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *STREAMS_SPECS)
+BLOCKED.update(BLOCKED_STREAMS)
+from .catalogue_criticality import BLOCKED_CRITICALITY, CRITICALITY_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *CRITICALITY_SPECS)
+BLOCKED.update(BLOCKED_CRITICALITY)
+from .catalogue_markets3 import BLOCKED_MARKETS3, MARKETS3_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *MARKETS3_SPECS)
+BLOCKED.update(BLOCKED_MARKETS3)
+from .catalogue_insects import BLOCKED_INSECTS, INSECTS_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *INSECTS_SPECS)
+BLOCKED.update(BLOCKED_INSECTS)
+from .catalogue_wireless import WIRELESS_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *WIRELESS_SPECS)
+from .catalogue_neurons2 import NEURONS2_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *NEURONS2_SPECS)

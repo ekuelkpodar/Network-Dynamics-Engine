@@ -43,9 +43,9 @@ from the paper.
 
 | State | Models |
 |---|---|
-| Implemented and verified | 180 |
-| Blocked: the source could not be read, or disagrees with the registry | 39 |
-| Not started | 104 |
+| Implemented and verified | 205 |
+| Blocked: the source could not be read, or disagrees with the registry | 50 |
+| Not started | 68 |
 
 A blocked model has no code at all. Nothing is filled in by guesswork;
 `docs/STATUS.md` gives the state of every model and the reason, and
@@ -53,18 +53,18 @@ A blocked model has no code at all. Nothing is filled in by guesswork;
 
 | Engine | Kind of dynamics | Verified | Examples |
 |---|---|---|---|
-| E1 | Discrete states on nodes | 47 | SI, SIS, SIR, SEIR, majority rule, q-voter, Hopfield network |
-| E2 | Cascades and activation | 12 | Independent Cascade, Linear Threshold, Watts cascade, Gai–Kapadia |
-| E3 | Linear operators, walks and consensus | 18 | random walk, Friedkin–Johnsen, quantum walk, gossip averaging |
-| E4 | ODEs and mean-field | 32 | Bass diffusion, Kuramoto, swing equation, Hodgkin–Huxley, replicator dynamics |
-| E5 | Point processes | 12 | Hawkes process, HawkesN, SEISMIC, renewal-equation epidemic |
+| E1 | Discrete states on nodes | 52 | SI, SIS, SIR, SEIR, majority rule, q-voter, Hopfield network |
+| E2 | Cascades and activation | 15 | Independent Cascade, Linear Threshold, Watts cascade, Gai–Kapadia |
+| E3 | Linear operators, walks and consensus | 20 | random walk, Friedkin–Johnsen, quantum walk, gossip averaging |
+| E4 | ODEs and mean-field | 39 | Bass diffusion, Kuramoto, swing equation, Hodgkin–Huxley, replicator dynamics |
+| E5 | Point processes | 14 | Hawkes process, HawkesN, SEISMIC, renewal-equation epidemic |
 | E6 | Branching and trees | 2 | Galton–Watson |
-| E7 | Load and flow | 6 | Motter–Lai, Bak–Tang–Wiesenfeld sandpile, fiber bundle, OPA power grid |
+| E7 | Load and flow | 7 | Motter–Lai, Bak–Tang–Wiesenfeld sandpile, fiber bundle, OPA power grid |
 | E8 | Flow optimisation | 2 | auction algorithm, metabolic flux cascade |
-| E9 | Queueing and particles | 9 | supermarket model, TASEP, zero-range process, order book |
-| E10 | Structure and percolation | 12 | site, bond, k-core and explosive percolation, interdependent failure |
+| E9 | Queueing and particles | 10 | supermarket model, TASEP, zero-range process, order book |
+| E10 | Structure and percolation | 13 | site, bond, k-core and explosive percolation, interdependent failure |
 | E11 | Fixed-point clearing | 6 | Eisenberg–Noe, DebtRank, Rogers–Veraart, fire-sale clearing |
-| E12 | Agent-based | 18 | Vicsek, Hegselmann–Krause, Deffuant–Weisbuch, naming game, minority game |
+| E12 | Agent-based | 21 | Vicsek, Hegselmann–Krause, Deffuant–Weisbuch, naming game, minority game |
 | E13 | Network solves | 4 | DC and AC power flow, random fuse network, Physarum flow network |
 
 `docs/models.md` describes every implemented model: its rule, parameters,
