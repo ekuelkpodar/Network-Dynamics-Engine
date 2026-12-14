@@ -12228,3 +12228,302 @@ unblock: the paper from the owner.
 - The web interface needs no change to run the two models. To reproduce the
   source's targeted shock for PM-138 the user has to enter the node with the
   most outgoing links; the check's hint names it.
+## 20.E insects package
+
+Three registry rows: PM-306 Response-threshold division of labour, PM-237
+Self-organizing hierarchy (Bonabeau), PM-066 Ant colony stigmergy.
+`source_access.json` lists no open copy for any of the three. PM-237 and
+PM-066 are implemented from the papers the registry cites; PM-306 is
+blocked. Trial code and the downloaded papers are outside the repository.
+
+### 20.E.1 PM-306 Response-threshold division of labour: blocked, Eq. 3 as printed takes the stimulus below zero and it then runs away
+
+Source read: Bonabeau, Theraulaz, Deneubourg, "Quantitative study of the
+fixed threshold model for the regulation of division of labour in insect
+societies", Proc. R. Soc. Lond. B 263, 1565-1569 (1996), doi
+10.1098/rspb.1996.0229. The publisher's page answered 403. The published
+article (a JSTOR scan, 5 pages and a cover sheet) was fetched by a plain
+request from the second author's page at CNRS
+(`guy-theraulaz.cnrs.fr/wp-content/uploads/2026/05/16.pdf`, linked from his
+list of journal articles as number 16). Read in full; Eqs. 1-3 and the
+figures from page images.
+
+- **What it states.** One task, two castes, N individuals, no network (the
+  registry claims a static network with medium confidence; the source has
+  none: every individual senses the same stimulus s). An inactive individual
+  of caste i starts the task with probability s²/(s² + θ_i²) per time step
+  (Eq. 1); an active one stops with probability p (Eq. 2);
+  s(t+1) = s(t) + δ − (α/N)(N_1 + N_2), with N_i the active individuals of
+  caste i (Eq. 3). Figs. 2-4: θ_1 = 8 (majors), θ_2 = 1 (minors), α = 3,
+  δ = 1, p = 0.2, N = 10 and 100. A two-task version is described in words
+  (Sec. 3).
+- **What it leaves open.** (1) What happens when Eq. 3 takes s below zero.
+  Nothing in the text bounds s; the only remark is that the parameters
+  "have been adjusted so as to prevent the stimulus from diverging or from
+  becoming much smaller than the thresholds". (2) The order within a time
+  step (individuals first or stimulus first). (3) The length of a
+  simulation: Figs. 2, 4, 5 and 6 plot "number of acts per major during
+  simulation" without it, so their vertical scales cannot be compared with
+  a run. (4) The starting stimulus (the text says the results do not depend
+  on it).
+- **Trial, most literal reading.** Eqs. 1-3 as printed, individuals updated
+  together with the stimulus of the start of the step, then Eq. 3; s(0) = 0,
+  nobody active; 1000 steps; 40 runs per point. With the published
+  parameters the minors overshoot (they stay at work for 1/p = 5 steps
+  after the stimulus is gone), Eq. 3 takes s below zero, and because Eq. 1
+  depends on s², a negative stimulus recruits as a positive one does: more
+  work, a more negative stimulus, without end (s falls by about 1.5 per
+  step). Share of runs that end with s below −100, by fraction of majors
+  0.1, 0.2, ..., 1.0:
+
+  | N | 0.1 | 0.2 | 0.3 | 0.4 | 0.5 | 0.6 | 0.7 | 0.8 | 0.9 | 1.0 |
+  |---|---|---|---|---|---|---|---|---|---|---|
+  | 10 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 0.97 | 0.85 | 0.68 | 0.50 |
+  | 100 | 0.80 | 0.47 | 0.12 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+
+  The share of time a major is at work then comes out at 0.83 to 0.48
+  (N = 10) instead of rising from near zero, so the curve of Fig. 2, the
+  paper's central result (shown for N = 10 and N = 100), does not appear.
+  The other order within a step gives the same.
+- **Two readings the text does not state, tried one at a time.** (a) The
+  stimulus is held at zero when Eq. 3 would take it below. (b) The stimulus
+  may go below zero but nobody responds to a negative one. Share of time a
+  major is at work, fractions 0.1 to 1.0 (N = 100): (a) 0.010, 0.013,
+  0.017, 0.024, 0.040, 0.079, 0.146, 0.217, 0.280, 0.332; (b) the same to
+  three decimals; N = 10 within 0.003 of these. Both have the shape of
+  Fig. 2 (flat and low up to a fraction of about 0.5, then rising to one
+  third, which is δ/α as Eq. 3 demands when all are majors), and of Fig. 4
+  (with θ_1 = 2 the curve starts at 0.134, 40% of its final value; the
+  figure shows about 30 of 70).
+- **Fig. 3 is not reproduced by any reading.** It shows 5 to 10 majors at
+  work (of the 20 majors of N = 100 at a fraction of 0.2) before the demand
+  is doubled at t = 500, and peaks near 28, more than there are majors.
+  Readings (a) and (b) give 0.26 majors at work before and 3.7 after. The
+  rise after t = 500 is there; the level is not, and the figure's level
+  also disagrees with the paper's own Fig. 2 at the same parameters.
+- **Decision.** The rule as printed does not give the central result, and
+  a reading that does has to be added by the implementer; (a) and (b) agree
+  with each other but neither is in the text. By the line of D-050 the
+  model is not kept: built, measured, removed. The trial code is in the
+  scratch directory (`batch17/insects/trial/ftm_trial.py`,
+  `ftm_trial2.py`). If the owner accepts reading (a) as what "stimulus
+  intensity" implies, the model is small: one stimulus, two castes, three
+  equations.
+- **Registry and source.** The row files the model under E1 with a static
+  network; the source is a single well-mixed colony. "Key parameters:
+  response thresholds, stimulus growth rate" agrees with the source.
+
+### 20.E.2 PM-237 Self-organizing hierarchy (Bonabeau): implemented; open details of the lattice simulation, misprints, and a formula that describes another index than it says
+
+Source read: Bonabeau, Theraulaz, Deneubourg, "Phase diagram of a model of
+self-organizing hierarchies", Physica A 217, 373-392 (1995), doi
+10.1016/0378-4371(95)00064-E. ScienceDirect answered 403 and the copy
+listed at HAL points to a library service that asks for a login. The
+published article (a scan, 20 pages) was fetched by a plain request from
+the second author's page at CNRS
+(`guy-theraulaz.cnrs.fr/wp-content/uploads/2026/05/12.pdf`, number 12 of
+his list of journal articles). Read in full; Figs. 5 and 6 and the
+equations from page images.
+
+- **What is implemented.** The Monte Carlo simulation of Sec. 2: N
+  individuals on a square lattice, at most two per site, a fight when two
+  share a site (win probability 1/(1 + exp(−η(F_i − F_j))), forces ±1),
+  relaxation F → F − μ tanh(F) in every step (or F → F − μF, which the
+  source names as an alternative), the dominance index X = D/(D + S) and
+  the order parameter σ² = Σ(X_i − ½)². The registry files the model under
+  E12 with a static network claimed at low confidence; the source's own
+  lattice is used and no network is supplied. Its "density, memory decay"
+  are ρ and μ.
+- **Not implemented as a model.** The mean-field equations of Sec. 3
+  (Eq. 2, ordinary differential equations with a small added noise whose
+  size is not given). Their results are in `unde.analytic` and are checked
+  in the tests by integrating Eq. 2 there.
+- **Details the text leaves open, and the reading used.** "N individuals
+  performing a random walk on a 2D square lattice: at each discrete time
+  step, all individuals arrive at a site where there may be another
+  individual (there are 0, 1, or 2 individuals at any particular site)".
+  Not stated: the boundary (read: periodic); the move (to one of the four
+  nearest sites, chosen at random); how the limit of two is kept (a move
+  onto a site that holds two is not made); the order of the moves (one
+  individual after the other, in a fixed order); the start (random places,
+  two per site at most; forces zero); the order of fight and relaxation
+  (moves, fights, relaxation). No other reading was tried.
+- **Central result with this reading** (N = 500, μ = 0.1, 10^6 time steps,
+  one run each; the figure values are read off Figs. 5 and 6 to about
+  0.005 in σ²/N and 0.01 in ρ):
+
+  | η | ρ | σ²/N, engine | σ²/N, figure |
+  |---|---|---|---|
+  | 5 | 0.08 | 0.0001 | 0 |
+  | 5 | 0.10 | 0.0002 | about 0.006 |
+  | 5 | 0.115 | 0.010 | about 0.025 |
+  | 5 | 0.13 | 0.031 | about 0.047 |
+  | 5 | 0.16 | 0.052 | about 0.06 |
+  | 5 | 0.2 | 0.067 | about 0.07 |
+  | 5 | 0.3 | 0.077 | about 0.08 |
+  | 5 | 0.5 | 0.082 | about 0.08 |
+  | 0.05 | 0.15 | 0.0000 | 0 |
+  | 0.05 | 0.2 | 0.012 | 0 |
+  | 0.05 | 0.25 | 0.048 | about 0.07 |
+  | 0.05 | 0.3 | 0.069 | about 0.08 |
+  | 0.05 | 0.5 | 0.081 | about 0.08 |
+
+  Reproduced: no hierarchy below a density of about 0.1 for η = 5 and a
+  continuous rise above it to the plateau 1/12; for η = 0.05 nothing up to
+  0.15 and a steeper rise between 0.2 and 0.3. Not reproduced point by
+  point: on the rise the engine's values lie below the figure's by 0.01 to
+  0.02, as if shifted by about 0.01 in density, and for η = 0.05 the figure
+  shows exactly zero at 0.2 and nearly the plateau at 0.25 (the paper's
+  "discontinuous jump") where the engine gives 0.012 and 0.048. Whether the
+  rise for η = 0.05 is a jump cannot be told from these runs. The tests
+  assert the zero below 0.1, the values at 0.2 and 0.5, and the later rise
+  for η = 0.05; they do not assert the points on the rise.
+- **Linear relaxation.** The source says that with F → F − μF "only
+  continuous transitions are observed" and gives no parameters. With
+  μ = 0.1 and η = 5 the engine shows no hierarchy at any density up to 2
+  (σ²/N at most 0.0003 after 10^5 steps); with μ = 0.001 it shows one at
+  density 0.3 (0.059). Nothing is asserted about it.
+- **Misprints and inconsistencies in the source.**
+  1. Figs. 5 and 6 label the vertical axis σ/N with values up to 0.09. With
+     σ² = Σ(X_i − ½)² ≤ N/4, σ/N is at most 1/(2√N) = 0.002 for N = 50 000.
+     The values fit σ²/N, whose largest value for an evenly spread ranking
+     is 1/12 = 0.083, the plateau of the figures.
+  2. The captions of Figs. 2, 3 and 4 give lattices of 55 × 55, 70 × 70
+     and 100 × 100 for 50 000 individuals, densities of 16.5, 10.2 and 5,
+     which the limit of two per site excludes and which the captions
+     describe as near and below ρ_c ≈ 0.1. The text says the side ranges
+     from 300 to 1000; 550, 700 and 1000 (densities 0.165, 0.102, 0.05)
+     would fit the descriptions.
+  3. The caption of Fig. 5 gives the second value of η as 0.05, the text
+     below it as 0.005. 0.05 is used here.
+  4. Eq. 17, the profile "X_i = i/N ± μ/(2ρ)", is derived with
+     F_i/(ρt) = 2X_i − 1, which holds for X = D/(D + S) only without
+     forgetting. Integrating Eq. 2 (in the tests) shows that Eq. 17
+     describes ½ + F_i/(2ρt), the index measured from the growth of the
+     forces, to within 0.01, while the index counted from wins and losses
+     is i/N itself where the ranking is strict (0.000 and not 0.05 for the
+     lowest rank at ρ = 1, μ = 0.1). Between Eqs. 15 and 16 a factor ρ is
+     missing on the left-hand side of Eq. 16; Eq. 17 follows with it.
+     `unde.analytic.hierarchy_mean_field_profile` states which index it
+     gives.
+- **Mean field and simulation.** The mean-field critical density
+  2μ/[η(1 + 1/N)] is 0.04 for η = 5, μ = 0.1 and 4 for η = 0.05, where the
+  simulation shows about 0.1 and about 0.2. The source says the two differ
+  for small η. The explanation text quotes the mean-field value as a guide
+  to direction only.
+- **Defaults.** η = 5, μ = 0.1 and the tanh relaxation are the source's
+  (Sec. 2); N = 500 is the smaller population of Fig. 6. Chosen: the
+  density 0.3 (inside the range of Figs. 5 and 6, above the critical
+  density) and 100 time steps per recorded step.
+- **Own result used in a test.** The share of individuals that share a
+  site per step, 2p_2/ρ with site occupancies distributed as z^k/k!, is
+  not in the source; it follows from the walk leaving all arrangements
+  equally likely, and the engine agrees with it to 0.1% to 0.9%.
+- **Run time.** The default run (500 individuals, 100 000 time steps):
+  1.6 to 2.1 s. 10^6 time steps: about 17 s. The source's 50 000
+  individuals for 10^6 steps would take about half an hour.
+
+### 20.E.3 PM-066 Ant colony stigmergy: implemented as the ant-cycle algorithm; what the source leaves out
+
+Source read: Dorigo, Maniezzo, Colorni, "Ant System: optimization by a
+colony of cooperating agents", IEEE Transactions on Systems, Man, and
+Cybernetics - Part B 26(1), 29-41 (1996), doi 10.1109/3477.484436. The
+first author's own pages at the Université Libre de Bruxelles could not be
+reached (the connection was closed). The published article with the
+journal's page numbers (13 pages, carrying a university library's download
+stamp) was fetched by a plain request from a course page of the University
+of Granada (`sci2s.ugr.es/.../Ant_System_Dorigo_IEEE_SMC_1996.pdf`); a
+second copy of the same article, reset to 10 pages, on a University of
+Washington course page was fetched as well and not used. Read in full.
+
+- **What is implemented.** The ant-cycle algorithm of Secs. II and III on
+  a symmetric travelling salesman problem: transition probabilities
+  (formula 4), tabu list, trail update after every complete tour (formulas
+  1-3), the stop at NC_MAX or when all ants make the same tour; the elitist
+  strategy of Sec. V-C as an option; uniform or random placement of the
+  ants (Sec. V-B). The registry's "evaporation ρ, trail and visibility
+  exponents" are ρ, α and β. Note that the source's ρ is the share of
+  trail that stays; 1 − ρ evaporates.
+- **Registry and source.** The registry describes agents that "deposit
+  and follow decaying traces in the environment" on a static network. The
+  source's environment is the complete graph of the towns of a travelling
+  salesman problem with their distances, and its ants have a memory of the
+  towns visited. The model therefore takes no network: the towns are the
+  source's T × T grid problems (Sec. V-A, Fig. 11, Table II) or, from
+  Python, any list of coordinates. A sparse network would need a rule for
+  an ant with no unvisited neighbour, which the source does not have.
+- **Not implemented.** Ant-density and ant-quantity: Sec. III gives what
+  an ant lays per move (formulas 5 and 6) but not the trail update that
+  goes with it (when evaporation is applied), and refers to earlier
+  reports. The asymmetric problem, quadratic assignment and job-shop
+  scheduling (Sec. VII): the latter two are sketched, with details in
+  other papers. The node branching of Figs. 5 and 7 (it needs a cut-off ε
+  that is only called "very small").
+- **Oliver30.** The paper's main benchmark (Figs. 3-10, Tables I, III, IV;
+  best tour 423.741) is not offered and none of those results is checked:
+  the coordinates of the 30 towns are in the paper's reference [34], not
+  in the paper.
+- **The initial trail c.** "a small positive constant c" (Sec. II), no
+  value. Default 1, marked as chosen. On the 4 × 4 grid with β = 1, 2, 5
+  (30 runs each, pre-implementation trial) the mean number of cycles to
+  the optimum was 23.6, 23.3, 22.8 (β = 1), 6.9, 6.8, 7.2 (β = 2) and 2.4,
+  2.3, 2.6 (β = 5) for c = 10⁻⁶, 10⁻², 1, and 31.5, 12.9, 4.9 for
+  c = 100: no effect up to 1, slower above.
+- **Zero trails.** A trail that is not renewed is multiplied by ρ per
+  cycle and reaches exactly zero in floating point after about 1075 cycles
+  at ρ = 0.5. If every edge an ant could take has trail zero, formula 4 is
+  0/0. The engine then chooses by visibility alone (formula 4 for equal
+  trails). The weights of formula 4 are compared through their logarithms,
+  so that τ^α does not reach zero earlier than τ does.
+- **Table II.** "the algorithm always found the optimal solution" on the
+  grids up to 8 × 8, with average numbers of cycles 5.6, 13.6, 60, 320,
+  970. The table does not say which parameters were used. Asserted here:
+  the optimum (160, 254.1, 360) is found in every one of ten runs on the
+  4 × 4, 5 × 5 and 6 × 6 grids with the source's best set (α = 1, β = 5,
+  ρ = 0.5, Q = 100). Not asserted, measured: mean cycles to the optimum
+  2.9, 6.2 and 26.5 with β = 5 (30, 20 and 10 runs); 8.2, 15.4 and 78.2
+  with β = 2; 28.6 and 83.4 with the default β = 1 on the two smaller
+  grids, and on the 6 × 6 grid the optimum in 4 of 10 runs within 1000
+  cycles. The table's numbers lie between those for β = 2 and β = 5. The
+  7 × 7 and 8 × 8 grids were not run to the optimum.
+- **Fig. 12** (communication helps) is reproduced in direction: on the
+  4 × 4 grid with β = 5, 2.9 cycles to the optimum with α = 1 against 10.0
+  with α = 0. Fig. 13 (cycles against the number of ants) is not checked.
+- **Stagnation.** With α = 5 on the 5 × 5 grid 8 of 10 runs end within 20
+  cycles with all ants on one tour and none of the ten finds the optimum,
+  as Sec. IV describes for high α. Two of the ten do not end within 2000
+  cycles: the ants settle on a few tours that differ by where an ant
+  starts. The source's stop rule is implemented as written (all ants make
+  the same tour, compared as closed paths in either direction); with three
+  towns or one ant it ends the run after the first cycle.
+- **The grid optimum.** `unde.analytic.ant_grid_shortest_tour` gives
+  T² × edge for even T and (T² − 1 + √2) × edge for odd T. The source
+  prints the five values of Table II, which these are, and not the
+  formula; the 3 × 3 value is confirmed by enumeration in the tests.
+- **Defaults.** α = 1, β = 1, ρ = 0.5, Q = 100 (Sec. IV, "The default
+  value of the parameters"), one ant per town (Sec. IV), uniform placement
+  (footnote 5), no elitist ants (the algorithm of Sec. III), the 4 × 4
+  grid with edge 10 (Sec. V-A). Chosen: c = 1.
+- **Run time.** The default problem, 1000 cycles: about 0.1 s. The 6 × 6
+  grid, 600 cycles: about 0.4 s. 400 towns and 400 ants: about 0.4 s per
+  cycle.
+
+### 20.E.4 Shared code touched by the package
+
+- `spec.py`: two names added to the models of the existing agent rule
+  (`contest-hierarchy`, `ant-system`) and two entries in its docstring. No
+  new rule kind and no new engine class.
+- New modules: `engines/e12_insects.py` (the two models, registered with
+  the agent engine of E12), `models/catalogue_insects.py`,
+  `explain_insects.py`, `analytic_insects.py`.
+- One-line hooks in `engines/__init__.py`, `analytic.py`,
+  `models/catalogue.py` (four lines) and `explain.py` (seven lines). No
+  change to `api/checks.py`.
+- Both models run without a network and without an initial condition to
+  choose, so the web interface needs no change to run them. The ant model
+  returns the trail on every edge and the best tour by town; the interface
+  has no view that draws a tour over town coordinates.
+- Existing tests that fail only because the models now exist, left as
+  they are: the state counts in `tests/unit/test_api.py` and
+  `test_model_pages_list_every_implemented_model` in
+  `tests/unit/test_status.py`.

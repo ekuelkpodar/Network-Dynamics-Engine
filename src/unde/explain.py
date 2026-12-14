@@ -54,6 +54,7 @@ from . import explain_grid as explain_grid
 from . import explain_growth as explain_growth
 from . import explain_growthflow as explain_growthflow
 from . import explain_influence as explain_influence
+from . import explain_insects as explain_insects
 from . import explain_intensity as explain_intensity
 from . import explain_learning as explain_learning
 from . import explain_markets as explain_markets
@@ -277,6 +278,8 @@ def how_it_works(spec: ModelSpec, variant: str | None = None) -> list[str]:
         return organisations
     if (swarms := explain_swarms.how(spec, rule)) is not None:
         return swarms
+    if (insects := explain_insects.how(spec, rule)) is not None:
+        return insects
     if (spatialgames := explain_spatialgames.how(spec, rule)) is not None:
         return spatialgames
     if (games2 := explain_games2.how(spec, rule)) is not None:
@@ -1492,6 +1495,8 @@ def threshold_hints(spec: ModelSpec, graph: Any, p: dict[str, Any]) -> list[dict
         hint(text)
     for text in explain_swarms.hints(spec, graph, p):
         hint(text)
+    for text in explain_insects.hints(spec, graph, p):
+        hint(text)
     for text in explain_spatialgames.hints(spec, graph, p):
         hint(text)
     for text in explain_games2.hints(spec, graph, p):
@@ -1729,6 +1734,8 @@ def what_to_watch(spec: ModelSpec, variant: str | None = None) -> list[str]:
         return organisations
     if (swarms := explain_swarms.watch(spec, rule)) is not None:
         return swarms
+    if (insects := explain_insects.watch(spec, rule)) is not None:
+        return insects
     if (spatialgames := explain_spatialgames.watch(spec, rule)) is not None:
         return spatialgames
     if (games2 := explain_games2.watch(spec, rule)) is not None:
