@@ -423,3 +423,18 @@ given, not a statement about where each run ended.
 | PM-062 pulse-coupled oscillators, defaults, 20 cycles | 0.007 s |
 | PM-219 balanced network, defaults (10,000 units), 120 time units | 0.57 s |
 | PM-071 integrate-and-fire network, defaults (12,500 neurons), 200 ms | 3.7 s |
+
+## Models added in batch 18
+
+Same machine (4 cores, shared), machine otherwise idle, best of three runs.
+Single runs. Run lengths are the settings given, not a statement about
+where each run ended.
+
+| What | Time |
+|---|---|
+| PM-108 majority-vote with noise, 80 x 80 periodic lattice, q = 0.075, 1,000 steps | 0.12 s |
+| PM-180 elementary automaton, rule 110, ring of 100,000 sites, 1,000 steps | 0.33 s |
+| PM-161 random community, directed random network of 200 nodes, defaults, to time 40 | 0.061 s |
+| PM-280 Aw-Rascle, defaults (400 cells, 200 steps) | 0.044 s |
+| PM-171 Frenkel-Kontorova, defaults (400 atoms), 200 time units | 0.47 s |
+| PM-061 Stuart-Landau oscillators, defaults (800), 100 time units | 0.15 s |

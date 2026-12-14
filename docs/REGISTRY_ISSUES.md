@@ -13141,7 +13141,8 @@ Sec. IV, Sec. V and Sec. VI.
   (3) p. 622: for rule 126 the Hamming distance after a change of one site
   "tend[s] at large τ to the form H_τ ≃ τ". Measured over 40 random starts on
   a ring of 2001: the difference had died out in 12 of them by τ = 200; among
-  the other 28 the mean distance at τ = 191 to 200 was 168; the mean over all
+  the other 28 the mean distance at τ = 200 is then about 168 (derived as
+  117 × 40/28, not measured separately); the mean over all
   40 was 56 at τ = 100 and 117 at τ = 200. Linear growth is seen; the factor
   1 is not. Asserted only loosely (between 0.5 τ and 1.5 τ among the pairs
   still apart).

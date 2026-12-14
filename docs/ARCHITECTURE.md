@@ -918,3 +918,21 @@ Twelve models were added in six packages (D-068), laid out as before.
   under the matching constraint).
 - **E12**: `e12_insects.py` (PM-237 `contest-hierarchy` and PM-066
   `ant-system`, agent models on their own lattice or towns, no network).
+
+## 31. Batch 18 additions
+
+Six models were added in six packages (D-071), laid out as before.
+
+- **E1**: PM-108 is the existing imitation rule with one new optional
+  field, `majority_noise` (random-sequential only). `e1_automaton.py`
+  (PM-180: the rule kind `neighbourhood-table`, an ordered left, self,
+  right table on a ring or a chain; other networks are refused).
+- **E4**: three new systems of the `ode` rule: `random-community`
+  (PM-161, `e4_foodwebs.py`; the first system that takes a directed
+  network, through the new `OdeSystem.directed`; state kept as a unit
+  vector and a log length), `frenkel-kontorova` (PM-171, `e4_chains.py`,
+  no network) and `stuart-landau` (PM-061, `e4_oscillators3.py`, no
+  network, with a cap on work). `e4_roadflow.py` (PM-280: the rule kind
+  `road-riemann`, a Godunov scheme on one road with the flux taken from
+  the exact Riemann solution in `analytic_roadflow.py`).
+

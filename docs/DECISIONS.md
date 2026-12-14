@@ -1167,6 +1167,29 @@ The owner answered the open questions O-22 to O-25 and O-34 to O-40 with
   default q = 0.3. PM-289: trees only.
 - **O-90** Accept the copies named in D-068.
 - **O-91** PM-198, PM-248, PM-131, PM-132, PM-298: supply the papers.
+- **O-92** PM-161: the row describes generalized Lotka–Volterra equations
+  with growth rates; its cited paper (May 1972) has only the linear model
+  dx/dt = Ax of a random community, which is what was built and how it is
+  named. Keep it under this row, or give the row a Lotka–Volterra source.
+  The picker offers it under the registry's name.
+- **O-93** PM-180: Sec. V and parts of Sec. IV of the source were not
+  read; rings and chains only. Keep it although the stated density 1/4
+  for rules 122 and 126 is 0.50 here.
+- **O-94** PM-280: all six defaults, the grid and the scheme details are
+  chosen (the source has no numbers); three test tolerances were set after
+  seeing the results. The row's relaxation time is not in the paper. The
+  authors' preprint was read, not the printed article.
+- **O-95** PM-171: Secs. 3, 4, 5.3 to 5.5, 6 and 7 of the review were not
+  read; six defaults are chosen; four printed statements are not matched.
+- **O-96** PM-061: built without a network (the paper has all-to-all
+  coupling only). The stated 1% accuracy of Eq. 7.7.6 up to K = 0.7 is
+  not matched (2 to 3% here); the factor of two of Sec. 3.7 is matched
+  only over the span of Fig. 5.
+- **O-97** PM-108: q has no default; Eq. 1 is applied to any network and
+  gives an isolated node a tie.
+- **O-98** Accept the copies named in D-071.
+- **O-99** Supply the papers for PM-051, PM-233, PM-232, PM-182, PM-059,
+  PM-183, PM-216, PM-170, PM-202, PM-203, PM-152, PM-153.
 
 ## D-062 Batch 15 started on the owner's instruction
 
@@ -1425,3 +1448,48 @@ all as built". Read as: every batch 17 model stays in the state it has.
   PM-171; PM-202, PM-161, PM-203; PM-152, PM-153, PM-280. The rule is
   unchanged: the same paper read by a plain request, or the model is
   blocked.
+
+## D-071 Batch 18: eighteen more models attempted
+
+- Six models were implemented and verified and twelve were blocked.
+  Implemented: PM-108; PM-180; PM-061; PM-171; PM-161; PM-280. Blocked,
+  each because the source could not be read by a plain request: PM-051
+  (21.A.2), PM-233 (21.A.3), PM-232 (21.B.2), PM-182 (21.B.3), PM-059
+  (21.C.1), PM-183 (21.C.2), PM-216 (21.D.2), PM-170 (21.D.3), PM-202,
+  PM-203 (21.E), PM-152 (21.F.1), PM-153 (21.F.2). Fetches of archive
+  snapshots were refused by the permission system or the network for
+  PM-051, PM-152, PM-216 and PM-170 and were not tried another way.
+- Registry against source: PM-161 (21.E) is a Lotka–Volterra row whose
+  cited paper contains only a linear random-community model; the paper was
+  implemented under the name "Random community stability (May)" (O-92).
+  PM-061 and PM-171 are network rows whose sources have no network; both
+  run without one. PM-280: no relaxation term in the paper. PM-180: a line
+  of sites only.
+- Copies read: authors' own pages for PM-180, PM-171, PM-061; the authors'
+  preprint (Conservation Laws Preprint Server 1999-008) for PM-280; a
+  seminar page at MIT hosting the printed pages for PM-161; a third-party
+  paper index (scispace) hosting the printed article for PM-108 (O-98).
+  Partial readings: PM-180 and PM-171 (see O-93, O-95); PM-161's Eq. 1
+  taken from the text layer of the scan only.
+- Published statements not reproduced and not asserted: PM-180 (density
+  1/4 for rules 122 and 126: 0.50 here; "0.13" of Fig. 21 is exactly
+  124/1024; H ~ tau for rule 126: linear, factor not 1), PM-171 (the
+  Peierls–Nabarro frequency 0.18 at g = 1: 0.246 here; the prefactor of
+  Eq. 2.79; "not more than two lattice spacings": about 7 here; Eq. 2.67),
+  PM-061 (accuracy of Eq. 7.7.6; the factor of two at late times; the
+  Satoh comparison), PM-161 (width exponent 2/3: about 0.73 on few draws).
+- Tolerances set after seeing results: PM-280 (convergence threshold,
+  front positions, plateau). PM-061 and PM-108 changed expectations of
+  their own tests, listed in their reports and stated in the tests.
+- One figure for PM-180 (mean distance about 168 among pairs still apart)
+  was written as measured but was derived from the mean over all pairs;
+  the wording in the test comment and in 21.B.1 was corrected at merge.
+- While looking for PM-182 a package fetched four listing pages from the
+  author's institute before noticing that the host's robots file
+  disallows automated access; nothing further was fetched from it.
+- Existing code changed by packages: `ImitationRule.majority_noise` and a
+  branch in `e1_imitation.py` (PM-108); `OdeSystem.directed` in
+  `e4_ode.py` (PM-161); one exclusion of PM-161 in
+  `test_api_batch8_social.py`; two hooks in `api/checks.py`.
+- New rule kinds: neighbourhood-table (E1), road-riemann (E4). New ODE
+  systems: random-community, frenkel-kontorova, stuart-landau.

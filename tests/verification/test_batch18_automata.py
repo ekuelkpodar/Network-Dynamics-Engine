@@ -283,7 +283,7 @@ def test_hamming_distance_of_rule_90() -> None:
     assert distance.tolist() == [2 ** bin(t).count("1") for t in range(steps + 1)]
     # Rule 126 is not additive: 'H_tau ~ tau' (p. 622, Fig. 20b), and a change of one site 'may
     # sometimes be eradicated'.  A loose check of the linear growth over 40 random starts: among
-    # the pairs still apart at t = 200 the mean distance is of the order of 200 (measured 168),
+    # the pairs still apart at t = 200 the mean distance is of the order of 200 (about 168, derived from the mean over all 40),
     # and the mean over all pairs doubles from t = 100 to t = 200 (measured ratio 2.1).
     table, size, steps = table_of(126), 2001, 200
     apart = np.zeros((40, steps + 1))

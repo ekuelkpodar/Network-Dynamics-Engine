@@ -78,6 +78,9 @@ const NO_NETWORK = [
   ['Pulse-coupled', '20', null, []],
   ['Leaky integrate', '100', null, []],
   ['Balanced', '120', null, []],
+  ['Aw-Rascle', null, null, []],
+  ['Frenkel', '50', null, []],
+  ['Stuart', '50', null, []],
 ];
 const ON_NETWORK = [
   ['Polya urn', null, '100', []],
@@ -134,6 +137,7 @@ const ON_NETWORK = [
   ['Network coordination', null, null, []],
   ['Liquidity hoarding', null, null, []],
   ['Backpressure', '200', null, []],
+  ['Generalized Lotka', '40', null, []],
 ];
 
 (async () => {
