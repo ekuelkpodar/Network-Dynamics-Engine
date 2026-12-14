@@ -4498,3 +4498,6 @@ from .catalogue_neural import BLOCKED_NEURAL, NEURAL_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *NEURAL_SPECS)
 BLOCKED.update(BLOCKED_NEURAL)
+from .catalogue_swarms2 import BLOCKED_SWARMS2  # noqa: E402
+
+BLOCKED.update(BLOCKED_SWARMS2)

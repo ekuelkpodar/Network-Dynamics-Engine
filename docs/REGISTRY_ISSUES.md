@@ -14203,3 +14203,169 @@ not be read; nothing was implemented. The reasons are in
   `explain_neural.py` already exists and belongs to an earlier batch
   (Wilson–Cowan, Morris–Lecar, Hodgkin–Huxley), so a later implementation of
   these three models needs another name for its explain module.
+## 22.E swarms package
+
+PM-063 (Boids), PM-288 (particle swarm optimization) and PM-194
+(Lux–Marchesi). All three are blocked; the package adds no model. The
+catalogue module is `models/catalogue_swarms2.py`, because
+`catalogue_swarms.py` already holds the flocking package of batch 15 (18.D).
+
+### 22.E.1 PM-063 Boids: blocked, the source states no rule that can be implemented
+
+- **Source read.** Reynolds, "Flocks, Herds, and Schools: A Distributed
+  Behavioral Model", Computer Graphics 21(4), 25–34 (1987),
+  doi 10.1145/37402.37406. `source_access.json` lists no open copy and the
+  publisher's page answered a plain request with HTTP 403. The published
+  article (a scan of the journal pages with a text layer, 10 pages) was
+  fetched by a plain request from a Princeton course page
+  (`cs.princeton.edu/courses/archive/spr01/cs598b/papers/reynolds87.pdf`; a
+  University of Utah course page has a file with the same text) and read in
+  full except the reference list. The author's own site answered HTTP 403 to
+  a request for its `robots.txt`; nothing was fetched from it.
+- **What it states.** In words: three behaviours in order of precedence
+  (collision avoidance, velocity matching, flock centering towards the
+  centroid of nearby flockmates); each gives an acceleration request
+  "truncated to unit magnitude or less" and scaled by a "strength" between 0
+  and 1; the requests are added in priority order until the sum of their
+  magnitudes exceeds a maximum acceleration, the last one being trimmed
+  ("prioritized acceleration allocation"); the neighbourhood is "a spherical
+  zone of sensitivity" whose "magnitude ... is defined as an inverse
+  exponential of distance", with "two parameters: a radius and exponent";
+  attraction and repulsion are weighted by "an inverse square of the
+  distance"; flight has a maximum speed, "a simple model of viscous speed
+  damping", a maximum acceleration "expressed as a fraction of the maximum
+  speed", and banking; three dimensions.
+- **What it does not state.** The paper has no equation. It gives no formula
+  for the acceleration request of any of the three behaviours, for the
+  sensitivity as a function of distance, or for the damping; and no value of
+  any parameter (radius, exponent, the three strengths, maximum speed,
+  maximum acceleration, time step, starting region and velocities). Its only
+  numbers are a flock of 80 boids and a motion test of 300 frames. Its
+  result is the appearance of the animation ("it is difficult to objectively
+  measure how valid these simulations are"), so no published number or
+  figure value exists against which an implementation could be checked.
+- **Decision.** Every formula and every default would be the implementer's,
+  or taken from a later text (the author's later papers and web page, or the
+  common two-dimensional "boids" programs), which are different sources. No
+  trial was built: there is no literal reading to try. Nothing was
+  implemented.
+- **Registry and source.** The row's key parameters ("separation, alignment
+  and cohesion weights, radius") are the vocabulary of later descriptions;
+  the paper's words are collision avoidance, velocity matching and flock
+  centering, each with a strength, and a neighbourhood with a radius and an
+  exponent. The row says the behaviours combine as "pairwise additive"; the
+  paper says a weighted average was used in an early version and was
+  replaced by the prioritized allocation, which is not additive. The row
+  says deterministic, which agrees with the paper apart from the random
+  start.
+
+### 22.E.2 PM-288 Particle swarm optimization: blocked, the printed rule diverges and does not give the paper's result
+
+- **Source read.** Kennedy and Eberhart, "Particle Swarm Optimization",
+  Proceedings of ICNN'95, vol. 4, 1942–1948 (1995),
+  doi 10.1109/ICNN.1995.488968. `source_access.json` lists no open copy; the
+  publisher's page returned an empty answer (HTTP 202) to a plain request.
+  The published paper (a scan with a text layer, 7 pages, with the IEEE
+  copyright line and the page numbers 1942–1948) was fetched by a plain
+  request from an Ohio State University page
+  (`asc.ohio-state.edu/statistics/comp_exp/jour.club/KenEbe1995.pdf`) and
+  read in full; the cornfield equation and the formulas of Secs. 3.5–3.7
+  were read from the page images.
+- **What it states.** Sec. 3.2: agents on a pixel plane evaluate
+  Eval = √((presentx − 100)²) + √((presenty − 100)²), remember their best
+  position (pbest) and know the best of the flock (gbest); velocities are
+  changed by rand()·p_increment and rand()·g_increment in the direction of
+  each best position (an inequality test per coordinate). Sec. 3.5: the
+  change is made proportional to the distance. Sec. 3.6, the "current
+  simplified version":
+  vx[][] = vx[][] + 2·rand()·(pbestx[][] − presentx[][]) +
+  2·rand()·(pbestx[][gbest] − presentx[][]).
+  Results: the XOR network (13 weights) trained "to an e < 0.05 criterion,
+  in an average of 30.7 iterations with 20 agents" (Sec. 3.4, the inequality
+  version); Sec. 5: the Iris network in "an average of 284 epochs", and on
+  Schaffer's f6 the swarm "found the global optimum each run".
+- **What it leaves open.** (1) How positions follow from velocities is not
+  printed (only the velocity formulas are). (2) The start: positions and
+  velocities are "randomly initialized", no ranges; flocks of "usually 15 to
+  30 individuals". (3) No limit on the velocity is mentioned. (4) The values
+  of p_increment and g_increment of the versions before Sec. 3.6. (5) The
+  test problems: f6 is cited from a book and not written out; the networks'
+  activation function, error measure and starting weights are not given.
+- **Trial, most literal reading.** Each step, for every agent and
+  coordinate: the formula of Sec. 3.6 with two fresh uniform numbers, then
+  position plus velocity, then evaluation and the update of pbest (strictly
+  better) and gbest; no velocity limit. Measured:
+  - About a fixed best point (pbest = gbest = p, which holds for an agent
+    that sits on the optimum) the rule is the linear map v ← v − φ(x − p),
+    x ← x + v with φ = 2(r₁ + r₂), E φ = 2, E φ² = 14/3. The mean returns
+    after 4 steps; the second moments (E(x−p)², E(x−p)v, E v²) follow a 3 × 3
+    matrix whose largest eigenvalue is 1.387, so the mean square velocity
+    grows by that factor every step. A simulation of 200 000 such agents
+    agreed (E v² = 3.07, 11.3, 41.7, 155, 555 after 4, 8, 12, 16, 20 steps
+    from v = 1).
+  - Cornfield of Sec. 3.2, 20 agents started uniformly in [0, 200]² with
+    velocities in [−1, 1], 200 runs: median best value 4.7 after 10 steps and
+    2.9 after 50 and after 200 (no further improvement); largest velocity
+    component about 1.5·10⁵ after 50 steps and 10¹² after 200. The swarm
+    does not gather at the target.
+  - f6, written from general knowledge as 0.5 + (sin²√(x²+y²) − 0.5) /
+    (1 + 0.001(x²+y²))² because the paper does not print it: 20 agents,
+    200 runs per case. Start in [−100, 100]²: within 10⁻⁵ of the optimum in
+    4000 steps, 0 of 200 (with zero or with random starting velocities);
+    below 0.009 (inside the innermost ring of local optima, whose value is
+    0.0097) in 400 steps, 0 of 200. Start in [−10, 10]²: within 10⁻⁵ in 4000
+    steps, 0 of 200; below 0.009 in 400 steps, 11 of 200. The paper's "found
+    the global optimum each run" is not reproduced.
+  - XOR, 2-3-1 network with logistic units and the mean squared error over
+    the four patterns (both assumed), 20 agents, weights started uniformly
+    in ±0.5, ±1, ±5 or ±10: the Sec. 3.6 version reaches e < 0.05 after 115
+    to 162 iterations on average (medians 31 to 56; up to 4 of 300 runs not
+    within 2000). The inequality version of Sec. 3.4, to which the published
+    30.7 belongs, gives averages of 55 to 116 for increments from 0.1 to 5
+    (medians 34 to 54); its increments are not in the paper, so this is not
+    a test of the number.
+- **Decision (D-050).** The source leaves rules open and its most literal
+  reading does not reproduce its result, so the model is not kept. The
+  trial code is outside the repository
+  (`batch19/swarms/trial_code/trial_pso*.py` in the scratch directory); no
+  code of it is in the package.
+- **Registry and source.** The row's key parameters are "inertia, cognitive
+  and social coefficients, neighbourhood topology", its substrate a static
+  network, its engine E4. The cited paper has none of the three: no inertia
+  weight, both coefficients fixed at 2 (Sec. 3.6: "these terms were also
+  stripped out"), and one best position known to the whole flock, with no
+  neighbourhood and no network. Those belong to later papers. The row says
+  the neighbourhood's best; the paper says the flock's. A velocity limit,
+  which is commonly described with this algorithm, is not in this paper.
+- **Garbled in the copy.** The text layer of the scan loses the cornfield
+  equation and parts of the formulas; they are legible in the page images
+  and were read there. Sec. 5 ends a sentence with "an average of 284
+  epochs,," in the scan; nothing seems to be missing after it.
+
+### 22.E.3 PM-194 Lux–Marchesi: blocked, source not accessible
+
+- **Source.** Lux and Marchesi, "Scaling and criticality in a stochastic
+  multi-agent model of a financial market", Nature 397, 498–500 (1999),
+  doi 10.1038/17290. `source_access.json` lists no open copy.
+- **What was tried (plain requests only).** The DOI resolves to nature.com,
+  which serves the abstract, the three figure captions and an offer to buy
+  the text ("This is a preview of subscription content"). OpenAlex and
+  Semantic Scholar list no open copy; OpenAlex's only other location is the
+  RePEc record of the authors' discussion paper of the same title (SFB 303,
+  University of Bonn, No. B-438, July 1998), whose page at the institute
+  says "Unfortunately this paper is not available online. Please contact us
+  to order a hardcopy." The EconBiz record links no file. Four web searches
+  for the title, with and without words of the model and restricted to
+  university sites, found no copy on an author's or institution's page. A
+  ResearchGate page that lists the paper (its `robots.txt` allows the
+  address) answered HTTP 403; it was not tried another way.
+- **Not used.** Open texts that restate the model were found (a lecture text
+  by the first author, "Microscopic Models of Financial Markets"; working
+  papers of the first author at Warwick; several arXiv papers by others);
+  the authors' longer account (Lux and Marchesi, Int. J. Theor. Appl.
+  Finance 3, 675 (2000)) is another paper. They are different texts. No
+  substitute is approved, so nothing was implemented.
+- **Note on the registry row.** Could not be checked beyond the abstract,
+  which speaks of a "news arrival process" without power-law scaling or
+  dependence in volatility, in agreement with the row's "fundamental value
+  process".
