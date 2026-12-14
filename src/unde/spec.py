@@ -449,6 +449,11 @@ class OdeRule(_Frozen):
       sinusoidal substrate potential, joined by harmonic springs,
       d2u_n/dt2 + eta du_n/dt + sin u_n - g (u_(n+1) + u_(n-1) - 2 u_n) = 0
       (Braun and Kivshar 1998, Eqs. 2.13, 2.15 and 5.7; ``unde.engines.e4_chains``).
+    * ``stuart-landau``  no network to give: N limit-cycle oscillators z_j in the
+      complex plane, each coupled equally to all the others,
+      dz_j/dt = (1 - |z_j|^2 + i omega_j) z_j + (K/N) sum_i (z_i - z_j), with
+      natural frequencies at the quantiles of a distribution (Matthews, Mirollo
+      and Strogatz 1991, Eq. 2.2 and Table 1).
     """
 
     kind: Literal["ode"] = "ode"
@@ -471,7 +476,8 @@ class OdeRule(_Frozen):
                     "language-competition", "siwr", "mutualistic-network",
                     "pulse-coupled", "balanced-binary", "lif-network",
                     "random-community",
-                    "frenkel-kontorova"]
+                    "frenkel-kontorova",
+                    "stuart-landau"]
     variables: tuple[str, ...]
 
 

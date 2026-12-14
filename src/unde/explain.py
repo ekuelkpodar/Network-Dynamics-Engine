@@ -68,6 +68,7 @@ from . import explain_neurons2 as explain_neurons2
 from . import explain_opinion2 as explain_opinion2
 from . import explain_organisations as explain_organisations
 from . import explain_oscillators as explain_oscillators
+from . import explain_oscillators3 as explain_oscillators3
 from . import explain_overload as explain_overload
 from . import explain_points as explain_points
 from . import explain_popularity as explain_popularity
@@ -232,6 +233,8 @@ def how_it_works(spec: ModelSpec, variant: str | None = None) -> list[str]:
         return chains
     if (popularity := explain_popularity.how(spec, rule)) is not None:
         return popularity
+    if (oscillators3 := explain_oscillators3.how(spec, rule)) is not None:
+        return oscillators3
     if (oscillators := explain_oscillators.how(spec, rule)) is not None:
         return oscillators
     walks2 = explain_walks2.how(spec, rule)
@@ -1501,6 +1504,8 @@ def threshold_hints(spec: ModelSpec, graph: Any, p: dict[str, Any]) -> list[dict
         hint(text)
     for text in explain_oscillators.hints(spec, graph, p):
         hint(text)
+    for text in explain_oscillators3.hints(spec, graph, p):
+        hint(text)
     for text in explain_opinion2.hints(spec, graph, p):
         hint(text)
     for text in explain_social2.hints(spec, graph, p):
@@ -1712,6 +1717,8 @@ def what_to_watch(spec: ModelSpec, variant: str | None = None) -> list[str]:
         return chains
     if (popularity := explain_popularity.watch(spec, rule)) is not None:
         return popularity
+    if (oscillators3 := explain_oscillators3.watch(spec, rule)) is not None:
+        return oscillators3
     if (oscillators := explain_oscillators.watch(spec, rule)) is not None:
         return oscillators
     walks2 = explain_walks2.watch(spec, rule)
