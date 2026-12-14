@@ -14118,3 +14118,88 @@ of the Economic Cost of Katrina", Risk Analysis 28 (3), 779–799 (2008).
   reported as blocked by the catalogue and by the service.
 - No engine, rule, explain text or analytic function was added, and no
   existing test was changed.
+## 22.D neural package
+
+PM-123 (Neural field), PM-218 (Random recurrent rate network) and PM-220
+(Jansen–Rit neural mass). All three are blocked because their sources could
+not be read; nothing was implemented. The reasons are in
+`src/unde/models/catalogue_neural.py`.
+
+### 22.D.1 PM-123 Neural field: blocked, source not accessible
+
+- **Source.** Amari, "Dynamics of pattern formation in lateral-inhibition
+  type neural fields", Biol. Cybern. 27, 77–87 (1977),
+  doi 10.1007/BF00337259. `source_access.json` lists no open copy.
+- **What was tried (plain requests only).** The DOI resolves to
+  link.springer.com; the article address and the PDF address
+  (`/content/pdf/10.1007/BF00337259.pdf`) both answered HTTP 200 with an
+  HTML page that has no full text (the access page). OpenAlex, Unpaywall,
+  Semantic Scholar and CORE list the paper as closed, with no repository
+  copy and no download address. Three web searches found one copy: a scan
+  in a database of the author's institute,
+  `bsi-ni.brain.riken.jp/database/file/64/050_2.pdf`. It could not be
+  fetched: in five attempts over about ten minutes the connection was reset
+  during the TLS handshake (the same for the host's root address and its
+  robots.txt, while www.riken.jp answered). web.archive.org could not be
+  reached either (its robots.txt was asked for first and the connection was
+  reset), so no snapshot was requested.
+- **Not used.** A summarising page reader was not used to read the scan in
+  place of the text. Later papers that restate the field equation (reviews
+  and analyses on arXiv, lecture notes) are different texts. No substitute
+  is approved, so nothing was implemented.
+- **For whoever takes this up.** The scan at the address above is, by the
+  search engine's description, the journal article itself; from a network
+  that can reach that host the model can probably be unblocked.
+
+### 22.D.2 PM-218 Random recurrent rate network: blocked, source not accessible
+
+- **Source.** Sompolinsky, Crisanti, Sommers, "Chaos in random neural
+  networks", Phys. Rev. Lett. 61, 259–262 (1988),
+  doi 10.1103/PhysRevLett.61.259. `source_access.json` lists no open copy.
+- **What was tried (plain requests only).** link.aps.org answered HTTP 403.
+  OpenAlex, Unpaywall and Semantic Scholar list the paper as closed with no
+  repository copy. The record of the Hebrew University (cris.huji.ac.il)
+  answered HTTP 403, the page of its brain-science centre (elsc.huji.ac.il)
+  links no file, and the record of the University of Rome (iris.uniroma1.it)
+  has, by the search engine's description, no file. A search named a page of
+  the first author's group (neurophysics.huji.ac.il/node/500) as attaching
+  the article; the host could not be reached (two attempts, no answer).
+  Three web searches found no other copy.
+- **Not used.** The second author's lecture notes "Chaos in Random Neural
+  Networks: the missing details" (Göttingen 2016, on his university page)
+  and later papers on the same model (several on arXiv) are open, but they
+  are different texts. No substitute is approved, so nothing was implemented.
+- **Note on the registry row.** Only the abstract was seen (through
+  OpenAlex). The row lists the randomness as "Deterministic"; the abstract
+  speaks of "random asymmetric couplings", so the couplings are drawn at
+  random and the motion that follows is deterministic. Whether the row's
+  "coupling variance" is a parameter separate from the gain in the paper
+  could not be checked.
+
+### 22.D.3 PM-220 Jansen–Rit neural mass: blocked, source not accessible
+
+- **Source.** Jansen and Rit, "Electroencephalogram and visual evoked
+  potential generation in a mathematical model of coupled cortical columns",
+  Biol. Cybern. 73, 357–366 (1995), doi 10.1007/BF00199471.
+  `source_access.json` lists no open copy.
+- **What was tried (plain requests only).** The DOI resolves to
+  link.springer.com; the article address and the PDF address both answered
+  HTTP 200 with an HTML page that has no full text. OpenAlex, Unpaywall,
+  Semantic Scholar and CORE list the paper as closed, with no repository
+  copy and no download address. Four web searches found the publisher's
+  page, the ACM and DBLP records and other papers, and no copy on an
+  author's or institution's page.
+- **Not used.** Grimbert and Faugeras, "Analysis of Jansen's model of a
+  single cortical column" (INRIA report, open), David and Friston's
+  neural-mass paper, a master's thesis, software documentation that
+  reproduces the equations and a review on arXiv are open, but they are
+  different texts with their own notation and parameter tables. No
+  substitute is approved, so nothing was implemented.
+
+### 22.D.4 Module name
+
+- The package's catalogue module is `models/catalogue_neural.py`. No explain
+  module was added (there is nothing to explain); note that
+  `explain_neural.py` already exists and belongs to an earlier batch
+  (Wilson–Cowan, Morris–Lecar, Hodgkin–Huxley), so a later implementation of
+  these three models needs another name for its explain module.

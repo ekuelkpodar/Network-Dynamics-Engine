@@ -4494,3 +4494,7 @@ BLOCKED.update(BLOCKED_MEDIA)
 from .catalogue_economy2 import BLOCKED_ECONOMY2  # noqa: E402
 
 BLOCKED.update(BLOCKED_ECONOMY2)
+from .catalogue_neural import BLOCKED_NEURAL, NEURAL_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *NEURAL_SPECS)
+BLOCKED.update(BLOCKED_NEURAL)
