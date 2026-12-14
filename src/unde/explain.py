@@ -69,6 +69,7 @@ from . import explain_overload as explain_overload
 from . import explain_points as explain_points
 from . import explain_popularity as explain_popularity
 from . import explain_queues as explain_queues
+from . import explain_roadflow as explain_roadflow
 from . import explain_social as explain_social
 from . import explain_social2 as explain_social2
 from . import explain_spatial as explain_spatial
@@ -172,6 +173,8 @@ def how_it_works(spec: ModelSpec, variant: str | None = None) -> list[str]:
         return protocols
     if (wireless := explain_wireless.how(spec, rule)) is not None:
         return wireless
+    if (roadflow := explain_roadflow.how(spec, rule)) is not None:
+        return roadflow
     if (control := _control_how(spec, rule)) is not None:
         return control
     if (evolution2 := explain_evolution2.how(spec, rule)) is not None:
@@ -1555,6 +1558,8 @@ def threshold_hints(spec: ModelSpec, graph: Any, p: dict[str, Any]) -> list[dict
         hint(text)
     for text in explain_wireless.hints(spec, graph, p):
         hint(text)
+    for text in explain_roadflow.hints(spec, graph, p):
+        hint(text)
     for text in _control_hints(spec, graph, p):
         hint(text)
     for text in explain_cascades3.hints(spec, graph, p):
@@ -1636,6 +1641,8 @@ def what_to_watch(spec: ModelSpec, variant: str | None = None) -> list[str]:
         return protocols
     if (wireless := explain_wireless.watch(spec, rule)) is not None:
         return wireless
+    if (roadflow := explain_roadflow.watch(spec, rule)) is not None:
+        return roadflow
     if (control := _control_watch(spec, rule)) is not None:
         return control
     if (evolution2 := explain_evolution2.watch(spec, rule)) is not None:

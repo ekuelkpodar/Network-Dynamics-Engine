@@ -12912,3 +12912,175 @@ these are listed below and are not asserted by any test.
   network.
 
 ## 21. Found while extending the catalogue (batch 18)
+
+## 21.F roadflow package
+
+Three models of traffic on a road as a continuum: PM-152 Kinematic wave
+(LWR), PM-153 Cell transmission model, PM-280 Aw-Rascle-Zhang traffic.
+`source_access.json` lists all three sources as closed. One was read as
+the authors' preprint and is implemented; two could not be read and are
+blocked. All requests were plain (no browser or crawler identification),
+on 14 December 2026.
+
+### 21.F.1 PM-152 Kinematic wave (LWR): blocked, the source could not be read
+
+- **Source.** Lighthill and Whitham, "On kinematic waves II. A theory of
+  traffic flow on long crowded roads", Proceedings of the Royal Society A
+  229 (1178), 317-345 (1955), doi 10.1098/rspa.1955.0089.
+- **What was tried.** The publisher's PDF address answers HTTP 403 with an
+  automated-access check ("Just a moment..."). OpenAlex, Unpaywall and
+  Semantic Scholar list no open copy. The paper was reprinted in Highway
+  Research Board Special Report 79 (1964), which the Transportation
+  Research Board has online
+  (`onlinepubs.trb.org/Onlinepubs/sr/sr79/79-002.pdf`); that server closed
+  the connection without an answer at every attempt (five, over about
+  fifteen minutes, with two clients). An archive snapshot of the same file
+  was refused by the session's permission system and was not tried another
+  way. The paper predates preprint servers; no author copy was found.
+- **Not used.** Richards (1956), Whitham's book and later reviews state
+  the model, and the equation is quoted as Eq. 1.1 of the source of PM-280;
+  these are other texts and were not used.
+- **To unblock.** Supply the paper, or allow the reprint in Special
+  Report 79 to be used (it is the same text, reprinted with permission;
+  whether it is complete was not seen). Note for whoever implements it:
+  the model is one conservation law on a road, with no network; the
+  registry's "static graph" would not be used.
+
+### 21.F.2 PM-153 Cell transmission model: blocked, the source could not be read
+
+- **Source.** Daganzo, "The cell transmission model: a dynamic
+  representation of highway traffic consistent with the hydrodynamic
+  theory", Transportation Research Part B 28(4), 269-287 (1994), doi
+  10.1016/0191-2615(94)90002-7.
+- **What was tried.** The publisher's page answers HTTP 403. The author's
+  report versions are in the University of California eScholarship
+  repository: "The Cell Transmission Model. Part I: A Simple Dynamic
+  Representation of Highway Traffic" (UCB-ITS-PRR-93-7, item `0b6612tk`)
+  and an item under the title of the article (`9pz309w7`). Every address
+  of that repository (the item pages and the PDF files) answers HTTP 202
+  with an empty body and the header `x-amzn-waf-action: challenge`, an
+  automated-access check; it was not circumvented. (The same repository
+  could be read in batch 16, see 19.F.2.) A copy of the printed article in
+  a public code repository of the University of Antwerp
+  (`msdl.uantwerpen.be/git/jens/researchProject`, found by search) answers
+  HTTP 503 at every address of that service. The Institute of
+  Transportation Studies' own page for the article has the abstract only.
+  CORE did not answer; Semantic Scholar and OpenAlex list no other copy.
+  Archive snapshots were not tried (see 21.F.1).
+- **Not used.** The model is described in many later texts and in the
+  author's second paper (network traffic, 1995); these are other texts.
+- **To unblock.** Supply the article or the report UCB-ITS-PRR-93-7. If
+  the report is supplied, it should be confirmed that it is the same
+  paper: its title differs from the article's ("Part I: a simple dynamic
+  representation ..."), and the repository holds a second item under the
+  article's own title.
+
+### 21.F.3 PM-280 Aw-Rascle-Zhang traffic: implemented from the authors' preprint; no relaxation term; misprints
+
+- **Source and version.** Aw and Rascle, "Resurrection of 'second order'
+  models of traffic flow", SIAM Journal on Applied Mathematics 60(3),
+  916-938 (2000). The article is closed. Read in full: the authors'
+  preprint 1999-008 of the Conservation Laws Preprint Server
+  (`www.math.ntnu.no/conservation/1999/008.html`, PostScript, 28 pages,
+  title ending in a question mark, marked "To appear in SIAM Appl. Math.").
+  The text was extracted from the file; Greek letters are lost in the
+  extraction, so the equations of Sec. 2 were read from the page images.
+  Whether the printed article differs from the preprint was not seen.
+- **What the source contains.** The equations, the solution of the Riemann
+  problem (two constant states) in five cases, and a discussion of
+  stability near the vacuum. It contains no numerical example, no
+  parameter value, no computed figure (all figures are sketches without
+  scales) and no network.
+- **Registry and source.**
+  - The registry lists "pressure function, relaxation time" as key
+    parameters. The source has no relaxation: "Assuming no diffusion and -
+    in this paper - no relaxation" (Sec. 1), and Sec. 5 only proposes a
+    term (V(ρ) - v)/τ for later work, without giving V. The model without
+    relaxation is implemented; there is no relaxation time.
+  - The registry's name includes Zhang. The cited source is Aw and Rascle
+    alone; Zhang's paper (2002) was not read. The registry's name is kept
+    as the model's name.
+  - The registry files the model on a static graph. The source has one
+    road and no network; the model runs without a network.
+  - The registry says "continuous time, continuous state": the model is a
+    pair of partial differential equations in space and time. What the
+    engine runs is a discretisation (below).
+- **What is implemented.** Eq. 2.10 with p(ρ) = ρ^γ (Eq. 2.2) for Riemann
+  data, the only initial condition the source treats. The exact solution
+  (Sec. 3, Cases 1 to 5) is in `unde.analytic` (`aw_rascle_riemann` and
+  others). The engine advances cell averages with the Godunov scheme,
+  which the source names in Sec. 4 ("construct an approximate solution by
+  using the Riemann Problem and taking averages, e.g. by the Godunov
+  scheme") without writing it out; the flux between two cells is that of
+  the exact solution of their Riemann problem.
+- **Chosen here (the source is silent).** All parameter defaults: γ = 1,
+  left state (0.4, 0.5), right state (0.6, 0.2) (a Case 1: shock at speed
+  -0.2, middle density 0.7, contact discontinuity at 0.2), 400 cells. The
+  road from -1/2 to 1/2, continued in the two states beyond its ends; the
+  time step 0.8 cell widths over the bound max(1, γ) v_m on the wave
+  speeds; the end of a run after cells / 2 steps (nothing that started at
+  the jump has then reached an end of the road); a cell below 10^-12 of
+  the larger initial density counted as empty; at most 20 000 cells.
+- **Checks.** The five cases by hand; the Rankine-Hugoniot relations
+  (Eq. 2.24) and the Lax inequalities (Eq. 2.28) for 200 random braking
+  cases; that the sampled exact solution conserves ρ and y in every wedge
+  a < x/t < b (an identity that uses Eq. 2.10 alone) for eight data sets;
+  the bounds of Eq. 4.4 and Principle C for 300 random data sets; the
+  perturbations (v), (vi) and (vii) of Sec. 4; one Godunov step by hand;
+  convergence of the engine to the exact solution; conservation of cars to
+  rounding; the invariant region at every step; the plateau and the
+  positions of the two fronts.
+- **Measured.** Mean distance of the density from the exact solution at
+  the end of a run, for 100, 400, 1600 and 6400 cells: default data
+  0.0032, 0.0015, 0.00063, 0.00031; the same with γ = 0.5: 0.0067, 0.0035,
+  0.0015, 0.00085; Case 2 (0.6, 0.2 | 0.3, 0.5): 0.0034, 0.0013, 0.00046,
+  0.00015; (0.9, 0.1 | 0.3, 0.6) with γ = 3: 0.016, 0.0094, 0.0052,
+  0.0026; Case 3 (0.3, 0.2 | 0.4, 0.9) with γ = 2: 0.014, 0.0054, 0.0018,
+  0.00060. Orders between 0.4 and 1, as expected of a first-order scheme
+  with a contact discontinuity. Only "falls at every refinement and by
+  more than half over a sixteenfold one" is asserted.
+- **A property of the scheme, not of the model.** In the cells over which
+  a contact discontinuity is smeared the computed velocity differs from
+  the velocity of the cars ahead, which the exact solution keeps: with
+  the left state (0.4, 0.5), right state (0.6, 0.7), γ = 1 the largest
+  velocity of a run is 0.74; next to an empty stretch (right velocity 1.2)
+  it is 1.62, close to the bound 1.8 of Eq. 4.4. The values stay inside
+  the invariant region, as the source says the Godunov scheme does. The
+  mean distance of the velocity from the exact solution does not always
+  fall from one grid to the next (γ = 0.5, default data: 1.03e-4 with 1600
+  cells, 1.07e-4 with 6400) and is not asserted.
+- **Misprints in the preprint** (none affects the implementation):
+  - Fig. 2 is captioned "for γ > 1" and the text below it says the
+    concavity "would be the opposite if γ > 1". The curve drawn (v = w -
+    ρ^γ, convex) is that of γ < 1, as in Fig. 8b ("0 < γ < 1"); one of the
+    two statements should read γ < 1.
+  - After Eq. 2.7: "the associated waves are contact discontinuities in
+    the former case, rarefactions or shocks ... in the latter case";
+    "former" (genuinely nonlinear) and "latter" (linearly degenerate) are
+    exchanged, as the next paragraph shows.
+  - Case 3 of Sec. 3: "the solution consists of a 1-shock connecting U- to
+    U0, followed by a fake vacuum wave"; it is a 1-rarefaction (the case
+    is "similar to Case 2", Fig. 8 and perturbation (i) of Sec. 4 say
+    rarefaction).
+  - Fig. 13 and Fig. 14 are captioned "Perturbation ... of M+ in Case 5";
+    the text treats them under Case 4.
+  - Reference 19 gives "Proc. Royal Soc. Edinburgh" for Lighthill and
+    Whitham; the journal is the Proceedings of the Royal Society of
+    London.
+- **Run time.** One run with the defaults (400 cells, 200 steps): 0.2 s.
+  20 000 cells: 2 ms per step, 10 000 steps.
+
+### 21.F.4 Shared code touched by the package
+
+- `spec.py`: one new rule kind, `RoadRiemannRule` (`road-riemann`), and
+  its name in the union of rules. No existing rule describes fields along
+  a road.
+- New modules: `engines/e4_roadflow.py`, `analytic_roadflow.py`,
+  `models/catalogue_roadflow.py`, `explain_roadflow.py`.
+- One-line hooks in `analytic.py`, `engines/__init__.py` (two lines),
+  `models/catalogue.py` (three lines) and `explain.py` (seven lines).
+- The web interface needs no change to run the model (it runs without a
+  network, like PM-279). It shows the series; the profile along the road
+  (node values 'density' and 'velocity' against 'position') is in the
+  result but the interface has no plot of node values against position
+  for a model without a network.

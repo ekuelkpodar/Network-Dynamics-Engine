@@ -253,6 +253,9 @@ from .e9_backpressure import BackpressureEngine  # noqa: E402
 RULE_ENGINES.update({("E9", "backpressure"): BackpressureEngine(),
                      ("E1", "random-access"): RandomAccessEngine(),
                      ("E4", "belief-propagation"): BeliefPropagationEngine()})
+from .e4_roadflow import RoadRiemannEngine  # noqa: E402
+
+RULE_ENGINES[("E4", "road-riemann")] = RoadRiemannEngine()
 
 
 def engine_for(code: str, rule: object) -> Engine:
