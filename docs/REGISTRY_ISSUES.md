@@ -13847,3 +13847,87 @@ their sources could not be read.
 - The web interface needs no change: the model runs without a network.
 
 ## 22. Found while extending the catalogue (batch 19)
+
+## 22.A spins2 package
+
+Three models, all blocked because the cited source could not be read. All
+requests below were made on 14 December 2026. Nothing was built for any of
+them, and no shared code changed apart from four lines at the end of
+`models/catalogue.py` that add the reasons to `BLOCKED` (new module
+`models/catalogue_spins2.py`).
+
+Common to the three: the sources are articles of the American Physical
+Society from 1975 to 1984, older than arXiv. `source_access.json` lists no
+open copy of any of them. OpenAlex (`open_access`, `locations`) and Semantic
+Scholar (`openAccessPdf`) list each as closed, with the publisher's page as
+the only location. A query to the CORE index gave no usable answer (the reply
+was not the expected data), so CORE says nothing either way. Web searches
+turned up a full-text address for the Potts review on the publisher's
+text-mining server (`harvest.aps.org/v2/journals/articles/<doi>/fulltext`);
+one request for the three articles at that server was refused by the
+session's permission system (not by the server: the request was not sent),
+and, as instructed, the server was not tried another way. Whether it would
+have answered without an agreement with the publisher is not known.
+
+### 22.A.1 PM-177 Potts model: source not obtained; blocked
+
+The registry cites F. Y. Wu, "The Potts model", Rev. Mod. Phys. 54, 235–268
+(1982), doi 10.1103/RevModPhys.54.235.
+
+- The publisher (the doi address, which leads to link.aps.org, and
+  link.aps.org/pdf/...): HTTP 403 for both.
+- Four web searches (two standard, two extended). No author's page or
+  repository copy was found. Found: the publisher's text-mining address
+  (above, refused by the session); two uploads on scribd.com (its robots.txt
+  allows document pages and disallows downloads), requested once together
+  with a record at scienceopen.com: that request too was refused by the
+  session's permission system and was not tried another way.
+- The searches also show an erratum, Rev. Mod. Phys. 55, 315 (1983), which
+  would have to be read with the article.
+
+The row itself raises questions that only the text can settle and that were
+therefore not decided: the review is, by its abstract, about equilibrium
+properties (mean-field theory, duality, series, critical behaviour), while
+the row asks for a process in continuous time on engine E1; if the review
+states no dynamics, the row cannot be implemented from it as written.
+
+### 22.A.2 PM-178 Sherrington–Kirkpatrick spin glass: source not obtained; blocked
+
+The registry cites D. Sherrington and S. Kirkpatrick, "Solvable model of a
+spin-glass", Phys. Rev. Lett. 35, 1792–1796 (1975),
+doi 10.1103/PhysRevLett.35.1792.
+
+- The publisher (journals.aps.org/prl/pdf/...): HTTP 403.
+- The Oxford University Research Archive holds a record of the article
+  (ora.ox.ac.uk, uuid b49f66ed-823b-48f6-b9c2-2d7cc4dae1df): bibliographic
+  details and a pointer to the publisher's copy, no file.
+- A publication page of the second author's former employer
+  (researcher.draco.res.ibm.com), found by the searches: HTTP 404.
+- Four web searches (two standard, two extended). No author's copy. Found:
+  a listing at academia.edu, whose robots.txt disallows everything for
+  unnamed clients, so nothing was fetched from it; a listing at
+  researchgate.net (its robots.txt allows publication pages), whose request
+  was refused by the session's permission system and not tried another way.
+- The authors' own review "50 years of spin glass theory"
+  (arXiv:2505.24432) is open, but it is a different paper: a substitute.
+
+As for PM-177, the abstract describes an equilibrium calculation (the model
+and its phases); the row asks for continuous-time dynamics. Not decided
+without the text.
+
+### 22.A.3 PM-179 Fredrickson–Andersen model: source not obtained; blocked
+
+The registry cites G. H. Fredrickson and H. C. Andersen, "Kinetic Ising
+model of the glass transition", Phys. Rev. Lett. 53, 1244–1247 (1984),
+doi 10.1103/PhysRevLett.53.1244.
+
+- The publisher (journals.aps.org/prl/pdf/...): HTTP 403.
+- Four web searches (two standard, two extended): no copy of the letter of
+  any kind. They found later papers on arXiv that restate the model, a
+  course essay at a university by another author, and a listing of the
+  authors' longer paper of 1985 (J. Chem. Phys. 83, 5822), which is a
+  different paper and has no open copy listed either. All are substitutes.
+
+If the owner supplies the letter, the model as later papers restate it (a
+spin may flip only when enough neighbours are up) looks like a small addition
+to the single-node update rules of engine E1; this was not examined further.
