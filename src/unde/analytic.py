@@ -3025,6 +3025,7 @@ from .analytic_intensity import *  # noqa: E402, F403  (results for PM-143 and P
 from .analytic_learning import *  # noqa: E402, F403  (results for PM-114, PM-272 and PM-303)
 from .analytic_markets import *  # noqa: E402, F403  (results for PM-136, PM-226 and PM-192)
 from .analytic_markets2 import *  # noqa: E402, F403  (results for PM-271, PM-317 and PM-200)
+from .analytic_markets3 import *  # noqa: E402, F403  (results for PM-056 and PM-138)
 from .analytic_mobility import *  # noqa: E402, F403  (results for PM-250, PM-255 and PM-211)
 from .analytic_navigation import *  # noqa: E402, F403  (results for PM-158, PM-279 and PM-147)
 from .analytic_organisations import *  # noqa: E402, F403  (results for PM-262)

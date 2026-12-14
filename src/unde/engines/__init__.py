@@ -235,6 +235,10 @@ from .e10_navigation import GreedyNavigationEngine  # noqa: E402
 RULE_ENGINES.update({("E10", "greedy-navigation"): GreedyNavigationEngine(),
                      ("E4", "headway-control"): HeadwayControlEngine(),
                      ("E3", "pumped-diffusion"): PumpedDiffusionEngine()})
+from .e2_markets3 import FundingWithdrawalEngine, ThresholdPlayEngine  # noqa: E402
+
+RULE_ENGINES.update({("E2", "threshold-play"): ThresholdPlayEngine(),
+                     ("E2", "funding-withdrawal"): FundingWithdrawalEngine()})
 
 
 def engine_for(code: str, rule: object) -> Engine:
