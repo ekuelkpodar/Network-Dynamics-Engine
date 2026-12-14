@@ -69,6 +69,7 @@ from . import explain_social as explain_social
 from . import explain_social2 as explain_social2
 from . import explain_spatial as explain_spatial
 from . import explain_spatialgames as explain_spatialgames
+from . import explain_streams as explain_streams
 from . import explain_swarms as explain_swarms
 from . import explain_transients as explain_transients
 from . import explain_walks2 as explain_walks2
@@ -146,6 +147,8 @@ def _a(word: str) -> str:
 def how_it_works(spec: ModelSpec, variant: str | None = None) -> list[str]:
     """The model's rule as a list of plain sentences."""
     rule = spec.rule_for(variant)
+    if (streams := explain_streams.how(spec, rule)) is not None:
+        return streams
     if (culture := explain_culture.how(spec, rule)) is not None:
         return culture
     if (influence := explain_influence.how(spec, rule)) is not None:
@@ -1525,6 +1528,8 @@ def threshold_hints(spec: ModelSpec, graph: Any, p: dict[str, Any]) -> list[dict
         hint(text)
     for text in explain_ecology.hints(spec, graph, p):
         hint(text)
+    for text in explain_streams.hints(spec, graph, p):
+        hint(text)
     for text in _protocols_hints(spec, graph, p):
         hint(text)
     for text in _control_hints(spec, graph, p):
@@ -1586,6 +1591,8 @@ def threshold_hints(spec: ModelSpec, graph: Any, p: dict[str, Any]) -> list[dict
 def what_to_watch(spec: ModelSpec, variant: str | None = None) -> list[str]:
     """The quantities a run reports, in words."""
     rule = spec.rule_for(variant)
+    if (streams := explain_streams.watch(spec, rule)) is not None:
+        return streams
     if (culture := explain_culture.watch(spec, rule)) is not None:
         return culture
     if (influence := explain_influence.watch(spec, rule)) is not None:

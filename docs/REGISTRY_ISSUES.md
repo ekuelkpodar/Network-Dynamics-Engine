@@ -11801,3 +11801,118 @@ are implemented; nothing is blocked.
   Supplementary Fig. 1 (50 plants, 25 animals, all linked) needs an upload.
 
 ## 20. Found while extending the catalogue (batch 17)
+
+## 20.F streams package
+
+PM-011 (competitive SIS), PM-198 (optimal velocity car-following) and PM-248
+(max-plus timetable delay propagation). PM-011 is implemented; PM-198 and
+PM-248 are blocked because their sources could not be read.
+
+### 20.F.1 PM-011 Competitive SIS: implemented
+
+- **Source read.** Prakash, Beutel, Rosenfeld, Faloutsos, "Winner takes all:
+  competing viruses or ideas on fair-play networks", Proc. WWW 2012,
+  1037–1046, doi 10.1145/2187836.2187975. `source_access.json` lists no open
+  copy. The authors' copy of the same paper (10 pages, with the conference's
+  copyright block, file dated November 2011) was fetched by a plain request
+  from the third author's page at Carnegie Mellon University
+  (cs.cmu.edu/~roni/papers/WinnerTakesAll-WWW2012.pdf) and read in full.
+  Other addresses tried first: two guessed addresses on the first and last
+  authors' pages (HTTP 404) and a report copy at apps.dtic.mil (HTTP 403).
+- **What is implemented.** The paper's SI1I2S model (Sec. 3.1, Fig. 2) as an
+  exact continuous-time Markov process: a node carrying virus k passes it to
+  each susceptible neighbour at rate β_k and heals at rate δ_k; a node carries
+  at most one virus; all nodes have the same rates. It is a parameterisation
+  of the existing compartmental rule (three states, four transitions, the
+  initial nodes taking the two infected states in turn). No engine code was
+  added.
+- **Registry and source.** No disagreement on the model. The registry's μ1,
+  μ2 are the paper's cure rates δ1, δ2; the parameters are named after the
+  registry, with the paper's symbols recorded.
+- **Defaults.** None. The paper gives no values of β or δ anywhere, only the
+  strengths σ = λβ/δ of its three scenarios (0.6 and 0.2; 6 and 0.2; 6 and
+  4). All four rates must be given.
+- **Mean-field and stochastic.** The paper's theorems are proved for its
+  mean-field equations (Eqs. 3–4). The model that is run is the stochastic
+  process, as in the paper's own simulations. On a finite network every
+  contagion dies out eventually; the explanation says so.
+- **Misprint in the source.** Lemma 9, condition 1, reads "σ1 < 1 and
+  σ1 < 1"; its proof and Theorem 3 give σ1 < 1 and σ2 < 1.
+- **Checks.** (a) The engine against the exact solution of the Markov chain
+  on a four-node graph (81 configurations), typed from the paper. (b) The
+  paper's three scenarios on a clique of 1000 nodes with 30 initial nodes per
+  virus (Sec. 5.1): both extinct in BELOW; in MIXED and ABOVE the weaker virus
+  extinct and the stronger at N − δ1/β1 = 833.3 (measured means over 24 runs:
+  833.0 and 831.9, standard error about 2.2). (c) On a random graph of 400
+  nodes in scenario ABOVE the weaker virus dies out although it persists
+  alone, and the stronger reaches the level of the single-virus SIS model
+  with the same rates (312.7 against 314.0, standard errors 1.4 and 1.3).
+  (d) The paper's Eqs. 3–4 integrated independently: the end state is the
+  fixed point Theorem 3 names, the survivor satisfies Eq. 7 with the largest
+  eigenvalue of SA; on a clique, Eq. 2 and the fixed point of Sec. 4.2.
+- **Not reproduced.** The runs on the AS-OREGON and PORTLAND networks (Figs.
+  1, 4, 5a): the data are not part of this package. The barbell graph of
+  Sec. 4.3 (two cliques joined by links of weight 0.01) was not run. The
+  paper's figures give no rates and no unit of time, so only the end states
+  of its simulations can be compared, not the curves. The search-interest
+  data of Sec. 5.3 are not a model result.
+- **Run time.** One run on a clique of 1000 nodes to time 50 (about 83,000
+  events): 0.7 s. One run on a random graph of 400 nodes to time 80: 0.09 s.
+
+### 20.F.2 PM-198 Optimal velocity car-following: source not obtained; blocked
+
+The registry cites Bando, Hasebe, Nakayama, Shibata, Sugiyama, "Dynamical
+model of traffic congestion and numerical simulation", Phys. Rev. E 51,
+1035–1042 (1995). `source_access.json` lists no open copy; OpenAlex,
+Unpaywall and Semantic Scholar list the article as closed, without a
+repository copy.
+
+Tried, each with one or two plain requests on 14 December 2026:
+
+- The publisher's PDF addresses (journals.aps.org, link.aps.org): HTTP 403.
+- arXiv: a search by author and title finds no preprint of this paper.
+- INSPIRE: the only traffic paper it lists for these authors is
+  "Phenomenological study of dynamical model of traffic flow" (1995), a
+  different, later paper.
+- Two web searches for a copy: only texts that cite or restate the model
+  (student theses, later papers). These are substitutes and were not opened.
+
+Nothing was built. The model is short and widely restated, but every
+restatement is another text; the owner's rule does not allow it.
+
+### 20.F.3 PM-248 Max-plus timetable delay propagation: source not obtained; blocked
+
+The registry cites Goverde, "A delay propagation algorithm for large-scale
+railway traffic networks", Transportation Research Part C 18, 269–287 (2010).
+`source_access.json` lists no open copy; OpenAlex, Unpaywall and Semantic
+Scholar list the article as closed, without a repository copy.
+
+Tried, each with one or two plain requests on 14 December 2026:
+
+- The DOI and the publisher's PDF address (sciencedirect.com): HTTP 403.
+- A core.ac.uk download address returned by a web search: an
+  automated-access challenge page. Nothing was done to get past it.
+- Two file addresses at repository.tudelft.nl returned by the same search:
+  "File not found" (the one tried); the research.tudelft.nl record page:
+  HTTP 403.
+- The publisher's text-mining address listed by Crossref: the session's
+  permission system refused the request. It was not tried another way.
+- The author's 2006 conference paper "A delay propagation algorithm for
+  large-scale scheduled rail traffic" is listed by TU Delft; it is a
+  different text and was not used.
+
+Nothing was built.
+
+### 20.F.4 Shared code touched by the package
+
+- No rule kind and no engine code was added: PM-011 uses the existing
+  compartmental rule and engine unchanged.
+- New modules: `models/catalogue_streams.py`, `explain_streams.py`,
+  `analytic_streams.py`.
+- Hooks: four lines at the end of `models/catalogue.py`, one line at the end
+  of `analytic.py`, and in `explain.py` one import line and three two-line
+  hooks (rule text, hints, what to watch), placed before the generic
+  compartmental text so that the model gets its own sentences.
+- The web interface needs no change to run PM-011. It has no default rates,
+  so the user must enter all four; the run needs at least two initial nodes
+  for both contagions to be present.

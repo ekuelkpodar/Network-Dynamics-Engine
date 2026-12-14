@@ -4438,3 +4438,7 @@ from .catalogue_ecology import BLOCKED_ECOLOGY, ECOLOGY_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *ECOLOGY_SPECS)
 BLOCKED.update(BLOCKED_ECOLOGY)
+from .catalogue_streams import BLOCKED_STREAMS, STREAMS_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *STREAMS_SPECS)
+BLOCKED.update(BLOCKED_STREAMS)
