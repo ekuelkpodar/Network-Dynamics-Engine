@@ -237,6 +237,15 @@ RULE_ENGINES.update({("E10", "greedy-navigation"): GreedyNavigationEngine(),
                      ("E3", "pumped-diffusion"): PumpedDiffusionEngine()})
 
 
+from .e1_aloha import RandomAccessEngine  # noqa: E402
+from .e4_beliefs import BeliefPropagationEngine  # noqa: E402
+from .e9_backpressure import BackpressureEngine  # noqa: E402
+
+RULE_ENGINES.update({("E9", "backpressure"): BackpressureEngine(),
+                     ("E1", "random-access"): RandomAccessEngine(),
+                     ("E4", "belief-propagation"): BeliefPropagationEngine()})
+
+
 def engine_for(code: str, rule: object) -> Engine:
     """The implementation of engine ``code`` that executes ``rule``."""
     return RULE_ENGINES.get((code, getattr(rule, "kind", "")), ENGINES[code])

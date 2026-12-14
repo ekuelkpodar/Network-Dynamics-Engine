@@ -3222,6 +3222,81 @@ class GroupGameImitationRule(_Frozen):
         return self
 
 
+class BackpressureRule(_Frozen):
+    """Maximum-weight scheduling by queue differences (backpressure; engine
+    E9; a static graph, directed or not: nodes hold queues, links serve them).
+
+    Time is slotted.  Every node keeps one queue per class of packets; a class
+    is the set of packets bound for one destination node.  In every slot each
+    link gets the weight of its best class, (queue at its tail - queue at its
+    head) x service probability (the whole queue at the tail if the head is
+    the destination); a set of links of largest total weight among those the
+    constraint allows is switched on; each serves one packet of its best
+    class, which crosses with the service probability; then new packets
+    arrive.
+
+    The fields name the parameters: mean arrivals per slot, node and class
+    (``arrival_rate``), the probability that a served packet crosses
+    (``service_probability``), the destination node of every class
+    (``destinations``), the nodes where packets arrive (``sources``) and the
+    choice of which links may be on together (``constraint``).
+    """
+
+    kind: Literal["backpressure"] = "backpressure"
+    arrival_rate: str
+    service_probability: str
+    destinations: str
+    sources: str
+    constraint: str
+
+
+class RandomAccessRule(_Frozen):
+    """Unsynchronised random access to one shared channel (engine E1; no
+    network).
+
+    Users start packets of a fixed duration at random instants.  Two packets
+    that overlap in time are both lost and each is sent again after a random
+    delay; a packet that overlaps no other is delivered.  Exact event-driven
+    simulation in continuous time.
+
+    The fields name the parameters: the number of active users (``users``),
+    the rate at which each produces new packets (``message_rate``), the
+    duration of a packet (``packet_duration``) and the largest retransmission
+    delay in packet durations (``retransmission_spread``).
+    """
+
+    kind: Literal["random-access"] = "random-access"
+    users: str
+    message_rate: str
+    packet_duration: str
+    retransmission_spread: str
+
+
+class BeliefPropagationRule(_Frozen):
+    """Belief propagation on a tree of variables (engine E4; a static graph
+    that is a tree: directed from parents to children, or undirected with a
+    chosen root).
+
+    Every node is a variable with the same number of values.  A link from A
+    to B carries a fixed matrix of conditional probabilities P(B | A).  Each
+    node combines the message from its parent and the messages from its
+    children into its belief, and sends new messages to all of them; evidence
+    enters at the starting nodes as one more message.
+
+    The fields name the parameters: the prior probabilities of the root
+    (``prior``), the link matrix (``link_matrix``), the evidence vector
+    (``evidence``), the root of an undirected tree (``root``) and the order in
+    which nodes update (``schedule``).
+    """
+
+    kind: Literal["belief-propagation"] = "belief-propagation"
+    prior: str
+    link_matrix: str
+    evidence: str
+    root: str
+    schedule: str
+
+
 AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProcessRule
            | BranchingRule | LoadRule | StructuralRule
            | TemporalOdeRule | GroupUpdateRule | AgentRule | AssignmentRule | NetworkSolveRule
@@ -3271,7 +3346,8 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | DistributedShortestPathRule
            | FeatureCopyRule | RelocationRule
            | GreedyNavigationRule | HeadwayControlRule | PumpedDiffusionRule
-           | GroupGameImitationRule)
+           | GroupGameImitationRule
+           | BackpressureRule | RandomAccessRule | BeliefPropagationRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 
