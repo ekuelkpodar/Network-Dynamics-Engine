@@ -752,6 +752,14 @@ class ImitationRule(_Frozen):
     ``states[1]``.  ``panel`` names the parameter q and ``flip_on_split`` the
     parameter e (absent: q = 1, e = 0); ``copy_rate`` (absent: 1), ``noise``,
     ``biased_nodes`` and ``bias_rate`` name parameters too.
+
+    ``majority_noise`` names a probability p and replaces ``f`` by the
+    majority vote: a consulting node changes opinion with probability p if
+    fewer than half of its neighbours disagree with it, ``1 - p`` if more than
+    half do and 1/2 if exactly half do (a node without neighbours has a tie).
+    That is, the node takes the opinion of the majority of its neighbours with
+    probability ``1 - p`` and the other one with probability p.  It needs the
+    random-sequential clock and excludes ``panel``.
     """
 
     kind: Literal["imitation"] = "imitation"
@@ -763,6 +771,7 @@ class ImitationRule(_Frozen):
     noise: str | None = None
     biased_nodes: str | None = None
     bias_rate: str | None = None
+    majority_noise: str | None = None
 
     @model_validator(mode="after")
     def _check(self) -> ImitationRule:
@@ -774,6 +783,8 @@ class ImitationRule(_Frozen):
             raise ValueError("flip_on_split needs panel (with one neighbour consulted there is no split)")
         if self.clock == "random-sequential" and (self.copy_rate, self.noise, self.bias_rate) != (None,) * 3:
             raise ValueError("rates need the continuous clock")
+        if self.majority_noise is not None and (self.clock != "random-sequential" or self.panel is not None):
+            raise ValueError("majority_noise needs the random-sequential clock and excludes panel")
         return self
 
 

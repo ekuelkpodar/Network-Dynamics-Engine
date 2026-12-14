@@ -12912,3 +12912,148 @@ these are listed below and are not asserted by any test.
   network.
 
 ## 21. Found while extending the catalogue (batch 18)
+
+## 21.A spins package
+
+PM-108 (majority-vote with noise), PM-051 (Ising / Glauber dynamics) and
+PM-233 (Kawasaki spin exchange). PM-108 is implemented; PM-051 and PM-233
+are blocked because their sources could not be read.
+
+### 21.A.1 PM-108 Majority-vote with noise: implemented
+
+- **Source read.** M. J. de Oliveira, "Isotropic majority-vote model on a
+  square lattice", J. Stat. Phys. 66, 273–281 (1992), doi
+  10.1007/bf01060069. `source_access.json` lists no open copy; the
+  publisher's page answered a plain request with a cookie page instead of
+  the article. A copy of the printed article (9 pages, with the journal's
+  page numbers 273 to 281) was fetched by a plain request from a
+  third-party paper index
+  (scispace.com/pdf/isotropic-majority-vote-model-on-a-square-lattice-3nm1lfv2y7.pdf)
+  and read in full; Eqs. 1 and 2, which the text layer of the file loses,
+  were read from the page image.
+- **What is implemented.** Eq. 1 with the procedure of Sec. 3: one spin
+  chosen uniformly at random flips with probability
+  w = ½[1 − (1 − 2q) σ S(Σ neighbours)], S(0) = 0; that is, q when it
+  agrees with the majority of its neighbours, 1 − q when it does not, ½ on
+  a tie. N trials are one Monte Carlo step, the unit of the time axis.
+- **Engine.** The existing imitation rule (voter-type models, engine E1)
+  gained one optional field, `majority_noise`, and its engine one small
+  kernel; counters, series, scalars and start modes are shared with the
+  q-voter. No new rule kind and no new engine.
+- **Registry and source.** No disagreement: binary state, discrete time,
+  the noise q as the only parameter. The source defines the model on "a
+  regular lattice" for any choice of neighbourhood and studies the square
+  lattice with four neighbours and periodic boundaries. Eq. 1 is applied
+  here to the neighbours of a node on any undirected network without link
+  weights (the registry's static graph); on such a network a node can have
+  no neighbours, and Eq. 1 then gives a tie, so it changes with probability
+  ½. This is the literal reading of Eq. 1, not something the source
+  discusses.
+- **Defaults.** None. The source scans q from 0.03 to 0.12 and reports the
+  critical value 0.075 ± 0.001; it gives no single value to run with. The
+  source restricts q to [0, ½]; values up to 1 are accepted because Eq. 1
+  is defined for them (the source maps q > ½ to 1 − q by reversing one
+  sublattice).
+- **Checks.** (a) Eq. 1 against the engine's flip probability for every
+  neighbourhood of up to six neighbours. (b) The source's factor (1 − q)/q
+  between the closed path 1212 and its reverse (Sec. 1), with one and with
+  two down neighbours. (c) The sublattice transformation: every w
+  unchanged, and the staggered magnetization at q = 0.95 equal to the
+  magnetization at q = 0.05 in a simulation. (d) The distribution over all
+  64 configurations of a six-node network (degrees 0 to 3) after a number
+  of trials against the exact chain, for q = 0, 0.075, 0.3, 0.9. (e) The
+  stationary means of |m|, m² and m⁴ on the periodic 3 × 3 lattice against
+  the exact stationary distribution (512 configurations), to better than 1
+  per cent. (f) q = ½: uniform stationary distribution, and ⟨m²⟩ = 1/N on
+  a random network. (g) Published values at q = 0.075, runs of 10⁵ Monte
+  Carlo steps as in the source, four runs each: the cumulant is 0.6106 ±
+  0.0010 for L = 10 and 0.6150 ± 0.0033 for L = 20 (source: 0.61 ± 0.01);
+  the magnetization is 0.7005 ± 0.0019 for L = 10 and 0.6502 ± 0.0058 for
+  L = 20 (source: (0.94 ± 0.01) L^(−1/8), that is 0.7049 and 0.6464). The
+  test allows the source's error plus four standard errors. (h) Below and
+  above the critical noise (Fig. 2): at q = 0.05 the magnetization is
+  0.867 for L = 16 and 0.866 for L = 32; at q = 0.12 it is 0.104 for
+  L = 32 and 0.050 for L = 64, a ratio of 0.48 against the source's "1/L".
+- **Not reproduced (not attempted).** The fitted exponents ν, γ/ν and the
+  amplitudes of the susceptibility (Figs. 5 to 7), which need lattices up
+  to L = 80 with 9 × 10⁴ steps at many values of q. Outside the tests,
+  runs at q = 0.075 gave the cumulant 0.608 (L = 5) and 0.612 ± 0.008
+  (L = 40) and the magnetization 0.7636 (L = 5; source formula 0.7687) and
+  0.596 ± 0.012 (L = 40; 0.5927), all inside the source's errors. The
+  pair-approximation value q_c = 5/37 quoted in Sec. 1 comes from another
+  paper and was not derived.
+- **Misprints.** None found that affect the model. ("sublatices",
+  "differes", and "the skin and the source" for the sink, in Sec. 1.)
+- **A test of the package corrected by its author.** A side condition in
+  check (c) first demanded a magnetization above 0.9 at q = 0.05 on a
+  6 × 6 lattice, a guess; the measured value is 0.865 and the exact chain
+  on 3 × 3 gives 0.877. The condition now only says "ordered" (above 0.5).
+  A service case first expected a run without noise on a random graph to
+  end by itself; it need not (nodes whose neighbours stay evenly split, or
+  without neighbours, keep changing), and the case was moved to the
+  square lattice.
+- **Run time.** One run of 1000 Monte Carlo steps on an 80 × 80 lattice
+  (6.4 million trials): 0.23 s. 10⁵ steps on a 20 × 20 lattice: about 1 s.
+
+### 21.A.2 PM-051 Ising / Glauber dynamics: source not obtained; blocked
+
+The registry cites Glauber, "Time-dependent statistics of the Ising model",
+J. Math. Phys. 4, 294–307 (1963), doi 10.1063/1.1703954.
+`source_access.json` lists no open copy; OpenAlex, Unpaywall and Semantic
+Scholar list the article as closed, without a repository copy.
+
+Tried, each with one or two plain requests on 14 December 2026:
+
+- The publisher (pubs.aip.org, the article page and its PDF address): HTTP
+  403.
+- The OSTI record of the article (osti.gov/biblio/4695172): a catalogue
+  entry without full text.
+- Seven web searches. They found one third-party copy, a file on a
+  personal page at home.ustc.edu.cn (`~zegang/Ref/Project_Ising_model.pdf`):
+  the address now answers "404 Not Found". The Internet Archive's index
+  lists a snapshot of that file from February 2022, but web.archive.org is
+  not reachable from the session (the connection is reset by the session's
+  network rules); as instructed, it was not tried another way.
+- arXiv: the paper predates it, and no author's copy was found.
+
+Nothing was built. The model is among the most restated in the field, but
+every restatement is another text. If the owner supplies the paper, the
+single-spin-flip rule can very probably be added to the same imitation
+rule as PM-108 (a flip probability that depends on the neighbours' sum).
+
+### 21.A.3 PM-233 Kawasaki spin exchange: source not obtained; blocked
+
+The registry cites Kawasaki, "Diffusion constants near the critical point
+for time-dependent Ising models. I", Phys. Rev. 145, 224–230 (1966), doi
+10.1103/physrev.145.224. `source_access.json` lists no open copy; OpenAlex,
+Unpaywall and Semantic Scholar list the article as closed, without a
+repository copy.
+
+Tried on 14 December 2026: the publisher's addresses (link.aps.org,
+journals.aps.org): HTTP 403. Five web searches for an author's, repository,
+report-server or third-party copy found only the publisher's pages, index
+entries and later papers that restate the exchange rule; those are
+substitutes and were not used.
+
+Nothing was built. Note for when the paper is available: the registry
+classes the model under the discrete-state engine with "a walker or
+particle, not node states" (REGISTRY_ISSUES 4.2); an exchange of the states
+of two neighbouring nodes would need a pair update that the imitation rule
+does not have.
+
+### 21.A.4 Shared code touched by the package
+
+- `spec.py`: one optional field (`majority_noise`) on the existing
+  `ImitationRule`, one line in its validator, one paragraph in its
+  docstring.
+- `engines/e1_imitation.py`: `majority_flip_probability`, the kernel
+  `_run_majority`, a branch in `_step`, a parameter check, and
+  `requires_max_time` true for the majority vote. The existing kernel is
+  unchanged.
+- `explain_spins.py` existed already (random-field spins and threshold
+  units, an earlier batch) and is already hooked into `explain.py`; the text for
+  PM-108 was added to it, so `explain.py` is unchanged.
+- New modules: `models/catalogue_spins.py`, `analytic_spins.py`. One-line
+  hooks in `analytic.py` and `models/catalogue.py` (three lines).
+- The web interface needs no change: PM-108 runs on a network with one
+  parameter and a time limit, like the noisy voter model.
