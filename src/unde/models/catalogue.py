@@ -4488,3 +4488,6 @@ from .catalogue_spins2 import BLOCKED_SPINS2, SPINS2_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *SPINS2_SPECS)
 BLOCKED.update(BLOCKED_SPINS2)
+from .catalogue_media import BLOCKED_MEDIA  # noqa: E402
+
+BLOCKED.update(BLOCKED_MEDIA)
