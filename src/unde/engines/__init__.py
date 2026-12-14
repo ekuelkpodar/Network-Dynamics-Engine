@@ -30,6 +30,7 @@ from . import e12_barter as _e12_barter  # noqa: F401  (registers its agent mode
 from . import e12_collective as _e12_collective  # noqa: F401  (registers its agent models)
 from . import e12_flock as _e12_flock  # noqa: F401  (registers its agent models)
 from . import e12_formation as _e12_formation  # noqa: F401  (registers its agent model)
+from . import e12_insects as _e12_insects  # noqa: F401  (registers its agent models)
 from . import e12_medium as _e12_medium  # noqa: F401  (registers its agent model)
 from . import e12_pairwise as _e12_pairwise  # noqa: F401  (registers its agent models)
 from . import e12_social as _e12_social  # noqa: F401  (registers its agent models)

@@ -797,6 +797,12 @@ class AgentRule(_Frozen):
       better off without it and added when one gains and the other does not
       lose, each player's utility being the discounted number of players it
       reaches minus the cost of its links.
+    * ``contest-hierarchy``  individuals walk at random on a lattice and fight
+      when two share a site; the winner's force rises, the loser's falls, and
+      a larger force makes winning likelier; forces relax towards zero.
+    * ``ant-system``  ants build tours of the towns of a travelling salesman
+      problem, preferring near towns and edges with much trail, and lay trail
+      on the edges of their tours in inverse proportion to the tour length.
     """
 
     kind: Literal["agent"] = "agent"
@@ -805,7 +811,8 @@ class AgentRule(_Frozen):
                    "information-cascade", "meme-competition", "swarmalators",
                    "argument-exchange", "shared-medium", "knowledge-barter",
                    "cucker-smale", "burglary",
-                   "pairwise-link-formation"]
+                   "pairwise-link-formation",
+                   "contest-hierarchy", "ant-system"]
 
 
 # ---------------------------------------------------------------- E8 rules
