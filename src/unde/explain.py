@@ -24,6 +24,7 @@ from . import (
     models,
 )
 from . import explain_activity as explain_activity
+from . import explain_automata as explain_automata
 from . import explain_banking as explain_banking
 from . import explain_biology as explain_biology
 from . import explain_biology2 as explain_biology2
@@ -178,6 +179,8 @@ def how_it_works(spec: ModelSpec, variant: str | None = None) -> list[str]:
         return evolution2
     if (cascades3 := explain_cascades3.how(spec, rule)) is not None:
         return cascades3
+    if (automata := explain_automata.how(spec, rule)) is not None:
+        return automata
     if (criticality := explain_criticality.how(spec, rule)) is not None:
         return criticality
     if (fronts := explain_fronts.how(spec, rule)) is not None:
@@ -1559,6 +1562,8 @@ def threshold_hints(spec: ModelSpec, graph: Any, p: dict[str, Any]) -> list[dict
         hint(text)
     for text in explain_cascades3.hints(spec, graph, p):
         hint(text)
+    for text in explain_automata.hints(spec, graph, p):
+        hint(text)
     for text in explain_criticality.hints(spec, graph, p):
         hint(text)
     for text in explain_influence.hints(spec, graph, p):
@@ -1642,6 +1647,8 @@ def what_to_watch(spec: ModelSpec, variant: str | None = None) -> list[str]:
         return evolution2
     if (cascades3 := explain_cascades3.watch(spec, rule)) is not None:
         return cascades3
+    if (automata := explain_automata.watch(spec, rule)) is not None:
+        return automata
     if (criticality := explain_criticality.watch(spec, rule)) is not None:
         return criticality
     if (fronts := explain_fronts.watch(spec, rule)) is not None:

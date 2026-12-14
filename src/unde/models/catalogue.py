@@ -4464,3 +4464,7 @@ from .catalogue_spins import BLOCKED_SPINS, SPINS_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *SPINS_SPECS)
 BLOCKED.update(BLOCKED_SPINS)
+from .catalogue_automata import AUTOMATA_SPECS, BLOCKED_AUTOMATA  # noqa: E402
+
+SPECS = (*SPECS, *AUTOMATA_SPECS)
+BLOCKED.update(BLOCKED_AUTOMATA)
