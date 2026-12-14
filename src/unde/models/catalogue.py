@@ -4491,3 +4491,6 @@ BLOCKED.update(BLOCKED_SPINS2)
 from .catalogue_media import BLOCKED_MEDIA  # noqa: E402
 
 BLOCKED.update(BLOCKED_MEDIA)
+from .catalogue_economy2 import BLOCKED_ECONOMY2  # noqa: E402
+
+BLOCKED.update(BLOCKED_ECONOMY2)
