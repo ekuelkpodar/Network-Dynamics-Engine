@@ -30,6 +30,7 @@ from . import e4_spiking as _e4_spiking  # noqa: F401  (registers its differenti
 from . import e4_strains as _e4_strains  # noqa: F401  (registers its differential-equation system)
 from . import e4_traffic as _e4_traffic  # noqa: F401  (registers its differential-equation system)
 from . import e4_transients as _e4_transients  # noqa: F401  (registers its system)
+from . import e4_worm as _e4_worm  # noqa: F401  (registers its differential-equation system)
 from . import e12_argument as _e12_argument  # noqa: F401  (registers its agent model)
 from . import e12_barter as _e12_barter  # noqa: F401  (registers its agent model)
 from . import e12_collective as _e12_collective  # noqa: F401  (registers its agent models)

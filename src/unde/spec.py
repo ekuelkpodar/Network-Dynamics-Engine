@@ -462,6 +462,11 @@ class OdeRule(_Frozen):
       dY_i/dt = g(X_i, Y_i) + nu sum_j A_ij (Y_j - Y_i), never negative (Turing
       1952, Eq. 6.1 and the reaction systems of Secs. 6 and 10;
       ``unde.engines.e4_lattices``).
+    * ``two-factor-worm``  no network; hosts that are susceptible, infectious,
+      removed after infection (R) or removed while susceptible (Q), with an
+      infection rate that falls as the infectious hosts grow,
+      beta(t) = beta0 (1 - I/N)^eta, dR/dt = gamma I, dQ/dt = mu S (I + R)
+      (Zou, Gong and Towsley 2002, Eq. 17; ``unde.engines.e4_worm``).
     """
 
     kind: Literal["ode"] = "ode"
@@ -486,7 +491,8 @@ class OdeRule(_Frozen):
                     "random-community",
                     "frenkel-kontorova",
                     "stuart-landau",
-                    "morphogens"]
+                    "morphogens",
+                    "two-factor-worm"]
     variables: tuple[str, ...]
 
 

@@ -40,7 +40,7 @@ def test_catalogue_lists_all_models_with_states(client: TestClient) -> None:
     for r in rows:
         by_state[r["state"]] = by_state.get(r["state"], 0) + 1
     assert by_state == meta["state_counts"]
-    assert by_state["blocked"] == 81 and by_state["not started"] == 29
+    assert by_state["blocked"] == 83 and by_state["not started"] == 26
     assert len(client.get("/api/glossary").json()) == 155
 
 
@@ -54,7 +54,8 @@ def test_model_detail(client: TestClient) -> None:
                for v in sir["spec"]["verification"])
     voter = client.get("/api/models/PM-045").json()
     assert voter["spec"] is None and voter["state"] == "blocked" and voter["blocked_reason"]
-    other = client.get("/api/models/PM-100").json()
+    listed = client.get("/api/models").json()
+    other = client.get("/api/models/" + next(m["id"] for m in listed if m["state"] == "not started")).json()
     assert other["spec"] is None and other["state"] == "not started"
     assert client.get("/api/models/PM-999").status_code == 404
 
