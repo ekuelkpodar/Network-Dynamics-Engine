@@ -3013,6 +3013,7 @@ from .analytic_cooperation import *  # noqa: E402, F403  (results for PM-102, PM
 from .analytic_crowd import *  # noqa: E402, F403  (closed forms for PM-320)
 from .analytic_culture import *  # noqa: E402, F403  (closed forms for PM-021 and PM-050)
 from .analytic_ecology import *  # noqa: E402, F403  (results for PM-175, PM-267 and PM-201)
+from .analytic_ecology2 import *  # noqa: E402, F403  (results for PM-160 and PM-309)
 from .analytic_economy import *  # noqa: E402, F403  (results for PM-140)
 from .analytic_editwar import *  # noqa: E402, F403  (exact results for PM-315)
 from .analytic_epidemic2 import *  # noqa: E402, F403  (results for PM-010 and PM-266)

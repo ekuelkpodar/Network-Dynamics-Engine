@@ -14535,3 +14535,179 @@ blocked because their sources could not be read.
   pattern, are returned with a single run (`node`) and not drawn live.
 
 ## 23. Found while extending the catalogue (batch 20)
+
+## 23.E ecology2 package
+
+Three rows: PM-160 Levins patch occupancy and PM-309 Macroparasite burden
+model are implemented; PM-251 MacArthur consumer-resource is blocked because
+its source could not be read. `source_access.json` lists all three sources as
+closed without an open copy. All requests were plain ones, made on
+14 December 2026; nothing was done to get past a refusal.
+
+### 23.E.1 PM-160 Levins patch occupancy: implemented from a scan on a college course page
+
+- **Source.** Levins, "Some demographic and genetic consequences of
+  environmental heterogeneity for biological control", Bulletin of the
+  Entomological Society of America 15, 237–240 (1969),
+  doi 10.1093/besa/15.3.237. The publisher (academic.oup.com) answered
+  HTTP 403. A scan of the four journal pages is on a course page of Lake
+  Forest College (campus.lakeforest.edu, found by a web search); it carries
+  the publisher's download stamp of January 2016. It is the published
+  article, not a preprint; a copy that is not the publisher's page, to be
+  accepted or rejected as in D-045. Its text layer is OCR and garbles the
+  formulas, so the pages were read as images, all four.
+- **What is implemented.** Eq. 1, dN/dt = mN(1 − N/T) − EN, with constant m
+  and E, without a network (the source has none; the registry lists no
+  substrate).
+- **Registry and source.** The registry names the parameters "colonization
+  rate c, extinction rate e" and normalises to a fraction of patches; the
+  source writes m (migration rate), E and a number N of local populations
+  among T sites. The source's form is used. The registry lists the domain
+  "Disease" and the causal measure "Effective information"; the source is
+  about the control of crop pests and has neither.
+- **Defaults.** m = 0.1 per day is the source's worked example after Eq. 4
+  ("reinvaded on the average in 10 days, so that m is 0.1"). The source
+  prints no value of E, T or N(0); E = 0.05, T = 100 and N(0) = 1 are
+  chosen here and marked so.
+- **Not implemented.** (a) Eq. 3, the peak N = T(m − Ē − σ_E²)/m of the
+  distribution of N when E varies in time. The source obtains it from a
+  diffusion approximation (its Eqs. 22–23) and gives only the mean and
+  variance of E, not its distribution or correlation time; a simulation would
+  need both, and the result depends on how the noise is read (Eq. 23 with a
+  variance of the change σ_E²N² gives Eq. 3 only when the noise is taken in
+  the Itô sense). The registry row is deterministic. (b) Eqs. 4–5, the decay
+  of m with the distance between sites: a formula for the parameter, not a
+  spatial model. (c) Eqs. 6–10, a single local population under predation.
+- **A statement of the source that holds only in relative terms.** The
+  caption of Fig. 1 says that the same change of E "has a greater effect"
+  near the flat part of the migration curve than where N is large. By the
+  source's own Eq. 2 the equilibrium is linear in E: the same step of E
+  removes the same number of local populations, T·ΔE/m, everywhere. What
+  grows towards E = m is the loss as a share of the populations that remain
+  (ΔE/(m − E)). The verification test checks both.
+- **Misprint.** Appendix I says "Dividing (1) by −x²"; the equation divided
+  is Eq. 11 of the appendix (the same as Eq. 6), not Eq. 1.
+- **Checks.** The run against the solution of the appendix (Eq. 16, with its
+  integrals evaluated numerically in the test), the equilibrium of Eq. 2 from
+  below and from above, extinction for E ≥ m (with the exponential rate
+  E − m and the slower decline at E = m), and the statement about Fig. 1.
+  The source prints no simulated curve to compare with.
+
+### 23.E.2 PM-251 MacArthur consumer-resource: source not obtained; blocked
+
+The registry cites doi 10.1016/0040-5809(70)90039-0: MacArthur, "Species
+packing and competitive equilibrium for many species", Theoretical
+Population Biology 1 (1), 1–11 (1970).
+
+- The DOI resolves to the publisher's linking page (2.7 kB, no text); the
+  address of the article's PDF on sciencedirect.com answered HTTP 403. The
+  article is served to subscribers only.
+- OpenAlex, Unpaywall and the Semantic Scholar API list the article as
+  closed, without a repository copy. Four web searches found no copy on an
+  author's or a university's page (the author died in 1972; there is no
+  preprint).
+- Not fetched: an upload on a document-sharing site (scribd.com), whose
+  robots.txt disallows automated agents, several by name.
+- Not used, because it is a different paper (a substitute, not approved):
+  MacArthur, "Species packing, and what competition minimizes", PNAS (1969),
+  which is open on PubMed Central. Later reviews and lecture notes on
+  consumer-resource models (several on arXiv) are different texts as well.
+- What the owner could decide: supply the article, or approve the 1969 PNAS
+  note or a named review as a substitute.
+
+### 23.E.3 PM-309 Macroparasite burden model: implemented; misprints and a figure mix-up in the source
+
+- **Source.** Anderson and May, "Regulation and stability of host-parasite
+  population interactions: I. Regulatory processes", Journal of Animal
+  Ecology 47, 219–247 (1978), doi 10.2307/3933. JSTOR returned a 3 kB page
+  without the text. The scan of the 29 journal pages was fetched from the
+  journal publisher's own site (blackwellpublishing.com/pdf/47-1-pp-219-247.pdf,
+  found by a web search; HTTP 200). Two other copies were not used: one on a
+  university course page (zoology.ubc.ca) answered HTTP 403, and one on
+  phthiraptera.myspecies.info was not fetched because that site's robots.txt
+  disallows automated agents by name. The text layer of the scan is OCR and
+  loses the Greek letters, so every formula was read from page images. The
+  whole article was read except the reference list.
+- **What is implemented.** The equations for the totals H and P of the Basic
+  model and model A (Eqs. 7, 8, 9, 13), model B (Eqs. 18–19) and model C
+  (Eqs. 7, 20), each with the three distributions of Appendix 1 (negative
+  binomial, Poisson, positive binomial), as one system with two choice
+  parameters. They are integrated in the variables ln H and P/H, which is
+  only a change of variables; a test compares the runs with an integration of
+  the printed equations in H and P.
+- **Registry and source.** The registry describes a model that "tracks how
+  many parasites each host carries", with state type "Count" on a static
+  network. The source follows only the two totals, assumes the distribution
+  of parasites among hosts and has no network. What the source defines is
+  implemented; no network version and no host-by-host version was invented.
+- **Defaults.** a = 3, b = 1, μ = 0.1, H0 = 10, α = 0.5, λ = 6, k = 2 are
+  the caption of Fig. 4. The source prints no starting values; H(0) = 100
+  and P(0) = 200 are chosen here, about where the curves of Fig. 4 begin
+  (read by eye). With them the run of the default parameters has its
+  parasite peak at 639 at time 0.9 and its host peak at 135 at time 0.6, and
+  the Basic model (Fig. 2) cycles with parasite peaks of about 706, host
+  peaks of about 122 and a period of 4.5; the printed curves show about 635
+  and 130, and about 700, 120 and 4.4. These are comparisons by eye with a
+  start read by eye, so they are reported here and not asserted in a test.
+  The equilibrium of Fig. 4, which does not depend on the start, is asserted
+  (H* = 32.86, P* = 131.4 against about 30 and 125 read off the figure).
+- **Misprint 1: Eqs. 15 and 16.** The main text prints
+  H* = H0{μ + a + α + (a − b)(k + 1)/k}/[λ − {…}] and the condition
+  λ > μ + a + α + (a − b)(k + 1)/k. Setting Eqs. 7 and 13 to zero gives
+  μ + b + α + (a − b)(k + 1)/k, with the host death rate b in place of the
+  birth rate a; so do the source's own Eqs. 3.5, 3.8 and 3.9. With the
+  printed form the parameters of Fig. 4 give 6.6 > λ = 6, no equilibrium,
+  while Fig. 4 shows one; the derived form gives 4.6. The printed form also
+  does not reduce to Eq. 12 for k → ∞, and the boundary of Fig. 5(c)
+  (below k = 1, read by eye) agrees with the derived form (k = 0.83; the
+  printed form would give k = 5). The derived form is implemented;
+  `macroparasite_threshold_as_printed` keeps the printed one for the test
+  that shows the difference.
+- **Misprint 2: Eq. 14** prints H*/P* = (a − b)/α; Eqs. 10, 17 and 3.7 show
+  that P*/H* is meant.
+- **Misprint 3: Appendix 3** prints dV/dt = (c2 − c4)(c1 − c2P/H)²/c2 for
+  the potential V it defines. Differentiating V gives this expression for
+  (dV/dt)/V. The sign, which is all the source uses, is the same. The
+  appendix to model A also refers to "the global result established in
+  Appendix 3" where Appendix 2 is meant.
+- **Figures 7 and 9 appear interchanged in the printed article.** The
+  artwork above the caption of Fig. 7 (model B) shows regions in the plane
+  of μ and α; the artwork above the caption of Fig. 9 (model C, "boundaries
+  shown in terms of μ and α") shows H* against α. The caption of Fig. 7
+  gives μ = 0.1 and that of Fig. 9 gives no μ, which fits the other
+  figure's artwork in each case. The formulas agree with the artwork when
+  the two are exchanged: for model C with a Poisson distribution Eq. 21
+  gives the region μ < α(3 − α)/(α + 2), a dome from α = 0 to 3 with its top
+  0.675 at α = 1.2, as panel (c) printed as Fig. 7 shows, and for k′ = 6 the
+  line μ = α/5 of Eq. 3.21, as in its panel (a); for model B Eqs. 3.24–3.27
+  put the end of the regulated range at α = 0.94 (Poisson), 0.65 (k = 8),
+  0.09 (k = 2) and 1.41 (k′ = 6), as panels (c), (d), (e) and (a) printed as
+  Fig. 9 show. This was read by eye from the scan and is not asserted in a
+  test. Nothing in the implementation depends on it.
+- **A statement of the source that holds only in part.** The source says
+  that when the parasite cannot regulate the host, the host grows
+  exponentially and "the mean number of parasites per host will tend to
+  zero", for the Basic model and, "as discussed previously", for model A.
+  The equations give this for λ < a + μ + α (the threshold of the Basic
+  model). For a + μ + α < λ < the threshold of models A, B or C the hosts
+  still grow without bound, more slowly than at a − b, and the mean burden
+  tends to a constant above zero ((λ − c3 − c1)/(c4 − c2) for models A and
+  C; own algebra from Eqs. 3.1–3.2 with H/(H0 + H) → 1). The verification
+  test checks both cases and the hint of the service says which applies.
+- **Formulas of the source confirmed without change.** Appendix 1 (the
+  moments, against sums over the three distributions), the potential of
+  Appendix 2 (constant along runs of the Basic model to 1 part in 10^7),
+  Eqs. 3.7–3.8, 3.14–3.15, 3.24–3.26 and 3.28–3.29 (against the zeros and a
+  numerical matrix of derivatives of the printed equations), Eqs. 3.19–3.21
+  and 3.30 (against runs started beside the equilibrium).
+- **Choices made here.** A run ends with the reason `size-limit` when the
+  hosts reach 10^12 (unregulated hosts grow exponentially; the source's
+  equations hold no other limit) or the mean burden reaches 10^9 (with
+  under-dispersed parasites the equations let it become infinite in a
+  finite time). For the positive binomial distribution k′ ≥ 1 is required;
+  the equations do not keep the mean burden below k′, as in the source.
+- **Not implemented.** Density-dependent parasite fecundity (mentioned at
+  the end of the section on model C without equations) and models D to F of
+  the companion paper (May and Anderson 1978), which is a different paper.
+- **Front end.** No change is needed; the two choice parameters use the
+  existing kind of input.
