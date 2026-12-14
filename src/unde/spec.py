@@ -467,6 +467,11 @@ class OdeRule(_Frozen):
       infection rate that falls as the infectious hosts grow,
       beta(t) = beta0 (1 - I/N)^eta, dR/dt = gamma I, dQ/dt = mu S (I + R)
       (Zou, Gong and Towsley 2002, Eq. 17; ``unde.engines.e4_worm``).
+    * ``patch-occupancy``  no network; the number N of local populations among
+      T sites, dN/dt = m N (1 - N/T) - E N (Levins 1969, Eq. 1).
+    * ``macroparasite``  no network; hosts H and parasites P of a mixed
+      population, the hosts dying faster the more parasites they carry
+      (Anderson and May 1978, Eqs. 7-8, 18-20; ``unde.engines.e4_ecology2``).
     """
 
     kind: Literal["ode"] = "ode"
@@ -492,7 +497,8 @@ class OdeRule(_Frozen):
                     "frenkel-kontorova",
                     "stuart-landau",
                     "morphogens",
-                    "two-factor-worm"]
+                    "two-factor-worm",
+                    "patch-occupancy", "macroparasite"]
     variables: tuple[str, ...]
 
 
