@@ -13845,3 +13845,5 @@ their sources could not be read.
 - One-line hooks in `engines/__init__.py` and `analytic.py`, four lines in
   `models/catalogue.py`, and seven lines in `explain.py`.
 - The web interface needs no change: the model runs without a network.
+
+## 22. Found while extending the catalogue (batch 19)

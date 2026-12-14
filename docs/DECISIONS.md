@@ -1493,3 +1493,30 @@ all as built". Read as: every batch 17 model stays in the state it has.
   `test_api_batch8_social.py`; two hooks in `api/checks.py`.
 - New rule kinds: neighbourhood-table (E1), road-riemann (E4). New ODE
   systems: random-community, frenkel-kontorova, stuart-landau.
+
+## D-072 Owner's answer after batch 18 (2026-12-14): keep them all as built
+
+Asked O-92 to O-99 in the batch 18 report, the owner answered "Keep them
+all as built". Read as: every batch 18 model stays in the state it has.
+
+- O-92: PM-161 stays as the paper's linear system, under the registry's
+  name in the picker. O-93 (PM-180) and O-95 (PM-171) stay on a partial
+  reading, with the statements that did not reproduce recorded and not
+  asserted. O-94: PM-280 stays with its chosen defaults and scheme and
+  with the three tolerances recorded as set from the result. O-96
+  (PM-061) and O-97 (PM-108) stay as built. O-98: the copies named in
+  D-071 are accepted.
+- O-99: PM-051, PM-233, PM-232, PM-182, PM-059, PM-183, PM-216, PM-170,
+  PM-202, PM-203, PM-152 and PM-153 stay blocked until the papers are
+  supplied.
+- The answer was given to the list O-92 to O-99. O-75 to O-83, O-41 to
+  O-65 and the older O-2, O-3, O-5 to O-16 are treated as still open, and
+  those models stay as built until answered.
+
+## D-073 Batch 19 started on the owner's instruction
+
+- Eighteen of the remaining 50, chosen as in D-062: PM-177, PM-178,
+  PM-179; PM-044, PM-067, PM-284; PM-060, PM-032, PM-186; PM-123, PM-218,
+  PM-220; PM-063, PM-288, PM-194; PM-092, PM-139, PM-093. The rule is
+  unchanged: the same paper read by a plain request, or the model is
+  blocked.
