@@ -1190,6 +1190,26 @@ The owner answered the open questions O-22 to O-25 and O-34 to O-40 with
 - **O-98** Accept the copies named in D-071.
 - **O-99** Supply the papers for PM-051, PM-233, PM-232, PM-182, PM-059,
   PM-183, PM-216, PM-170, PM-202, PM-203, PM-152, PM-153.
+- **O-100** PM-032: built as Turing's two-morphogen system under the
+  name "Turing reaction–diffusion (two morphogens)"; the row's Fisher–KPP
+  fronts and multilayer networks are not in the paper and are not built.
+  The start disturbance 0.05 is chosen (the outcome of the default ramp
+  depends on it). The continuing noise of Sec. 10 (v) is not built. Five
+  printed items do not match the printed equations (22.C.3 to 22.C.7) and
+  one tolerance (roots on p. 64, 0.0016) was set from the result.
+- **O-101** PM-288: the paper was read in full and prints only the
+  velocity rule; the literal reading diverges and does not find the f6
+  optimum (0 of 200 runs). Blocked under D-050. The alternative is to
+  build the diverging rule with exact moment checks and record the failed
+  claim.
+- **O-102** PM-063: the paper was read in full and has no equation and no
+  parameter value; blocked. Say if a later text by the same author may
+  stand in.
+- **O-103** Supply the papers for PM-177, PM-178, PM-179, PM-044, PM-067,
+  PM-284, PM-060, PM-186, PM-123, PM-218, PM-220, PM-194, PM-092, PM-139,
+  PM-093; or permit the hosts named in 22.A (the publisher's text-mining
+  server) and 22.D (the institute copy of PM-123 could not be reached).
+- **O-104** Accept the copies named in D-074.
 
 ## D-062 Batch 15 started on the owner's instruction
 
@@ -1520,3 +1540,40 @@ all as built". Read as: every batch 18 model stays in the state it has.
   PM-220; PM-063, PM-288, PM-194; PM-092, PM-139, PM-093. The rule is
   unchanged: the same paper read by a plain request, or the model is
   blocked.
+
+## D-074 Batch 19: eighteen more models attempted
+
+- One model was implemented and verified and seventeen were blocked.
+  Implemented: PM-032. Blocked because the source could not be read by a
+  plain request: PM-177, PM-178, PM-179 (22.A); PM-044, PM-067, PM-284
+  (22.B); PM-060, PM-186 (22.C.1, 22.C.2); PM-123, PM-218, PM-220 (22.D);
+  PM-194 (22.E.3); PM-092, PM-139, PM-093 (22.F). Blocked after a full
+  reading: PM-063 (22.E.1: no equation and no parameter value in the
+  paper) and PM-288 (22.E.2: rules left open and the literal reading does
+  not reproduce the central result, D-050; trial code kept outside the
+  repository).
+- Requests refused by the permission system and not tried another way:
+  the publisher's text-mining server and third-party upload sites for
+  PM-177, PM-178 and PM-179. Sites whose robots.txt disallows automated
+  access were not fetched (22.A, 22.B, 22.C). Hosts that could not be
+  reached: the institute copy of PM-123 and a department page for PM-218.
+- Registry against source: PM-032's row names Fisher–KPP fronts and
+  multilayer networks, which the cited paper does not contain; the paper's
+  two-morphogen system on a ring (run here on any undirected network) was
+  implemented under the name "Turing reaction–diffusion (two morphogens)".
+  PM-288's row (inertia, coefficients, topology) and PM-063's row
+  (weights, pairwise additive) describe later forms, not the cited papers.
+- Copies read: for PM-032 the printed article as hosted on a seminar page
+  at MIT, read in full, equations from page images; for PM-063 and PM-288
+  the printed papers on university course pages (O-104).
+- Published items not matched and not asserted, PM-032: the X column of
+  the four-lobed equilibrium of Table 1; the instability range printed on
+  p. 65; a condition of Sec. 9 case (c); "7Y^2" on p. 64 read as 7X^2.
+  The three-lobed pattern of Table 1 is matched to 0.044 at worst (it was
+  recorded with noise) and the test asserts that band. The roots on p. 64
+  agree to 0.0016, a tolerance set after seeing the result.
+- Chosen default: PM-032's start disturbance 0.05 (with reason and the
+  measured table in 22.C).
+- Names: new modules `catalogue_economy2.py` and `catalogue_swarms2.py`
+  because the plain names exist from earlier batches.
+- Counts: 212 implemented, 79 blocked, 32 not started.

@@ -138,6 +138,7 @@ const ON_NETWORK = [
   ['Liquidity hoarding', null, null, []],
   ['Backpressure', '200', null, []],
   ['Generalized Lotka', '40', null, []],
+  ['Reaction–diffusion', '20', null, []],
 ];
 
 (async () => {

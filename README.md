@@ -43,9 +43,9 @@ from the paper.
 
 | State | Models |
 |---|---|
-| Implemented and verified | 211 |
-| Blocked: the source could not be read, or disagrees with the registry | 62 |
-| Not started | 50 |
+| Implemented and verified | 212 |
+| Blocked: the source could not be read, or disagrees with the registry | 79 |
+| Not started | 32 |
 
 A blocked model has no code at all. Nothing is filled in by guesswork;
 `docs/STATUS.md` gives the state of every model and the reason, and
@@ -56,7 +56,7 @@ A blocked model has no code at all. Nothing is filled in by guesswork;
 | E1 | Discrete states on nodes | 54 | SI, SIS, SIR, SEIR, majority rule, q-voter, Hopfield network |
 | E2 | Cascades and activation | 15 | Independent Cascade, Linear Threshold, Watts cascade, Gai–Kapadia |
 | E3 | Linear operators, walks and consensus | 20 | random walk, Friedkin–Johnsen, quantum walk, gossip averaging |
-| E4 | ODEs and mean-field | 43 | Bass diffusion, Kuramoto, swing equation, Hodgkin–Huxley, replicator dynamics |
+| E4 | ODEs and mean-field | 44 | Bass diffusion, Kuramoto, swing equation, Hodgkin–Huxley, replicator dynamics |
 | E5 | Point processes | 14 | Hawkes process, HawkesN, SEISMIC, renewal-equation epidemic |
 | E6 | Branching and trees | 2 | Galton–Watson |
 | E7 | Load and flow | 7 | Motter–Lai, Bak–Tang–Wiesenfeld sandpile, fiber bundle, OPA power grid |

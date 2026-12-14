@@ -936,3 +936,17 @@ Six models were added in six packages (D-071), laid out as before.
   `road-riemann`, a Godunov scheme on one road with the flux taken from
   the exact Riemann solution in `analytic_roadflow.py`).
 
+## 32. Batch 19 additions
+
+One model was added (D-074); five of the six packages contain only
+blocked entries (`catalogue_spins2.py`, `catalogue_media.py`,
+`catalogue_neural.py`, `catalogue_swarms2.py`, `catalogue_economy2.py`).
+
+- **E4**: one new system of the `ode` rule, `morphogens` (PM-032,
+  `e4_lattices.py`, `analytic_lattices.py`, `explain_lattices.py`): two
+  concentrations per node, three reaction systems stated by the source,
+  the source's floor at zero, and its ramp of the catalyst parameter. The
+  system drives the integrator itself, restarts at the turns of the ramp,
+  and ends with `size-limit` above a fixed amount of work or when a
+  concentration passes 1e9.
+

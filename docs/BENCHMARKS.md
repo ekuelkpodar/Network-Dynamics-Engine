@@ -438,3 +438,14 @@ where each run ended.
 | PM-280 Aw-Rascle, defaults (400 cells, 200 steps) | 0.044 s |
 | PM-171 Frenkel-Kontorova, defaults (400 atoms), 200 time units | 0.47 s |
 | PM-061 Stuart-Landau oscillators, defaults (800), 100 time units | 0.15 s |
+
+## Models added in batch 19
+
+Same machine (4 cores, shared), machine otherwise idle, best of three runs.
+Single runs, each ended at the time limit given.
+
+| What | Time |
+|---|---|
+| PM-032 Turing reaction-diffusion, ring of 20 cells, defaults, 400 time units | 0.53 s |
+| PM-032 Turing reaction-diffusion, 30 x 30 periodic lattice, defaults, 400 time units | 11.1 s |
+
