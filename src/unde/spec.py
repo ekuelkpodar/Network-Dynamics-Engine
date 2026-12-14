@@ -3242,6 +3242,82 @@ class GroupGameImitationRule(_Frozen):
         return self
 
 
+# ------------------- E2 rules of the markets3 package (batch 17)
+class ThresholdPlayRule(_Frozen):
+    """Two actions; every node takes the best reply to its neighbours, all
+    nodes at once (engine E2, on an undirected static graph without link
+    weights).
+
+    Action 1 is a best reply for a node when at least the share named by
+    ``threshold`` of its neighbours play action 1, action 0 when at least one
+    minus that share play action 0; a node for which both hold takes action 1.
+    One step replaces the action of every node by its best reply to the
+    actions of the step before, so a node can go back to action 0.  A node
+    without neighbours keeps its action.
+
+    ``revision`` names a choice parameter: ``best-reply`` is the rule above;
+    with ``keep-action-1`` a node that plays action 1 never leaves it and the
+    others follow the rule above (the monotone version of the same operator).
+
+    The initially chosen nodes play ``states[1]`` and all others ``states[0]``.
+    A run ends when a step changes nothing (an equilibrium) or returns to the
+    actions of two steps before (two configurations that alternate for ever).
+    ``default_steps`` is the number of steps of a run that gives no limit.
+    """
+
+    kind: Literal["threshold-play"] = "threshold-play"
+    states: tuple[str, str]
+    threshold: str
+    revision: str
+    default_steps: int | None = None
+
+    @model_validator(mode="after")
+    def _check(self) -> ThresholdPlayRule:
+        if self.states[0] == self.states[1]:
+            raise ValueError("needs two different states")
+        return self
+
+
+class FundingWithdrawalRule(_Frozen):
+    """Banks that withdraw their interbank lending once they are short of
+    liquidity (engine E2, on a static graph; a link u -> v means that bank u
+    lends to bank v, and on an undirected graph every link is a loan in both
+    directions).
+
+    Every bank holds, as shares of its balance sheet, liquid assets
+    (``liquid``), collateral assets (``collateral``), reverse repo assets
+    (``reverse_repo``) and unsecured interbank liabilities (``interbank``),
+    the last spread evenly over the banks that lend to it.  Its repo
+    liabilities are what all its collateral raised at the haircut named by
+    ``initial_haircut``.  With the haircut named by ``haircut``, a haircut of
+    its own (``own_haircut``) and a liquidity shock (``shock``), the bank is
+    liquid while
+
+        liquid + (1 - h - h_i) collateral + (1 - h - h_i) / (1 - h) reverse_repo
+        - repo liabilities - shock - withdrawn x (share of its lenders that hoard) x interbank > 0,
+
+    ``withdrawn`` naming the fraction of a deposit that a hoarding bank
+    withdraws.  A bank that is not liquid hoards: it withdraws from every
+    bank it lends to, and it never stops.  The initially chosen banks hoard
+    from the start, as do the banks that are not liquid before anybody has
+    withdrawn anything.  One step is one round: the banks that began to hoard
+    in the round before act on their borrowers.  A run ends when a round adds
+    nobody.  ``states`` are the names of the two states (liquid, hoarding).
+    """
+
+    kind: Literal["funding-withdrawal"] = "funding-withdrawal"
+    states: tuple[str, str]
+    liquid: str
+    collateral: str
+    reverse_repo: str
+    interbank: str
+    initial_haircut: str
+    haircut: str
+    own_haircut: str
+    shock: str
+    withdrawn: str
+
+
 AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProcessRule
            | BranchingRule | LoadRule | StructuralRule
            | TemporalOdeRule | GroupUpdateRule | AgentRule | AssignmentRule | NetworkSolveRule
@@ -3292,7 +3368,8 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | FeatureCopyRule | RelocationRule
            | GreedyNavigationRule | HeadwayControlRule | PumpedDiffusionRule
            | GroupGameImitationRule
-           | ThresholdReleaseRule)
+           | ThresholdReleaseRule
+           | ThresholdPlayRule | FundingWithdrawalRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 

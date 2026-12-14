@@ -58,6 +58,7 @@ from . import explain_intensity as explain_intensity
 from . import explain_learning as explain_learning
 from . import explain_markets as explain_markets
 from . import explain_markets2 as explain_markets2
+from . import explain_markets3 as explain_markets3
 from . import explain_mobility as explain_mobility
 from . import explain_opinion2 as explain_opinion2
 from . import explain_organisations as explain_organisations
@@ -160,6 +161,8 @@ def how_it_works(spec: ModelSpec, variant: str | None = None) -> list[str]:
         return navigation
     if (ecology := explain_ecology.how(spec, rule)) is not None:
         return ecology
+    if (markets3 := explain_markets3.how(spec, rule)) is not None:
+        return markets3
     if (protocols := _protocols_how(spec, rule)) is not None:
         return protocols
     if (control := _control_how(spec, rule)) is not None:
@@ -1533,6 +1536,8 @@ def threshold_hints(spec: ModelSpec, graph: Any, p: dict[str, Any]) -> list[dict
         hint(text)
     for text in explain_streams.hints(spec, graph, p):
         hint(text)
+    for text in explain_markets3.hints(spec, graph, p):
+        hint(text)
     for text in _protocols_hints(spec, graph, p):
         hint(text)
     for text in _control_hints(spec, graph, p):
@@ -1608,6 +1613,8 @@ def what_to_watch(spec: ModelSpec, variant: str | None = None) -> list[str]:
         return navigation
     if (ecology := explain_ecology.watch(spec, rule)) is not None:
         return ecology
+    if (markets3 := explain_markets3.watch(spec, rule)) is not None:
+        return markets3
     if (protocols := _protocols_watch(spec, rule)) is not None:
         return protocols
     if (control := _control_watch(spec, rule)) is not None:

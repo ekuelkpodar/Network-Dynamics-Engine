@@ -12065,3 +12065,166 @@ read as images.
   built with the lattice generator, two sides, not wrapping around; there is
   no initial condition to choose and no node states, so a run shows series
   only.
+## 20.D markets3 package
+
+### 20.D.1 PM-056 Network coordination game: implemented
+
+- **Source read.** S. Morris, "Contagion", Review of Economic Studies
+  67(1), 57-78 (2000): the published article, from a copy of the journal's
+  PDF kept on a course page of IASI-CNR (OpenAlex lists no open copy; the
+  publisher's page was not requested). Secs. 1-8 in full, of the appendix
+  Lemmas 1, 2 and 4 and the proofs of Propositions 1 and 2; the remaining
+  proofs skimmed.
+- **What is implemented.** The source's deterministic best response
+  dynamics (Sec. 2): every player plays one of two actions against all
+  neighbours; action 1 is a best reply when at least the share q of the
+  neighbours play it; all players revise at once; a player who is
+  indifferent takes action 1. As a choice, the monotone operator of Sec. 5
+  (a player on action 1 stays). A run ends at an equilibrium or at two
+  configurations that alternate (the source's two-cycle on a line, Sec. 7).
+- **Registry against source.** (1) The registry calls the process monotone
+  adoption ("adoption when enough neighbours make it the best response") and
+  files it under engine E2, whose existing rule switches nodes on for good.
+  The source's dynamic is not monotone: a player returns to action 0 when
+  too few neighbours play action 1. It is implemented as the source defines
+  it, on E2 with a rule kind of its own, and the monotone version is a
+  setting. (2) "payoffs a and b": only the ratio q of payoff differences
+  enters (the source's Eq. 2.1); q is the parameter. (3) The registry claims
+  the multilayer substrate; the source has one network. Static only.
+- **Infinite against finite.** All results of the source are for an
+  infinite population. The dynamic is defined for any network and is what
+  runs; the contagion thresholds are tested on lattices with periodic
+  boundaries large against the starting group.
+- **Chosen by the implementer.** The default q = 0.3: the source gives q no
+  value. A player without neighbours keeps its action (the source assumes a
+  connected network). Link weights are refused (the source names them only
+  as an extension).
+- **Not implemented.** Revision at random times (Sec. 7.1), random initial
+  conditions as a threshold of their own (Sec. 7.2) and mutations
+  (Sec. 7.3): the source discusses them without defining a process of its
+  own.
+- **Checks.** The operator against an exact calculation with sets and
+  fractions on random graphs, ties included; Example 1 and the two-cycle of
+  Sec. 7 on a ring; Table 1 (thresholds 1/2, 1/2, 1/2, 3/8, 5/12, 7/16,
+  9/26): at exactly the threshold a small ball converts the whole lattice,
+  1e-6 above it does not and a band of n + 1 layers holds out against
+  everybody else; Example 2 (1/(2m)); Example 4 (regions) and Example 5 (a
+  hierarchy cut after a number of levels), 1/(m+1); Lemma 4's bound
+  (M + 1) #X for q above 1/2; a group more than (1 - q)-cohesive never
+  switches; a worked case in which best replies blink and the monotone
+  operator spreads.
+- **Nothing failed to reproduce.** No misprint found that affects the
+  model.
+- **Run time.** 10,000 nodes, 12 periods: about 0.01 s.
+
+### 20.D.2 PM-138 Liquidity hoarding: implemented
+
+- **Source read.** P. Gai, A. Haldane, S. Kapadia, "Complexity,
+  concentration and contagion", Journal of Monetary Economics 58(5),
+  453-470 (2011), in the authors' version of 1 August 2011 on the Bank of
+  England's site ("Forthcoming in Journal of Monetary Economics, 58(5)"),
+  34 pages, all of it; Eq. 1, Table 1 and Figs. 6 to 8 on page images
+  because the text layer loses λ, μ and the minus signs. The same file is
+  also on the site of De Nederlandsche Bank. Not checked against the
+  printed article.
+- **What is implemented.** The liquidity condition, Eq. 1, with repo
+  liabilities set by Eq. 4 at the initial haircut; a bank that fails it
+  hoards (withdraws the fraction λ of its deposits from every borrower) for
+  the rest of the run; rounds until nobody is added. The rounds use the
+  round kernel of the existing monotone activation engine; the rule kind is
+  new because the threshold of a bank comes from seven balance-sheet
+  quantities and because a bank can be short before any lender hoards,
+  which the existing rule does not allow.
+- **Disagreement inside the source.** Eq. 1 calls a bank liquid when the
+  expression is strictly positive, so a bank left with exactly nothing
+  hoards. Eqs. 2 and 3, derived from it, use strict inequalities in the
+  other direction, which puts that bank on the liquid side. With the
+  haircut at 0.2 every bank with 15 lenders of which one hoards is in this
+  position, so the choice matters for Fig. 6. Measured on 1000 networks of
+  250 banks per point, frequency of systemic hoarding with the haircut
+  shock at average degree 20, 22, 24: Eq. 1 reading 0.842, 0.579, 0.313;
+  the other reading 0.692, 0.374, 0.168; Fig. 6 shows 0.845, 0.555, 0.275.
+  Eq. 1 is followed.
+- **Fig. 6 reproduced.** Frequency of systemic hoarding, figure (read
+  from the page image) against 600 networks per point here. Baseline,
+  average degree 2: 0.80 / 0.812; 5: 0.965 / 0.967; 9: 0.78 / 0.800; 10:
+  0.61 / 0.613; 12: 0.215 / 0.207; 20: 0 / 0. With the haircut shock, 10:
+  1.0 / 1.0; 20: 0.845 / 0.842; 22: 0.555 / 0.528; 24: 0.275 / 0.275. The
+  mean extent of a systemic episode is 0.80 at degree 2 and above 0.99 from
+  degree 5, as in the figure. The test asserts each frequency within three
+  standard errors of the difference (600 networks here, 1000 in the source)
+  plus a reading error of 0.015. In earlier trials with other random
+  numbers (400 to 1000 networks per point) single points differed from the
+  figure by up to 0.06 (0.435 against 0.375 at degree 23 with the shock;
+  0.74 against 0.695 at degree 11 for the targeted shock), about two to
+  three standard errors. The targeted-shock curve of Fig. 6 was compared in
+  such a trial only (400 networks per point; at the 7 degrees read from
+  the figure the differences lie between -0.03 and +0.05) and is not
+  asserted by a test.
+- **Not compared.** Figs. 7 to 10 use networks with geometric degree
+  distributions built "following the algorithm outlined by Newman et al
+  (2001)". The source does not say whether the geometric distribution
+  starts at 0 or 1 nor what is done with repeated links and self-links, and
+  the package has no such generator; these figures were not attempted.
+- **Not implemented.** Policy Exercise 4's partial withdrawal ("their
+  liquidity shortfall plus half of any remaining interbank assets"): one
+  sentence, no equation, and the shortfall of a bank that has only been
+  chosen to hoard is not defined. A constant λ below 1 is available. New
+  interbank borrowing L^N (0 throughout the source) is not a parameter.
+- **Registry against source.** The registry gives randomness "either" and
+  state "binary", both consistent. Nothing else disagrees.
+- **Chosen by the implementer.** No default. The banks chosen at the start
+  hoard whatever their balance sheet (the source's "very large" shock). A
+  link u -> v means u lends to v; on an undirected network each link is a
+  loan in both directions. Exact ties are decided with a margin of 1e-12 of
+  the size of the terms of Eq. 1.
+- **Checks.** Hand-worked networks; every round against Eq. 1 evaluated
+  literally in exact fractions with a balance sheet, haircut and shock per
+  bank; the tipping point of Eq. 3 on regular networks (7.5 and 15, and
+  other balance sheets); Fig. 6; banks short before any withdrawal.
+- **Run time.** 250 banks: under 0.01 s a run; the Fig. 6 test (6,000
+  networks) about 35 s, marked slow.
+
+### 20.D.3 PM-298 Proportional response dynamics: blocked
+
+The registry's source is F. Wu, L. Zhang, "Proportional response dynamics
+leads to market equilibrium", STOC 2007, pp. 354-363, doi
+10.1145/1250790.1250844. It could not be read:
+
+- dl.acm.org answered a plain request for the PDF with HTTP 403;
+- OpenAlex, Unpaywall and Semantic Scholar list the paper as closed, with
+  no repository copy;
+- CORE records two authors' copies, both gone: `hpl.hp.com/personal/
+  Li_Zhang/papers/p2m-c.pdf` (a request to that host got no answer) and
+  `research.microsoft.com/en-us/um/people/lzha/papers/p2m-c.pdf` (redirects
+  to the front page of Microsoft Research); CORE's own PDF answered 403;
+- CiteSeerX, which holds a cached copy, now redirects every request to an
+  archive snapshot (web.archive.org); the session's network policy reset
+  that connection, and it was not tried another way;
+- arXiv has no version.
+
+Two PDFs that a web search offered under the names `prop_response.pdf` and
+`propresponse.pdf` are Birnbaum, Devanur and Xiao, "Distributed algorithms
+via gradient descent for Fisher markets" and its long version: a different
+paper, discarded. Zhang's later "Proportional response dynamics in the
+Fisher market" is a different paper and a different market (buyers with
+money; the registry row describes traders who exchange what they received),
+so it is not an authors' version either. Nothing was implemented. To
+unblock: the paper from the owner.
+
+### 20.D.4 Shared code touched by the package
+
+- `spec.py`: two rule kinds, `threshold-play` and `funding-withdrawal`
+  (classes before the union, one line in the union).
+- New modules: `engines/e2_markets3.py` (two stepped engines; the second
+  calls the round kernel of `engines/e2_monotone.py`, which is unchanged),
+  `models/catalogue_markets3.py`, `explain_markets3.py`,
+  `analytic_markets3.py`.
+- One-line hooks: `engines/__init__.py` (import and two entries in
+  `RULE_ENGINES`), `explain.py` (four places), `analytic.py`,
+  `models/catalogue.py`, `api/checks.py` (two lines: a weighted network for
+  PM-056 and a per-bank list of the wrong length for PM-138 are refused
+  before the run).
+- The web interface needs no change to run the two models. To reproduce the
+  source's targeted shock for PM-138 the user has to enter the node with the
+  most outgoing links; the check's hint names it.
