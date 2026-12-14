@@ -1577,3 +1577,28 @@ all as built". Read as: every batch 18 model stays in the state it has.
 - Names: new modules `catalogue_economy2.py` and `catalogue_swarms2.py`
   because the plain names exist from earlier batches.
 - Counts: 212 implemented, 79 blocked, 32 not started.
+
+## D-075 Owner's answer after batch 19 (2026-12-14): keep them all as built
+
+Asked O-100 to O-104 in the batch 19 report, the owner answered "Keep them
+all as built". Read as: every batch 19 model stays in the state it has.
+
+- O-100: PM-032 stays as Turing's two-morphogen system under the
+  registry's name in the picker, with the chosen disturbance and without
+  the noise term. O-101: PM-288 stays blocked. O-102: PM-063 stays
+  blocked; no other text stands in. O-104: the copies named in D-074 are
+  accepted.
+- O-103: PM-177, PM-178, PM-179, PM-044, PM-067, PM-284, PM-060, PM-186,
+  PM-123, PM-218, PM-220, PM-194, PM-092, PM-139 and PM-093 stay blocked
+  until the papers are supplied; no further host was permitted.
+- The answer was given to the list O-100 to O-104. O-75 to O-83, O-41 to
+  O-65 and the older O-2, O-3, O-5 to O-16 are treated as still open, and
+  those models stay as built until answered.
+
+## D-076 Batch 20 started on the owner's instruction
+
+- Eighteen of the remaining 32, chosen as in D-062: PM-007, PM-009,
+  PM-100; PM-028, PM-034, PM-042; PM-244, PM-285, PM-259; PM-098, PM-293,
+  PM-085; PM-160, PM-251, PM-309; PM-141, PM-207, PM-025. The rule is
+  unchanged: the same paper read by a plain request, or the model is
+  blocked.
