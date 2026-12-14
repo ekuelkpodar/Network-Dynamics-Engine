@@ -3448,6 +3448,33 @@ class BeliefPropagationRule(_Frozen):
     schedule: str
 
 
+class RoadRiemannRule(_Frozen):
+    """Traffic on one long road as a system of conservation laws, started from
+    two constant states that meet at the middle of the road (a Riemann
+    problem) and advanced with the Godunov scheme (engine E4, no network).
+
+    ``system`` names the equations; ``aw-rascle`` is
+
+        d rho / dt + d (rho v) / dx = 0,
+        d y / dt + d (y v) / dx = 0,     y = rho (v + rho^gamma),
+
+    for the density rho and the velocity v of the cars.  The fields name the
+    parameters: the exponent ``gamma`` of the pressure, the density and the
+    velocity behind the jump (``rho_left``, ``v_left``) and ahead of it
+    (``rho_right``, ``v_right``), and the number of ``cells`` the road is cut
+    into.
+    """
+
+    kind: Literal["road-riemann"] = "road-riemann"
+    system: Literal["aw-rascle"] = "aw-rascle"
+    gamma: str
+    rho_left: str
+    v_left: str
+    rho_right: str
+    v_right: str
+    cells: str
+
+
 AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProcessRule
            | BranchingRule | LoadRule | StructuralRule
            | TemporalOdeRule | GroupUpdateRule | AgentRule | AssignmentRule | NetworkSolveRule
@@ -3500,7 +3527,8 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | GroupGameImitationRule
            | ThresholdReleaseRule | NeighbourhoodTableRule
            | ThresholdPlayRule | FundingWithdrawalRule
-           | BackpressureRule | RandomAccessRule | BeliefPropagationRule)
+           | BackpressureRule | RandomAccessRule | BeliefPropagationRule
+           | RoadRiemannRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 
