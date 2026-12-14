@@ -1308,3 +1308,14 @@ all as built". Read as: every batch 15 model stays in the state it has.
   greedy-navigation (E10), relocation (E12). New ODE systems:
   repressilator, synfire-chain, mutualistic-network, siwr,
   language-competition.
+
+## D-067 Batch 17 started on the owner's instruction
+
+- The owner asked for another batch of 18 without answering O-75 to O-83;
+  those stay open and the batch 16 models stay as built until answered.
+  The `barabasi_albert` question (O-83) is not examined in this batch.
+- Eighteen of the remaining 86, chosen as in D-062: PM-131, PM-132,
+  PM-087; PM-062, PM-071, PM-219; PM-157, PM-281, PM-289; PM-056, PM-298,
+  PM-138; PM-306, PM-237, PM-066; PM-011, PM-198, PM-248. The rule is
+  unchanged: the same paper read by a plain request, or the model is
+  blocked.

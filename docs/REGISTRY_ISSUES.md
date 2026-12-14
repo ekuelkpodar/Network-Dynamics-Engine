@@ -11799,3 +11799,5 @@ are implemented; nothing is blocked.
   uploaded. There is no generator for a fully connected or a nested
   two-sided network with groups of different sizes, so the source's
   Supplementary Fig. 1 (50 plants, 25 animals, all linked) needs an upload.
+
+## 20. Found while extending the catalogue (batch 17)
