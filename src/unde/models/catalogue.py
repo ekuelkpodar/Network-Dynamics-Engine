@@ -4505,3 +4505,7 @@ from .catalogue_lattices import BLOCKED_LATTICES, LATTICES_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *LATTICES_SPECS)
 BLOCKED.update(BLOCKED_LATTICES)
+from .catalogue_supply import BLOCKED_SUPPLY, SUPPLY_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *SUPPLY_SPECS)
+BLOCKED.update(BLOCKED_SUPPLY)

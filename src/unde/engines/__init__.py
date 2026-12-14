@@ -265,6 +265,12 @@ from .e1_automaton import NeighbourhoodTableEngine  # noqa: E402
 
 RULE_ENGINES[("E1", "neighbourhood-table")] = NeighbourhoodTableEngine()
 
+from .e4_supply import OrderUpToEngine  # noqa: E402
+from .e12_landscape import AdaptiveWalkEngine  # noqa: E402
+
+RULE_ENGINES[("E4", "order-up-to")] = OrderUpToEngine()
+RULE_ENGINES[("E12", "adaptive-walk")] = AdaptiveWalkEngine()
+
 
 def engine_for(code: str, rule: object) -> Engine:
     """The implementation of engine ``code`` that executes ``rule``."""
