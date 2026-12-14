@@ -12910,3 +12910,5 @@ these are listed below and are not asserted by any test.
   `models/catalogue.py` (two lines) and `explain.py` (four lines).
 - The web interface needs no change: the three models run without a
   network.
+
+## 21. Found while extending the catalogue (batch 18)

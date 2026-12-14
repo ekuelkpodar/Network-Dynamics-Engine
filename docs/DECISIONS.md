@@ -1399,3 +1399,29 @@ all as built". Read as: every batch 15 model stays in the state it has.
   (E2), belief-propagation (E4), threshold-release (E7), backpressure
   (E9). New ODE systems: pulse-coupled, lif-network, balanced-binary. New
   agent models: contest-hierarchy, ant-system.
+
+## D-069 Owner's answer after batch 17 (2026-12-14): keep them all as built
+
+Asked O-84 to O-91 in the batch 17 report, the owner answered "Keep them
+all as built". Read as: every batch 17 model stays in the state it has.
+
+- O-84: PM-281 stays as the unslotted protocol of the cited paper, under
+  the registry's name in the picker. O-87: PM-071 stays with the 6%
+  tolerance; it remains recorded as a tolerance set from the result.
+- O-85: PM-306 stays blocked. O-91: PM-198, PM-248, PM-131, PM-132 and
+  PM-298 stay blocked until the papers are supplied.
+- O-86 (PM-138), O-88 (PM-062, PM-219), O-89 (PM-237, PM-157, PM-056,
+  PM-289): kept as built, with the chosen readings and defaults marked as
+  chosen. O-90: the copies named in D-068 are accepted.
+- The answer was given to the list O-84 to O-91. O-75 to O-83, O-41 to
+  O-65 and the older O-2, O-3, O-5 to O-16 were mentioned as still open and
+  were not answered one by one; they are treated as still open, and those
+  models stay as built until answered.
+
+## D-070 Batch 18 started on the owner's instruction
+
+- Eighteen of the remaining 68, chosen as in D-062: PM-051, PM-233,
+  PM-108; PM-180, PM-232, PM-182; PM-059, PM-061, PM-183; PM-216, PM-170,
+  PM-171; PM-202, PM-161, PM-203; PM-152, PM-153, PM-280. The rule is
+  unchanged: the same paper read by a plain request, or the model is
+  blocked.
