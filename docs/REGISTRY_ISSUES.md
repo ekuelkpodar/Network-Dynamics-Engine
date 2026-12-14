@@ -13847,3 +13847,107 @@ their sources could not be read.
 - The web interface needs no change: the model runs without a network.
 
 ## 22. Found while extending the catalogue (batch 19)
+
+## 22.F economy package
+
+Three rows: PM-092 Leontief input–output, PM-139 Inoperability input-output
+model, PM-093 ARIO. None of the three sources could be read, so all three
+are blocked and no model code was written. `source_access.json` lists all
+three as closed without an open copy. All requests below were plain ones,
+made on 14 December 2026; nothing was done to get past a refusal.
+
+### 22.F.1 PM-092 Leontief input–output: source not obtained; blocked
+
+The registry cites doi 10.2307/1927837: Leontief, "Quantitative Input and
+Output Relations in the Economic System of the United States", Review of
+Economics and Statistics 18 (3), 105–125 (1936).
+
+- The DOI resolves to the JSTOR page of the article, which returned a
+  3 kB page without the text; the address of its PDF returned the same
+  page. The article is served to subscribers only.
+- OpenAlex and the Semantic Scholar API list the article as closed, without
+  a repository copy.
+- A web search reported that Semantic Scholar's page links a copy on a
+  university host (orion.math.iastate.edu). The search did not give its
+  address; the Semantic Scholar page returned an empty answer (HTTP 202);
+  the host itself now answers every address, including a course directory
+  tried, with the mathematics department's home page. The copy was not
+  obtained.
+- The Internet Archive's Wayback Machine could not be reached from the
+  build environment (no answer to the request for its robots.txt), so
+  nothing was asked of it.
+- Other texts found and not used, because they are different texts
+  (substitutes, not approved): Leontief, "Input-Output Economics",
+  Scientific American (1951), on a university course page; Bjerkholt,
+  "Wassily Leontief and the discovery of the input-output approach",
+  University of Oslo Memorandum 18/2016; a user upload on a document-sharing
+  site, not fetched.
+- What the owner could decide: supply the article, or approve a named
+  substitute. The demand-driven model x = (I − A)⁻¹ d that the registry row
+  describes is textbook material, but the rules of this catalogue do not
+  allow building it from a textbook, and whether the 1936 article states
+  the model in that open form (with final demand given from outside) could
+  not be checked without the text.
+
+### 22.F.2 PM-139 Inoperability input-output model: source not obtained; blocked
+
+The registry cites doi 10.1061/(asce)1076-0342(2001)7:1(1): Haimes and
+Jiang, "Leontief-Based Model of Risk in Complex Interconnected
+Infrastructures", Journal of Infrastructure Systems 7 (1), 1–12 (2001).
+
+- The DOI resolves to the publisher's library, which refused the request
+  (HTTP 403).
+- OpenAlex and the Semantic Scholar API list the article as closed, without
+  a repository copy or preprint. Three web searches found only the
+  publisher's page, bibliographic records and a page on a researchers'
+  network that offers no file (and was not fetched).
+- Other texts found and not used, because they are different texts
+  (substitutes, not approved): Jiang's dissertation "Input-output
+  Inoperability Risk Model and Beyond: A Holistic Approach" (University of
+  Virginia, 2003); Jiang and Haimes, Risk Analysis 24, 1215–1229 (2004);
+  a 2007 book chapter by Haimes and others; later articles on the model.
+- Only the abstract was read (from OpenAlex). It says that the article has
+  a linear model, a generalisation of it into a "generic risk model" and "a
+  preliminary study of the dynamics"; which of these the registry row means
+  ("Static", "interdependency matrix, perturbation vector") is clear enough
+  for the linear model, but its definitions and examples could not be read.
+
+### 22.F.3 PM-093 ARIO: source not obtained; blocked
+
+The registry cites doi 10.1111/j.1539-6924.2008.01046.x: Hallegatte, "An
+Adaptive Regional Input-Output Model and its Application to the Assessment
+of the Economic Cost of Katrina", Risk Analysis 28 (3), 779–799 (2008).
+
+- The DOI resolves to the publisher's library, which refused the request
+  (HTTP 403).
+- OpenAlex and the Semantic Scholar API list the article as closed. The
+  author's record in the HAL repository (hal-00716550) holds metadata only,
+  no file (the address of its document returned HTTP 404). arXiv has two
+  papers by the author, neither of them this one.
+- The record of the conference where the model was presented (International
+  Input-Output Meeting, Seville 2008, on iioa.org, whose robots.txt allows
+  the request) holds a one-page abstract only; the two likely addresses of
+  a full paper returned HTTP 404, and the conference's own site (upo.es)
+  refused the request (HTTP 403). The abstract was not used.
+- The author's page at his institute (centre-cired.fr) did not answer
+  (HTTP 503; no answer to the request for robots.txt). CORE's page for the
+  article refused the request (HTTP 403). A university page listing the
+  article (hats.arizona.edu) could not be reached.
+- Other texts found and not used, because they are different texts
+  (substitutes, not approved): Hallegatte, "Modeling the Roles of
+  Heterogeneity, Substitution, and Inventories in the Assessment of Natural
+  Disaster Economic Costs", World Bank Policy Research Working Paper 6047
+  (2012), and its journal version, Risk Analysis 34, 152–167 (2014). Their
+  abstracts describe a modified version of the model (with inventories),
+  not the 2008 one.
+- Only the abstract of the source was read (from OpenAlex).
+
+### 22.F.4 Shared code touched by the package
+
+- New module `models/catalogue_economy2.py` (the reasons only) and three
+  lines appended to `models/catalogue.py`. The name is `economy2` because
+  `catalogue_economy.py` already exists (batch 14, PM-140).
+- New test `tests/unit/test_api_batch19_economy.py`: the three models are
+  reported as blocked by the catalogue and by the service.
+- No engine, rule, explain text or analytic function was added, and no
+  existing test was changed.
