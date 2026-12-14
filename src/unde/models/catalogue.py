@@ -4438,3 +4438,6 @@ from .catalogue_ecology import BLOCKED_ECOLOGY, ECOLOGY_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *ECOLOGY_SPECS)
 BLOCKED.update(BLOCKED_ECOLOGY)
+from .catalogue_neurons2 import NEURONS2_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *NEURONS2_SPECS)

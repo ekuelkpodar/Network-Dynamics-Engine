@@ -11801,3 +11801,224 @@ are implemented; nothing is blocked.
   Supplementary Fig. 1 (50 plants, 25 animals, all linked) needs an upload.
 
 ## 20. Found while extending the catalogue (batch 17)
+
+## 20.B neurons2 package
+
+PM-062 (pulse-coupled oscillators), PM-219 (balanced excitatory–inhibitory
+network) and PM-071 (leaky integrate-and-fire network). All three are
+implemented; nothing is blocked. For PM-062 and PM-219 a figure of the
+source is not reproduced with its printed parameters (20.B.1, 20.B.2);
+these are listed below and are not asserted by any test.
+
+### 20.B.1 PM-062 Pulse-coupled oscillators: implemented
+
+- **Source read.** Mirollo and Strogatz, "Synchronization of pulse-coupled
+  biological oscillators", SIAM J. Appl. Math. 50, 1645–1662 (1990), doi
+  10.1137/0150098. The publisher's page refused a plain request (403). A
+  scan of the published article (18 pages) was fetched by a plain request
+  from a course page (iasi.cnr.it/~vbonifaci/semcn/Mirollo1990.pdf) and read
+  in full, the equations of pages 1647, 1650 and 1651 from the page images.
+- **What is implemented.** Section 2.1 and 3.1: N identical oscillators,
+  each with a state x = f(φ) that rises along a smooth, increasing, concave
+  curve from 0 to 1; at 1 the oscillator fires and returns to 0, and every
+  other oscillator is raised by ε or to the threshold, whichever is less.
+  An oscillator brought to the threshold is absorbed: it joins the firing
+  group at 0 without firing a pulse of its own in that event (the source's
+  first convention, Section 3.1), and from then on the group fires as one
+  with pulses that add (a group of m raises the others by mε). Two curves:
+  the leaky one of Peskin's equation dx/dt = S0 − γx (Eq. 1.1, 2.1) and the
+  curve f(φ) = (1/b) ln(1 + (e^b − 1) φ) of Eq. 2.16. The scheme goes from
+  firing to firing with no time step.
+- **Misprint in the source.** The example of Section 2.1 gives the leaky
+  curve as f(φ) = C(1 − e^(−γφ)) with C = 1 − e^(−γ). With f(1) = 1 the
+  constant has to be C = 1/(1 − e^(−γ)) in the normalised case the example
+  writes, and for Eq. 1.1 itself f(φ) = (S0/γ)(1 − e^(−γTφ)) with
+  T = ln(S0/(S0 − γ))/γ. The implementation derives the curve from Eq. 1.1.
+- **Fig. 5 not reproduced with the printed parameters.** Section 3.4 and
+  the caption give N = 100, S0 = 2, γ = 1, ε = 0.3, random initial states,
+  and the figure shows the number of oscillators firing together reaching
+  100 after about 9 cycles. Measured here with those values over 40 seeds:
+  all runs synchronise, after 0.09 to 0.56 cycles (median 0.13): with
+  ε = 0.3 four oscillators at the threshold already pull every other one
+  to it. With smaller pulses: ε = 0.03, 0.5 to 1.8 cycles; ε = 0.01, 2.5 to
+  4.5; ε = 0.003 (the printed value divided by N), 8.1 to 23.3 cycles
+  (median 11.3); ε = 0.001, 24 to 65. The figure's time scale would fit a
+  pulse of ε/N per oscillator, which the text does not state. The default
+  stays the printed 0.3; the test of Section 3.4 asserts that the
+  population synchronises (the theorem), not the time it takes.
+- **Registry and source.** The registry names static networks; the source
+  has no network, every oscillator acts on all others, and the model runs
+  without one. The registry's engine code E5 is kept; the model is run by
+  the differential-equation engine registered under that code through its
+  hook for schemes that advance themselves.
+- **Defaults.** oscillators 100, drive 2, leak 1, pulse 0.3: Section 3.4.
+  rise "leaky": the curve of Section 3.4. dissipation 3 (used only by the
+  logarithmic curve): chosen, the middle of the values 1, 3, 10 the source
+  plots.
+- **Checks.** Two oscillators against the firing map h and the return map
+  R of Section 2 worked by hand, the fixed point of Eq. 2.17 and the
+  expansion factor of Eq. 2.10; the engine against a direct numerical
+  integration of Eq. 1.1 with pulses; synchrony for all of a set of random
+  starts (Theorem 3.2); no synchrony at ε = 0, and immediate absorption for
+  large pulses.
+- **Run time.** The default run (100 oscillators, 20 cycles): under 0.1 s.
+
+### 20.B.2 PM-219 Balanced excitatory–inhibitory network: implemented
+
+- **Source read.** van Vreeswijk and Sompolinsky, "Chaos in neuronal
+  networks with balanced excitatory and inhibitory activity", Science 274,
+  1724–1726 (1996), doi 10.1126/science.274.5293.1724. The publisher's page
+  refused a plain request (403). The published report (3 pages) was fetched
+  by a plain request from a course page
+  (neurophysics.ucsd.edu/courses/physics_171/Vreeswijk_Sompolinsky.pdf) and
+  read in full, notes and captions included.
+- **What is implemented.** N_E excitatory and N_I inhibitory two-state
+  units. A unit of population k receives a connection from a unit of
+  population l with probability K/N_l, of strength J_kl/√K. A unit updated
+  becomes active if its input, K·J_k0·m0 from outside plus the sum over its
+  active inputs, exceeds its threshold, drawn once, uniform between θ_k√K
+  and (θ_k + D)√K. Units are updated one at a time in random order, an
+  excitatory one once per unit of time on average and an inhibitory one
+  once per τ.
+- **Fig. 2B contradicts Eq. 3 with the caption's own parameters.** The
+  caption of Fig. 2 gives J_E0 = J_EE = J_IE = 1, J_I0 = 0.8, J_EI = −2,
+  J_II = −1.8, θ_E = 1, θ_I = 0.8, D = 0.3, K = 1000. With these, Eq. 3
+  gives m_E = m_I = m0 − 1/√K exactly (worked by hand in the test): both
+  population activities rise with slope 1 in m0 and are equal in the limit.
+  Fig. 2B shows two different straight lines, with slopes of about 1.7 and
+  1.4 (read from the figure: m_E ≈ 0.305 and m_I ≈ 0.243 at m0 = 0.2, onset
+  near m0 ≈ 0.023); Fig. 4 agrees with Fig. 2B. The simulation follows
+  Eq. 3 and the Gaussian theory built on Eqs. 1–2: at m0 = 0.08, 0.14, 0.20
+  with 5000 units per population it gives m_E = 0.0558, 0.1135, 0.1739 and
+  slopes of 0.98 for both populations. Which strengths the figure was
+  drawn with cannot be told from the report. The slopes of Fig. 2B are not
+  asserted; the defaults are the caption's values.
+- **Choices made where the source is silent** (each stated in the spec):
+  (a) the numbers of units: the source's theory is for N much larger than
+  K and gives no size; 5000 per population is chosen (20 million links).
+  Measured against the Gaussian theory for an infinite network (K = 1000,
+  m0 = 0.08, theory m_E = 0.0573, m_I = 0.0647): 3000 units per population
+  give 8 per cent less, 5000 give 1 to 4 per cent less, 10 000 give 1 to 3
+  per cent less; (b) the start: all units quiescent; (c) the external
+  input is the constant K·J_k0·m0 of Eq. 1, not K random external units;
+  (d) the update: one unit at a time chosen at random, excitatory or
+  inhibitory in the ratio N_E : N_I/τ (the source: "updated at random
+  times", mean interval 1 and τ).
+- **The Gaussian theory** used in the checks is the implementer's working
+  out of note 8 of the source (input Gaussian with the mean of Eq. 1 and
+  the variance of Eq. 2, averaged over the thresholds); the source prints
+  only its limit, Eq. 3. It is solved in two independent ways in the test.
+- **Registry and source.** The registry names static networks; the wiring
+  of the source is its own random directed wiring with two populations and
+  signed strengths, drawn inside the model, which runs without a network to
+  give. Engine code E1 is kept (run by the differential-equation engine
+  registered under it through its hook for schemes that advance
+  themselves).
+- **Limits.** At most 200 000 units and 60 million links; a run ends with
+  the reason size-limit after 2·10¹⁰ updates. With K = 100 and m0 = 0.08
+  the network stays quiescent from the quiescent start (the external input
+  is below every threshold); this is the model, not an error.
+- **Checks.** A small fully connected network against the exactly solved
+  Markov chain of the numbers of active units (600 runs); Eq. 3 by hand;
+  the large network against the Gaussian theory within 5 per cent; the
+  balance (excitatory and inhibitory parts of several thresholds each, the
+  net input below the threshold), the linear rise with m0, the broad skewed
+  distribution of activity over units, and the loss of balance without
+  inhibition onto the excitatory units.
+- **Run time.** The default run (10 000 units, 120 units of time): about
+  0.7 s, plus about 3 s the first time the kernels are compiled.
+
+### 20.B.3 PM-071 Leaky integrate-and-fire network: implemented
+
+- **Source read.** Brunel, "Dynamics of sparsely connected networks of
+  excitatory and inhibitory spiking neurons", J. Comput. Neurosci. 8,
+  183–208 (2000), doi 10.1023/a:1008925309027. The publisher's page shows
+  the abstract only. A copy in the journal's published layout (26 pages)
+  was fetched by a plain request from a university page
+  (neuro.bstu.by/.../brunel00JCNS.pdf). Read: Sections 1 to 7 and the start
+  of the appendix (A.1, the beginning of A.2). Not read: the rest of the
+  appendix and the reference list.
+- **What is implemented.** Model A (Section 2, Eqs. 1–2): N_E excitatory
+  and N_I inhibitory neurons with τ dV/dt = −V + τ Σ J_ij δ(t − t_j − D);
+  every neuron receives C_E = εN_E excitatory and C_I = εN_I inhibitory
+  connections chosen at random, of strength J and −gJ, and C_E external
+  synapses of strength J, each an independent Poisson train of rate ν_ext;
+  threshold θ, reset V_r, refractory time τ_rp, during which input is
+  ignored. ν_ext is given as a multiple of ν_thr = θ/(J C_E τ). Model B
+  (different time constants, strengths and delays for the two kinds) and
+  random delays (Section 5.2) are not implemented.
+- **Simulation method and start are not stated in the source.** The source
+  does not say how its simulations were computed (time step or not) or how
+  the potentials start. The implementation solves Eqs. 1–2 exactly, pulse
+  by pulse with no time step (in intervals of one delay, inside which no
+  neuron feels a spike of the same interval), and starts every neuron at
+  V = 0. Both are the implementer's choices.
+- **Table 1 and Fig. 8 at the source's size** (10 000 + 2500 neurons,
+  ε = 0.1, J = 0.1 mV, D = 1.5 ms), measured: state C (g = 5,
+  ν_ext = 2ν_thr) 38.4 Hz (two runs of 1.2 s: 38.5, 38.2) against the
+  source's simulated 37.7 Hz (theory 38.0); state B (g = 6, 4ν_thr) 63.3 Hz
+  (63.7, 62.9) with a global rhythm at 172 to 174 Hz against 60.7 Hz and
+  180 Hz (theory 55.8 and 190); state D (g = 4.5, 0.9ν_thr) 5.8 Hz (eight
+  runs of 2.2 s, standard deviation 0.3 Hz) with an irregular rhythm at 20
+  to 26 Hz against 5.5 Hz and 22 Hz (theory 6.5 and 29); state A (g = 3,
+  2ν_thr) fast, regular firing in step at about 330 Hz, as the source
+  describes. The rates are 2, 4 and 5 per cent above the source's simulated
+  ones; the slow test accepts 4 per cent for C, 6 per cent for B and
+  0.6 Hz for D. The stationary rates of Eq. 21 reproduce the "Theory"
+  column to its printed decimal (55.84, 37.95, 6.52 Hz). States C and D
+  held for 2.5 s and 2.2 s in every run made (3 and 8 runs), state B for
+  2.5 s (one run).
+- **Pulses that arrive at the same instant.** Several neurons are often
+  made to fire by one and the same pulse, at exactly the same time, and
+  their pulses then reach a common target together. Eq. 1 makes them one
+  jump, their sum, and the engine applies them so. A first version of the
+  engine applied them one after the other, excitatory first, so a neuron
+  could fire before the inhibition of the same instant counted; with it
+  the network locked into firing in step at about 330 Hz after a while
+  (state D in 3 of 8 runs of 2.2 s, state C in one of three runs of 2.5 s,
+  denser networks within a second). That was an error of the
+  implementation, found by these runs and corrected; a test now holds a
+  denser network (1250 neurons, ε = 0.2, J = 0.3 mV) to Eq. 21 for 5 s
+  (56.1 Hz; measured 57.8 Hz). Other sizes measured after the correction:
+  (N_E, N_I, ε, J) = (2000, 500, 0.1, 0.2 mV) 63.3 to 64.7 Hz over 5 s
+  (Eq. 21: 63.0); (400, 100, 0.1, 0.5) 83 Hz (81.9); (4000, 1000, 0.25,
+  0.1) 38 to 41 Hz (38.0); (1000, 250, 0.1, 1.0) 52 to 71 Hz (60.4).
+- **Registry and source.** The registry names static and adaptive
+  networks. The source's network is its own random wiring with a fixed
+  number of inputs per neuron and a division into excitatory and
+  inhibitory neurons; it is drawn inside the model, which runs without a
+  network to give. The source has no adaptive network. Engine code E5 is
+  kept (run by the differential-equation engine registered under it
+  through its hook for schemes that advance themselves).
+- **Defaults.** All from the source: N_E = 10 000, N_I = 2500, ε = 0.1
+  (Section 5 and Fig. 8); J = 0.1 mV, D = 1.5 ms, g = 5 and
+  ν_ext/ν_thr = 2 (Fig. 8, state C); τ = 20 ms, θ = 20 mV, V_r = 10 mV,
+  τ_rp = 2 ms (Section 2).
+- **Limits.** At most 200 000 neurons and 60 million connections; a run
+  ends with the reason size-limit after 10¹¹ pulses; the list of single
+  spikes in the events stops after the first million.
+- **Checks.** Without spikes, the mean, variance and third moment of the
+  potentials against Campbell's theorem, and the exact decay without
+  input; Eq. 21 against Table 1's theory column and against a plain
+  numerical evaluation; Eqs. 23–24 by hand; a network of 2500 neurons
+  against Eq. 21 within 4 per cent with irregular firing and the
+  refractory time respected; a denser network against Eq. 21 over 5 s; at
+  the source's size, Table 1 and Fig. 8 as above (marked slow, about 80 s).
+- **Run time.** The source's network: about 20 s of computing per second
+  of model time in state C, about 35 s in state B and about 5 s in state
+  D, plus about 1.3 s to draw the wiring. The quick configuration of the notes (2500 neurons,
+  J = 0.2 mV): about 1.5 s per second of model time.
+
+### 20.B.4 Shared code touched by the package
+
+- `spec.py`: three names added to the systems of the existing `ode` rule
+  (`pulse-coupled`, `balanced-binary`, `lif-network`) and three entries in
+  its docstring. No new rule kind, no new engine and no new hook: the
+  three schemes use the existing `advance` hook of the differential-equation
+  engine and its `size-limit` ending.
+- New modules: `engines/e4_neurons2.py`, `models/catalogue_neurons2.py`,
+  `explain_neurons2.py`, `analytic_neurons2.py`.
+- One-line hooks in `engines/__init__.py`, `analytic.py`,
+  `models/catalogue.py` (two lines) and `explain.py` (four lines).
+- The web interface needs no change: the three models run without a
+  network.

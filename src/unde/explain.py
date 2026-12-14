@@ -58,6 +58,7 @@ from . import explain_learning as explain_learning
 from . import explain_markets as explain_markets
 from . import explain_markets2 as explain_markets2
 from . import explain_mobility as explain_mobility
+from . import explain_neurons2 as explain_neurons2
 from . import explain_opinion2 as explain_opinion2
 from . import explain_organisations as explain_organisations
 from . import explain_oscillators as explain_oscillators
@@ -152,6 +153,8 @@ def how_it_works(spec: ModelSpec, variant: str | None = None) -> list[str]:
         return influence
     if (bursts := explain_bursts.how(spec, rule)) is not None:
         return bursts
+    if (neurons2 := explain_neurons2.how(spec, rule)) is not None:
+        return neurons2
     if (navigation := _navigation_how(spec, rule)) is not None:
         return navigation
     if (ecology := explain_ecology.how(spec, rule)) is not None:
@@ -1521,6 +1524,8 @@ def threshold_hints(spec: ModelSpec, graph: Any, p: dict[str, Any]) -> list[dict
         hint(text)
     for text in explain_bursts.hints(spec, graph, p):
         hint(text)
+    for text in explain_neurons2.hints(spec, graph, p):
+        hint(text)
     for text in _navigation_hints(spec, graph, p):
         hint(text)
     for text in explain_ecology.hints(spec, graph, p):
@@ -1592,6 +1597,8 @@ def what_to_watch(spec: ModelSpec, variant: str | None = None) -> list[str]:
         return influence
     if (bursts := explain_bursts.watch(spec, rule)) is not None:
         return bursts
+    if (neurons2 := explain_neurons2.watch(spec, rule)) is not None:
+        return neurons2
     if (navigation := _navigation_watch(spec, rule)) is not None:
         return navigation
     if (ecology := explain_ecology.watch(spec, rule)) is not None:

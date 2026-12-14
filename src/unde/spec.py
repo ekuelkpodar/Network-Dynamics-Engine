@@ -429,6 +429,18 @@ class OdeRule(_Frozen):
       graph of plants and animals, with competition inside a group and a
       saturating benefit from the linked species of the other group (Bastolla
       et al. 2009, Eq. 7; the equations are in ``unde.engines.e4_ecology``).
+    * ``pulse-coupled``  no network; identical oscillators whose state rises
+      along a concave curve to a threshold, fires and pulls all the others up
+      by a fixed amount, advanced exactly from firing to firing (Mirollo and
+      Strogatz 1990; ``unde.engines.e4_neurons2``).
+    * ``balanced-binary``  no network to give: excitatory and inhibitory
+      two-state units with sparse random strong connections drawn inside,
+      updated one at a time in random order (van Vreeswijk and Sompolinsky
+      1996).
+    * ``lif-network``  no network to give: leaky integrate-and-fire neurons
+      with instantaneous pulses, a transmission delay, random wiring with a
+      fixed number of inputs and independent Poisson external input, advanced
+      exactly from pulse to pulse (Brunel 2000, model A).
     """
 
     kind: Literal["ode"] = "ode"
@@ -448,7 +460,8 @@ class OdeRule(_Frozen):
                     "rate-control-primal", "rate-control-dual",
                     "replicator-mutator",
                     "repressilator", "synfire-chain",
-                    "language-competition", "siwr", "mutualistic-network"]
+                    "language-competition", "siwr", "mutualistic-network",
+                    "pulse-coupled", "balanced-binary", "lif-network"]
     variables: tuple[str, ...]
 
 
