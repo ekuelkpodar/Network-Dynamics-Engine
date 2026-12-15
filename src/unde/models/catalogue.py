@@ -4529,3 +4529,6 @@ from .catalogue_supply import BLOCKED_SUPPLY, SUPPLY_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *SUPPLY_SPECS)
 BLOCKED.update(BLOCKED_SUPPLY)
+from .catalogue_partners import BLOCKED_PARTNERS  # noqa: E402
+
+BLOCKED.update(BLOCKED_PARTNERS)
