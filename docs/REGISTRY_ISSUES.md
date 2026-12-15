@@ -15456,3 +15456,122 @@ each under a name that says what the paper defines; PM-025 blocked.
   axis of a PM-293 run is labelled "Position".
 
 ## 24. Found while extending the catalogue (batch 21)
+
+## 24.D agents package
+
+### 24.D.1 PM-095 Marked Hawkes: blocked, the row cites no source
+
+- The source cell of the row is empty and its check column reads "No
+  source DOI" (the row is one of the seven listed without a DOI in §5). Its
+  draft entry is "#141", which names no text. The key parameters are given
+  as "baseline, kernel, mark distribution and impact", with no form and no
+  value for any of them.
+- The catalogue already has a rule kind `marked-hawkes`, built for PM-098
+  from Ogata (1988), the paper that row cites: a power-law kernel, an
+  exponential impact of the magnitude and that paper's estimates. Running
+  it under PM-095 would put the source of another row in the place of a
+  missing one, and the choice of kernel, mark law and impact function for
+  a general "marked Hawkes" row would be the implementer's. Nothing was
+  implemented and no paper was looked for in its place.
+- To unblock: a source for the row (the owner's choice), from which the
+  kernel, the mark distribution, the impact function and the defaults can
+  be taken. If that source's model is the one of PM-098 with other
+  functions, the existing rule and engine (`engines/e5_marked.py`) are
+  the place to extend.
+
+### 24.D.2 PM-276 Spreading activation: blocked, the source has no equations
+
+- Source read, in full (22 pages, text layer of the scan): Collins and
+  Loftus, Psychological Review 82(6), 407-428 (1975), the published
+  article, from the second author's page at her university
+  (faculty.sites.uci.edu, which redirects to the university's file host).
+  The publisher's page answered a plain request with status 403;
+  `source_access.json` lists no open copy.
+- The paper is a theory in words. Its "local processing assumptions" are:
+  (1) activation spreads from a processed concept "in a decreasing
+  gradient", the decrease "inversely proportional to the accessibility or
+  strength of the links in the path"; (2) activation is released from the
+  node "at a fixed rate" for as long as the concept is processed, one
+  concept at a time; (3) activation "decreases over time and/or
+  intervening activity", which the authors call "a noncommittal
+  assumption"; (4) activation from different sources sums, and an
+  intersection is evaluated when the sum "reaches threshold". None of
+  these has an equation. There is no decay law, no value of a rate, a
+  threshold or a link strength, and no statement of whether a node passes
+  on what it receives once or continuously. The only network is the
+  sketch of Fig. 1 (line length stands for relatedness, no numbers). The
+  remaining assumptions (5 to 13) concern the layout of memory and the
+  weighing of evidence in a decision, also without numbers.
+- The paper contains no simulation and no computed result. Its results
+  are accounts in words of reaction times measured by others (for example
+  1.52 s, 1.22 s and 1.29 s from Loftus 1973a), which the theory explains
+  by direction only. The conclusion says that as a prescription for a
+  computer "many details are omitted". There is nothing in the source to
+  check an implementation against.
+- The registry describes the row as discrete time, deterministic, with
+  the key parameters "decay per step, firing threshold, link strengths"
+  (and §4 lists it as "E3 with a nonlinear term"). The source has the
+  three notions but no time step and no numbers; a rule of the form
+  "activation ← decay × activation + sum over links of strength × output
+  above a threshold" is that of later texts (not read, not approved as
+  substitutes). Nothing was implemented and no trial code was written.
+- To unblock: a source that states the update rule and its constants, as
+  the owner's choice.
+
+### 24.D.3 PM-287 Contract net protocol: blocked, the source leaves the decisions to the application
+
+- Source read, in full (10 pages with the five appendices): Smith, IEEE
+  Transactions on Computers C-29(12), 1104-1113 (1980), the published
+  article, from a course page of a university (cs.ucf.edu). This is a
+  copy of the same paper but not the author's own: the author's site
+  (reidgsmith.com), which a search lists as holding the same file,
+  reset every plain connection (three tries; its robots.txt could not be
+  read either, so nothing was fetched from it). The publisher's page
+  gives no text (status 202 with an empty page to a plain request);
+  `source_access.json` lists no open copy. If a course-page copy is not
+  an acceptable reading of the source, the row is blocked for that reason
+  instead; the outcome is the same.
+- What the paper specifies: the message types and their slots (task
+  announcement, bid, announced and directed award, acknowledgment, report,
+  termination, node available, request, information; BNF in Fig. 5), the
+  states of a contract (Appendix C) and the contract and task records
+  (Appendix D).
+- What it leaves open, in its own words: ranking an announcement is "in
+  general, a task-specific operation"; at each opportunity a node makes "a
+  (task-specific) decision whether to submit a bid"; "the definition of
+  satisfactory is task-specific"; at the expiration time "the appropriate
+  action is task-specific". It says of itself that it "offers a framework
+  that specifies the type of information that is to fill a message slot"
+  and that "it remains the difficult task of the user to specify the
+  actual content". Appendix E lists the defaults of the author's
+  simulator CNET for these procedures; for the bid procedure it says "No
+  default action is taken", so the defaults alone give a system in which
+  no node bids and every announcement is reissued. Sec. IV-A.6 calls the
+  choices of the negotiation process "only tentative".
+- The paper has no workload: no rate or number of tasks, no execution
+  times, no message delays, no number of nodes, no eligibility or bid
+  contents beyond the wording of the three example messages of Figs. 1
+  to 3 (the distributed sensing example, whose rule for choosing "a set of
+  bidders that covers its area" is not stated). It reports no measurement
+  of CNET, so there is no published number or figure to compare with.
+- A simulator would therefore need a task generator, durations, a bidding
+  rule and an award rule made up by the implementer, checked against
+  nothing in the source. Nothing was implemented and no trial code was
+  written.
+- Registry against source: the row says "Deterministic", "Discrete" and
+  claims a static network substrate with high confidence. The source
+  assumes asynchronous nodes each of which "can communicate with every
+  other node" (no network structure), and a global clock only for
+  expiration times.
+- To unblock: a source that fixes an application of the protocol with its
+  rules and a measured result (the paper cites its own references 7 and
+  10 for the sensing and search applications; they were not read).
+
+### 24.D.4 Shared code touched by the package
+
+- New module `models/catalogue_agents.py` (reasons only) and two lines at
+  the end of `models/catalogue.py`. New test
+  `tests/unit/test_api_batch21_agents.py` (the service lists the three
+  rows as blocked with their reasons and refuses to run them). No engine,
+  rule, explanation or analytic text was added, and no existing test was
+  changed.
