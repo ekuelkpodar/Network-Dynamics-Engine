@@ -74,10 +74,21 @@ const NO_NETWORK = [
   ['Abrams', '60', null, []],
   ['Self-organizing hierarchy', null, null, []],
   ['Ant colony', null, null, []],
-  ['ALOHA', '3400', null, []],
+  ['Slotted ALOHA', '3400', null, []],
   ['Pulse-coupled', '20', null, []],
   ['Leaky integrate', '100', null, []],
   ['Balanced', '120', null, []],
+  ['Aw-Rascle', null, null, []],
+  ['Frenkel', '50', null, []],
+  ['Stuart', '50', null, []],
+  ['Two-factor worm', '80', null, []],
+  ['Yule-Simon', null, null, []],
+  ['Levins', '300', null, []],
+  ['Macroparasite', '15', null, []],
+  ['Bullwhip', null, null, []],
+  ['NK fitness', null, null, []],
+  ['ETAS', '2000', null, []],
+  ['Log-Gaussian', null, null, []],
 ];
 const ON_NETWORK = [
   ['Polya urn', null, '100', []],
@@ -134,6 +145,9 @@ const ON_NETWORK = [
   ['Network coordination', null, null, []],
   ['Liquidity hoarding', null, null, []],
   ['Backpressure', '200', null, []],
+  ['Generalized Lotka', '40', null, []],
+  ['Reaction–diffusion', '20', null, []],
+  ['Advection–diffusion', '10', null, []],
 ];
 
 (async () => {

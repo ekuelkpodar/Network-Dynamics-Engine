@@ -11,14 +11,19 @@ from . import e4_attention as _e4_attention  # noqa: F401  (registers its differ
 from . import e4_biology as _e4_biology  # noqa: F401  (registers its differential-equation systems)
 from . import e4_boxes as _e4_boxes  # noqa: F401  (registers its differential-equation systems)
 from . import e4_bursts as _e4_bursts  # noqa: F401  (registers its differential-equation systems)
+from . import e4_chains as _e4_chains  # noqa: F401  (registers its differential-equation system)
 from . import e4_circuits as _e4_circuits  # noqa: F401  (registers its differential-equation systems)
 from . import e4_ecology as _e4_ecology  # noqa: F401  (registers its differential-equation systems)
+from . import e4_ecology2 as _e4_ecology2  # noqa: F401  (registers its differential-equation systems)
+from . import e4_foodwebs as _e4_foodwebs  # noqa: F401  (registers its differential-equation system)
 from . import e4_growth as _e4_growth  # noqa: F401  (registers its differential-equation systems)
 from . import e4_interface as _e4_interface  # noqa: F401  (registers its differential-equation system)
+from . import e4_lattices as _e4_lattices  # noqa: F401  (registers its differential-equation system)
 from . import e4_markets as _e4_markets  # noqa: F401  (registers its differential-equation system)
 from . import e4_mutation as _e4_mutation  # noqa: F401  (registers its differential-equation system)
 from . import e4_neural as _e4_neural  # noqa: F401  (registers its differential-equation systems)
 from . import e4_neurons2 as _e4_neurons2  # noqa: F401  (registers its systems)
+from . import e4_oscillators3 as _e4_oscillators3  # noqa: F401  (registers its system)
 from . import e4_ratecontrol as _e4_ratecontrol  # noqa: F401  (registers its differential-equation systems)
 from . import e4_seizure as _e4_seizure  # noqa: F401  (registers its differential-equation system)
 from . import e4_spatial as _e4_spatial  # noqa: F401  (registers its differential-equation system)
@@ -26,6 +31,7 @@ from . import e4_spiking as _e4_spiking  # noqa: F401  (registers its differenti
 from . import e4_strains as _e4_strains  # noqa: F401  (registers its differential-equation system)
 from . import e4_traffic as _e4_traffic  # noqa: F401  (registers its differential-equation system)
 from . import e4_transients as _e4_transients  # noqa: F401  (registers its system)
+from . import e4_worm as _e4_worm  # noqa: F401  (registers its differential-equation system)
 from . import e12_argument as _e12_argument  # noqa: F401  (registers its agent model)
 from . import e12_barter as _e12_barter  # noqa: F401  (registers its agent model)
 from . import e12_collective as _e12_collective  # noqa: F401  (registers its agent models)
@@ -253,6 +259,27 @@ from .e9_backpressure import BackpressureEngine  # noqa: E402
 RULE_ENGINES.update({("E9", "backpressure"): BackpressureEngine(),
                      ("E1", "random-access"): RandomAccessEngine(),
                      ("E4", "belief-propagation"): BeliefPropagationEngine()})
+from .e4_roadflow import RoadRiemannEngine  # noqa: E402
+
+RULE_ENGINES[("E4", "road-riemann")] = RoadRiemannEngine()
+
+from .e1_automaton import NeighbourhoodTableEngine  # noqa: E402
+
+RULE_ENGINES[("E1", "neighbourhood-table")] = NeighbourhoodTableEngine()
+
+from .e6_proportional import ProportionalGrowthEngine  # noqa: E402
+
+RULE_ENGINES[("E6", "proportional-growth")] = ProportionalGrowthEngine()
+from .e4_supply import OrderUpToEngine  # noqa: E402
+from .e12_landscape import AdaptiveWalkEngine  # noqa: E402
+
+RULE_ENGINES[("E4", "order-up-to")] = OrderUpToEngine()
+RULE_ENGINES[("E12", "adaptive-walk")] = AdaptiveWalkEngine()
+from .e5_cox import LogGaussianCoxEngine  # noqa: E402
+from .e5_marked import MarkedHawkesEngine  # noqa: E402
+
+RULE_ENGINES.update({("E5", "marked-hawkes"): MarkedHawkesEngine(),
+                     ("E5", "log-gaussian-cox"): LogGaussianCoxEngine()})
 
 
 def engine_for(code: str, rule: object) -> Engine:

@@ -918,3 +918,64 @@ Twelve models were added in six packages (D-068), laid out as before.
   under the matching constraint).
 - **E12**: `e12_insects.py` (PM-237 `contest-hierarchy` and PM-066
   `ant-system`, agent models on their own lattice or towns, no network).
+
+## 31. Batch 18 additions
+
+Six models were added in six packages (D-071), laid out as before.
+
+- **E1**: PM-108 is the existing imitation rule with one new optional
+  field, `majority_noise` (random-sequential only). `e1_automaton.py`
+  (PM-180: the rule kind `neighbourhood-table`, an ordered left, self,
+  right table on a ring or a chain; other networks are refused).
+- **E4**: three new systems of the `ode` rule: `random-community`
+  (PM-161, `e4_foodwebs.py`; the first system that takes a directed
+  network, through the new `OdeSystem.directed`; state kept as a unit
+  vector and a log length), `frenkel-kontorova` (PM-171, `e4_chains.py`,
+  no network) and `stuart-landau` (PM-061, `e4_oscillators3.py`, no
+  network, with a cap on work). `e4_roadflow.py` (PM-280: the rule kind
+  `road-riemann`, a Godunov scheme on one road with the flux taken from
+  the exact Riemann solution in `analytic_roadflow.py`).
+
+## 32. Batch 19 additions
+
+One model was added (D-074); five of the six packages contain only
+blocked entries (`catalogue_spins2.py`, `catalogue_media.py`,
+`catalogue_neural.py`, `catalogue_swarms2.py`, `catalogue_economy2.py`).
+
+- **E4**: one new system of the `ode` rule, `morphogens` (PM-032,
+  `e4_lattices.py`, `analytic_lattices.py`, `explain_lattices.py`): two
+  concentrations per node, three reaction systems stated by the source,
+  the source's floor at zero, and its ramp of the catalyst parameter. The
+  system drives the integrator itself, restarts at the turns of the ramp,
+  and ends with `size-limit` above a fixed amount of work or when a
+  concentration passes 1e9.
+
+## 33. Batch 20 additions
+
+Nine models were added in six packages (D-077), laid out as before.
+
+- **E3**: PM-034 is the existing linear flow with operator `L-left`;
+  `LinearRule` gained `nonnegative_weights`.
+- **E4**: three new systems of the `ode` rule: `two-factor-worm`
+  (PM-100, `e4_worm.py`), `patch-occupancy` (PM-160) and `macroparasite`
+  (PM-309, both `e4_ecology2.py`; the latter integrates in ln H and P/H
+  and stops with `size-limit`). `e4_supply.py` (PM-141: the rule kind
+  `order-up-to`, a stepped engine, no network).
+- **E5**: `e5_marked.py` (PM-098: the rule kind `marked-hawkes`, thinning
+  with magnitudes and a power-law response, capped at 50,000 events) and
+  `e5_cox.py` (PM-293: the rule kind `log-gaussian-cox`, a Gaussian field
+  by the Fourier method on an extended grid; no time, one step per
+  column).
+- **E6**: `e6_proportional.py` (PM-259: the rule kind
+  `proportional-growth`, one unit per step, series thinned).
+- **E12**: `e12_landscape.py` (PM-207: the rule kind `adaptive-walk`;
+  the landscape is held in memory and capped at 2^20 sequences).
+
+## 34. Batch 21: nothing added
+
+The last fourteen registry rows were all blocked (D-080), so batch 21
+added five reason-only modules (`catalogue_persuasion.py`,
+`catalogue_routing.py`, `catalogue_mechanics.py`, `catalogue_partners.py`,
+`catalogue_agents.py`) and no engine, rule or explain code. The catalogue
+is complete in the sense that every row is implemented and verified (221)
+or blocked with a reason (102).

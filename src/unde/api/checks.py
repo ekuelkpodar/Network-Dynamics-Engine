@@ -84,6 +84,8 @@ def check(model: str, graph: Any, params: dict[str, Any], variant: str | None,
         if (rule.no_return and not graph.directed and graph.n_nodes
                 and 0 < int(graph.out_degree.min()) < 2):
             errors.append(f"{spec.name} needs every node to have at least two neighbours.")
+        if rule.nonnegative_weights and graph.weights is not None and graph.weights.min(initial=0.0) < 0:
+            errors.append(f"{spec.name} needs link weights that are not negative.")
         if rule.simple_graph and (graph.directed or graph.weights is not None):
             errors.append(f"{spec.name} is defined for undirected networks without link weights.")
         elif rule.reweight != "none" and not graph.directed and not metrics.is_connected(graph):
@@ -98,6 +100,8 @@ def check(model: str, graph: Any, params: dict[str, Any], variant: str | None,
     from .. import explain_markets2  # here, for the same reason
     errors.extend(explain_markets2.blocking(spec, rule, graph, p, max_time))
     errors.extend(explain_points.blocking(spec, rule, graph, p, max_time))
+    from .. import explain_points2  # here, so that the shared import line stays as it is
+    errors.extend(explain_points2.blocking(spec, rule, graph, p, max_time))
     errors.extend(explain_consensus.blocking(spec, rule, graph, p, max_time))
     from .. import explain_protocols  # here, so that the shared import line stays as it is
     errors.extend(explain_protocols.blocking(spec, rule, graph, p, max_time))
@@ -109,6 +113,10 @@ def check(model: str, graph: Any, params: dict[str, Any], variant: str | None,
     errors.extend(explain_navigation.blocking(spec, rule, graph, p, max_time))
     from .. import explain_ecology  # here, for the same reason
     errors.extend(explain_ecology.blocking(spec, rule, graph, p, max_time))
+    from .. import explain_automata  # here, for the same reason
+    errors.extend(explain_automata.blocking(spec, rule, graph, p, max_time))
+    from .. import explain_foodwebs  # here, for the same reason
+    errors.extend(explain_foodwebs.blocking(spec, rule, graph, p, max_time))
     from .. import explain_criticality  # here, for the same reason
     errors.extend(explain_criticality.blocking(spec, rule, graph, p, max_time))
     from .. import explain_markets3  # here, for the same reason

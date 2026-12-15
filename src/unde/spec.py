@@ -278,6 +278,8 @@ class LinearRule(_Frozen):
     d psi/dt = -i * rate * M psi, started with amplitude 1 on one node; the
     values reported are the probabilities |psi|^2.  Needs a symmetric M (an
     undirected graph).
+
+    ``nonnegative_weights`` refuses a graph with a negative link weight.
     """
 
     kind: Literal["linear"] = "linear"
@@ -300,6 +302,7 @@ class LinearRule(_Frozen):
     default_steps: int | None = None
     no_return: bool = False
     coherent: bool = False
+    nonnegative_weights: bool = False
 
 
 # ---------------------------------------------------------------- E4 rules
@@ -441,6 +444,34 @@ class OdeRule(_Frozen):
       with instantaneous pulses, a transmission delay, random wiring with a
       fixed number of inputs and independent Poisson external input, advanced
       exactly from pulse to pulse (Brunel 2000, model A).
+    * ``random-community``  one disturbance per node of a static graph,
+      dx/dt = (B - I) x, where b_jk is a random number of mean zero and mean
+      square alpha^2 for every link from k to j, drawn once per realisation
+      (May 1972, Eqs. 1-2; ``unde.engines.e4_foodwebs``).
+    * ``frenkel-kontorova``  no network to give: a closed chain of atoms in a
+      sinusoidal substrate potential, joined by harmonic springs,
+      d2u_n/dt2 + eta du_n/dt + sin u_n - g (u_(n+1) + u_(n-1) - 2 u_n) = 0
+      (Braun and Kivshar 1998, Eqs. 2.13, 2.15 and 5.7; ``unde.engines.e4_chains``).
+    * ``stuart-landau``  no network to give: N limit-cycle oscillators z_j in the
+      complex plane, each coupled equally to all the others,
+      dz_j/dt = (1 - |z_j|^2 + i omega_j) z_j + (K/N) sum_i (z_i - z_j), with
+      natural frequencies at the quantiles of a distribution (Matthews, Mirollo
+      and Strogatz 1991, Eq. 2.2 and Table 1).
+    * ``morphogens``  the concentrations X_i, Y_i of two substances in every node
+      (cell) of a static graph, dX_i/dt = f(X_i, Y_i) + mu sum_j A_ij (X_j - X_i),
+      dY_i/dt = g(X_i, Y_i) + nu sum_j A_ij (Y_j - Y_i), never negative (Turing
+      1952, Eq. 6.1 and the reaction systems of Secs. 6 and 10;
+      ``unde.engines.e4_lattices``).
+    * ``two-factor-worm``  no network; hosts that are susceptible, infectious,
+      removed after infection (R) or removed while susceptible (Q), with an
+      infection rate that falls as the infectious hosts grow,
+      beta(t) = beta0 (1 - I/N)^eta, dR/dt = gamma I, dQ/dt = mu S (I + R)
+      (Zou, Gong and Towsley 2002, Eq. 17; ``unde.engines.e4_worm``).
+    * ``patch-occupancy``  no network; the number N of local populations among
+      T sites, dN/dt = m N (1 - N/T) - E N (Levins 1969, Eq. 1).
+    * ``macroparasite``  no network; hosts H and parasites P of a mixed
+      population, the hosts dying faster the more parasites they carry
+      (Anderson and May 1978, Eqs. 7-8, 18-20; ``unde.engines.e4_ecology2``).
     """
 
     kind: Literal["ode"] = "ode"
@@ -461,7 +492,13 @@ class OdeRule(_Frozen):
                     "replicator-mutator",
                     "repressilator", "synfire-chain",
                     "language-competition", "siwr", "mutualistic-network",
-                    "pulse-coupled", "balanced-binary", "lif-network"]
+                    "pulse-coupled", "balanced-binary", "lif-network",
+                    "random-community",
+                    "frenkel-kontorova",
+                    "stuart-landau",
+                    "morphogens",
+                    "two-factor-worm",
+                    "patch-occupancy", "macroparasite"]
     variables: tuple[str, ...]
 
 
@@ -752,6 +789,14 @@ class ImitationRule(_Frozen):
     ``states[1]``.  ``panel`` names the parameter q and ``flip_on_split`` the
     parameter e (absent: q = 1, e = 0); ``copy_rate`` (absent: 1), ``noise``,
     ``biased_nodes`` and ``bias_rate`` name parameters too.
+
+    ``majority_noise`` names a probability p and replaces ``f`` by the
+    majority vote: a consulting node changes opinion with probability p if
+    fewer than half of its neighbours disagree with it, ``1 - p`` if more than
+    half do and 1/2 if exactly half do (a node without neighbours has a tie).
+    That is, the node takes the opinion of the majority of its neighbours with
+    probability ``1 - p`` and the other one with probability p.  It needs the
+    random-sequential clock and excludes ``panel``.
     """
 
     kind: Literal["imitation"] = "imitation"
@@ -763,6 +808,7 @@ class ImitationRule(_Frozen):
     noise: str | None = None
     biased_nodes: str | None = None
     bias_rate: str | None = None
+    majority_noise: str | None = None
 
     @model_validator(mode="after")
     def _check(self) -> ImitationRule:
@@ -774,6 +820,8 @@ class ImitationRule(_Frozen):
             raise ValueError("flip_on_split needs panel (with one neighbour consulted there is no split)")
         if self.clock == "random-sequential" and (self.copy_rate, self.noise, self.bias_rate) != (None,) * 3:
             raise ValueError("rates need the continuous clock")
+        if self.majority_noise is not None and (self.clock != "random-sequential" or self.panel is not None):
+            raise ValueError("majority_noise needs the random-sequential clock and excludes panel")
         return self
 
 
@@ -2723,6 +2771,51 @@ class SpatialHawkesRule(_Frozen):
     bandwidth: str
     width: str
     height: str
+
+
+class MarkedHawkesRule(_Frozen):
+    """A self-exciting point process in time whose events carry a magnitude
+    (engine E5, no network; the epidemic-type model of Ogata 1988, Eq. 17
+    with the response function of Eq. 14).
+
+    The conditional intensity at time t is ``background`` plus, for every
+    earlier event at time t_i with magnitude m_i,
+    K exp(beta (m_i - M_r)) / (t - t_i + c)^p, with K = ``productivity``,
+    beta = ``magnitude_effect``, M_r = ``reference``, c = ``offset`` and
+    p = ``exponent``.  Magnitudes are independent of the past and exceed M_r
+    by an exponentially distributed amount: P(magnitude > M) =
+    10^(-b (M - M_r)) with b = ``magnitude_slope`` (the source's Eqs. 2
+    and 3).
+    """
+
+    kind: Literal["marked-hawkes"] = "marked-hawkes"
+    background: str
+    productivity: str
+    offset: str
+    exponent: str
+    magnitude_effect: str
+    magnitude_slope: str
+    reference: str
+
+
+class LogGaussianCoxRule(_Frozen):
+    """A Cox process in the unit square whose intensity is the exponential of
+    a stationary Gaussian field (engine E5, no network; Moller, Syversveen,
+    Waagepetersen 1998, Eq. 1, simulated on a grid as in their Sec. 6).
+
+    The field has mean ``mean``, variance ``variance`` and the isotropic
+    correlation function named by ``correlation`` at the distance divided by
+    ``scale``.  Given the field, the points form a Poisson process whose
+    intensity in a grid cell is the exponential of the field's value at the
+    centre of the cell; ``grid`` is the number of cells per side.
+    """
+
+    kind: Literal["log-gaussian-cox"] = "log-gaussian-cox"
+    mean: str
+    variance: str
+    scale: str
+    correlation: str
+    grid: str
 # ------------------------------- E9 rule: a limit order book fed by random orders
 class OrderBookRule(_Frozen):
     """A continuous double auction in which orders are placed and cancelled at
@@ -3336,6 +3429,27 @@ class FundingWithdrawalRule(_Frozen):
     own_haircut: str
     shock: str
     withdrawn: str
+class NeighbourhoodTableRule(_Frozen):
+    """A deterministic cellular automaton on a line of sites: every site holds
+    0 or 1 and all sites change at the same moment, each to the value a fixed
+    table gives for the three values (left neighbour, the site itself, right
+    neighbour) of the step before (engine E1; a ring or an open chain).
+
+    ``rule_number`` names the parameter holding the table as a whole number
+    from 0 to 255: written as eight binary digits, the digits are the new
+    values for the neighbourhoods 111, 110, 101, 100, 011, 010, 001, 000 in
+    that order, so the neighbourhood (l, c, r) reads binary digit 4l + 2c + r.
+    On a ring the first and last sites are neighbours; on an open chain the
+    sites beyond each end are held at 0.  ``density`` names the probability
+    with which each site starts at 1, independently, when the start is drawn
+    at random.
+    """
+
+    kind: Literal["neighbourhood-table"] = "neighbourhood-table"
+    rule_number: str
+    density: str
+
+
 class BackpressureRule(_Frozen):
     """Maximum-weight scheduling by queue differences (backpressure; engine
     E9; a static graph, directed or not: nodes hold queues, links serve them).
@@ -3411,6 +3525,90 @@ class BeliefPropagationRule(_Frozen):
     schedule: str
 
 
+class RoadRiemannRule(_Frozen):
+    """Traffic on one long road as a system of conservation laws, started from
+    two constant states that meet at the middle of the road (a Riemann
+    problem) and advanced with the Godunov scheme (engine E4, no network).
+
+    ``system`` names the equations; ``aw-rascle`` is
+
+        d rho / dt + d (rho v) / dx = 0,
+        d y / dt + d (y v) / dx = 0,     y = rho (v + rho^gamma),
+
+    for the density rho and the velocity v of the cars.  The fields name the
+    parameters: the exponent ``gamma`` of the pressure, the density and the
+    velocity behind the jump (``rho_left``, ``v_left``) and ahead of it
+    (``rho_right``, ``v_right``), and the number of ``cells`` the road is cut
+    into.
+    """
+
+    kind: Literal["road-riemann"] = "road-riemann"
+    system: Literal["aw-rascle"] = "aw-rascle"
+    gamma: str
+    rho_left: str
+    v_left: str
+    rho_right: str
+    v_right: str
+    cells: str
+
+
+class ProportionalGrowthRule(_Frozen):
+    """Growth of a collection one unit at a time, with units sorted into
+    classes (engine E6, no network).
+
+    Each new unit either founds a new class, with the probability named by
+    ``entry``, or joins an existing class chosen with probability proportional
+    to the number of units the class already holds.  (Units are word
+    occurrences and classes distinct words in the source's first reading.)
+    """
+
+    kind: Literal["proportional-growth"] = "proportional-growth"
+    entry: str
+class OrderUpToRule(_Frozen):
+    """One retailer who orders from a supplier every period under an
+    order-up-to policy, facing demand that is correlated from one period to
+    the next (engine E4, no network, discrete time, random).
+
+    Demand follows D_t = ``mean`` + ``correlation`` * D_(t-1) + u_t with u_t
+    normal, mean 0, standard deviation ``noise``.  At the start of period t
+    the retailer, who knows the demands up to period t - 1 and waits
+    ``lead_time`` periods for a delivery, orders
+
+        z_t = D_(t-1) + a (D_(t-1) - D_(t-2)),
+        a = correlation (1 - correlation^(lead_time + 1)) / (1 - correlation).
+
+    A run lasts ``periods`` periods.  The fields name the parameters.
+    """
+
+    kind: Literal["order-up-to"] = "order-up-to"
+    mean: str
+    correlation: str
+    noise: str
+    lead_time: str
+    periods: str
+
+
+class AdaptiveWalkRule(_Frozen):
+    """A walk through fitter one-mutant neighbours on a fitness landscape
+    whose values are drawn independently for every sequence (engine E12, no
+    network, discrete time, random).
+
+    A sequence has ``sites`` positions, each holding one of ``letters``
+    letters; its neighbours are the sequences that differ at exactly one
+    position.  ``move`` names the choice parameter that says how the next
+    sequence is picked among the fitter neighbours (``random`` or
+    ``fittest``) and ``start`` the one that says where the walk begins
+    (``random`` or ``lowest``).  The walk ends at a sequence without a
+    fitter neighbour.
+    """
+
+    kind: Literal["adaptive-walk"] = "adaptive-walk"
+    sites: str
+    letters: str
+    move: str
+    start: str
+
+
 AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProcessRule
            | BranchingRule | LoadRule | StructuralRule
            | TemporalOdeRule | GroupUpdateRule | AgentRule | AssignmentRule | NetworkSolveRule
@@ -3450,6 +3648,7 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | ComplementsGameRule | SocialLearningRule
            | ProductionNetworkRule
            | TwoLevelMixingRule | SpatialHawkesRule
+           | MarkedHawkesRule | LogGaussianCoxRule
            | OrderBookRule
            | GossipAveragingRule | ConsensusSubgradientRule | ExpressedPrivateRule
            | InfluenceGraphRule | TransmissionDelayRule
@@ -3461,9 +3660,12 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | FeatureCopyRule | RelocationRule
            | GreedyNavigationRule | HeadwayControlRule | PumpedDiffusionRule
            | GroupGameImitationRule
-           | ThresholdReleaseRule
+           | ThresholdReleaseRule | NeighbourhoodTableRule
            | ThresholdPlayRule | FundingWithdrawalRule
-           | BackpressureRule | RandomAccessRule | BeliefPropagationRule)
+           | BackpressureRule | RandomAccessRule | BeliefPropagationRule
+           | RoadRiemannRule
+           | ProportionalGrowthRule
+           | OrderUpToRule | AdaptiveWalkRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 

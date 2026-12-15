@@ -24,6 +24,8 @@ from . import (
     models,
 )
 from . import explain_activity as explain_activity
+from . import explain_aggregates as explain_aggregates
+from . import explain_automata as explain_automata
 from . import explain_banking as explain_banking
 from . import explain_biology as explain_biology
 from . import explain_biology2 as explain_biology2
@@ -31,6 +33,7 @@ from . import explain_bistable as explain_bistable
 from . import explain_boxes as explain_boxes
 from . import explain_bursts as explain_bursts
 from . import explain_cascades3 as explain_cascades3
+from . import explain_chains as explain_chains
 from . import explain_circuits as explain_circuits
 from . import explain_consensus as explain_consensus
 from . import explain_contagion as explain_contagion
@@ -39,6 +42,7 @@ from . import explain_criticality as explain_criticality
 from . import explain_crowd as explain_crowd
 from . import explain_culture as explain_culture
 from . import explain_ecology as explain_ecology
+from . import explain_ecology2 as explain_ecology2
 from . import explain_economy as explain_economy
 from . import explain_editwar as explain_editwar
 from . import explain_epidemic2 as explain_epidemic2
@@ -48,6 +52,7 @@ from . import explain_exchange as explain_exchange
 from . import explain_finance as explain_finance
 from . import explain_finance2 as explain_finance2
 from . import explain_flows2 as explain_flows2
+from . import explain_foodwebs as explain_foodwebs
 from . import explain_fronts as explain_fronts
 from . import explain_games2 as explain_games2
 from . import explain_grid as explain_grid
@@ -56,6 +61,7 @@ from . import explain_growthflow as explain_growthflow
 from . import explain_influence as explain_influence
 from . import explain_insects as explain_insects
 from . import explain_intensity as explain_intensity
+from . import explain_lattices as explain_lattices
 from . import explain_learning as explain_learning
 from . import explain_markets as explain_markets
 from . import explain_markets2 as explain_markets2
@@ -65,17 +71,23 @@ from . import explain_neurons2 as explain_neurons2
 from . import explain_opinion2 as explain_opinion2
 from . import explain_organisations as explain_organisations
 from . import explain_oscillators as explain_oscillators
+from . import explain_oscillators3 as explain_oscillators3
 from . import explain_overload as explain_overload
 from . import explain_points as explain_points
+from . import explain_points2 as explain_points2
 from . import explain_popularity as explain_popularity
 from . import explain_queues as explain_queues
+from . import explain_roadflow as explain_roadflow
+from . import explain_rumours as explain_rumours
 from . import explain_social as explain_social
 from . import explain_social2 as explain_social2
 from . import explain_spatial as explain_spatial
 from . import explain_spatialgames as explain_spatialgames
 from . import explain_streams as explain_streams
+from . import explain_supply as explain_supply
 from . import explain_swarms as explain_swarms
 from . import explain_transients as explain_transients
+from . import explain_transport2 as explain_transport2
 from . import explain_walks2 as explain_walks2
 from . import explain_walks3 as explain_walks3
 from . import explain_wireless as explain_wireless
@@ -166,18 +178,30 @@ def how_it_works(spec: ModelSpec, variant: str | None = None) -> list[str]:
         return navigation
     if (ecology := explain_ecology.how(spec, rule)) is not None:
         return ecology
+    if (ecology2 := explain_ecology2.how(spec, rule)) is not None:
+        return ecology2
+    if (foodwebs := explain_foodwebs.how(spec, rule)) is not None:
+        return foodwebs
     if (markets3 := explain_markets3.how(spec, rule)) is not None:
         return markets3
     if (protocols := _protocols_how(spec, rule)) is not None:
         return protocols
+    if (transport2 := explain_transport2.how(spec, rule)) is not None:
+        return transport2
     if (wireless := explain_wireless.how(spec, rule)) is not None:
         return wireless
+    if (roadflow := explain_roadflow.how(spec, rule)) is not None:
+        return roadflow
+    if (supply := explain_supply.how(spec, rule)) is not None:
+        return supply
     if (control := _control_how(spec, rule)) is not None:
         return control
     if (evolution2 := explain_evolution2.how(spec, rule)) is not None:
         return evolution2
     if (cascades3 := explain_cascades3.how(spec, rule)) is not None:
         return cascades3
+    if (automata := explain_automata.how(spec, rule)) is not None:
+        return automata
     if (criticality := explain_criticality.how(spec, rule)) is not None:
         return criticality
     if (fronts := explain_fronts.how(spec, rule)) is not None:
@@ -218,8 +242,12 @@ def how_it_works(spec: ModelSpec, variant: str | None = None) -> list[str]:
         return circuits
     if (transients := explain_transients.how(spec, rule)) is not None:
         return transients
+    if (chains := explain_chains.how(spec, rule)) is not None:
+        return chains
     if (popularity := explain_popularity.how(spec, rule)) is not None:
         return popularity
+    if (oscillators3 := explain_oscillators3.how(spec, rule)) is not None:
+        return oscillators3
     if (oscillators := explain_oscillators.how(spec, rule)) is not None:
         return oscillators
     walks2 = explain_walks2.how(spec, rule)
@@ -278,6 +306,12 @@ def how_it_works(spec: ModelSpec, variant: str | None = None) -> list[str]:
         return editwar
     if (crowd := explain_crowd.how(spec, rule)) is not None:
         return crowd
+    if (lattices := explain_lattices.how(spec, rule)) is not None:
+        return lattices
+    if (rumours := explain_rumours.how(spec, rule)) is not None:
+        return rumours
+    if (aggregates := explain_aggregates.how(spec, rule)) is not None:
+        return aggregates
     if (learning := explain_learning.how(spec, rule)) is not None:
         return learning
     if (organisations := explain_organisations.how(spec, rule)) is not None:
@@ -294,6 +328,8 @@ def how_it_works(spec: ModelSpec, variant: str | None = None) -> list[str]:
         return economy
     if (points := explain_points.how(spec, rule)) is not None:
         return points
+    if (points2 := explain_points2.how(spec, rule)) is not None:
+        return points2
     if (queues := explain_queues.how(spec, rule)) is not None:
         return queues
     if (consensus := explain_consensus.how(spec, rule)) is not None:
@@ -1479,6 +1515,8 @@ def threshold_hints(spec: ModelSpec, graph: Any, p: dict[str, Any]) -> list[dict
         hint(text)
     for text in explain_transients.hints(spec, graph, p):
         hint(text)
+    for text in explain_chains.hints(spec, graph, p):
+        hint(text)
     for text in explain_popularity.hints(spec, graph, p):
         hint(text)
     for text in explain_intensity.hints(spec, graph, p):
@@ -1487,6 +1525,8 @@ def threshold_hints(spec: ModelSpec, graph: Any, p: dict[str, Any]) -> list[dict
         hint(text)
     for text in explain_oscillators.hints(spec, graph, p):
         hint(text)
+    for text in explain_oscillators3.hints(spec, graph, p):
+        hint(text)
     for text in explain_opinion2.hints(spec, graph, p):
         hint(text)
     for text in explain_social2.hints(spec, graph, p):
@@ -1494,6 +1534,12 @@ def threshold_hints(spec: ModelSpec, graph: Any, p: dict[str, Any]) -> list[dict
     for text in explain_editwar.hints(spec, graph, p):
         hint(text)
     for text in explain_crowd.hints(spec, graph, p):
+        hint(text)
+    for text in explain_lattices.hints(spec, graph, p):
+        hint(text)
+    for text in explain_rumours.hints(spec, graph, p):
+        hint(text)
+    for text in explain_aggregates.hints(spec, graph, p):
         hint(text)
     for text in explain_learning.hints(spec, graph, p):
         hint(text)
@@ -1510,6 +1556,8 @@ def threshold_hints(spec: ModelSpec, graph: Any, p: dict[str, Any]) -> list[dict
     for text in explain_economy.hints(spec, graph, p):
         hint(text)
     for text in explain_points.hints(spec, graph, p):
+        hint(text)
+    for text in explain_points2.hints(spec, graph, p):
         hint(text)
     for text in explain_queues.hints(spec, graph, p):
         hint(text)
@@ -1547,17 +1595,29 @@ def threshold_hints(spec: ModelSpec, graph: Any, p: dict[str, Any]) -> list[dict
         hint(text)
     for text in explain_ecology.hints(spec, graph, p):
         hint(text)
+    for text in explain_ecology2.hints(spec, graph, p):
+        hint(text)
+    for text in explain_foodwebs.hints(spec, graph, p):
+        hint(text)
     for text in explain_streams.hints(spec, graph, p):
         hint(text)
     for text in explain_markets3.hints(spec, graph, p):
         hint(text)
     for text in _protocols_hints(spec, graph, p):
         hint(text)
+    for text in explain_transport2.hints(spec, graph, p):
+        hint(text)
     for text in explain_wireless.hints(spec, graph, p):
+        hint(text)
+    for text in explain_roadflow.hints(spec, graph, p):
+        hint(text)
+    for text in explain_supply.hints(spec, graph, p):
         hint(text)
     for text in _control_hints(spec, graph, p):
         hint(text)
     for text in explain_cascades3.hints(spec, graph, p):
+        hint(text)
+    for text in explain_automata.hints(spec, graph, p):
         hint(text)
     for text in explain_criticality.hints(spec, graph, p):
         hint(text)
@@ -1630,18 +1690,30 @@ def what_to_watch(spec: ModelSpec, variant: str | None = None) -> list[str]:
         return navigation
     if (ecology := explain_ecology.watch(spec, rule)) is not None:
         return ecology
+    if (ecology2 := explain_ecology2.watch(spec, rule)) is not None:
+        return ecology2
+    if (foodwebs := explain_foodwebs.watch(spec, rule)) is not None:
+        return foodwebs
     if (markets3 := explain_markets3.watch(spec, rule)) is not None:
         return markets3
     if (protocols := _protocols_watch(spec, rule)) is not None:
         return protocols
+    if (transport2 := explain_transport2.watch(spec, rule)) is not None:
+        return transport2
     if (wireless := explain_wireless.watch(spec, rule)) is not None:
         return wireless
+    if (roadflow := explain_roadflow.watch(spec, rule)) is not None:
+        return roadflow
+    if (supply := explain_supply.watch(spec, rule)) is not None:
+        return supply
     if (control := _control_watch(spec, rule)) is not None:
         return control
     if (evolution2 := explain_evolution2.watch(spec, rule)) is not None:
         return evolution2
     if (cascades3 := explain_cascades3.watch(spec, rule)) is not None:
         return cascades3
+    if (automata := explain_automata.watch(spec, rule)) is not None:
+        return automata
     if (criticality := explain_criticality.watch(spec, rule)) is not None:
         return criticality
     if (fronts := explain_fronts.watch(spec, rule)) is not None:
@@ -1682,8 +1754,12 @@ def what_to_watch(spec: ModelSpec, variant: str | None = None) -> list[str]:
         return circuits
     if (transients := explain_transients.watch(spec, rule)) is not None:
         return transients
+    if (chains := explain_chains.watch(spec, rule)) is not None:
+        return chains
     if (popularity := explain_popularity.watch(spec, rule)) is not None:
         return popularity
+    if (oscillators3 := explain_oscillators3.watch(spec, rule)) is not None:
+        return oscillators3
     if (oscillators := explain_oscillators.watch(spec, rule)) is not None:
         return oscillators
     walks2 = explain_walks2.watch(spec, rule)
@@ -1742,6 +1818,12 @@ def what_to_watch(spec: ModelSpec, variant: str | None = None) -> list[str]:
         return editwar
     if (crowd := explain_crowd.watch(spec, rule)) is not None:
         return crowd
+    if (lattices := explain_lattices.watch(spec, rule)) is not None:
+        return lattices
+    if (rumours := explain_rumours.watch(spec, rule)) is not None:
+        return rumours
+    if (aggregates := explain_aggregates.watch(spec, rule)) is not None:
+        return aggregates
     if (learning := explain_learning.watch(spec, rule)) is not None:
         return learning
     if (organisations := explain_organisations.watch(spec, rule)) is not None:
@@ -1758,6 +1840,8 @@ def what_to_watch(spec: ModelSpec, variant: str | None = None) -> list[str]:
         return economy
     if (points := explain_points.watch(spec, rule)) is not None:
         return points
+    if (points2 := explain_points2.watch(spec, rule)) is not None:
+        return points2
     if (queues := explain_queues.watch(spec, rule)) is not None:
         return queues
     if (consensus := explain_consensus.watch(spec, rule)) is not None:

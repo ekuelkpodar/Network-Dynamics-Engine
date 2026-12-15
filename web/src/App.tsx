@@ -9,13 +9,37 @@ import { NetworkBuilder } from "./pages/NetworkBuilder";
 import { ExplainPanel } from "./components/Explain";
 import { Compare } from "./pages/Compare";
 import { Results } from "./pages/Results";
+import { Check, Compass, Logo, Moon, Sun } from "./components/icons";
 import { Ctx, type AppState, type ExplainFor, type Page, type Theme } from "./state";
 
 const PAGES: Page[] = ["models", "network", "experiment", "run", "results", "compare"];
 
+/** The six sections in workflow order, with a one-line hint shown under each until it holds a choice. */
+const STEPS: { id: Page; title: string; hint: string }[] = [
+  { id: "models", title: "Models", hint: "What spreads, and how" },
+  { id: "network", title: "Network", hint: "Who is linked to whom" },
+  { id: "experiment", title: "Experiment", hint: "Rates, start and stop" },
+  { id: "run", title: "Live run", hint: "Watch it unfold" },
+  { id: "results", title: "Results", hint: "Saved runs, summarised" },
+  { id: "compare", title: "Compare", hint: "Runs side by side" },
+];
+
 function readHash(): { page: Page; arg: string | null } {
   const [, p, arg] = location.hash.split("/");
   return { page: PAGES.includes(p as Page) ? (p as Page) : "models", arg: arg ?? null };
+}
+
+/** True when the window is wide enough for the side bar (matches the CSS breakpoint). */
+function useWide(): boolean {
+  const q = "(min-width: 1100px)";
+  const [wide, setWide] = useState(() => window.matchMedia(q).matches);
+  useEffect(() => {
+    const m = window.matchMedia(q);
+    const on = () => setWide(m.matches);
+    m.addEventListener("change", on);
+    return () => m.removeEventListener("change", on);
+  }, []);
+  return wide;
 }
 
 export function App() {
@@ -37,6 +61,7 @@ export function App() {
   const [guide, setGuide] = useState<{ guide: Guide; step: number } | null>(null);
   const [guideBusy, setGuideBusy] = useState(false);
   const [guideError, setGuideError] = useState("");
+  const wide = useWide();
 
   useEffect(() => {
     const onHash = () => {
@@ -158,25 +183,41 @@ export function App() {
   return (
     <Ctx.Provider value={state}>
       <a className="skip" href="#main">Skip to content</a>
-      <Tabs className="app" selectedKey={page} onSelectionChange={(k) => go(k as Page)} keyboardActivation="manual">
+      <Tabs className="app" orientation={wide ? "vertical" : "horizontal"} selectedKey={page} onSelectionChange={(k) => go(k as Page)} keyboardActivation="manual">
         <header className="topbar">
           <div className="brand">
-            <h1>UNDE</h1>
-            <span>Network Dynamics Engine</span>
+            <Logo />
+            <div className="brand-text">
+              <h1>UNDE</h1>
+              <span>Network Dynamics Engine</span>
+            </div>
           </div>
+          <span className="nav-label" aria-hidden="true">Your workflow</span>
           <TabList className="nav" aria-label="Sections">
-            <Tab id="models"><span className="step">1</span>Models{modelName && <span className="ctx">{modelName}</span>}</Tab>
-            <Tab id="network"><span className="step">2</span>Network{netLabel && <span className="ctx">{netLabel}</span>}</Tab>
-            <Tab id="experiment"><span className="step">3</span>Experiment</Tab>
-            <Tab id="run"><span className="step">4</span>Live run</Tab>
-            <Tab id="results"><span className="step">5</span>Results</Tab>
-            <Tab id="compare"><span className="step">6</span>Compare{nCompare > 0 && <span className="ctx">{nCompare} chosen</span>}</Tab>
+            {STEPS.map((s, i) => {
+              const ctx = s.id === "models" ? modelName : s.id === "network" ? netLabel : s.id === "compare" && nCompare > 0 ? `${nCompare} chosen` : "";
+              const done = page !== s.id && ((s.id === "models" && !!model) || (s.id === "network" && !!network) || (s.id === "experiment" && !!request) || (s.id === "run" && !!job));
+              return (
+                <Tab key={s.id} id={s.id} data-done={done || undefined}>
+                  <span className="step">{done ? <Check /> : i + 1}</span>
+                  <span className="tab-text">
+                    <span className="tab-title">{s.title}</span>
+                    {ctx ? <span className="ctx">{ctx}</span> : <span className="hint" aria-hidden="true">{s.hint}</span>}
+                  </span>
+                </Tab>
+              );
+            })}
           </TabList>
-          <Button className="btn small" onPress={() => setGuidesOpen(true)}>Guides</Button>
-          <Button className="btn small" onPress={() => state.explain(explainDefault())}>? Explain</Button>
-          <Button className="btn small" onPress={toggleTheme} aria-label={`Switch to ${theme === "light" ? "dark" : "light"} theme`}>
-            {theme === "light" ? "☾ Dark" : "☀ Light"}
-          </Button>
+          <div className="tools">
+            <div className="help-card">
+              <p className="help-text">New here? A guide sets up a real experiment with you, one step at a time.</p>
+              <Button className="btn small" onPress={() => setGuidesOpen(true)}><Compass />Guides</Button>
+            </div>
+            <Button className="btn small" onPress={() => state.explain(explainDefault())}><span className="q">?</span> Explain</Button>
+            <Button className="btn small icon-only" onPress={toggleTheme} aria-label={`Switch to ${theme === "light" ? "dark" : "light"} theme`}>
+              {theme === "light" ? <Moon /> : <Sun />}<span className="theme-word">{theme === "light" ? "Dark" : "Light"}</span>
+            </Button>
+          </div>
         </header>
         <main id="main" tabIndex={-1}>
           {guide && (

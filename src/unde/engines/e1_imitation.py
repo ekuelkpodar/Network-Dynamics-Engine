@@ -27,6 +27,14 @@ no work; a change of opinion updates the neighbours' counts.
   is an exact simulation of the Markov process in which every node changes at
   rate ``copy_rate * f(x) + noise (+ bias_rate)``.
 
+Majority vote (``majority_noise`` given, random-sequential clock): the node
+chosen in an elementary step changes opinion with probability p if fewer than
+half of its neighbours disagree with it, 1 - p if more than half do, and 1/2
+if exactly half do; see :func:`majority_flip_probability`.  With p > 0 every
+configuration can change, so the run has no end state and needs a time limit;
+with p = 0 it is absorbed when every node agrees with more than half of its
+neighbours.
+
 A run is cut into steps of one unit of time (the last one shorter, to end at
 ``max_time``).  Because waiting times are exponential, the event pending at
 the end of a step can be forgotten and drawn again.  The run is *absorbed*
@@ -139,6 +147,32 @@ def _run(  # type: ignore[no-untyped-def]
                 _flip(i, indptr, indices, codes, up, ic, is_biased)
 
 
+@njit(cache=True, nogil=True)
+def majority_flip_probability(disagree: int, k: int, p: float) -> float:
+    """The probability that a consulting node with ``k`` neighbours, ``disagree``
+    of which hold the other opinion, changes opinion under the majority vote
+    with noise ``p``: p if it agrees with the majority, 1 - p if it does not,
+    1/2 on a tie (also for a node without neighbours)."""
+    if 2 * disagree < k:
+        return p
+    if 2 * disagree > k:
+        return 1.0 - p
+    return 0.5
+
+
+@njit(cache=True, nogil=True)
+def _run_majority(indptr, indices, codes, up, ic, is_biased, rng, attempts, p):  # type: ignore[no-untyped-def]
+    """``attempts`` elementary steps of the majority vote with noise ``p``."""
+    n = codes.shape[0]
+    for _ in range(attempts):
+        i = randint(rng, n)
+        k = indptr[i + 1] - indptr[i]
+        disagree = up[i] if codes[i] == 0 else k - up[i]
+        if uniform(rng) < majority_flip_probability(disagree, k, p):
+            _flip(i, indptr, indices, codes, up, ic, is_biased)
+    ic[ATTEMPTS] += attempts
+
+
 def _whole_nodes(spec: ModelSpec, name: str, value: Any, n: int | None) -> NDArray[np.int64]:
     """A parameter that lists node numbers, checked."""
     arr = np.atleast_1d(np.asarray(value, np.float64))
@@ -168,6 +202,8 @@ class ImitationEngine(SteppedEngine):
             raise ValueError(f"{spec.id}: {rule.panel} must be greater than 0")
         if rule.biased_nodes is not None:
             _whole_nodes(spec, rule.biased_nodes, params[rule.biased_nodes], None)
+        if rule.majority_noise is not None and not 0.0 <= float(params[rule.majority_noise]) <= 1.0:
+            raise ValueError(f"{spec.id}: {rule.majority_noise} is a probability, between 0 and 1")
 
     def _check(self, spec: ModelSpec, graph: Any, params: dict[str, Any], rule: Any) -> dict[str, Any]:
         assert isinstance(rule, ImitationRule)
@@ -193,11 +229,22 @@ class ImitationEngine(SteppedEngine):
             "copy": value(rule.copy_rate, 1.0), "q": value(rule.panel, 1.0),
             "e": value(rule.flip_on_split, 0.0), "noise": value(rule.noise, 0.0),
             "bias": value(rule.bias_rate, 0.0), "biased": biased, "is_biased": is_biased,
+            "majority": None if rule.majority_noise is None else float(params[rule.majority_noise]),
         }
 
     def requires_max_time(self, rule: Any) -> bool:
-        """With spontaneous changes of opinion there is no state the run can end in."""
-        return isinstance(rule, ImitationRule) and rule.noise is not None
+        """With spontaneous changes of opinion, or a majority vote with noise,
+        there is no state the run can end in."""
+        return isinstance(rule, ImitationRule) and (rule.noise is not None or rule.majority_noise is not None)
+
+    @staticmethod
+    def _majority_settled(state: SteppedState) -> bool:
+        """Majority vote without noise: whether every node agrees with more than
+        half of its neighbours, so that no node can change any more."""
+        c, d = state.compiled.data, state.data
+        assert state.codes is not None
+        disagree = np.where(state.codes == 0, d["up"], c["degree"] - d["up"])
+        return bool(np.all(2 * disagree < c["degree"]))
 
     def state_names(self, rule: Any) -> tuple[str, ...]:
         assert isinstance(rule, ImitationRule)
@@ -241,6 +288,17 @@ class ImitationEngine(SteppedEngine):
                 if attempts <= 0:
                     state.time = float(stop.max_time)
                     return "time-limit"
+        if c["majority"] is not None:
+            if c["majority"] == 0.0 and self._majority_settled(state):
+                d["absorbed_at"] = state.time
+                return "absorbed"
+            _run_majority(c["indptr"], c["indices"], state.codes, d["up"], ic, c["is_biased"], d["rng"],
+                          attempts, c["majority"])
+            state.time = float(ic[ATTEMPTS]) / n
+            if c["majority"] == 0.0 and self._majority_settled(state):
+                d["absorbed_at"] = state.time
+                return "absorbed"
+            return None
         t, absorbed = _run(
             c["indptr"], c["indices"], state.codes, d["up"], ic, c["is_biased"], c["biased"],
             d["rng"], c["continuous"], state.time, t_end, attempts,

@@ -4378,6 +4378,10 @@ BLOCKED.update(BLOCKED_ECONOMY)
 from .catalogue_points import POINTS_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *POINTS_SPECS)
+from .catalogue_points2 import BLOCKED_POINTS2, POINTS2_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *POINTS2_SPECS)
+BLOCKED.update(BLOCKED_POINTS2)
 from .catalogue_queues import BLOCKED_QUEUES, QUEUES_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *QUEUES_SPECS)
@@ -4438,6 +4442,10 @@ from .catalogue_ecology import BLOCKED_ECOLOGY, ECOLOGY_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *ECOLOGY_SPECS)
 BLOCKED.update(BLOCKED_ECOLOGY)
+from .catalogue_ecology2 import BLOCKED_ECOLOGY2, ECOLOGY2_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *ECOLOGY2_SPECS)
+BLOCKED.update(BLOCKED_ECOLOGY2)
 from .catalogue_streams import BLOCKED_STREAMS, STREAMS_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *STREAMS_SPECS)
@@ -4460,3 +4468,80 @@ SPECS = (*SPECS, *WIRELESS_SPECS)
 from .catalogue_neurons2 import NEURONS2_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *NEURONS2_SPECS)
+from .catalogue_spins import BLOCKED_SPINS, SPINS_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *SPINS_SPECS)
+BLOCKED.update(BLOCKED_SPINS)
+from .catalogue_automata import AUTOMATA_SPECS, BLOCKED_AUTOMATA  # noqa: E402
+
+SPECS = (*SPECS, *AUTOMATA_SPECS)
+BLOCKED.update(BLOCKED_AUTOMATA)
+from .catalogue_foodwebs import BLOCKED_FOODWEBS, FOODWEBS_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *FOODWEBS_SPECS)
+BLOCKED.update(BLOCKED_FOODWEBS)
+from .catalogue_roadflow import BLOCKED_ROADFLOW, ROADFLOW_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *ROADFLOW_SPECS)
+BLOCKED.update(BLOCKED_ROADFLOW)
+from .catalogue_chains import BLOCKED_CHAINS, CHAINS_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *CHAINS_SPECS)
+BLOCKED.update(BLOCKED_CHAINS)
+from .catalogue_oscillators3 import BLOCKED_OSCILLATORS3, OSCILLATORS3_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *OSCILLATORS3_SPECS)
+BLOCKED.update(BLOCKED_OSCILLATORS3)
+from .catalogue_spins2 import BLOCKED_SPINS2, SPINS2_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *SPINS2_SPECS)
+BLOCKED.update(BLOCKED_SPINS2)
+from .catalogue_media import BLOCKED_MEDIA  # noqa: E402
+
+BLOCKED.update(BLOCKED_MEDIA)
+from .catalogue_economy2 import BLOCKED_ECONOMY2  # noqa: E402
+
+BLOCKED.update(BLOCKED_ECONOMY2)
+from .catalogue_neural import BLOCKED_NEURAL, NEURAL_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *NEURAL_SPECS)
+BLOCKED.update(BLOCKED_NEURAL)
+from .catalogue_swarms2 import BLOCKED_SWARMS2  # noqa: E402
+
+BLOCKED.update(BLOCKED_SWARMS2)
+from .catalogue_lattices import BLOCKED_LATTICES, LATTICES_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *LATTICES_SPECS)
+BLOCKED.update(BLOCKED_LATTICES)
+from .catalogue_transport2 import BLOCKED_TRANSPORT2, TRANSPORT2_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *TRANSPORT2_SPECS)
+BLOCKED.update(BLOCKED_TRANSPORT2)
+from .catalogue_rumours import BLOCKED_RUMOURS, RUMOURS_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *RUMOURS_SPECS)
+BLOCKED.update(BLOCKED_RUMOURS)
+from .catalogue_aggregates import AGGREGATES_SPECS, BLOCKED_AGGREGATES  # noqa: E402
+
+SPECS = (*SPECS, *AGGREGATES_SPECS)
+BLOCKED.update(BLOCKED_AGGREGATES)
+from .catalogue_supply import BLOCKED_SUPPLY, SUPPLY_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *SUPPLY_SPECS)
+BLOCKED.update(BLOCKED_SUPPLY)
+from .catalogue_persuasion import BLOCKED_PERSUASION  # noqa: E402
+
+BLOCKED.update(BLOCKED_PERSUASION)
+from .catalogue_routing import BLOCKED_ROUTING  # noqa: E402
+
+BLOCKED.update(BLOCKED_ROUTING)
+from .catalogue_mechanics import BLOCKED_MECHANICS, MECHANICS_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *MECHANICS_SPECS)
+BLOCKED.update(BLOCKED_MECHANICS)
+from .catalogue_partners import BLOCKED_PARTNERS  # noqa: E402
+
+BLOCKED.update(BLOCKED_PARTNERS)
+from .catalogue_agents import BLOCKED_AGENTS  # noqa: E402
+
+BLOCKED.update(BLOCKED_AGENTS)

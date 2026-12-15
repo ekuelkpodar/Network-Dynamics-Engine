@@ -402,3 +402,68 @@ where each run ended.
 
 A PM-115 run that does not end early was measured by its package at 10.4 s
 for 1,000 nodes and 102,000 generations (one measurement, machine shared).
+
+## Models added in batch 17
+
+Same machine (4 cores, shared), machine otherwise idle, best of three runs
+(two for PM-219, one for PM-071). Single runs. Run lengths are the settings
+given, not a statement about where each run ended.
+
+| What | Time |
+|---|---|
+| PM-011 competitive SIS, random network of 400 nodes, both strengths above threshold, to time 80 | 0.043 s |
+| PM-087 Olami-Feder-Christensen, 35 x 35, defaults (10,000 earthquakes) | 0.063 s |
+| PM-056 coordination game, scale-free network of 10,000 nodes, defaults | 0.006 s |
+| PM-138 liquidity hoarding, scale-free network of 10,000 nodes, defaults | 0.008 s |
+| PM-237 self-organizing hierarchy, defaults (500 individuals, 100,000 steps) | 1.5 s |
+| PM-066 Ant System, defaults (4 x 4 towns) | 0.089 s |
+| PM-157 backpressure, 60 nodes, defaults, 2,000 slots | 1.9 s |
+| PM-281 ALOHA, defaults, 34,000 s | 0.009 s |
+| PM-289 belief propagation, tree of 1,000 nodes, one evidence node | 0.12 s |
+| PM-062 pulse-coupled oscillators, defaults, 20 cycles | 0.007 s |
+| PM-219 balanced network, defaults (10,000 units), 120 time units | 0.57 s |
+| PM-071 integrate-and-fire network, defaults (12,500 neurons), 200 ms | 3.7 s |
+
+## Models added in batch 18
+
+Same machine (4 cores, shared), machine otherwise idle, best of three runs.
+Single runs. Run lengths are the settings given, not a statement about
+where each run ended.
+
+| What | Time |
+|---|---|
+| PM-108 majority-vote with noise, 80 x 80 periodic lattice, q = 0.075, 1,000 steps | 0.12 s |
+| PM-180 elementary automaton, rule 110, ring of 100,000 sites, 1,000 steps | 0.33 s |
+| PM-161 random community, directed random network of 200 nodes, defaults, to time 40 | 0.061 s |
+| PM-280 Aw-Rascle, defaults (400 cells, 200 steps) | 0.044 s |
+| PM-171 Frenkel-Kontorova, defaults (400 atoms), 200 time units | 0.47 s |
+| PM-061 Stuart-Landau oscillators, defaults (800), 100 time units | 0.15 s |
+
+## Models added in batch 19
+
+Same machine (4 cores, shared), machine otherwise idle, best of three runs.
+Single runs, each ended at the time limit given.
+
+| What | Time |
+|---|---|
+| PM-032 Turing reaction-diffusion, ring of 20 cells, defaults, 400 time units | 0.53 s |
+| PM-032 Turing reaction-diffusion, 30 x 30 periodic lattice, defaults, 400 time units | 11.1 s |
+
+## Models added in batch 20
+
+Same machine (4 cores, shared), machine otherwise idle, best of three runs.
+Single runs. Run lengths are the settings given, not a statement about
+where each run ended.
+
+| What | Time |
+|---|---|
+| PM-034 advection, directed random network of 2,000 nodes, to time 10 | 0.026 s |
+| PM-100 two-factor worm, defaults, to time 80 | 0.097 s |
+| PM-259 Yule-Simon, defaults (100,000 steps) | 0.18 s |
+| PM-160 Levins patch occupancy, defaults, to time 300 | 0.055 s |
+| PM-309 macroparasite, defaults, to time 15 | 0.057 s |
+| PM-141 bullwhip, defaults (1,000 periods) | 0.0076 s |
+| PM-207 adaptive walk, defaults (N = 10) | 0.0065 s |
+| PM-098 ETAS, defaults, 35,064 days | 0.019 s |
+| PM-293 log-Gaussian Cox, defaults (65 x 65 grid) | 0.0085 s |
+

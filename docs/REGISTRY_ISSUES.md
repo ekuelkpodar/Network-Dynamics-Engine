@@ -12910,3 +12910,3013 @@ these are listed below and are not asserted by any test.
   `models/catalogue.py` (two lines) and `explain.py` (four lines).
 - The web interface needs no change: the three models run without a
   network.
+
+## 21. Found while extending the catalogue (batch 18)
+
+## 21.A spins package
+
+PM-108 (majority-vote with noise), PM-051 (Ising / Glauber dynamics) and
+PM-233 (Kawasaki spin exchange). PM-108 is implemented; PM-051 and PM-233
+are blocked because their sources could not be read.
+
+### 21.A.1 PM-108 Majority-vote with noise: implemented
+
+- **Source read.** M. J. de Oliveira, "Isotropic majority-vote model on a
+  square lattice", J. Stat. Phys. 66, 273–281 (1992), doi
+  10.1007/bf01060069. `source_access.json` lists no open copy; the
+  publisher's page answered a plain request with a cookie page instead of
+  the article. A copy of the printed article (9 pages, with the journal's
+  page numbers 273 to 281) was fetched by a plain request from a
+  third-party paper index
+  (scispace.com/pdf/isotropic-majority-vote-model-on-a-square-lattice-3nm1lfv2y7.pdf)
+  and read in full; Eqs. 1 and 2, which the text layer of the file loses,
+  were read from the page image.
+- **What is implemented.** Eq. 1 with the procedure of Sec. 3: one spin
+  chosen uniformly at random flips with probability
+  w = ½[1 − (1 − 2q) σ S(Σ neighbours)], S(0) = 0; that is, q when it
+  agrees with the majority of its neighbours, 1 − q when it does not, ½ on
+  a tie. N trials are one Monte Carlo step, the unit of the time axis.
+- **Engine.** The existing imitation rule (voter-type models, engine E1)
+  gained one optional field, `majority_noise`, and its engine one small
+  kernel; counters, series, scalars and start modes are shared with the
+  q-voter. No new rule kind and no new engine.
+- **Registry and source.** No disagreement: binary state, discrete time,
+  the noise q as the only parameter. The source defines the model on "a
+  regular lattice" for any choice of neighbourhood and studies the square
+  lattice with four neighbours and periodic boundaries. Eq. 1 is applied
+  here to the neighbours of a node on any undirected network without link
+  weights (the registry's static graph); on such a network a node can have
+  no neighbours, and Eq. 1 then gives a tie, so it changes with probability
+  ½. This is the literal reading of Eq. 1, not something the source
+  discusses.
+- **Defaults.** None. The source scans q from 0.03 to 0.12 and reports the
+  critical value 0.075 ± 0.001; it gives no single value to run with. The
+  source restricts q to [0, ½]; values up to 1 are accepted because Eq. 1
+  is defined for them (the source maps q > ½ to 1 − q by reversing one
+  sublattice).
+- **Checks.** (a) Eq. 1 against the engine's flip probability for every
+  neighbourhood of up to six neighbours. (b) The source's factor (1 − q)/q
+  between the closed path 1212 and its reverse (Sec. 1), with one and with
+  two down neighbours. (c) The sublattice transformation: every w
+  unchanged, and the staggered magnetization at q = 0.95 equal to the
+  magnetization at q = 0.05 in a simulation. (d) The distribution over all
+  64 configurations of a six-node network (degrees 0 to 3) after a number
+  of trials against the exact chain, for q = 0, 0.075, 0.3, 0.9. (e) The
+  stationary means of |m|, m² and m⁴ on the periodic 3 × 3 lattice against
+  the exact stationary distribution (512 configurations), to better than 1
+  per cent. (f) q = ½: uniform stationary distribution, and ⟨m²⟩ = 1/N on
+  a random network. (g) Published values at q = 0.075, runs of 10⁵ Monte
+  Carlo steps as in the source, four runs each: the cumulant is 0.6106 ±
+  0.0010 for L = 10 and 0.6150 ± 0.0033 for L = 20 (source: 0.61 ± 0.01);
+  the magnetization is 0.7005 ± 0.0019 for L = 10 and 0.6502 ± 0.0058 for
+  L = 20 (source: (0.94 ± 0.01) L^(−1/8), that is 0.7049 and 0.6464). The
+  test allows the source's error plus four standard errors. (h) Below and
+  above the critical noise (Fig. 2): at q = 0.05 the magnetization is
+  0.867 for L = 16 and 0.866 for L = 32; at q = 0.12 it is 0.104 for
+  L = 32 and 0.050 for L = 64, a ratio of 0.48 against the source's "1/L".
+- **Not reproduced (not attempted).** The fitted exponents ν, γ/ν and the
+  amplitudes of the susceptibility (Figs. 5 to 7), which need lattices up
+  to L = 80 with 9 × 10⁴ steps at many values of q. Outside the tests,
+  runs at q = 0.075 gave the cumulant 0.608 (L = 5) and 0.612 ± 0.008
+  (L = 40) and the magnetization 0.7636 (L = 5; source formula 0.7687) and
+  0.596 ± 0.012 (L = 40; 0.5927), all inside the source's errors. The
+  pair-approximation value q_c = 5/37 quoted in Sec. 1 comes from another
+  paper and was not derived.
+- **Misprints.** None found that affect the model. ("sublatices",
+  "differes", and "the skin and the source" for the sink, in Sec. 1.)
+- **A test of the package corrected by its author.** A side condition in
+  check (c) first demanded a magnetization above 0.9 at q = 0.05 on a
+  6 × 6 lattice, a guess; the measured value is 0.865 and the exact chain
+  on 3 × 3 gives 0.877. The condition now only says "ordered" (above 0.5).
+  A service case first expected a run without noise on a random graph to
+  end by itself; it need not (nodes whose neighbours stay evenly split, or
+  without neighbours, keep changing), and the case was moved to the
+  square lattice.
+- **Run time.** One run of 1000 Monte Carlo steps on an 80 × 80 lattice
+  (6.4 million trials): 0.23 s. 10⁵ steps on a 20 × 20 lattice: about 1 s.
+
+### 21.A.2 PM-051 Ising / Glauber dynamics: source not obtained; blocked
+
+The registry cites Glauber, "Time-dependent statistics of the Ising model",
+J. Math. Phys. 4, 294–307 (1963), doi 10.1063/1.1703954.
+`source_access.json` lists no open copy; OpenAlex, Unpaywall and Semantic
+Scholar list the article as closed, without a repository copy.
+
+Tried, each with one or two plain requests on 14 December 2026:
+
+- The publisher (pubs.aip.org, the article page and its PDF address): HTTP
+  403.
+- The OSTI record of the article (osti.gov/biblio/4695172): a catalogue
+  entry without full text.
+- Seven web searches. They found one third-party copy, a file on a
+  personal page at home.ustc.edu.cn (`~zegang/Ref/Project_Ising_model.pdf`):
+  the address now answers "404 Not Found". The Internet Archive's index
+  lists a snapshot of that file from February 2022, but web.archive.org is
+  not reachable from the session (the connection is reset by the session's
+  network rules); as instructed, it was not tried another way.
+- arXiv: the paper predates it, and no author's copy was found.
+
+Nothing was built. The model is among the most restated in the field, but
+every restatement is another text. If the owner supplies the paper, the
+single-spin-flip rule can very probably be added to the same imitation
+rule as PM-108 (a flip probability that depends on the neighbours' sum).
+
+### 21.A.3 PM-233 Kawasaki spin exchange: source not obtained; blocked
+
+The registry cites Kawasaki, "Diffusion constants near the critical point
+for time-dependent Ising models. I", Phys. Rev. 145, 224–230 (1966), doi
+10.1103/physrev.145.224. `source_access.json` lists no open copy; OpenAlex,
+Unpaywall and Semantic Scholar list the article as closed, without a
+repository copy.
+
+Tried on 14 December 2026: the publisher's addresses (link.aps.org,
+journals.aps.org): HTTP 403. Five web searches for an author's, repository,
+report-server or third-party copy found only the publisher's pages, index
+entries and later papers that restate the exchange rule; those are
+substitutes and were not used.
+
+Nothing was built. Note for when the paper is available: the registry
+classes the model under the discrete-state engine with "a walker or
+particle, not node states" (REGISTRY_ISSUES 4.2); an exchange of the states
+of two neighbouring nodes would need a pair update that the imitation rule
+does not have.
+
+### 21.A.4 Shared code touched by the package
+
+- `spec.py`: one optional field (`majority_noise`) on the existing
+  `ImitationRule`, one line in its validator, one paragraph in its
+  docstring.
+- `engines/e1_imitation.py`: `majority_flip_probability`, the kernel
+  `_run_majority`, a branch in `_step`, a parameter check, and
+  `requires_max_time` true for the majority vote. The existing kernel is
+  unchanged.
+- `explain_spins.py` existed already (random-field spins and threshold
+  units, an earlier batch) and is already hooked into `explain.py`; the text for
+  PM-108 was added to it, so `explain.py` is unchanged.
+- New modules: `models/catalogue_spins.py`, `analytic_spins.py`. One-line
+  hooks in `analytic.py` and `models/catalogue.py` (three lines).
+- The web interface needs no change: PM-108 runs on a network with one
+  parameter and a time limit, like the noisy voter model.
+## 21.B automata package
+
+Three rows: PM-180 (Elementary cellular automata, engine E1), PM-232
+(Domany–Kinzel automaton, engine E1) and PM-182 (Manna sandpile, engine E1).
+PM-180 was implemented from the published article, read in part in the scan
+on the author's own site. PM-232 and PM-182 are blocked: no copy of either
+letter could be read. The source-access list had no open copy for any of the
+three.
+
+### 21.B.1 PM-180 Elementary cellular automata: implemented; two published statements do not reproduce; three statements disagree with the paper's own tables
+
+Source read: Wolfram, "Statistical mechanics of cellular automata", Rev. Mod.
+Phys. 55(3), 601-644 (July 1983), the scan of the published article at
+https://www.stephenwolfram.com/publications/academic/statistical-mechanics-cellular-automata.pdf
+(the author's own site; it redirects to files.wolframcdn.com; 45 pages, 71 MB,
+no text layer, read page by page as images). The address first tried on
+content.wolfram.com answered 403 and was left. Read: pp. 601-608, 611-615 and
+621-623 (Sec. I, Sec. II, the first half of Sec. III, the first three pages
+of Sec. IV). Not read: pp. 609-610 (Fig. 8), pp. 616-620, the rest of
+Sec. IV, Sec. V and Sec. VI.
+
+- **Rule (Sec. II, Fig. 1).** Sites on a line with values 0 or 1; the
+  neighbourhood is the site and its two neighbours; all sites are updated at
+  once; the rule is an eight-digit binary number giving the new value for the
+  neighbourhoods 111, 110, 101, 100, 011, 010, 001, 000, quoted by its
+  decimal value. Implemented exactly so, as a new rule kind
+  `neighbourhood-table` of engine E1, for all 256 rules. The source restricts
+  most of its study to the 32 "legal" rules but shows illegal ones in Fig. 7;
+  none is refused.
+- **Boundaries (p. 607, Fig. 9, Sec. IV).** Periodic (a ring) and null (sites
+  beyond the ends held at 0). Both are implemented: `ring(n)` and `path(n)`.
+- **Registry against source.** The row claims static graphs in general
+  ("lattice or graph"). The source defines the model on a line, where a site
+  has a left and a right neighbour; nothing in the pages read defines it on a
+  general graph. The implementation is restricted to a ring or an open chain
+  whose nodes are numbered along the line, and refuses any other network. The
+  row's "Interaction order: Group" and "Deterministic" agree with the source
+  (the only randomness is the disordered starting configuration).
+- **Defaults.** `rule_number` = 90: the rule of Fig. 1, Fig. 2 and Eq. (2.1).
+  `density` = 0.5: Fig. 8 and p. 607. Both from the source.
+- **Chosen by the implementer.** (a) A run ends when a step changes no site;
+  the source's Fig. 3 stops at the first repeated configuration of any period,
+  which would need the whole history; only period 1 is detected. (b) The
+  default limit of 1000 time steps. (c) In the "random" start the count of
+  starting nodes of the general interface is not used; each site is 1 with
+  probability `density`, as the source's disordered configurations are. (d)
+  The scalar `mean_density` averages the T + 1 configurations of times 0 to
+  T; the source's time average on p. 613 is written (1/T) Σ from τ = 0 to T.
+- **Compared and asserted.** Fig. 1 (table of rule 90); Fig. 2 (one step of
+  rule 90, all 19 printed digits); all 256 rules against an independent
+  evaluation; Fig. 4 and Eq. (3.2) (rule 90 from one site is Pascal's
+  triangle modulo two, 2^#1(τ) ones) for 64 steps; rule 150 as the
+  coefficients of (x² + x + 1)^n modulo two for 40 steps; Eq. (3.1) for every
+  rule, exactly, over all configurations of a ring of 8; Eq. (3.3) for rule
+  90 at ρ0 = 0.2 for τ = 0..50 (24 rings of 20000 sites, every point within 5
+  standard errors); limiting density of rule 18: 0.2513 at t = 4000 on
+  200000 sites from ρ0 = 0.2 and 0.5 (source: 1/4; distance from 1/4
+  0.0058, 0.0027, 0.0013 at t = 200, 1000, 4000, falling as t^(-1/2) as the
+  source's kink argument says); rule 182: 0.7487 (source: 3/4); rule 22:
+  0.351 (source: 0.35 ± 0.02); rule 36 at ρ0 = 1/2: 0.0623 (source: about
+  1/16); rule 50: 0.500 (source: 1/2); rule 254: a site is still 0 after τ
+  steps with probability (1 − ρ0)^(2τ+1), exactly; rule 90 on a ring reaches
+  exactly 1/2 of the configurations for N = 7, 9 and 1/4 for N = 6, 8, 10;
+  rules 0 and 204 reach one and all configurations; Hamming distance of rule
+  90 equal to 2^#1(τ) for 100 steps; the 32 legal rules are those of Fig. 3
+  and the additive ones among them are 0, 90, 150, 204.
+- **Did not reproduce (not asserted).**
+  (1) p. 614: "asymptotic densities ρ∞ = 1/4 for the complex nonadditive
+  rules 146, 122, and 126". Rule 146 gives 0.2513 at t = 4000 (agrees). Rules
+  122 and 126 give 0.5015 and 0.5016 (ring of 100000, mean over t = 1500 to
+  3000, starting densities 0.1, 0.5 and 0.9; on 200000 sites at t = 4000:
+  0.5014 for both). The tables of rules 122 and 126 are unambiguous, so the
+  model stays; the explanation text says what the source states and what
+  runs give.
+  (2) Fig. 21 caption: the null configuration "occurs with the largest
+  probability ≃ 0.13" (ring of N = 10, rule 126, ten steps from the
+  equiprobable ensemble). Exact enumeration gives 124/1024 = 0.121 at every
+  time from 2 steps on (counted independently: the 122 rings with no three
+  equal values in a row, which become all 1 and then all 0, plus the two
+  uniform rings). It is the most probable configuration, as the caption
+  says. The test asserts 124 and does not assert 0.13.
+  (3) p. 622: for rule 126 the Hamming distance after a change of one site
+  "tend[s] at large τ to the form H_τ ≃ τ". Measured over 40 random starts on
+  a ring of 2001: the difference had died out in 12 of them by τ = 200; among
+  the other 28 the mean distance at τ = 200 is then about 168 (derived as
+  117 × 40/28, not measured separately); the mean over all
+  40 was 56 at τ = 100 and 117 at τ = 200. Linear growth is seen; the factor
+  1 is not. Asserted only loosely (between 0.5 τ and 1.5 τ among the pairs
+  still apart).
+- **Statements that disagree with the paper's own tables (misprints or loose
+  wording; the tables were followed).**
+  (1) p. 603, as read from the scan: "rule 18 is equivalent to s+ = s ∨ (s− ⊕
+  s+) ..., rule 22 to s+ = s ∨ (s− ∧ s+)". Neither expression gives the
+  table of that rule number (the first is the table of rule 222, the second
+  of rule 236; reading the second operator as ⊕ gives rule 108, not 22). Rule 18 (00010010) is "not s, and exactly one neighbour"; rule 22
+  (00010110) is "exactly one of the three". An overbar or operator may be
+  lost in print or scan. The forms printed for rules 54, 90 and 150 agree
+  with their tables.
+  (2) p. 613: "For rule 4, the final density is equal to the initial density
+  of 101 sequences, so that ρ∞ = ρ0²(1 − ρ0)". Rule 4 is 00000100: only 010
+  gives 1, so the final density is that of 010 sequences, ρ0(1 − ρ0)². Exact
+  enumeration on a ring of 12 confirms ρ0(1 − ρ0)² at ρ0 = 0.2, 0.5, 0.7; the
+  printed form agrees only at ρ0 = 1/2.
+  (3) p. 623: "Rule 4 generates only those configurations in which no two
+  adjacent sites have the same value." Exact: it reaches exactly the
+  configurations in which no two adjacent sites both have value 1.
+- **Not implemented.** Sec. V (more than two values, larger neighbourhoods,
+  two dimensions): not read. Detection of cycles longer than 1.
+- **Run time.** Ring of 100000 sites, rule 110, 1000 time steps: 0.34 s.
+
+### 21.B.2 PM-232 Domany–Kinzel automaton: blocked, source not readable
+
+Source of the row: Domany, Kinzel, "Equivalence of Cellular Automata to
+Ising Models and Directed Percolation", Phys. Rev. Lett. 53(4), 311-314
+(1984), doi 10.1103/PhysRevLett.53.311.
+
+- The source-access list, OpenAlex, Unpaywall and Semantic Scholar give it as
+  closed, with no repository file. There is no arXiv version (1984).
+- doi.org and journals.aps.org/prl/pdf/... answered 403 to a plain request.
+- A web search named one copy, a file on a teaching platform of the
+  University of Florence (e-l.unifi.it/mod/resource/view.php?id=382098). A
+  plain request got 404. It is a course copy, not an author's or a
+  repository copy; nothing more was tried.
+- Openly available: other papers that restate the automaton, among them the
+  review that is the source of PM-075 (Hinrichsen 2000, Eqs. 82-84), whose
+  update rule is already in `analytic.domany_kinzel_probabilities`. These are
+  different papers and were not used.
+- Nothing was implemented. If the owner supplies the letter, or approves the
+  review as the source, the model is a probabilistic table on the same line
+  of sites as PM-180.
+
+### 21.B.3 PM-182 Manna sandpile: blocked, source not readable
+
+Source of the row: Manna, "Two-state model of self-organized criticality",
+J. Phys. A: Math. Gen. 24(7), L363-L369 (1991), doi
+10.1088/0305-4470/24/7/009.
+
+- The source-access list, OpenAlex, Unpaywall and Semantic Scholar give it as
+  closed, with no repository file. There is no arXiv version (1991).
+- doi.org and iopscience.iop.org/article/.../pdf answered 403.
+- The author's page at bose.res.in lists the letter in its publication lists
+  without a file. (That host's robots.txt disallows automated access; this
+  was seen only after the directory listing and three list pages had been
+  fetched. Nothing else was fetched from it.)
+- Openly available: other papers that restate the model (the author's 1999
+  review arXiv cond-mat/9908316; papers by others). Different papers, not
+  used.
+- Nothing was implemented.
+## 21.E foodwebs package
+
+### 21.E.1 PM-161 Generalized Lotka–Volterra community: implemented as the source's linear model
+
+- **Source read.** R. M. May, "Will a large complex system be stable?",
+  Nature 238, 413-414 (18 August 1972), doi 10.1038/238413a0: the published
+  letter, as a scan of the two journal pages kept among the seminar papers
+  of a faculty page of MIT (`www.mit.edu/~kardar/research/seminars/
+  Populations/papers/May1972.pdf`). OpenAlex, Unpaywall and Semantic
+  Scholar list no open copy; the publisher's page was not requested. The
+  copy is neither the publisher's nor an author's; it is the printed text.
+  All of it was read: the text layer (OCR) and both pages as images; the
+  equations were read from the images, because the text layer garbles
+  exponents and puts the equations out of order. For the owner to accept or
+  reject, as in D-045.
+- **Registry against source.** The registry names the row "Generalized
+  Lotka–Volterra community", with the mechanism "species abundances coupled
+  through an interaction matrix" and the parameters "growth rates r,
+  interaction matrix A". The source has no Lotka–Volterra equations, no
+  abundances and no growth rates. It says the populations "may obey some
+  quite nonlinear set of first-order differential equations", which it does
+  not write down, and studies only the linearisation near an equilibrium:
+  dx/dt = A x for the disturbances x (Eq. 1), A = B − I with B a random
+  matrix (Eq. 2). The source is clear, so it wins: the linear model is
+  implemented, under the name "Random community stability (May)". No
+  Lotka–Volterra model was invented. If the owner wants the generalized
+  Lotka–Volterra equations themselves, the row needs another source.
+- **What is implemented.** One disturbance per node; diagonal of A equal to
+  −1; an element b_jk for every link from k to j, drawn once per
+  realisation with mean zero and mean square α², then fixed. The registry
+  claims a static network and the source's own words are that "a diagram of
+  the trophic web immediately determines which a_jk are zero", so the
+  network gives the pattern of B. On the library's directed random network
+  (every possible directed link present with probability C) this is exactly
+  the source's ensemble of connectance C.
+- **Wording slip in the source.** P. 414: the distribution "has mean value
+  zero and mean square value α". Eqs. 3-7, and the sentence "α²C plays the
+  role previously played by α²", need the mean square to be α² (α the root
+  mean square). Implemented so; with it the transition is found where
+  Eqs. 5-6 put it.
+- **Left open by the source, chosen here.** (1) The distribution of the
+  elements: "some statistical distribution", none named. Three are offered
+  (normal, the default; uniform; two values ±α); the transition is at the
+  same place for all three. (2) The source says a pair of species
+  "will interact" with probability C and also that each matrix element is
+  drawn with probability C; the second, which is the stated rule of the
+  matrix, is what a directed network gives. On an undirected network both
+  elements of a linked pair are present, with separate strengths: that is
+  a different ensemble from the source's, and the explanation says so.
+  (3) The initial disturbances: the source integrates nothing; independent
+  standard normal numbers are used, or given values. (4) The default
+  α = 1/√3: the source gives no value for its own ensemble; this is the
+  value it quotes for Gardner and Ashby's computations.
+- **Central result reproduced.** Measured with the engine's own drawing
+  routine (scratch script, not in the repository; normal distribution,
+  connectance 1 unless stated): the critical value of α√(nC) of single
+  draws had 10th percentile, median and 90th percentile 0.947, 1.080, 1.211
+  at n = 50 (400 draws); 0.961, 1.041, 1.119 at n = 100 (300); 0.967,
+  1.018, 1.075 at n = 200 (200); 0.983, 1.014, 1.043 at n = 400 (100);
+  0.975, 1.016, 1.049 at n = 400 with C = 0.2 (100); 0.988, 1.007, 1.021 at
+  n = 800 (40). Uniform and two-point distributions at n = 200: medians
+  1.024 and 1.023. The transition is at α√(nC) = 1 and sharpens with n, as
+  Eqs. 3-6 say.
+- **Published statements not asserted in a test.** (1) "The relative width
+  of the transition region scales as n^(−2/3)": the 10-to-90 per cent
+  widths above (0.244, 0.152, 0.106, 0.060, 0.032 for n = 50 to 800) fall
+  as about n^(−0.73) over this range, by a straight-line fit of the two
+  ends. That is near the stated exponent, but the widths at n = 400 and 800
+  rest on 100 and 40 draws and the fit is rough; no test asserts the
+  exponent. (2) The agreement "not more than 30% discrepant even for
+  n = 4" with Gardner and Ashby, and the example of 12 species in three
+  blocks (35 per cent stable), use numbers of Gardner and Ashby's paper,
+  whose model differs (diagonal −0.55 on average) and is not specified in
+  the source; neither was attempted.
+- **Engine.** A new system `random-community` of the existing `ode` rule
+  on engine E4, in `engines/e4_foodwebs.py`. Because the equations are
+  linear the solution can shrink or grow by any factor, and an absolute
+  tolerance would lose it; the system therefore uses the engine's existing
+  `advance` hook: it holds a vector of length 1 and the logarithm of the
+  length, and integrates pieces with DOP853 at the engine's tolerances. One
+  small general addition to `e4_ode.py`: a field `directed` of a system and
+  `OdeEngine.allows_directed`, because until now no system of this engine
+  ran on a directed network (every other system keeps the default, false).
+- **Limits.** At most 5000 species and 2,000,000 interactions; a run ends
+  with size-limit when the length of the disturbance reaches 10¹², or after
+  20,000 integrated pieces (a time of about 100,000 divided by the largest
+  rate of the matrix); the leading eigenvalue is put in the summary up to
+  400 species; the drawn strengths are listed up to 200,000 interactions.
+- **Checks.** The run against SciPy's matrix exponential of the matrix it
+  lists (to 10⁻⁸, also where the solution has shrunk by e⁻²⁰); the closed
+  form for two species with strengths ±α (growth at α − 1 or a shrinking
+  rotation); no links (decay at rate 1, exact in the logarithm down to
+  e⁻²⁰⁰⁰); mean, sign balance and mean square of the drawn strengths for
+  the three distributions; Eqs. 5-6 at n = 400, C = 0.25 (12 draws at
+  α√(nC) = 0.8 all stable, 12 at 1.2 all unstable, eigenvalues computed in
+  the test); Eq. 7 (C = 0.5 against C = 0.125 at equal α²C: equal mean
+  leading eigenvalue within four standard errors); the late growth rate of
+  a run against the leading eigenvalue; the transition for the uniform and
+  two-point distributions.
+- **Run time.** 200 species, 3966 interactions, time 40: 0.43 s. 5000
+  species, 499,582 interactions, time 50: 3.8 s.
+
+### 21.E.2 PM-202 Rosenzweig–MacArthur predator–prey: blocked
+
+The registry's source is M. L. Rosenzweig, R. H. MacArthur, "Graphical
+representation and stability conditions of predator-prey interactions",
+The American Naturalist 97(895), 209-223 (1963), doi 10.1086/282272. It
+could not be read:
+
+- journals.uchicago.edu answered a plain request for the PDF with HTTP 403;
+- JSTOR (stable/2458702) answered with an automated-access check page,
+  which was not worked around;
+- OpenAlex, Unpaywall and Semantic Scholar list the paper as closed, with
+  no repository copy; two requests to CORE's search timed out;
+- web searches found no author's or institutional copy. What they offer is
+  other texts: H. L. Smith's lecture notes "The Rosenzweig-MacArthur
+  predator-prey model", Noy-Meir (1975), and later papers. These are
+  different works and were not used.
+
+Nothing was implemented. Note for whoever unblocks it: the search results
+quote the abstract as describing a graph of predator against prey
+densities from which stability is predicted, so the paper may not contain
+the pair of equations with logistic growth and a saturating functional
+response that now carries the authors' names; the registry row
+("saturating consumption; growth rate, carrying capacity, attack rate,
+handling time") describes that later form. This could not be checked. To
+unblock: the paper from the owner.
+
+### 21.E.3 PM-203 Allometric trophic network: blocked
+
+The registry's source is U. Brose, R. J. Williams, N. D. Martinez,
+"Allometric scaling enhances stability in complex food webs", Ecology
+Letters 9(11), 1228-1236 (2006), doi 10.1111/j.1461-0248.2006.00978.x. It
+could not be read:
+
+- onlinelibrary.wiley.com answered a plain request for the PDF with HTTP
+  403;
+- OpenAlex, Unpaywall and Semantic Scholar list the paper as closed, with
+  no repository copy; the record of TU Darmstadt's repository that OpenAlex
+  names has no file;
+- a web search found one copy, on the wiki of the Santa Fe Institute
+  (`wiki.santafe.edu/images/archive/1/1d/20070606150408!Brose_et_al_2006_
+  Ecol_Lett.pdf`). Several plain requests to that host (two paths, HTTP/1.1,
+  TLS 1.2 as the highest version) were all reset during the TLS handshake;
+  the unencrypted address is not served by the session's proxy (503). A
+  summarising page reader was not used on it, since its answer would not
+  be a reading of the source;
+- two further web searches found no other copy. Later papers that restate the model (the bioenergetic model
+  of Yodzis and Innes, Williams and Martinez 2004, and others) are
+  different works and were not used.
+
+Nothing was implemented. To unblock: the paper from the owner, or a
+session that can reach the Santa Fe copy.
+
+### 21.E.4 Shared code touched by the package
+
+- `spec.py`: one name added to the systems of the existing `ode` rule
+  (`random-community`) and one entry in its docstring.
+- `engines/e4_ode.py`: the field `directed` of `OdeSystem` (default
+  false) and the method `allows_directed` of the engine, which reads it.
+- New modules: `engines/e4_foodwebs.py`, `models/catalogue_foodwebs.py`,
+  `explain_foodwebs.py`, `analytic_foodwebs.py`.
+- One-line hooks in `engines/__init__.py` and `analytic.py`; three lines at
+  the end of `models/catalogue.py`; `explain.py` (seven lines);
+  `api/checks.py` (two lines).
+- The web interface needs no change: the model runs on any network without
+  weights; the directed random network of the network builder is the
+  source's ensemble.
+## 21.F roadflow package
+
+Three models of traffic on a road as a continuum: PM-152 Kinematic wave
+(LWR), PM-153 Cell transmission model, PM-280 Aw-Rascle-Zhang traffic.
+`source_access.json` lists all three sources as closed. One was read as
+the authors' preprint and is implemented; two could not be read and are
+blocked. All requests were plain (no browser or crawler identification),
+on 14 December 2026.
+
+### 21.F.1 PM-152 Kinematic wave (LWR): blocked, the source could not be read
+
+- **Source.** Lighthill and Whitham, "On kinematic waves II. A theory of
+  traffic flow on long crowded roads", Proceedings of the Royal Society A
+  229 (1178), 317-345 (1955), doi 10.1098/rspa.1955.0089.
+- **What was tried.** The publisher's PDF address answers HTTP 403 with an
+  automated-access check ("Just a moment..."). OpenAlex, Unpaywall and
+  Semantic Scholar list no open copy. The paper was reprinted in Highway
+  Research Board Special Report 79 (1964), which the Transportation
+  Research Board has online
+  (`onlinepubs.trb.org/Onlinepubs/sr/sr79/79-002.pdf`); that server closed
+  the connection without an answer at every attempt (five, over about
+  fifteen minutes, with two clients). An archive snapshot of the same file
+  was refused by the session's permission system and was not tried another
+  way. The paper predates preprint servers; no author copy was found.
+- **Not used.** Richards (1956), Whitham's book and later reviews state
+  the model, and the equation is quoted as Eq. 1.1 of the source of PM-280;
+  these are other texts and were not used.
+- **To unblock.** Supply the paper, or allow the reprint in Special
+  Report 79 to be used (it is the same text, reprinted with permission;
+  whether it is complete was not seen). Note for whoever implements it:
+  the model is one conservation law on a road, with no network; the
+  registry's "static graph" would not be used.
+
+### 21.F.2 PM-153 Cell transmission model: blocked, the source could not be read
+
+- **Source.** Daganzo, "The cell transmission model: a dynamic
+  representation of highway traffic consistent with the hydrodynamic
+  theory", Transportation Research Part B 28(4), 269-287 (1994), doi
+  10.1016/0191-2615(94)90002-7.
+- **What was tried.** The publisher's page answers HTTP 403. The author's
+  report versions are in the University of California eScholarship
+  repository: "The Cell Transmission Model. Part I: A Simple Dynamic
+  Representation of Highway Traffic" (UCB-ITS-PRR-93-7, item `0b6612tk`)
+  and an item under the title of the article (`9pz309w7`). Every address
+  of that repository (the item pages and the PDF files) answers HTTP 202
+  with an empty body and the header `x-amzn-waf-action: challenge`, an
+  automated-access check; it was not circumvented. (The same repository
+  could be read in batch 16, see 19.F.2.) A copy of the printed article in
+  a public code repository of the University of Antwerp
+  (`msdl.uantwerpen.be/git/jens/researchProject`, found by search) answers
+  HTTP 503 at every address of that service. The Institute of
+  Transportation Studies' own page for the article has the abstract only.
+  CORE did not answer; Semantic Scholar and OpenAlex list no other copy.
+  Archive snapshots were not tried (see 21.F.1).
+- **Not used.** The model is described in many later texts and in the
+  author's second paper (network traffic, 1995); these are other texts.
+- **To unblock.** Supply the article or the report UCB-ITS-PRR-93-7. If
+  the report is supplied, it should be confirmed that it is the same
+  paper: its title differs from the article's ("Part I: a simple dynamic
+  representation ..."), and the repository holds a second item under the
+  article's own title.
+
+### 21.F.3 PM-280 Aw-Rascle-Zhang traffic: implemented from the authors' preprint; no relaxation term; misprints
+
+- **Source and version.** Aw and Rascle, "Resurrection of 'second order'
+  models of traffic flow", SIAM Journal on Applied Mathematics 60(3),
+  916-938 (2000). The article is closed. Read in full: the authors'
+  preprint 1999-008 of the Conservation Laws Preprint Server
+  (`www.math.ntnu.no/conservation/1999/008.html`, PostScript, 28 pages,
+  title ending in a question mark, marked "To appear in SIAM Appl. Math.").
+  The text was extracted from the file; Greek letters are lost in the
+  extraction, so the equations of Sec. 2 were read from the page images.
+  Whether the printed article differs from the preprint was not seen.
+- **What the source contains.** The equations, the solution of the Riemann
+  problem (two constant states) in five cases, and a discussion of
+  stability near the vacuum. It contains no numerical example, no
+  parameter value, no computed figure (all figures are sketches without
+  scales) and no network.
+- **Registry and source.**
+  - The registry lists "pressure function, relaxation time" as key
+    parameters. The source has no relaxation: "Assuming no diffusion and -
+    in this paper - no relaxation" (Sec. 1), and Sec. 5 only proposes a
+    term (V(ρ) - v)/τ for later work, without giving V. The model without
+    relaxation is implemented; there is no relaxation time.
+  - The registry's name includes Zhang. The cited source is Aw and Rascle
+    alone; Zhang's paper (2002) was not read. The registry's name is kept
+    as the model's name.
+  - The registry files the model on a static graph. The source has one
+    road and no network; the model runs without a network.
+  - The registry says "continuous time, continuous state": the model is a
+    pair of partial differential equations in space and time. What the
+    engine runs is a discretisation (below).
+- **What is implemented.** Eq. 2.10 with p(ρ) = ρ^γ (Eq. 2.2) for Riemann
+  data, the only initial condition the source treats. The exact solution
+  (Sec. 3, Cases 1 to 5) is in `unde.analytic` (`aw_rascle_riemann` and
+  others). The engine advances cell averages with the Godunov scheme,
+  which the source names in Sec. 4 ("construct an approximate solution by
+  using the Riemann Problem and taking averages, e.g. by the Godunov
+  scheme") without writing it out; the flux between two cells is that of
+  the exact solution of their Riemann problem.
+- **Chosen here (the source is silent).** All parameter defaults: γ = 1,
+  left state (0.4, 0.5), right state (0.6, 0.2) (a Case 1: shock at speed
+  -0.2, middle density 0.7, contact discontinuity at 0.2), 400 cells. The
+  road from -1/2 to 1/2, continued in the two states beyond its ends; the
+  time step 0.8 cell widths over the bound max(1, γ) v_m on the wave
+  speeds; the end of a run after cells / 2 steps (nothing that started at
+  the jump has then reached an end of the road); a cell below 10^-12 of
+  the larger initial density counted as empty; at most 20 000 cells.
+- **Checks.** The five cases by hand; the Rankine-Hugoniot relations
+  (Eq. 2.24) and the Lax inequalities (Eq. 2.28) for 200 random braking
+  cases; that the sampled exact solution conserves ρ and y in every wedge
+  a < x/t < b (an identity that uses Eq. 2.10 alone) for eight data sets;
+  the bounds of Eq. 4.4 and Principle C for 300 random data sets; the
+  perturbations (v), (vi) and (vii) of Sec. 4; one Godunov step by hand;
+  convergence of the engine to the exact solution; conservation of cars to
+  rounding; the invariant region at every step; the plateau and the
+  positions of the two fronts.
+- **Measured.** Mean distance of the density from the exact solution at
+  the end of a run, for 100, 400, 1600 and 6400 cells: default data
+  0.0032, 0.0015, 0.00063, 0.00031; the same with γ = 0.5: 0.0067, 0.0035,
+  0.0015, 0.00085; Case 2 (0.6, 0.2 | 0.3, 0.5): 0.0034, 0.0013, 0.00046,
+  0.00015; (0.9, 0.1 | 0.3, 0.6) with γ = 3: 0.016, 0.0094, 0.0052,
+  0.0026; Case 3 (0.3, 0.2 | 0.4, 0.9) with γ = 2: 0.014, 0.0054, 0.0018,
+  0.00060. Orders between 0.4 and 1, as expected of a first-order scheme
+  with a contact discontinuity. Only "falls at every refinement and by
+  more than half over a sixteenfold one" is asserted.
+- **A property of the scheme, not of the model.** In the cells over which
+  a contact discontinuity is smeared the computed velocity differs from
+  the velocity of the cars ahead, which the exact solution keeps: with
+  the left state (0.4, 0.5), right state (0.6, 0.7), γ = 1 the largest
+  velocity of a run is 0.74; next to an empty stretch (right velocity 1.2)
+  it is 1.62, close to the bound 1.8 of Eq. 4.4. The values stay inside
+  the invariant region, as the source says the Godunov scheme does. The
+  mean distance of the velocity from the exact solution does not always
+  fall from one grid to the next (γ = 0.5, default data: 1.03e-4 with 1600
+  cells, 1.07e-4 with 6400) and is not asserted.
+- **Misprints in the preprint** (none affects the implementation):
+  - Fig. 2 is captioned "for γ > 1" and the text below it says the
+    concavity "would be the opposite if γ > 1". The curve drawn (v = w -
+    ρ^γ, convex) is that of γ < 1, as in Fig. 8b ("0 < γ < 1"); one of the
+    two statements should read γ < 1.
+  - After Eq. 2.7: "the associated waves are contact discontinuities in
+    the former case, rarefactions or shocks ... in the latter case";
+    "former" (genuinely nonlinear) and "latter" (linearly degenerate) are
+    exchanged, as the next paragraph shows.
+  - Case 3 of Sec. 3: "the solution consists of a 1-shock connecting U- to
+    U0, followed by a fake vacuum wave"; it is a 1-rarefaction (the case
+    is "similar to Case 2", Fig. 8 and perturbation (i) of Sec. 4 say
+    rarefaction).
+  - Fig. 13 and Fig. 14 are captioned "Perturbation ... of M+ in Case 5";
+    the text treats them under Case 4.
+  - Reference 19 gives "Proc. Royal Soc. Edinburgh" for Lighthill and
+    Whitham; the journal is the Proceedings of the Royal Society of
+    London.
+- **Run time.** One run with the defaults (400 cells, 200 steps): 0.2 s.
+  20 000 cells: 2 ms per step, 10 000 steps.
+
+### 21.F.4 Shared code touched by the package
+
+- `spec.py`: one new rule kind, `RoadRiemannRule` (`road-riemann`), and
+  its name in the union of rules. No existing rule describes fields along
+  a road.
+- New modules: `engines/e4_roadflow.py`, `analytic_roadflow.py`,
+  `models/catalogue_roadflow.py`, `explain_roadflow.py`.
+- One-line hooks in `analytic.py`, `engines/__init__.py` (two lines),
+  `models/catalogue.py` (three lines) and `explain.py` (seven lines).
+- The web interface needs no change to run the model (it runs without a
+  network, like PM-279). It shows the series; the profile along the road
+  (node values 'density' and 'velocity' against 'position') is in the
+  result but the interface has no plot of node values against position
+  for a model without a network.
+## 21.D chains package
+
+Three rows: PM-171 implemented, PM-216 and PM-170 blocked because their
+sources could not be obtained.
+
+### 21.D.1 PM-171 Frenkel–Kontorova: implemented
+
+- **Source.** Braun and Kivshar, "Nonlinear dynamics of the
+  Frenkel-Kontorova model", Physics Reports 306, 1–108 (1998), the
+  registry's DOI. `source_access.json` lists no open copy and the
+  publisher's page did not give the PDF; the published article was read
+  from the first author's page at the Institute of Physics, Kiev
+  (`http://www.iop.kiev.ua/~obraun/myreprints/surveyfk.pdf`, 108 pages,
+  with text layer). It is a review. Read in full: Secs. 1 and 2
+  (pages 4–26), Secs. 5.1–5.2 and the paragraph on incommensurable chains
+  of Sec. 8; Figs. 3 and 6 and Eqs. 2.50, 2.62–2.67 and 2.79 were also
+  looked at as page images, because the text layer garbles formulas. Not
+  read: Secs. 3, 4, 5.3–5.5, 6 and 7; nothing of them is implemented.
+- **What is implemented.** The classical model of Sec. 2, which the review
+  states in full: the dimensionless Hamiltonian (Eq. 2.11), the equation of
+  motion (Eq. 2.13), the closed chain with p kinks (Eq. 2.15), and the
+  viscous friction of Eq. 5.7 without its random force. Not implemented:
+  temperature (the random force), external forces, free ends, other
+  substrate or spring potentials.
+- **Registry against source.** The row claims a static network; the model
+  is a chain, runs without a network, and the number of atoms is a
+  parameter. The row's key parameters are "spring constant, substrate
+  amplitude, period ratio". In the source's units the substrate amplitude
+  is scaled away (Eqs. 2.9–2.12) and g is the only parameter of the
+  equation. The source treats only the case in which the spring length
+  equals the substrate period (Sec. 2.1; Sec. 8 says so again), so there is
+  no period ratio; a different number of atoms and wells enters as the
+  number of kinks in the closed chain.
+- **Numbers of the source that were not reproduced** (none is asserted in
+  a test):
+  1. Sec. 2.4.3: "at g = 1 the PN frequency is calculated to be
+     ω_PN ≈ 0.18". The smallest eigenfrequency of the static kink at g = 1
+     is 0.2458, and a run with a kink displaced by 0.02 sites gives 0.2456
+     (the small difference is that of a pendulum at that amplitude). 0.18
+     would be the value at g of about 1.2.
+  2. Eq. 2.79 prints ω_PN² with the prefactor 2π⁶/3. Eqs. 2.74, 2.50 and
+     2.33 combined give 8π⁴ (ω_PN² = E_PN / 2m with E_PN of Eq. 2.50 and
+     m = 2/(π²√g)). At g = 1 the printed form gives 0.264, the combined one
+     0.291; neither is 0.18 nor the 0.2458 of the chain. Probably a
+     misprint; `fk_pn_frequency_bare` implements the combination and says
+     so.
+  3. Sec. 2.4.2: for √g = 0.75 a kink launched at 0.8 c "cannot propagate
+     through the lattice more than for two lattice spacings". Started as
+     the sine-Gordon kink of Eq. 2.31 with that velocity, the kink is
+     trapped after 6.8 sites (start midway between two atoms), 7.4 (a
+     quarter of a site on) or 7.7 (on an atom); the same on 400 and 1600
+     atoms. That it is trapped at once is reproduced and tested. The
+     statement is from Peyrard and Kruskal (1984), whose start may differ;
+     that paper is a different one and was not consulted.
+  4. Eq. 2.67 (energy of the saddle state for g < 1, after Furuya and
+     Ozorio de Almeida) as printed gives 2.300 at g = 0.05 where the saddle
+     state has 2.471, and for g → 0 it tends to 2 + (π² + 1) g / 2 where
+     an atom on top of the substrate with both springs stretched by π
+     gives 2 + π² g. Probably a misprint. Eq. 2.66 for the lowest state
+     agrees (0.897 against 0.900 at g = 0.05, 1.642 against 1.663 at
+     g = 0.1). Neither is implemented.
+- **Reproduced.** Fig. 6 (√g = 0.95, v0 = 0.8 c): mean velocity 0.14 c
+  over τ = 170–510, still above 0.10 c at τ = 1020–1190, the fall to the
+  second plateau between τ = 1190 and 1530, 0.08 c over τ = 1530–1700; the
+  figure shows v1 ≈ 0.14, v2 ≈ 0.08 and t2 ≈ 1350 (read off the figure).
+  A run to τ = 2500 on 4000 atoms ended at 0.067 c (the figure ends near
+  0.06 c).
+  The prefactor A = 712.26784 of Eq. 2.62: 712.06 from the barrier at
+  √g = 2, 2.5 and 3 in double precision (tested), and 712.27 from
+  √g = 5, 6 and 7 in 60-digit arithmetic (a scratch calculation with
+  another library, not in the repository). The "1.13 times" of the
+  sentence after Eq. 2.62 is A / 64π² = 1.128. At g = 4 the barrier of the
+  chain (6.25e-6) is still below the bare one of Eq. 2.50 (6.85e-6): the
+  ratio 1.13 is reached only for much larger g.
+- **Defaults.** g = 0.9025 and v = 0.8: caption of Fig. 6. start = kinks:
+  Sec. 2.4.1. η = 0: Eq. 2.13. Chosen here, with the reason in the spec:
+  400 atoms, one kink, position 49.5, Ω = 0.5, A = 0.01, mode 1.
+- **Limits.** At most 20 000 atoms and g up to 10⁴. A run needs a time
+  limit; the work is proportional to atoms × time × √(1 + 4g).
+- **Run time.** Default chain (400 atoms) for 200 time units: 0.5 s. The
+  run of Fig. 6 in the tests (1200 atoms, 1790 time units): 6 s.
+- **Shared code touched.** `spec.py`: one name added to the systems of the
+  existing `ode` rule (`frenkel-kontorova`) and one entry in its docstring.
+  No new rule kind, engine or hook. New modules: `engines/e4_chains.py`,
+  `models/catalogue_chains.py`, `explain_chains.py`, `analytic_chains.py`.
+  One-line hooks in `engines/__init__.py`, `analytic.py`,
+  `models/catalogue.py` (three lines) and `explain.py` (seven lines). The
+  web interface needs no change for the model to run (no network). It has
+  no view of the displacement of every atom along the chain, which is what
+  one would want to look at; the values are stored with a single run.
+
+### 21.D.2 PM-216 Toda lattice: blocked, source not obtained
+
+The registry's source is Toda, "Vibration of a chain with nonlinear
+interaction", J. Phys. Soc. Jpn. 22, 431–436 (1967),
+doi 10.1143/JPSJ.22.431. `source_access.json` lists no open copy.
+
+- `https://doi.org/10.1143/jpsj.22.431` leads to journals.jps.jp, which
+  answers a plain request with an automated-access check (HTTP 403, a
+  "Just a moment..." page). Not pursued (no disguised requests).
+- The J-STAGE record
+  (`https://www.jstage.jst.go.jp/article/jpsj1946/22/2/22_2_431/_article`)
+  shows the abstract; a request for its PDF is sent to a subscriber login.
+- OpenAlex, Unpaywall and Semantic Scholar list no open copy; two web
+  searches found none. There is no preprint of a 1967 paper.
+- A look-up of archive snapshots (archive.org) was refused by the
+  session's permission system and was not tried another way.
+
+Only the abstract was seen. Later papers, reviews and textbooks state the
+model, but they are different texts. Nothing was implemented.
+
+### 21.D.3 PM-170 Discrete nonlinear Schrödinger: blocked, source not obtained
+
+The registry's source is Eilbeck, Lomdahl and Scott, "The discrete
+self-trapping equation", Physica D 16, 318–338 (1985),
+doi 10.1016/0167-2789(85)90012-0. `source_access.json` lists no open copy.
+
+- The DOI leads to Elsevier's linking page; a plain request for the PDF at
+  sciencedirect.com is answered with HTTP 403.
+- OpenAlex and Semantic Scholar list no open copy; two web searches found
+  none.
+- The first author's page on the equation
+  (`https://www.macs.hw.ac.uk/~chris/dst/`) cites the paper and offers a
+  bibliography and scans of two other papers (conference papers of 1986 and
+  1987), not this one.
+- A search of osti.gov for a Los Alamos report version found only other
+  papers (among them a 1984 conference paper by the same three authors
+  with another title).
+- A look-up of archive snapshots was refused by the session's permission
+  system (the same request as in 21.D.2) and was not tried another way.
+
+Texts that state the equation and were seen in passing (the author's web
+page; the review by Eilbeck and Johansson, arXiv:nlin/0211049, which
+appeared in the search results and was not opened; Sec. 6.2 of the review
+read for PM-171, which was not read) are different texts and were not
+used. Nothing was implemented.
+## 21.C oscillators3 package
+
+PM-059 (Winfree), PM-061 (Stuart–Landau network) and PM-183 (coupled chaotic
+oscillators). PM-061 is implemented; PM-059 and PM-183 are blocked because
+their sources could not be read.
+
+### 21.C.1 PM-059 Winfree: blocked, source not accessible
+
+- **Source.** Winfree, "Biological rhythms and the behavior of populations of
+  coupled oscillators", J. Theor. Biol. 16, 15–42 (1967),
+  doi 10.1016/0022-5193(67)90051-3. `source_access.json` lists no open copy.
+- **What was tried (plain requests only).** The DOI resolves to
+  linkinghub.elsevier.com; the article's PDF address at sciencedirect.com
+  answered HTTP 403 and the publisher's text-mining address HTTP 400 (it
+  needs a key). OpenAlex, Unpaywall, Semantic Scholar and Europe PMC
+  (PMID 6035757) list no open copy and no repository copy. Four web searches
+  for the title, with and without phrases of the paper, found only the
+  publisher's page, PubMed and other papers.
+- **Not used.** Ariaratnam and Strogatz, "Phase diagram for the Winfree model
+  of coupled nonlinear oscillators" (arXiv:nlin/0012017), and later papers on
+  the model are open, but they are different papers that restate the model
+  with their own choice of pulse and response functions. No substitute is
+  approved, so nothing was implemented.
+
+### 21.C.2 PM-183 Coupled chaotic oscillators: blocked, source not accessible
+
+- **Source.** Pecora and Carroll, "Synchronization in chaotic systems", Phys.
+  Rev. Lett. 64, 821–824 (1990), doi 10.1103/PhysRevLett.64.821.
+  `source_access.json` lists no open copy.
+- **What was tried (plain requests only).** link.aps.org and journals.aps.org
+  (abstract and PDF addresses) answered HTTP 403. OpenAlex, Unpaywall,
+  Semantic Scholar and Europe PMC (PMID 10042089) list no open copy. Four web
+  searches, one with the first sentence of the abstract, found no copy on an
+  author's or institution's page.
+- **Not used.** Open texts by the same authors on the same subject were
+  found (Pecora, Carroll, Johnson, Mar, Heagy, "Fundamentals of
+  synchronization in chaotic systems, concepts, and applications", Chaos 7,
+  520 (1997), on a university page; Pecora and Carroll, "Synchronization of
+  chaotic systems", Chaos 25, 097611 (2015)); they are different papers. No
+  substitute is approved, so nothing was implemented.
+- **Note on the registry row.** The row's mechanism names "a drive signal or
+  diffusive coupling" and its substrates include multilayer and adaptive
+  networks. The abstract of the cited paper (the only part seen) speaks of
+  subsystems linked "with common signals", that is the drive–response
+  arrangement of two systems; whether the paper contains any network could
+  not be checked.
+
+### 21.C.3 PM-061 Stuart–Landau network: implemented, without a network
+
+- **Source read.** Matthews, Mirollo, Strogatz, "Dynamics of a large system
+  of coupled nonlinear oscillators", Physica D 52, 293–331 (1991),
+  doi 10.1016/0167-2789(91)90129-W. `source_access.json` lists no open copy.
+  The published article (a scan of the journal pages with a text layer,
+  39 pages) was fetched by a plain request from the third author's web page
+  (stevenstrogatz.com, article page "dynamics-of-a-large-system-of-coupled-
+  nonlinear-oscillators", which links the file) and read in full. The text
+  layer garbles the displayed equations; Table 1 and Eqs. 5.1, 6.1.12–6.1.14
+  and 7.7.6–7.7.7 were read from the page images, Fig. 7 was measured on the
+  page image.
+- **What is implemented.** Eq. 2.2: N oscillators z_j in the complex plane,
+  dz_j/dt = (1 − |z_j|² + iω_j) z_j + (K/N) Σ_i (z_i − z_j), with the
+  frequencies ω_j at the quantiles of one of the four distributions of
+  Table 1 and the three kinds of start of Sec. 3. A new system
+  `stuart-landau` of the existing differential-equation rule and engine; no
+  new rule kind, engine or hook.
+- **Registry and source.** (1) The registry calls the model a network and
+  lists static and multilayer substrates. The source defines it for
+  all-to-all coupling only (Sec. 8: "each oscillator is coupled equally to
+  all the others") and names coupling on a random net or a lattice as
+  another author's work and as future research. The model therefore runs
+  without a network; no network version was invented. (2) The registry's
+  key parameters are "ω, coupling K". In the source ω is not a free
+  parameter: the frequencies follow from the distribution, its width Δ and
+  N. The parameters are K, Δ, the distribution, N and the start. (3) The
+  registry's name suggests the general Stuart–Landau oscillator. The source
+  uses the normal form of the Hopf bifurcation "neglecting the term
+  corresponding to amplitude-dependent frequency" (Eq. 2.1), scaled so that
+  the limit cycle is the unit circle and the growth rate is 1; that is what
+  is implemented. The catalogue name is "Stuart–Landau oscillators
+  (all-to-all)".
+- **Numerical method.** The source used a fourth-order Runge–Kutta scheme
+  with a step of 0.25 (some results checked with 0.125). The engine's
+  adaptive scheme (DOP853, relative tolerance 1e-10) is used instead; the
+  model's equation is tested against Runge–Kutta of step 0.002 written in the
+  test.
+- **Limits.** At most 100 000 oscillators. The solver's steps shorten with
+  the fastest natural frequency, and the outermost Lorentzian quantiles grow
+  in proportion to N (255 Δ for N = 800), so the system drives the solver
+  itself (same scheme and tolerances), counts oscillator updates and ends a
+  run with the reason size-limit after 5e9 of them (a few minutes).
+- **Run time.** Default run (800 oscillators, 100 time units, locking):
+  0.3 s, 4.5e6 oscillator updates. Chaotic state for 500 time units: 0.6 s.
+  Lorentzian, 800 oscillators, 100 time units: 4.7 s.
+- **Defaults.** All from the source: K = 0.8, Δ = 0.4, uniform distribution
+  (caption of Fig. 1); N = 800 (Sec. 3); start at random in the square
+  |x| < 1, |y| < 1 (Sec. 3, initial condition (a); Fig. 1 starts off the
+  circle |z|² = 1 − K, which excludes (c)).
+- **Not reproduced: accuracy of the locking series (Eq. 7.7.6).** Sec. 7.7
+  says the three-term series Δ = K/2 + K²/12 + (7/72 − π/128)K³ gives the
+  boundary of frequency locking for the uniform distribution "correct to 1%
+  for any K up to 0.7, when compared with our numerical results". Here the
+  largest width at which a locked state exists (every oscillator on the
+  largest root of the cubic 7.1.5, the self-consistency sum 7.1.9 solved for
+  the N oscillators), as a fraction of the series, is 0.998, 0.995, 0.991,
+  0.985, 0.980, 0.974, 0.969 at K = 0.1, 0.2, …, 0.7 for N = 800, and 0.999,
+  0.992, 0.980, 0.970 at K = 0.1, 0.3, 0.5, 0.7 for N = 3200. For N = 800 the
+  linearisation about that state is stable up to the same widths, and runs
+  from the aligned start lock 0.4% below them and do not lock 0.4% above
+  them. The series is therefore within 1% up to about K = 0.3 and 2 to 3%
+  too high at K = 0.5 to 0.7. Whether the authors' simulations differed
+  (their step of 0.25, a hysteretic region near K = 0.5 that they mention)
+  cannot be told. The test asserts the series at K = 0.1, 0.2 and 0.3 only.
+- **Could not be followed: the comparison with Satoh (Sec. 8.2).** "when
+  n = 10 and Δ = 2/7, he found a sudden transition to locking at a coupling
+  strength corresponding to K = 0.580; our three-term power series (7.7.6)
+  predicts the onset of locking at K = 0.573". The series as printed gives
+  Δ = 0.328 at K = 0.573 and K = 0.509 at Δ = 2/7. Satoh's paper was not
+  read, so how his width and coupling translate is not known; nothing rests
+  on this.
+- **Reproduced.** Death boundary (Eq. 5.1) and the decay rate of R beyond it;
+  locked states of Figs. 2–3 against Eqs. 7.1.1–7.1.9; partial locking of
+  Fig. 7 (centroid at 0.370, figure 0.37; arc reaching x = 0.765 and
+  |y| = 0.574, figure 0.76 and 0.57); symmetric large oscillations of Fig. 8
+  (period 27.9; the figure shows half a cycle in eight snapshots 2 apart;
+  the text's "smaller than Δ by a factor of 3" is 3.3 here); radial
+  oscillations of Fig. 10 with the frequency of the unstable pair of the
+  linearised locked state; chaos at K = 0.8, Δ = 0.65 with a largest
+  Lyapunov exponent of 0.042 from three perturbations (source: "typically
+  around 0.04").
+
+### 21.C.4 PM-061: the factor of two of Sec. 3.7 holds only early in a run
+
+- Sec. 3.7, test (iii): "When the number of oscillators is increased from
+  800 to 3200, the amplitude of the motion of the centroid falls by a factor
+  of two for the incoherent state but remains constant for the chaotic
+  state."
+- Chaotic state (K = 0.8, Δ = 0.64): root-mean-square R 0.186 for 800 and
+  0.191 for 3200 oscillators (t = 100 to 600, three starts): constant, as
+  stated.
+- Incoherent state (K = 0.8, Δ = 0.76, the values of Fig. 5; the boundary of
+  Eq. 6.1.14 is at Δ = 0.713): over t = 20 to 100, the span of Fig. 5, the
+  root-mean-square R of 12 random starts is 0.071 for 800 and 0.034 for
+  3200, a factor of 2.10 ± 0.18. R keeps sinking slowly afterwards: over
+  t = 100 to 400 the factor is 1.89 ± 0.16, and over t = 300 to 1500 (eight
+  starts) 0.028 against 0.017, a factor of 1.6. Further from the boundary,
+  at Δ = 0.8, the factor is 1.64 ± 0.06 over t = 20 to 100 and 1.33 ± 0.04
+  over t = 100 to 400; at Δ = 0.85 and t = 300 to 1500 it is 1.4, and
+  12 800 oscillators give 0.012 where random phases alone would give
+  sqrt((1 − K)/N) = 0.004. The late motion of the centroid is slow (its
+  spectrum peaks at the lowest frequencies) and falls more slowly than
+  N^(-1/2).
+- The equation is not in doubt (it is tested against an independent
+  integration). The test asserts the factor of two over the span of Fig. 5
+  to within three standard errors, and that R falls with N; the later
+  factors are recorded here and in the notes of the model, not asserted.
+
+### 21.C.5 Shared code touched by the package
+
+- `spec.py`: one name added to the systems of the existing `ode` rule
+  (`stuart-landau`) and one entry in its docstring.
+- New modules: `engines/e4_oscillators3.py`, `models/catalogue_oscillators3.py`,
+  `explain_oscillators3.py`, `analytic_oscillators3.py`.
+- One-line hooks in `engines/__init__.py` and `analytic.py`, four lines in
+  `models/catalogue.py`, and seven lines in `explain.py`.
+- The web interface needs no change: the model runs without a network.
+
+## 22. Found while extending the catalogue (batch 19)
+
+## 22.A spins2 package
+
+Three models, all blocked because the cited source could not be read. All
+requests below were made on 14 December 2026. Nothing was built for any of
+them, and no shared code changed apart from four lines at the end of
+`models/catalogue.py` that add the reasons to `BLOCKED` (new module
+`models/catalogue_spins2.py`).
+
+Common to the three: the sources are articles of the American Physical
+Society from 1975 to 1984, older than arXiv. `source_access.json` lists no
+open copy of any of them. OpenAlex (`open_access`, `locations`) and Semantic
+Scholar (`openAccessPdf`) list each as closed, with the publisher's page as
+the only location. A query to the CORE index gave no usable answer (the reply
+was not the expected data), so CORE says nothing either way. Web searches
+turned up a full-text address for the Potts review on the publisher's
+text-mining server (`harvest.aps.org/v2/journals/articles/<doi>/fulltext`);
+one request for the three articles at that server was refused by the
+session's permission system (not by the server: the request was not sent),
+and, as instructed, the server was not tried another way. Whether it would
+have answered without an agreement with the publisher is not known.
+
+### 22.A.1 PM-177 Potts model: source not obtained; blocked
+
+The registry cites F. Y. Wu, "The Potts model", Rev. Mod. Phys. 54, 235–268
+(1982), doi 10.1103/RevModPhys.54.235.
+
+- The publisher (the doi address, which leads to link.aps.org, and
+  link.aps.org/pdf/...): HTTP 403 for both.
+- Four web searches (two standard, two extended). No author's page or
+  repository copy was found. Found: the publisher's text-mining address
+  (above, refused by the session); two uploads on scribd.com (its robots.txt
+  allows document pages and disallows downloads), requested once together
+  with a record at scienceopen.com: that request too was refused by the
+  session's permission system and was not tried another way.
+- The searches also show an erratum, Rev. Mod. Phys. 55, 315 (1983), which
+  would have to be read with the article.
+
+The row itself raises questions that only the text can settle and that were
+therefore not decided: the review is, by its abstract, about equilibrium
+properties (mean-field theory, duality, series, critical behaviour), while
+the row asks for a process in continuous time on engine E1; if the review
+states no dynamics, the row cannot be implemented from it as written.
+
+### 22.A.2 PM-178 Sherrington–Kirkpatrick spin glass: source not obtained; blocked
+
+The registry cites D. Sherrington and S. Kirkpatrick, "Solvable model of a
+spin-glass", Phys. Rev. Lett. 35, 1792–1796 (1975),
+doi 10.1103/PhysRevLett.35.1792.
+
+- The publisher (journals.aps.org/prl/pdf/...): HTTP 403.
+- The Oxford University Research Archive holds a record of the article
+  (ora.ox.ac.uk, uuid b49f66ed-823b-48f6-b9c2-2d7cc4dae1df): bibliographic
+  details and a pointer to the publisher's copy, no file.
+- A publication page of the second author's former employer
+  (researcher.draco.res.ibm.com), found by the searches: HTTP 404.
+- Four web searches (two standard, two extended). No author's copy. Found:
+  a listing at academia.edu, whose robots.txt disallows everything for
+  unnamed clients, so nothing was fetched from it; a listing at
+  researchgate.net (its robots.txt allows publication pages), whose request
+  was refused by the session's permission system and not tried another way.
+- The authors' own review "50 years of spin glass theory"
+  (arXiv:2505.24432) is open, but it is a different paper: a substitute.
+
+As for PM-177, the abstract describes an equilibrium calculation (the model
+and its phases); the row asks for continuous-time dynamics. Not decided
+without the text.
+
+### 22.A.3 PM-179 Fredrickson–Andersen model: source not obtained; blocked
+
+The registry cites G. H. Fredrickson and H. C. Andersen, "Kinetic Ising
+model of the glass transition", Phys. Rev. Lett. 53, 1244–1247 (1984),
+doi 10.1103/PhysRevLett.53.1244.
+
+- The publisher (journals.aps.org/prl/pdf/...): HTTP 403.
+- Four web searches (two standard, two extended): no copy of the letter of
+  any kind. They found later papers on arXiv that restate the model, a
+  course essay at a university by another author, and a listing of the
+  authors' longer paper of 1985 (J. Chem. Phys. 83, 5822), which is a
+  different paper and has no open copy listed either. All are substitutes.
+
+If the owner supplies the letter, the model as later papers restate it (a
+spin may flip only when enough neighbours are up) looks like a small addition
+to the single-node update rules of engine E1; this was not examined further.
+## 22.B media package
+
+PM-044 (excitable-media cellular automaton), PM-067 (Boolean regulatory
+network) and PM-284 (ZGB surface reaction). All three are blocked: none of
+the three sources could be read. Each is a journal article from before
+preprint servers (1978, 1969, 1986); `source_access.json` lists no open copy
+of any of them, and OpenAlex, Unpaywall and Semantic Scholar, asked again on
+14 December 2026, list each as closed, without a repository copy. No code, no
+spec, no explanation text and no verification test was written for them. The
+package adds only the three reasons (`models/catalogue_media.py`, three lines
+in `models/catalogue.py`) and a test that the service reports the models as
+blocked. No request was refused by the session's permission system; every
+refusal below came from the site asked.
+
+### 22.B.1 PM-044 Excitable-media cellular automaton: source not obtained; blocked
+
+The registry cites Greenberg, Hastings, "Spatial patterns for discrete models
+of diffusion in excitable media", SIAM J. Appl. Math. 34, 515–523 (1978),
+doi 10.1137/0134040.
+
+Tried, each with one plain request on 14 December 2026:
+
+- The DOI and the publisher's PDF address (epubs.siam.org): HTTP 403.
+- The JSTOR page of the article (jstor.org/stable/2100765): a 3 kB
+  automated-access check page, no text.
+- Four web searches for a copy kept by an author or an institution: none.
+  They return only the publisher's page, pages about the automaton, and other
+  papers: Greenberg, Hassard, Hastings, "Pattern formation and periodic
+  structures in systems modeled by reaction-diffusion equations", Bull. AMS
+  84 (1978), which is open, and later papers by other authors. These are
+  different texts, so substitutes; none was opened.
+
+Nothing was built. Not examined, because the paper was not read: whether the
+registry's "excited and refractory durations" are parameters of the paper's
+automaton or of later generalisations of it. One of the search results
+reports the volume as 54 on an encyclopaedia page; the registry's DOI and the
+publisher's record give volume 34.
+
+### 22.B.2 PM-067 Boolean regulatory network: source not obtained; blocked
+
+The registry cites Kauffman, "Metabolic stability and epigenesis in randomly
+constructed genetic nets", J. Theor. Biol. 22, 437–467 (1969),
+doi 10.1016/0022-5193(69)90015-0.
+
+Tried, each with one plain request on 14 December 2026:
+
+- The DOI: an Elsevier linking page (linkinghub.elsevier.com) without the
+  text. The PDF address at sciencedirect.com: HTTP 403.
+- Four web searches for a copy kept by the author or an institution: none.
+  They return the abstract records (ADS, PubMed, Scilit, ScienceOpen), the
+  author's letter "Homeostasis and differentiation in random genetic control
+  networks", Nature 224, 177–178 (1969), and later reviews of random Boolean
+  networks on arXiv. These are different texts, so substitutes; none was
+  opened.
+
+Nothing was built. Not examined, because the paper was not read: the
+registry's "update schedule" parameter (the abstract records describe only
+nets of binary genes with two or three inputs each).
+
+### 22.B.3 PM-284 ZGB surface reaction: source not obtained; blocked
+
+The registry cites Ziff, Gulari, Barshad, "Kinetic phase transitions in an
+irreversible surface-reaction model", Phys. Rev. Lett. 56, 2553–2556 (1986),
+doi 10.1103/PhysRevLett.56.2553.
+
+Tried, each with one plain request on 14 December 2026:
+
+- The DOI and the publisher's PDF address (link.aps.org, journals.aps.org):
+  HTTP 403.
+- The first author's pages at the University of Michigan
+  (websites.umich.edu/~rziff/, also reached from www-personal.umich.edu):
+  HTTP 403, so whether a copy is kept there is not known.
+- The search page of that university's repository (deepblue.lib.umich.edu):
+  HTTP 403.
+- The ResearchGate page of the paper (its robots.txt allows the address):
+  HTTP 403. An academia.edu page found by a search was not requested: that
+  site's robots.txt disallows its attachment addresses.
+- api.core.ac.uk: no usable answer.
+- Four web searches: besides the above, only later papers that restate the
+  model (for example arXiv cond-mat/9710211, 0908.0758, 2003.10493). These
+  are different texts, so substitutes; none was opened.
+
+Nothing was built. The model is short and widely restated, but every
+restatement is another text; the owner's rule does not allow it.
+## 22.F economy package
+
+Three rows: PM-092 Leontief input–output, PM-139 Inoperability input-output
+model, PM-093 ARIO. None of the three sources could be read, so all three
+are blocked and no model code was written. `source_access.json` lists all
+three as closed without an open copy. All requests below were plain ones,
+made on 14 December 2026; nothing was done to get past a refusal.
+
+### 22.F.1 PM-092 Leontief input–output: source not obtained; blocked
+
+The registry cites doi 10.2307/1927837: Leontief, "Quantitative Input and
+Output Relations in the Economic System of the United States", Review of
+Economics and Statistics 18 (3), 105–125 (1936).
+
+- The DOI resolves to the JSTOR page of the article, which returned a
+  3 kB page without the text; the address of its PDF returned the same
+  page. The article is served to subscribers only.
+- OpenAlex and the Semantic Scholar API list the article as closed, without
+  a repository copy.
+- A web search reported that Semantic Scholar's page links a copy on a
+  university host (orion.math.iastate.edu). The search did not give its
+  address; the Semantic Scholar page returned an empty answer (HTTP 202);
+  the host itself now answers every address, including a course directory
+  tried, with the mathematics department's home page. The copy was not
+  obtained.
+- The Internet Archive's Wayback Machine could not be reached from the
+  build environment (no answer to the request for its robots.txt), so
+  nothing was asked of it.
+- Other texts found and not used, because they are different texts
+  (substitutes, not approved): Leontief, "Input-Output Economics",
+  Scientific American (1951), on a university course page; Bjerkholt,
+  "Wassily Leontief and the discovery of the input-output approach",
+  University of Oslo Memorandum 18/2016; a user upload on a document-sharing
+  site, not fetched.
+- What the owner could decide: supply the article, or approve a named
+  substitute. The demand-driven model x = (I − A)⁻¹ d that the registry row
+  describes is textbook material, but the rules of this catalogue do not
+  allow building it from a textbook, and whether the 1936 article states
+  the model in that open form (with final demand given from outside) could
+  not be checked without the text.
+
+### 22.F.2 PM-139 Inoperability input-output model: source not obtained; blocked
+
+The registry cites doi 10.1061/(asce)1076-0342(2001)7:1(1): Haimes and
+Jiang, "Leontief-Based Model of Risk in Complex Interconnected
+Infrastructures", Journal of Infrastructure Systems 7 (1), 1–12 (2001).
+
+- The DOI resolves to the publisher's library, which refused the request
+  (HTTP 403).
+- OpenAlex and the Semantic Scholar API list the article as closed, without
+  a repository copy or preprint. Three web searches found only the
+  publisher's page, bibliographic records and a page on a researchers'
+  network that offers no file (and was not fetched).
+- Other texts found and not used, because they are different texts
+  (substitutes, not approved): Jiang's dissertation "Input-output
+  Inoperability Risk Model and Beyond: A Holistic Approach" (University of
+  Virginia, 2003); Jiang and Haimes, Risk Analysis 24, 1215–1229 (2004);
+  a 2007 book chapter by Haimes and others; later articles on the model.
+- Only the abstract was read (from OpenAlex). It says that the article has
+  a linear model, a generalisation of it into a "generic risk model" and "a
+  preliminary study of the dynamics"; which of these the registry row means
+  ("Static", "interdependency matrix, perturbation vector") is clear enough
+  for the linear model, but its definitions and examples could not be read.
+
+### 22.F.3 PM-093 ARIO: source not obtained; blocked
+
+The registry cites doi 10.1111/j.1539-6924.2008.01046.x: Hallegatte, "An
+Adaptive Regional Input-Output Model and its Application to the Assessment
+of the Economic Cost of Katrina", Risk Analysis 28 (3), 779–799 (2008).
+
+- The DOI resolves to the publisher's library, which refused the request
+  (HTTP 403).
+- OpenAlex and the Semantic Scholar API list the article as closed. The
+  author's record in the HAL repository (hal-00716550) holds metadata only,
+  no file (the address of its document returned HTTP 404). arXiv has two
+  papers by the author, neither of them this one.
+- The record of the conference where the model was presented (International
+  Input-Output Meeting, Seville 2008, on iioa.org, whose robots.txt allows
+  the request) holds a one-page abstract only; the two likely addresses of
+  a full paper returned HTTP 404, and the conference's own site (upo.es)
+  refused the request (HTTP 403). The abstract was not used.
+- The author's page at his institute (centre-cired.fr) did not answer
+  (HTTP 503; no answer to the request for robots.txt). CORE's page for the
+  article refused the request (HTTP 403). A university page listing the
+  article (hats.arizona.edu) could not be reached.
+- Other texts found and not used, because they are different texts
+  (substitutes, not approved): Hallegatte, "Modeling the Roles of
+  Heterogeneity, Substitution, and Inventories in the Assessment of Natural
+  Disaster Economic Costs", World Bank Policy Research Working Paper 6047
+  (2012), and its journal version, Risk Analysis 34, 152–167 (2014). Their
+  abstracts describe a modified version of the model (with inventories),
+  not the 2008 one.
+- Only the abstract of the source was read (from OpenAlex).
+
+### 22.F.4 Shared code touched by the package
+
+- New module `models/catalogue_economy2.py` (the reasons only) and three
+  lines appended to `models/catalogue.py`. The name is `economy2` because
+  `catalogue_economy.py` already exists (batch 14, PM-140).
+- New test `tests/unit/test_api_batch19_economy.py`: the three models are
+  reported as blocked by the catalogue and by the service.
+- No engine, rule, explain text or analytic function was added, and no
+  existing test was changed.
+## 22.D neural package
+
+PM-123 (Neural field), PM-218 (Random recurrent rate network) and PM-220
+(Jansen–Rit neural mass). All three are blocked because their sources could
+not be read; nothing was implemented. The reasons are in
+`src/unde/models/catalogue_neural.py`.
+
+### 22.D.1 PM-123 Neural field: blocked, source not accessible
+
+- **Source.** Amari, "Dynamics of pattern formation in lateral-inhibition
+  type neural fields", Biol. Cybern. 27, 77–87 (1977),
+  doi 10.1007/BF00337259. `source_access.json` lists no open copy.
+- **What was tried (plain requests only).** The DOI resolves to
+  link.springer.com; the article address and the PDF address
+  (`/content/pdf/10.1007/BF00337259.pdf`) both answered HTTP 200 with an
+  HTML page that has no full text (the access page). OpenAlex, Unpaywall,
+  Semantic Scholar and CORE list the paper as closed, with no repository
+  copy and no download address. Three web searches found one copy: a scan
+  in a database of the author's institute,
+  `bsi-ni.brain.riken.jp/database/file/64/050_2.pdf`. It could not be
+  fetched: in five attempts over about ten minutes the connection was reset
+  during the TLS handshake (the same for the host's root address and its
+  robots.txt, while www.riken.jp answered). web.archive.org could not be
+  reached either (its robots.txt was asked for first and the connection was
+  reset), so no snapshot was requested.
+- **Not used.** A summarising page reader was not used to read the scan in
+  place of the text. Later papers that restate the field equation (reviews
+  and analyses on arXiv, lecture notes) are different texts. No substitute
+  is approved, so nothing was implemented.
+- **For whoever takes this up.** The scan at the address above is, by the
+  search engine's description, the journal article itself; from a network
+  that can reach that host the model can probably be unblocked.
+
+### 22.D.2 PM-218 Random recurrent rate network: blocked, source not accessible
+
+- **Source.** Sompolinsky, Crisanti, Sommers, "Chaos in random neural
+  networks", Phys. Rev. Lett. 61, 259–262 (1988),
+  doi 10.1103/PhysRevLett.61.259. `source_access.json` lists no open copy.
+- **What was tried (plain requests only).** link.aps.org answered HTTP 403.
+  OpenAlex, Unpaywall and Semantic Scholar list the paper as closed with no
+  repository copy. The record of the Hebrew University (cris.huji.ac.il)
+  answered HTTP 403, the page of its brain-science centre (elsc.huji.ac.il)
+  links no file, and the record of the University of Rome (iris.uniroma1.it)
+  has, by the search engine's description, no file. A search named a page of
+  the first author's group (neurophysics.huji.ac.il/node/500) as attaching
+  the article; the host could not be reached (two attempts, no answer).
+  Three web searches found no other copy.
+- **Not used.** The second author's lecture notes "Chaos in Random Neural
+  Networks: the missing details" (Göttingen 2016, on his university page)
+  and later papers on the same model (several on arXiv) are open, but they
+  are different texts. No substitute is approved, so nothing was implemented.
+- **Note on the registry row.** Only the abstract was seen (through
+  OpenAlex). The row lists the randomness as "Deterministic"; the abstract
+  speaks of "random asymmetric couplings", so the couplings are drawn at
+  random and the motion that follows is deterministic. Whether the row's
+  "coupling variance" is a parameter separate from the gain in the paper
+  could not be checked.
+
+### 22.D.3 PM-220 Jansen–Rit neural mass: blocked, source not accessible
+
+- **Source.** Jansen and Rit, "Electroencephalogram and visual evoked
+  potential generation in a mathematical model of coupled cortical columns",
+  Biol. Cybern. 73, 357–366 (1995), doi 10.1007/BF00199471.
+  `source_access.json` lists no open copy.
+- **What was tried (plain requests only).** The DOI resolves to
+  link.springer.com; the article address and the PDF address both answered
+  HTTP 200 with an HTML page that has no full text. OpenAlex, Unpaywall,
+  Semantic Scholar and CORE list the paper as closed, with no repository
+  copy and no download address. Four web searches found the publisher's
+  page, the ACM and DBLP records and other papers, and no copy on an
+  author's or institution's page.
+- **Not used.** Grimbert and Faugeras, "Analysis of Jansen's model of a
+  single cortical column" (INRIA report, open), David and Friston's
+  neural-mass paper, a master's thesis, software documentation that
+  reproduces the equations and a review on arXiv are open, but they are
+  different texts with their own notation and parameter tables. No
+  substitute is approved, so nothing was implemented.
+
+### 22.D.4 Module name
+
+- The package's catalogue module is `models/catalogue_neural.py`. No explain
+  module was added (there is nothing to explain); note that
+  `explain_neural.py` already exists and belongs to an earlier batch
+  (Wilson–Cowan, Morris–Lecar, Hodgkin–Huxley), so a later implementation of
+  these three models needs another name for its explain module.
+## 22.E swarms package
+
+PM-063 (Boids), PM-288 (particle swarm optimization) and PM-194
+(Lux–Marchesi). All three are blocked; the package adds no model. The
+catalogue module is `models/catalogue_swarms2.py`, because
+`catalogue_swarms.py` already holds the flocking package of batch 15 (18.D).
+
+### 22.E.1 PM-063 Boids: blocked, the source states no rule that can be implemented
+
+- **Source read.** Reynolds, "Flocks, Herds, and Schools: A Distributed
+  Behavioral Model", Computer Graphics 21(4), 25–34 (1987),
+  doi 10.1145/37402.37406. `source_access.json` lists no open copy and the
+  publisher's page answered a plain request with HTTP 403. The published
+  article (a scan of the journal pages with a text layer, 10 pages) was
+  fetched by a plain request from a Princeton course page
+  (`cs.princeton.edu/courses/archive/spr01/cs598b/papers/reynolds87.pdf`; a
+  University of Utah course page has a file with the same text) and read in
+  full except the reference list. The author's own site answered HTTP 403 to
+  a request for its `robots.txt`; nothing was fetched from it.
+- **What it states.** In words: three behaviours in order of precedence
+  (collision avoidance, velocity matching, flock centering towards the
+  centroid of nearby flockmates); each gives an acceleration request
+  "truncated to unit magnitude or less" and scaled by a "strength" between 0
+  and 1; the requests are added in priority order until the sum of their
+  magnitudes exceeds a maximum acceleration, the last one being trimmed
+  ("prioritized acceleration allocation"); the neighbourhood is "a spherical
+  zone of sensitivity" whose "magnitude ... is defined as an inverse
+  exponential of distance", with "two parameters: a radius and exponent";
+  attraction and repulsion are weighted by "an inverse square of the
+  distance"; flight has a maximum speed, "a simple model of viscous speed
+  damping", a maximum acceleration "expressed as a fraction of the maximum
+  speed", and banking; three dimensions.
+- **What it does not state.** The paper has no equation. It gives no formula
+  for the acceleration request of any of the three behaviours, for the
+  sensitivity as a function of distance, or for the damping; and no value of
+  any parameter (radius, exponent, the three strengths, maximum speed,
+  maximum acceleration, time step, starting region and velocities). Its only
+  numbers are a flock of 80 boids and a motion test of 300 frames. Its
+  result is the appearance of the animation ("it is difficult to objectively
+  measure how valid these simulations are"), so no published number or
+  figure value exists against which an implementation could be checked.
+- **Decision.** Every formula and every default would be the implementer's,
+  or taken from a later text (the author's later papers and web page, or the
+  common two-dimensional "boids" programs), which are different sources. No
+  trial was built: there is no literal reading to try. Nothing was
+  implemented.
+- **Registry and source.** The row's key parameters ("separation, alignment
+  and cohesion weights, radius") are the vocabulary of later descriptions;
+  the paper's words are collision avoidance, velocity matching and flock
+  centering, each with a strength, and a neighbourhood with a radius and an
+  exponent. The row says the behaviours combine as "pairwise additive"; the
+  paper says a weighted average was used in an early version and was
+  replaced by the prioritized allocation, which is not additive. The row
+  says deterministic, which agrees with the paper apart from the random
+  start.
+
+### 22.E.2 PM-288 Particle swarm optimization: blocked, the printed rule diverges and does not give the paper's result
+
+- **Source read.** Kennedy and Eberhart, "Particle Swarm Optimization",
+  Proceedings of ICNN'95, vol. 4, 1942–1948 (1995),
+  doi 10.1109/ICNN.1995.488968. `source_access.json` lists no open copy; the
+  publisher's page returned an empty answer (HTTP 202) to a plain request.
+  The published paper (a scan with a text layer, 7 pages, with the IEEE
+  copyright line and the page numbers 1942–1948) was fetched by a plain
+  request from an Ohio State University page
+  (`asc.ohio-state.edu/statistics/comp_exp/jour.club/KenEbe1995.pdf`) and
+  read in full; the cornfield equation and the formulas of Secs. 3.5–3.7
+  were read from the page images.
+- **What it states.** Sec. 3.2: agents on a pixel plane evaluate
+  Eval = √((presentx − 100)²) + √((presenty − 100)²), remember their best
+  position (pbest) and know the best of the flock (gbest); velocities are
+  changed by rand()·p_increment and rand()·g_increment in the direction of
+  each best position (an inequality test per coordinate). Sec. 3.5: the
+  change is made proportional to the distance. Sec. 3.6, the "current
+  simplified version":
+  vx[][] = vx[][] + 2·rand()·(pbestx[][] − presentx[][]) +
+  2·rand()·(pbestx[][gbest] − presentx[][]).
+  Results: the XOR network (13 weights) trained "to an e < 0.05 criterion,
+  in an average of 30.7 iterations with 20 agents" (Sec. 3.4, the inequality
+  version); Sec. 5: the Iris network in "an average of 284 epochs", and on
+  Schaffer's f6 the swarm "found the global optimum each run".
+- **What it leaves open.** (1) How positions follow from velocities is not
+  printed (only the velocity formulas are). (2) The start: positions and
+  velocities are "randomly initialized", no ranges; flocks of "usually 15 to
+  30 individuals". (3) No limit on the velocity is mentioned. (4) The values
+  of p_increment and g_increment of the versions before Sec. 3.6. (5) The
+  test problems: f6 is cited from a book and not written out; the networks'
+  activation function, error measure and starting weights are not given.
+- **Trial, most literal reading.** Each step, for every agent and
+  coordinate: the formula of Sec. 3.6 with two fresh uniform numbers, then
+  position plus velocity, then evaluation and the update of pbest (strictly
+  better) and gbest; no velocity limit. Measured:
+  - About a fixed best point (pbest = gbest = p, which holds for an agent
+    that sits on the optimum) the rule is the linear map v ← v − φ(x − p),
+    x ← x + v with φ = 2(r₁ + r₂), E φ = 2, E φ² = 14/3. The mean returns
+    after 4 steps; the second moments (E(x−p)², E(x−p)v, E v²) follow a 3 × 3
+    matrix whose largest eigenvalue is 1.387, so the mean square velocity
+    grows by that factor every step. A simulation of 200 000 such agents
+    agreed (E v² = 3.07, 11.3, 41.7, 155, 555 after 4, 8, 12, 16, 20 steps
+    from v = 1).
+  - Cornfield of Sec. 3.2, 20 agents started uniformly in [0, 200]² with
+    velocities in [−1, 1], 200 runs: median best value 4.7 after 10 steps and
+    2.9 after 50 and after 200 (no further improvement); largest velocity
+    component about 1.5·10⁵ after 50 steps and 10¹² after 200. The swarm
+    does not gather at the target.
+  - f6, written from general knowledge as 0.5 + (sin²√(x²+y²) − 0.5) /
+    (1 + 0.001(x²+y²))² because the paper does not print it: 20 agents,
+    200 runs per case. Start in [−100, 100]²: within 10⁻⁵ of the optimum in
+    4000 steps, 0 of 200 (with zero or with random starting velocities);
+    below 0.009 (inside the innermost ring of local optima, whose value is
+    0.0097) in 400 steps, 0 of 200. Start in [−10, 10]²: within 10⁻⁵ in 4000
+    steps, 0 of 200; below 0.009 in 400 steps, 11 of 200. The paper's "found
+    the global optimum each run" is not reproduced.
+  - XOR, 2-3-1 network with logistic units and the mean squared error over
+    the four patterns (both assumed), 20 agents, weights started uniformly
+    in ±0.5, ±1, ±5 or ±10: the Sec. 3.6 version reaches e < 0.05 after 115
+    to 162 iterations on average (medians 31 to 56; up to 4 of 300 runs not
+    within 2000). The inequality version of Sec. 3.4, to which the published
+    30.7 belongs, gives averages of 55 to 116 for increments from 0.1 to 5
+    (medians 34 to 54); its increments are not in the paper, so this is not
+    a test of the number.
+- **Decision (D-050).** The source leaves rules open and its most literal
+  reading does not reproduce its result, so the model is not kept. The
+  trial code is outside the repository
+  (`batch19/swarms/trial_code/trial_pso*.py` in the scratch directory); no
+  code of it is in the package.
+- **Registry and source.** The row's key parameters are "inertia, cognitive
+  and social coefficients, neighbourhood topology", its substrate a static
+  network, its engine E4. The cited paper has none of the three: no inertia
+  weight, both coefficients fixed at 2 (Sec. 3.6: "these terms were also
+  stripped out"), and one best position known to the whole flock, with no
+  neighbourhood and no network. Those belong to later papers. The row says
+  the neighbourhood's best; the paper says the flock's. A velocity limit,
+  which is commonly described with this algorithm, is not in this paper.
+- **Garbled in the copy.** The text layer of the scan loses the cornfield
+  equation and parts of the formulas; they are legible in the page images
+  and were read there. Sec. 5 ends a sentence with "an average of 284
+  epochs,," in the scan; nothing seems to be missing after it.
+
+### 22.E.3 PM-194 Lux–Marchesi: blocked, source not accessible
+
+- **Source.** Lux and Marchesi, "Scaling and criticality in a stochastic
+  multi-agent model of a financial market", Nature 397, 498–500 (1999),
+  doi 10.1038/17290. `source_access.json` lists no open copy.
+- **What was tried (plain requests only).** The DOI resolves to nature.com,
+  which serves the abstract, the three figure captions and an offer to buy
+  the text ("This is a preview of subscription content"). OpenAlex and
+  Semantic Scholar list no open copy; OpenAlex's only other location is the
+  RePEc record of the authors' discussion paper of the same title (SFB 303,
+  University of Bonn, No. B-438, July 1998), whose page at the institute
+  says "Unfortunately this paper is not available online. Please contact us
+  to order a hardcopy." The EconBiz record links no file. Four web searches
+  for the title, with and without words of the model and restricted to
+  university sites, found no copy on an author's or institution's page. A
+  ResearchGate page that lists the paper (its `robots.txt` allows the
+  address) answered HTTP 403; it was not tried another way.
+- **Not used.** Open texts that restate the model were found (a lecture text
+  by the first author, "Microscopic Models of Financial Markets"; working
+  papers of the first author at Warwick; several arXiv papers by others);
+  the authors' longer account (Lux and Marchesi, Int. J. Theor. Appl.
+  Finance 3, 675 (2000)) is another paper. They are different texts. No
+  substitute is approved, so nothing was implemented.
+- **Note on the registry row.** Could not be checked beyond the abstract,
+  which speaks of a "news arrival process" without power-law scaling or
+  dependence in volatility, in agreement with the row's "fundamental value
+  process".
+## 22.C lattices package
+
+PM-060 (coupled map lattice), PM-032 (reaction–diffusion) and PM-186
+(Hindmarsh–Rose network). PM-032 is implemented; PM-060 and PM-186 are
+blocked because their sources could not be read.
+
+### 22.C.1 PM-060 Coupled map lattice: blocked, source not accessible
+
+- **Source.** Kaneko, "Period-doubling of kink-antikink patterns,
+  quasiperiodicity in antiferro-like structures and spatial intermittency in
+  coupled logistic lattice: towards a prelude of a 'field theory of chaos'",
+  Prog. Theor. Phys. 72, 480–486 (1984), doi 10.1143/PTP.72.480.
+  `source_access.json` lists no open copy.
+- **What was tried (plain requests only).** The DOI resolves to
+  academic.oup.com, which answered HTTP 403 (an automated-access check) for
+  the article page and for the PDF address that Semantic Scholar lists as
+  free to read ("bronze"). OpenAlex and Unpaywall list the paper as closed;
+  CORE has a record without a file. The author's laboratory site
+  (chaos.c.u-tokyo.ac.jp) did not answer. Three web searches found no copy on
+  an author's or institution's page.
+- **Not fetched.** A copy is listed on typeset.io. That site is neither a
+  publisher nor a repository, and its robots.txt disallows automated agents
+  (several by name), so nothing was fetched from it.
+- **Not used.** Later papers on coupled map lattices on arXiv (several by
+  the same author) and the Scholarpedia article "Coupled maps" are open, but
+  they are different texts. No substitute is approved, so nothing was
+  implemented.
+
+### 22.C.2 PM-186 Hindmarsh–Rose network: blocked, source not accessible
+
+- **Source.** Hindmarsh and Rose, "A model of neuronal bursting using three
+  coupled first order differential equations", Proc. R. Soc. Lond. B 221,
+  87–102 (1984), doi 10.1098/rspb.1984.0024. `source_access.json` lists no
+  open copy.
+- **What was tried (plain requests only).** royalsocietypublishing.org
+  answered HTTP 403 for the article page and for its PDF address. OpenAlex,
+  Unpaywall, Semantic Scholar and Europe PMC (PMID 6144106, not in PMC) list
+  no open copy. Two web searches found no copy on an author's or
+  institution's page.
+- **Not fetched.** A copy is listed on typeset.io; see 22.C.1.
+- **Not used.** Later papers that restate the equations (several on arXiv),
+  encyclopaedia articles and a code example of a simulator's distribution
+  are different texts. No substitute is approved, so nothing was
+  implemented.
+- **Registry row.** The row asks for a network of such neurons; the title
+  and abstract of the source describe a single model neuron. Not examined
+  further, since the text could not be read.
+
+### 22.C.3 PM-032 Reaction–diffusion: registry row against the source
+
+- **Source read.** Turing, "The chemical basis of morphogenesis", Phil.
+  Trans. R. Soc. Lond. B 237, 37–72 (1952): the published article, as the
+  JSTOR scan on a course page of the Massachusetts Institute of Technology
+  (https://www.mit.edu/~kardar/research/seminars/EPB/Turing.pdf; the same
+  scan is on course pages of two other universities). The publisher's page
+  answered HTTP 403. Read in full; every equation and table used was checked
+  against the page images, because the text layer of the scan garbles them.
+- **"Fisher–KPP fronts are the standard case".** The source contains no
+  such equation and no travelling front of one substance; its subject is the
+  instability of a uniform state of two (or three) substances. Fronts are
+  not implemented. The row's "absorbs #51" was not examined.
+- **Substrates.** The row lists static and multilayer networks. The source
+  defines the model for cells that exchange substances with their neighbours
+  (Sec. 3) and works out two cells, a ring and a sphere. The model runs on
+  any undirected static network (the ring is the network `ring`); nothing in
+  the source corresponds to a multilayer network, and none is offered.
+- **What is implemented.** The deterministic equations 6.1 for two
+  morphogens with the three reaction systems the source states in full (the
+  two examples of Sec. 10; linear rates, Eq. 6.2, which include the two
+  cells of Sec. 4), the rule that keeps concentrations from going below zero
+  as the source states it for each system, and the ramp of the catalyst
+  parameter γ of Sec. 10 (vi).
+- **Not implemented.** The continuing molecular noise of Sec. 10 (v): the
+  source gives its root-mean-square size per reaction and per cell wall but
+  not how the computation applied it. The model displaces the cells once, at
+  the start, which is the assumption of the source's Sec. 6; the size of
+  that displacement is a parameter whose default (0.05) is the
+  implementer's. On a ring of 20 cells with the source's ramp, 0 of 100
+  starts ended patterned with a displacement of 0.004, 72 of 100 with 0.02,
+  100 of 100 with 0.05 (99 three-lobed, 1 four-lobed) and with 0.1 (95 and
+  5). Also not implemented: three morphogens (cases (e), (f)), the
+  continuous ring and the sphere.
+
+### 22.C.4 PM-032: misprint in the equations for the final equilibria (p. 64)
+
+- The source says the final equilibria of Table 1 are solutions of Eq. 6.1
+  with "32f(X, Y) = 57 − 50XY − 7Y², 32g(X, Y) = 50XY + 7Y² − 2Y − 55".
+  Seven lines below, f and g are printed with 7X², and the reactions of
+  Sec. 10 (iv) (2X → W at the rate (7/64)X²), the marginal rates printed
+  (a = −2, c = 2) and the three-lobed pattern of Table 1 all need 7X².
+  Implemented with 7X².
+
+### 22.C.5 PM-032: Table 1 and the values of p. 64, reproduced in part
+
+- **Three-lobed final pattern (columns 3 and 4).** Started from the printed
+  values at γ = 0, the equations settle on an equilibrium with the same six
+  empty cells (3, 4, 9, 10, 16, 17). Largest difference from the printed
+  values 0.044, mean difference 0.008. The equilibrium is regular (lobes of
+  5, 4 and 5 cells, mirror-symmetric); the printed values are not, which
+  fits a pattern recorded while the noise was still acting. The test
+  asserts the empty cells and that the largest difference lies between
+  0.040 and 0.045.
+- **Four-lobed equilibrium (last two columns).** The Y column (0, 0, 2.5,
+  2.5, 0, repeated) is reproduced exactly: it follows from the balance of X
+  + Y alone. The X column is not. The equations give X = 2.119, 2.056,
+  0.619, 0.619, 2.056 (in closed form: the root of 7X² + 125X − 80 = 0, that
+  plus 23/16, that plus 24/16); printed are 1.747, 1.685, 1.445, 0.445,
+  1.685. The printed X values do not balance the printed equations whichever
+  of X² and Y² is read (cell 1 would need X = 0.248 in cell 2), and the
+  printed column is not periodic: cell 2 has 1.445 where cells 7, 12 and 17
+  have 0.445. The test asserts the Y column and the closed-form X values.
+- **Roots printed on p. 64.** p₀ = −0.25 ± 0.25i is exact. Printed
+  p₂ = −0.0648, p₃ = −0.0034, p₄ = −0.0118 and p₃ − p₄ = 0.0084; Eq. 6.8
+  with the printed rates gives −0.0663, −0.0035, −0.0120 and 0.0085. The
+  test asserts agreement to 0.0016 and says so.
+- **Not checked.** The incipient patterns of Table 1 and Fig. 3 and the
+  "slow cooking" column: they depend on the noise.
+
+### 22.C.6 PM-032: the instability range printed for the second example (p. 65)
+
+- For f = (16 − XY)/16, g = (XY − Y − β)/16, μ = 1/4, ν = 1/16 the source
+  prints: case (d) applies if 4/k + k/4 < 2.75, "i.e. if k lies between
+  1.725 and 9.257"; there is instability if in addition 8/k + k/8 > √3 + 1/2,
+  "i.e. if k does not lie between 4.98 and 12.8"; the wave-length at
+  k = 4.98 is 4.86 cell diameters.
+- The first condition is what Eq. 9.4a gives; its upper end is 9.275 (the
+  root of k² − 11k + 16), so 9.257 is a transposition.
+- The second is not what Eq. 9.4b gives. With a = −k/16, b = −1/k, c = k/16,
+  d = (16/k − 1)/16 the left side of 9.4b is 8/k + k/8 − 1/2, so the
+  condition is 8/k + k/8 > 5/2: instability for k below 4 only (k above 16
+  is outside case (d), and stable). Eq. 9.3 gives a wave-length of 2π = 6.28
+  cells at k = 4 in continuous tissue and exactly 6 cells on a ring.
+- Simulation agrees with the equations, not with the printed range: on a
+  ring of 24 cells the uniform state is stable at k = 4.5 (a displacement of
+  0.01 decays to below 1e-9) and breaks into four lobes at k = 3.8. The
+  source's own Table 2 (six cells, β = 12, i.e. k = 4) fits the corrected
+  values: the uniform state is then exactly marginal for a wave of six
+  cells. Table 2 itself is reproduced exactly (every rate is zero in the
+  printed state, and the state attracts).
+- The explanation text of the model states the corrected range and that the
+  source prints another.
+
+### 22.C.7 PM-032: instability condition printed for case (c) (Sec. 9)
+
+- Sec. 9 gives for case (c) (one morphogen does not diffuse) "there is
+  instability if, in addition, a + d > 0". That is the condition for the
+  uniform mode. The example of case (c) in Sec. 8 (ν = 0, μ = 1, d = I,
+  a = I − 1, b = −c = 1) has roots that approach I for short waves, so it is
+  unstable for I > 0, i.e. for d > 0, while a + d > 0 would need I > 1/2.
+  `turing_case` computes the case and the largest growth rate from Eq. 9.2
+  itself; for two diffusing morphogens it agrees with the printed
+  conditions of cases (a), (b) and (d) (tested on 400 random sets of rates).
+
+### 22.C.8 Shared code touched by the package
+
+- `spec.py`: one name added to the systems of the existing `ode` rule
+  (`morphogens`) and one entry in its docstring.
+- New modules: `engines/e4_lattices.py`, `models/catalogue_lattices.py`,
+  `explain_lattices.py`, `analytic_lattices.py`.
+- One-line hooks in `engines/__init__.py` and `analytic.py`, four lines in
+  `models/catalogue.py`, and seven lines in `explain.py`.
+- The web interface needs no change to run the model, but it draws only the
+  time series: the concentrations of the single cells, which are the
+  pattern, are returned with a single run (`node`) and not drawn live.
+
+## 23. Found while extending the catalogue (batch 20)
+
+## 23.B transport package
+
+PM-034 (advection on a directed network) is implemented; PM-028
+(continuous-time random walk) and PM-042 (telegraph equation) are blocked
+because their sources could not be read. No request was refused by the
+session's permission system; every refusal below came from the site asked.
+
+### 23.B.1 PM-034: registry row against the source; copy read
+
+- Source read in full: Chapman, Mesbahi, "Advection on graphs", CDC-ECC 2011,
+  pp. 1461–1466. `source_access.json` lists no open copy and the DOI leads to
+  IEEE Xplore (no text returned to a plain request). The copy read is the
+  conference paper itself as kept on the authors' laboratory pages at the
+  University of Washington
+  (depts.washington.edu/uwrainlab/.../2019/02/Advection_on_Graphs_2011.pdf,
+  six pages, with the conference header, the IEEE copyright line and the page
+  numbers 1461–1466; SHA-256 0f2542dc…5a747da5). The laboratory's
+  publication list links the same paper at an older address
+  (rain.aa.washington.edu), which answered HTTP 503.
+- Not used: A. Chapman's dissertation (University of Washington, 2013), whose
+  Chapter 1 has the same title; it is a different text. Its first pages were
+  opened only to identify the file. A copy on typeset.io was not fetched:
+  that site's robots.txt disallows this kind of automated client.
+- The registry names the row "Advection–diffusion", mechanism "directed drift
+  along edges plus diffusion". The source defines advection only,
+  dx/dt = −L_out x (Eq. 3); it has no separate diffusion term. Diffusion is
+  its special case of a balanced network (Proposition 2), which includes
+  every undirected network. The paper wins: the model is the source's Eq. 3
+  and is listed as "Advection on a directed network".
+- The registry's key parameter "directed flow weights" is the link weights
+  of the network, not a model parameter; the source has no other parameter,
+  so the model has none. Time is in the inverse unit of the weights.
+- The registry's engine (E3) fits: the rule is the existing linear flow with
+  the transposed Laplacian matrix (the rule of PM-031) on a directed,
+  weighted network. One general option was added to that rule,
+  `nonnegative_weights`, which refuses a negative link weight (the source's
+  weights are flows; its Proposition 8 needs them non-negative).
+
+### 23.B.2 PM-034: misprints and an example that does not reproduce
+
+- Eq. (1) prints both summation ranges with mismatched indices
+  ("{∀j | i → k}", "{∀j | j → i}"), and the sentence before it gives the flow
+  along the link i → j as w_ij x_i. By the definitions that follow (w_ij is
+  the weight of the link from j to i; [A]_ij = w_ij) and by Eq. (2) it is
+  w_ji x_i. Eq. (2) is implemented.
+- Proposition 10 prints the limit as (1/√n)(1ᵀx0) v with v of unit length
+  (and the same in Figure 1). That vector sums to (1ᵀx0)(1ᵀv)/√n, which is
+  the starting sum required by Proposition 1 only if 1ᵀv = √n. The limit is
+  (1ᵀx0) v / (1ᵀv); `advection_equilibrium` returns that, and a test shows
+  that the printed form has another sum.
+- Example 1 (Sec. IV.A), x direction: reproduced. With the printed weights
+  (1, 1/2, 1, 1/3, 1/2, 1) as the weights of the links leaving vehicles
+  1…6, the end state is the printed shape x_s = (1, 2, 1, 3, 2, 1) times
+  1ᵀx0/10, as the source's formula x̃_i = α_x / w_(i,i+1) says (tested). This
+  takes w_(i,i+1) as the weight of the link leaving vehicle i. Footnote 2
+  with the paper's adjacency convention would make it the link leaving
+  vehicle i+1, and the same formula would then give the shape moved on by
+  one vehicle; the source's own formula decides.
+- Example 1, y direction: does not reproduce. The printed weights are
+  √2 (1, 1/2, 0, 0, −1/2, −1) + 2 = (3.414, 2.707, 2, 2, 1.293, 0.586). By
+  the source's formula the end state is proportional to their reciprocals,
+  (0.293, 0.369, 0.5, 0.5, 0.773, 1.707): shares (0.071, 0.089, 0.121,
+  0.121, 0.187, 0.412) of the sum, computed both from the formula and by a
+  run to t = 200. That rises from vehicle 1 to vehicle 6 and is not the
+  printed y_s = (1, 2, 0, 0, −2, −1)/√2 shifted or scaled by any constants.
+  (The printed row is the entry-wise reciprocal of √2 y_s with 0 kept as 0,
+  plus 2.) Not asserted in any test.
+- Figure 2 (positions after 8 s from a random start) and Example 2's numbers
+  (advection needs 1.25 times the optimal power, a uniform allocation 2.5
+  times; Figures 3 and 4) depend on random positions that are not given;
+  they were not reproduced and nothing is asserted about them. Measured for
+  the x weights: the slowest decay rate is 0.361 per second, and from three
+  random starts in [0, 8] the largest distance from the final x shape after
+  8 s was 0.03, 0.09 and 0.23 of the scale α_x. For Example 2 a test checks
+  the equilibrium condition x̃_i = (1/δ_i) Σ x̃_k on a graph built by the
+  stated rule from the test's own sensor positions.
+- The remark that unit out-weights give the PageRank ranking is checked
+  against the stationary distribution of the random walk (PageRank without
+  damping, which is what the source's equation states).
+
+### 23.B.3 PM-028 Continuous-time random walk: source not obtained; blocked
+
+The registry cites Montroll, Weiss, "Random walks on lattices. II",
+J. Math. Phys. 6, 167–181 (1965), doi 10.1063/1.1704269.
+
+Tried, each with one plain request on 14 December 2026:
+
+- The DOI (pubs.aip.org) and the publisher's PDF address: HTTP 403 with an
+  automated-access check page. The older address aip.scitation.org: HTTP 403.
+- OpenAlex, Unpaywall and Semantic Scholar: closed, no repository copy.
+- Two web searches for a copy kept by an author or an institution: none.
+  They return abstract records, later papers and a 2017 review of the
+  Montroll–Weiss walk; these are different texts, so substitutes; none was
+  opened.
+
+Nothing was built. Not examined, because the paper was not read: the
+abstract record describes first-passage times and the number of distinct
+sites visited on lattices, so how much of the paper defines the walk with
+random waiting times, and whether the registry's parameters ("P,
+waiting-time distribution") and its network substrates match it, is unknown.
+
+### 23.B.4 PM-042 Telegraph equation: source not obtained; blocked
+
+The registry cites Goldstein, "On diffusion by discontinuous movements, and
+on the telegraph equation", Q. J. Mech. Appl. Math. 4, 129–156 (1951),
+doi 10.1093/qjmam/4.2.129.
+
+Tried, each with one plain request on 14 December 2026:
+
+- The DOI (academic.oup.com) and the publisher's PDF address: HTTP 403 with
+  an automated-access check page.
+- OpenAlex, Unpaywall and Semantic Scholar: closed, no repository copy.
+- A page at scienceopen.com that a search returned: HTTP 403.
+- Two web searches for a copy kept by an institution: none. They return
+  abstract records and later papers that cite the article; these are
+  different texts, so substitutes; none was opened.
+
+Nothing was built. Not examined, because the paper was not read: whether the
+paper defines anything on a network (the registry lists a static-graph
+substrate with low confidence and engine E4); its title suggests a walk on
+a line and its continuum limit.
+
+### 23.B.5 Shared code touched by the package
+
+- `spec.py`: one optional field of the existing linear rule
+  (`nonnegative_weights`) and one sentence in its docstring;
+  `engines/e3_linear.py` and `api/checks.py`: two lines each that apply it.
+- New modules: `models/catalogue_transport2.py`, `explain_transport2.py`,
+  `analytic_transport2.py` (the names `explain_transport.py` and a
+  `transport` service test exist from batch 7, hence the digit).
+- One-line hook in `analytic.py`, four lines in `models/catalogue.py`, seven
+  lines in `explain.py`.
+- The web front end (`web/`) was not examined or changed. Through the
+  service the model runs on generated and uploaded networks (tested); the
+  source's examples need a directed network with link weights and a start
+  with one amount per node, which the service accepts as an uploaded edge
+  list and `initial` values.
+## 23.A rumours package
+
+PM-007 (Daley–Kendall rumor), PM-009 (SIHR rumor, forgetting–remembering) and
+PM-100 (two-factor worm model). PM-100 is implemented; PM-007 and PM-009 are
+blocked because their sources could not be read. For the two blocked models
+no code, no spec, no explanation text and no verification test was written;
+the package adds only their reasons (`models/catalogue_rumours.py`) and a
+test that the service reports them as blocked. No request was refused by the
+session's permission system; every refusal below came from the site asked.
+All requests were plain and were made on 14 December 2026.
+
+### 23.A.1 PM-007 Daley–Kendall rumor: source not obtained; blocked
+
+The registry cites Daley, Kendall, "Epidemics and rumours", Nature 204, 1118
+(1964), doi 10.1038/2041118a0, a one-page letter. `source_access.json` lists
+it as closed.
+
+Tried:
+
+- The DOI (nature.com): the article page, which shows the abstract and the
+  three references behind "This is a preview of subscription content". The
+  PDF address (nature.com/articles/2041118a0.pdf) returned the same page, not
+  a PDF.
+- OpenAlex and Semantic Scholar: closed, no repository copy. Europe PMC
+  (PMID 14243408) has no full text and lists only the publisher's PDF
+  address above as "free", which it is not.
+- arXiv: no version (the letter is from 1964).
+- One web search for a copy kept by an author or an institution: the only
+  repository entry found, at the Harvard T.H. Chan School of Public Health,
+  holds the abstract and a link to the DOI.
+
+Not used: the abstract itself says the work is "to be published in detail
+elsewhere"; that paper (Daley and Kendall, "Stochastic rumours", J. Inst.
+Math. Appl. 1, 42–55, 1965) and the later books and reviews that state the
+model are different texts, so substitutes. None was opened. Nothing was
+built.
+
+Not examined, because the letter was not read: whether the registry's
+"spreading rate, stifling rate" are parameters of the letter's model (the
+model usually given under this name has a single contact rate), and whether
+the letter defines the model on a network at all (the registry claims a
+static graph with medium confidence).
+
+### 23.A.2 PM-009 SIHR rumor: source not obtained; blocked
+
+The registry cites doi 10.1016/j.physa.2011.12.008: Zhao, Wang, Chen, Wang,
+Cheng, Cui, "SIHR rumor spreading model in social networks", Physica A 391,
+2444–2453 (2012). `source_access.json` lists it as closed.
+
+Tried:
+
+- The DOI: an Elsevier linking page without the text. The article page
+  (sciencedirect.com/science/article/pii/S0378437111009058): HTTP 403.
+- OpenAlex and Semantic Scholar: closed, no repository copy.
+- arXiv (title search): no version.
+- Two web searches: bibliographic records only (RePEc, EconBiz) and other
+  papers.
+
+Not used: later papers that restate or extend the SIHR model (several are
+open) are different texts, so substitutes. None was opened. Nothing was
+built.
+
+Not examined, because the paper was not read: the registry's mechanism
+("spreaders can hibernate and later resume spreading") against the paper's
+rules. The abstract, as indexed, also mentions "a direct link from ignorants
+to stiflers", which the registry row does not.
+
+### 23.A.3 PM-100 Two-factor worm model: implemented; Fig. 7 is not the solution of the printed equations
+
+- **Source.** Zou, Gong, Towsley, "Code Red worm propagation modeling and
+  analysis", CCS 2002, pp. 138–147, doi 10.1145/586110.586130. The ACM copy
+  is closed; the ten pages of the conference paper were read in full as the
+  copy on the first author's page (cs.ucf.edu/~czou/research/codered.pdf),
+  which carries the CCS'02 copyright notice.
+- **What is implemented.** Eq. (17), the differential equations of Section 6,
+  as a new system `two-factor-worm` of the existing `ode` rule of engine E4
+  (`engines/e4_worm.py`). No new rule kind and no engine change. Defaults are
+  the values the source gives for its Fig. 7 (N = 1,000,000, I0 = 1, η = 3,
+  γ = 0.05, µ = 0.06/N, β0 = 0.8/N). The library's parameters
+  `infection_rate` and `immunisation_rate` are β0·N and µ·N.
+- **Not implemented.** The discrete-time simulation of Section 5 (Eqs.
+  10–13): a different, stochastic procedure. The source does not say in what
+  order infection attempts and immunisation happen, which hosts are
+  immunised, or how the delay D(t) of a worm copy that is already waiting
+  changes; it was not attempted.
+- **Registry against source.** No disagreement: the registry row (aggregate
+  curve, deterministic, continuous time, no substrate claimed) matches the
+  paper. The paper states that the model has no topology.
+- **Fig. 7 does not reproduce with the printed equations.** With Eq. (17) as
+  printed and the values above, at t = 80: J = 7.63×10^5, Q = 2.36×10^5,
+  I = 0.51×10^5, peak of I 3.95×10^5 at t = 27.55. Read from the figure
+  (page rendered at 300 dpi, curves located by colour; about ±0.03×10^5):
+  J = 8.18×10^5, Q = 1.79×10^5 at the right edge, peak of I 4.0×10^5.
+  The differences in J and Q are 0.55×10^5 and 0.57×10^5, far beyond the
+  reading precision.
+- **What the figure is.** The same equations with dQ/dt = µ S(t) I(t) in
+  place of the printed dQ/dt = µ S(t) J(t) (Eq. 15, repeated in Eq. 17) give
+  J = 8.18×10^5 and Q = 1.79×10^5 at t = 80 and a peak of 3.99×10^5, and
+  eleven further points read along the three curves agree within 0.06×10^5
+  once the figure's time axis is taken to be shifted by one unit (next
+  item). Two other readings were tried and do not match: β depending on J
+  instead of I (J(80) = 5.99×10^5), and forward-Euler integration of the
+  printed equations with steps 1 and 0.5 (J(80) = 7.66×10^5 and 7.65×10^5).
+  So either Eq. (15) is misprinted (J for I) or the figure was computed
+  with a different equation from the one printed; the paper cannot settle
+  which. The printed equation is the default (`immunisation_driver =
+  "infected"`); the other is offered as `"infectious"` and is labelled in
+  the spec, the explanation and the hints as the implementers' reading of
+  the figure, not as the source's text. Both are verified against closed
+  forms and an independent integration; the figure's values are asserted
+  only for `"infectious"`.
+- **Time axis of Fig. 7, and "maximum value at t = 29".** The figure's
+  dotted curve (the simple epidemic model, Eq. 1) passes N/2 at about
+  t = 18.3; the solution of Eq. (1) with β0·N = 0.8 and J(0) = 1 passes N/2
+  at ln(10^6 − 1)/0.8 = 17.27. The solid J curve is displaced by the same
+  amount (levels 3, 5 and 7×10^5 at 20.3, 25.1 and 36.1 in the figure, at
+  19.3, 24.1 and 35.1 in the `"infectious"` solution), and the curves start
+  at t = 1 on the axis. The axis therefore seems to count from 1 (a plot
+  against the sample index). The text's "I(t) reaches its maximum value at
+  t = 29" agrees with that: the maximum is at t = 27.9 (`"infectious"`) or
+  27.5 (printed equation), 28.9 or 28.5 on the shifted axis. The peak time
+  is not asserted in any test.
+- **Not checked.** "Only roughly 60% of all susceptible IIS servers online
+  have been infected around [19:00 UTC]" and Fig. 9: the source does not
+  give the mapping between t and the hours of 19 July. Fig. 5 (the
+  simulation of Section 5) was not reproduced.
+- **Tests.** `tests/verification/test_batch20_worm.py` (10 cases),
+  `tests/unit/test_api_batch20_rumours.py` (7 cases).
+- **Web interface.** No change is needed to run the model; the choice
+  parameter and the seven series use existing controls.
+## 23.C aggregates package
+
+PM-244 (diffusion-limited aggregation), PM-285 (diffusion-limited
+annihilation) and PM-259 (Yule–Simon process). PM-259 is implemented; PM-244
+and PM-285 are blocked because their sources could not be read.
+
+### 23.C.1 PM-244 Diffusion-limited aggregation: blocked, source not accessible
+
+- **Source.** Witten and Sander, "Diffusion-limited aggregation, a kinetic
+  critical phenomenon", Phys. Rev. Lett. 47, 1400–1403 (1981),
+  doi 10.1103/PhysRevLett.47.1400. `source_access.json` lists no open copy.
+- **What was tried (plain requests only).** The DOI resolves to link.aps.org,
+  which answered HTTP 403; harvest.aps.org (the publisher's full-text
+  address a search listed) answered HTTP 401. OpenAlex, Unpaywall and
+  Semantic Scholar list the paper as closed; CORE and OSTI have no record.
+  A web search named one copy on a page of a research institute
+  (ifisc.uib-csic.es, `~tomas/MFCS/EdenDLA/PhysRevLett.47.1400.pdf`; the
+  site's robots.txt does not disallow it): the address answered HTTP 404, as
+  did its parent directories. Four web searches found no other copy on an
+  author's or institution's page. The paper predates arXiv.
+- **Not fetched.** The record at cds.cern.ch answered with an
+  automated-access check ("Making sure you're not a bot"); it was left alone.
+- **Not used.** Sander's article "Diffusion-limited aggregation: a kinetic
+  critical phenomenon?" (Contemporary Physics 41, 2000), the authors' 1993
+  "Citation Classic" note and encyclopaedia pages are open, but they are
+  different texts. No substitute is approved, so nothing was implemented.
+- **Registry row, for when the source is read.** The row gives one key
+  parameter, a "sticking probability"; whether the 1981 letter has such a
+  parameter could not be checked.
+
+### 23.C.2 PM-285 Diffusion-limited annihilation: blocked, source not accessible
+
+- **Source.** Toussaint and Wilczek, "Particle–antiparticle annihilation in
+  diffusive motion", J. Chem. Phys. 78, 2642–2647 (1983),
+  doi 10.1063/1.445022. `source_access.json` lists no open copy.
+- **What was tried (plain requests only).** The DOI resolves to
+  pubs.aip.org, which answered HTTP 403. OpenAlex, Unpaywall and Semantic
+  Scholar list the paper as closed; OSTI has no record. The authors'
+  preprint exists (NSF-ITP-82-117, October 1982, 19 pages; INSPIRE record
+  180835), but the record holds no file. The scanned-preprint library at KEK
+  (lib-extopc.kek.jp) rejected a plain request ("Request Rejected"). The
+  second author's publication page (frankwilczek.mit.edu), which lists the
+  paper, could not be reached from this environment (the connection failed
+  three times with HTTP 502 from the outbound proxy). Four web searches
+  found no copy on an author's or institution's page.
+- **Not used.** Later papers on arXiv that restate the model and its decay
+  law (for example cond-mat/9412063, math-ph/0003022, arXiv 1309.4387) are
+  different texts. No substitute is approved, so nothing was implemented.
+- **Worth a second attempt.** If frankwilczek.mit.edu holds a file of the
+  paper, it would be the author's own copy and acceptable; it could not be
+  checked here.
+
+### 23.C.3 PM-259 Yule–Simon process: implemented; registry and source notes
+
+- **Source read.** Simon, "On a class of skew distribution functions",
+  Biometrika 42(3/4), 425–440 (1955): the published article, in full, as the
+  scan of the journal pages (JSTOR copy) kept on a course page of Stanford
+  University (snap.stanford.edu/class/cs224w-readings/). The publisher's
+  page (academic.oup.com) answered HTTP 403. The text layer of the scan
+  garbles some formulae; the pages with Eqs. 2.3–2.12 and with Table 1 were
+  read as images.
+- **Engine.** The registry files the row under E6 (branching in
+  generations) with a static network. The source has no network and the
+  process is not a branching process in generations (already noted in §4.3).
+  It is implemented under E6 as a rule of its own
+  (`proportional-growth`), without a network.
+- **Which assumption is run.** The source derives its results from
+  assumption I (the probability that the next word is one of those that
+  have occurred i times is proportional to i f(i, k)), which does not say
+  which word of a class recurs. It also states the stronger assumption I′
+  (each word recurs with probability proportional to its own count) and
+  identifies it with Yule's process (Sec. IV E). The engine runs I′ with II
+  (a new word with constant probability α); I alone is not a complete rule.
+- **Starting state.** The source analyses a steady state and names no
+  starting state. A run starts from the first unit, which is necessarily
+  new: k = 1, f(1, 1) = 1. The limits do not depend on it.
+- **Not implemented.** α varying with k (cases I and II of Sec. II), the
+  process of Sec. III with removal of classes (assumption III), its
+  generalisation Eq. 3.7, and the association-and-imitation mixture of
+  Sec. IV A (Eq. 4.2).
+- **Default.** The source names no single α. The default 0.1 is a row of its
+  Table 1, the one nearest its two word-count estimates (0.115 and 0.136,
+  Table 2); marked "chosen".
+- **Table 1, two last-digit discrepancies.** Eqs. 2.11, 2.12 and 2.21
+  reproduce the printed ρ and 19 of the 21 printed shares to the printed
+  three decimals. f*(1)/n_k at α = 0.1 is printed 0.527; 1/(2 − 0.1) =
+  0.52632. f*(2)/n_k at α = 0.3 is printed 0.171; the formulae give 0.17157.
+  Both differ by less than one unit of the last digit. The test asserts the
+  formulae and names the two entries.
+- **Tables 2 and 3, estimates for sizes 2 and 3 not reproduced.** The text
+  says the "estimate" columns come from Eqs. 2.11 and 2.21 with α = n_k/k.
+  With the printed α the estimates for size 1 are reproduced where n_k is
+  printed (Table 3: 4053.5 against 4,050; 823.0 against 824; 453.5 against
+  453), but those for sizes 2 and 3 are not; the printed values are lower
+  than the formulae give:
+
+  | Count | α | printed f(2), f(3) | Eq. 2.11 from the printed f(1) |
+  | --- | --- | --- | --- |
+  | Ulysses | 0.115 | 4,870; 2,220 | 5,064; 2,452 |
+  | Eldridge | 0.136 | 977; 400 | 1,020; 491 |
+  | Chem. Abstracts | 0.30 | 1,160; 522 | 1,181; 533 |
+  | Physicists | 0.39 | 217; 94 | 226; 98 |
+  | Econometrica | 0.41 | 119; 51 | 123; 52 |
+
+  The printed ratios f(2)/f(1) (0.307, 0.303, 0.286, 0.263, 0.263) do not
+  match (1 − α)/(1 + 2(1 − α)) (0.320, 0.317, 0.292, 0.275, 0.271) for the
+  printed α, and no single ρ fits both printed ratios of a row. How the
+  columns were computed is not stated beyond the two equation numbers.
+  These are fits to data, not results of the process; no test asserts them.
+  (The Chicago column of Table 3 uses a different estimate, Eqs. 2.31–2.32,
+  and was not examined.)
+- **Service and web interface.** The model runs through the service without
+  a network. The web interface needs no change to run it, but it draws only
+  the time series; the distribution of class sizes, which is the result the
+  model is about, is returned with a single run (`node`, `class_size`) and
+  is not drawn.
+## 23.E ecology2 package
+
+Three rows: PM-160 Levins patch occupancy and PM-309 Macroparasite burden
+model are implemented; PM-251 MacArthur consumer-resource is blocked because
+its source could not be read. `source_access.json` lists all three sources as
+closed without an open copy. All requests were plain ones, made on
+14 December 2026; nothing was done to get past a refusal.
+
+### 23.E.1 PM-160 Levins patch occupancy: implemented from a scan on a college course page
+
+- **Source.** Levins, "Some demographic and genetic consequences of
+  environmental heterogeneity for biological control", Bulletin of the
+  Entomological Society of America 15, 237–240 (1969),
+  doi 10.1093/besa/15.3.237. The publisher (academic.oup.com) answered
+  HTTP 403. A scan of the four journal pages is on a course page of Lake
+  Forest College (campus.lakeforest.edu, found by a web search); it carries
+  the publisher's download stamp of January 2016. It is the published
+  article, not a preprint; a copy that is not the publisher's page, to be
+  accepted or rejected as in D-045. Its text layer is OCR and garbles the
+  formulas, so the pages were read as images, all four.
+- **What is implemented.** Eq. 1, dN/dt = mN(1 − N/T) − EN, with constant m
+  and E, without a network (the source has none; the registry lists no
+  substrate).
+- **Registry and source.** The registry names the parameters "colonization
+  rate c, extinction rate e" and normalises to a fraction of patches; the
+  source writes m (migration rate), E and a number N of local populations
+  among T sites. The source's form is used. The registry lists the domain
+  "Disease" and the causal measure "Effective information"; the source is
+  about the control of crop pests and has neither.
+- **Defaults.** m = 0.1 per day is the source's worked example after Eq. 4
+  ("reinvaded on the average in 10 days, so that m is 0.1"). The source
+  prints no value of E, T or N(0); E = 0.05, T = 100 and N(0) = 1 are
+  chosen here and marked so.
+- **Not implemented.** (a) Eq. 3, the peak N = T(m − Ē − σ_E²)/m of the
+  distribution of N when E varies in time. The source obtains it from a
+  diffusion approximation (its Eqs. 22–23) and gives only the mean and
+  variance of E, not its distribution or correlation time; a simulation would
+  need both, and the result depends on how the noise is read (Eq. 23 with a
+  variance of the change σ_E²N² gives Eq. 3 only when the noise is taken in
+  the Itô sense). The registry row is deterministic. (b) Eqs. 4–5, the decay
+  of m with the distance between sites: a formula for the parameter, not a
+  spatial model. (c) Eqs. 6–10, a single local population under predation.
+- **A statement of the source that holds only in relative terms.** The
+  caption of Fig. 1 says that the same change of E "has a greater effect"
+  near the flat part of the migration curve than where N is large. By the
+  source's own Eq. 2 the equilibrium is linear in E: the same step of E
+  removes the same number of local populations, T·ΔE/m, everywhere. What
+  grows towards E = m is the loss as a share of the populations that remain
+  (ΔE/(m − E)). The verification test checks both.
+- **Misprint.** Appendix I says "Dividing (1) by −x²"; the equation divided
+  is Eq. 11 of the appendix (the same as Eq. 6), not Eq. 1.
+- **Checks.** The run against the solution of the appendix (Eq. 16, with its
+  integrals evaluated numerically in the test), the equilibrium of Eq. 2 from
+  below and from above, extinction for E ≥ m (with the exponential rate
+  E − m and the slower decline at E = m), and the statement about Fig. 1.
+  The source prints no simulated curve to compare with.
+
+### 23.E.2 PM-251 MacArthur consumer-resource: source not obtained; blocked
+
+The registry cites doi 10.1016/0040-5809(70)90039-0: MacArthur, "Species
+packing and competitive equilibrium for many species", Theoretical
+Population Biology 1 (1), 1–11 (1970).
+
+- The DOI resolves to the publisher's linking page (2.7 kB, no text); the
+  address of the article's PDF on sciencedirect.com answered HTTP 403. The
+  article is served to subscribers only.
+- OpenAlex, Unpaywall and the Semantic Scholar API list the article as
+  closed, without a repository copy. Four web searches found no copy on an
+  author's or a university's page (the author died in 1972; there is no
+  preprint).
+- Not fetched: an upload on a document-sharing site (scribd.com), whose
+  robots.txt disallows automated agents, several by name.
+- Not used, because it is a different paper (a substitute, not approved):
+  MacArthur, "Species packing, and what competition minimizes", PNAS (1969),
+  which is open on PubMed Central. Later reviews and lecture notes on
+  consumer-resource models (several on arXiv) are different texts as well.
+- What the owner could decide: supply the article, or approve the 1969 PNAS
+  note or a named review as a substitute.
+
+### 23.E.3 PM-309 Macroparasite burden model: implemented; misprints and a figure mix-up in the source
+
+- **Source.** Anderson and May, "Regulation and stability of host-parasite
+  population interactions: I. Regulatory processes", Journal of Animal
+  Ecology 47, 219–247 (1978), doi 10.2307/3933. JSTOR returned a 3 kB page
+  without the text. The scan of the 29 journal pages was fetched from the
+  journal publisher's own site (blackwellpublishing.com/pdf/47-1-pp-219-247.pdf,
+  found by a web search; HTTP 200). Two other copies were not used: one on a
+  university course page (zoology.ubc.ca) answered HTTP 403, and one on
+  phthiraptera.myspecies.info was not fetched because that site's robots.txt
+  disallows automated agents by name. The text layer of the scan is OCR and
+  loses the Greek letters, so every formula was read from page images. The
+  whole article was read except the reference list.
+- **What is implemented.** The equations for the totals H and P of the Basic
+  model and model A (Eqs. 7, 8, 9, 13), model B (Eqs. 18–19) and model C
+  (Eqs. 7, 20), each with the three distributions of Appendix 1 (negative
+  binomial, Poisson, positive binomial), as one system with two choice
+  parameters. They are integrated in the variables ln H and P/H, which is
+  only a change of variables; a test compares the runs with an integration of
+  the printed equations in H and P.
+- **Registry and source.** The registry describes a model that "tracks how
+  many parasites each host carries", with state type "Count" on a static
+  network. The source follows only the two totals, assumes the distribution
+  of parasites among hosts and has no network. What the source defines is
+  implemented; no network version and no host-by-host version was invented.
+- **Defaults.** a = 3, b = 1, μ = 0.1, H0 = 10, α = 0.5, λ = 6, k = 2 are
+  the caption of Fig. 4. The source prints no starting values; H(0) = 100
+  and P(0) = 200 are chosen here, about where the curves of Fig. 4 begin
+  (read by eye). With them the run of the default parameters has its
+  parasite peak at 639 at time 0.9 and its host peak at 135 at time 0.6, and
+  the Basic model (Fig. 2) cycles with parasite peaks of about 706, host
+  peaks of about 122 and a period of 4.5; the printed curves show about 635
+  and 130, and about 700, 120 and 4.4. These are comparisons by eye with a
+  start read by eye, so they are reported here and not asserted in a test.
+  The equilibrium of Fig. 4, which does not depend on the start, is asserted
+  (H* = 32.86, P* = 131.4 against about 30 and 125 read off the figure).
+- **Misprint 1: Eqs. 15 and 16.** The main text prints
+  H* = H0{μ + a + α + (a − b)(k + 1)/k}/[λ − {…}] and the condition
+  λ > μ + a + α + (a − b)(k + 1)/k. Setting Eqs. 7 and 13 to zero gives
+  μ + b + α + (a − b)(k + 1)/k, with the host death rate b in place of the
+  birth rate a; so do the source's own Eqs. 3.5, 3.8 and 3.9. With the
+  printed form the parameters of Fig. 4 give 6.6 > λ = 6, no equilibrium,
+  while Fig. 4 shows one; the derived form gives 4.6. The printed form also
+  does not reduce to Eq. 12 for k → ∞, and the boundary of Fig. 5(c)
+  (below k = 1, read by eye) agrees with the derived form (k = 0.83; the
+  printed form would give k = 5). The derived form is implemented;
+  `macroparasite_threshold_as_printed` keeps the printed one for the test
+  that shows the difference.
+- **Misprint 2: Eq. 14** prints H*/P* = (a − b)/α; Eqs. 10, 17 and 3.7 show
+  that P*/H* is meant.
+- **Misprint 3: Appendix 3** prints dV/dt = (c2 − c4)(c1 − c2P/H)²/c2 for
+  the potential V it defines. Differentiating V gives this expression for
+  (dV/dt)/V. The sign, which is all the source uses, is the same. The
+  appendix to model A also refers to "the global result established in
+  Appendix 3" where Appendix 2 is meant.
+- **Figures 7 and 9 appear interchanged in the printed article.** The
+  artwork above the caption of Fig. 7 (model B) shows regions in the plane
+  of μ and α; the artwork above the caption of Fig. 9 (model C, "boundaries
+  shown in terms of μ and α") shows H* against α. The caption of Fig. 7
+  gives μ = 0.1 and that of Fig. 9 gives no μ, which fits the other
+  figure's artwork in each case. The formulas agree with the artwork when
+  the two are exchanged: for model C with a Poisson distribution Eq. 21
+  gives the region μ < α(3 − α)/(α + 2), a dome from α = 0 to 3 with its top
+  0.675 at α = 1.2, as panel (c) printed as Fig. 7 shows, and for k′ = 6 the
+  line μ = α/5 of Eq. 3.21, as in its panel (a); for model B Eqs. 3.24–3.27
+  put the end of the regulated range at α = 0.94 (Poisson), 0.65 (k = 8),
+  0.09 (k = 2) and 1.41 (k′ = 6), as panels (c), (d), (e) and (a) printed as
+  Fig. 9 show. This was read by eye from the scan and is not asserted in a
+  test. Nothing in the implementation depends on it.
+- **A statement of the source that holds only in part.** The source says
+  that when the parasite cannot regulate the host, the host grows
+  exponentially and "the mean number of parasites per host will tend to
+  zero", for the Basic model and, "as discussed previously", for model A.
+  The equations give this for λ < a + μ + α (the threshold of the Basic
+  model). For a + μ + α < λ < the threshold of models A, B or C the hosts
+  still grow without bound, more slowly than at a − b, and the mean burden
+  tends to a constant above zero ((λ − c3 − c1)/(c4 − c2) for models A and
+  C; own algebra from Eqs. 3.1–3.2 with H/(H0 + H) → 1). The verification
+  test checks both cases and the hint of the service says which applies.
+- **Formulas of the source confirmed without change.** Appendix 1 (the
+  moments, against sums over the three distributions), the potential of
+  Appendix 2 (constant along runs of the Basic model to 1 part in 10^7),
+  Eqs. 3.7–3.8, 3.14–3.15, 3.24–3.26 and 3.28–3.29 (against the zeros and a
+  numerical matrix of derivatives of the printed equations), Eqs. 3.19–3.21
+  and 3.30 (against runs started beside the equilibrium).
+- **Choices made here.** A run ends with the reason `size-limit` when the
+  hosts reach 10^12 (unregulated hosts grow exponentially; the source's
+  equations hold no other limit) or the mean burden reaches 10^9 (with
+  under-dispersed parasites the equations let it become infinite in a
+  finite time). For the positive binomial distribution k′ ≥ 1 is required;
+  the equations do not keep the mean burden below k′, as in the source.
+- **Not implemented.** Density-dependent parasite fecundity (mentioned at
+  the end of the section on model C without equations) and models D to F of
+  the companion paper (May and Anderson 1978), which is a different paper.
+- **Front end.** No change is needed; the two choice parameters use the
+  existing kind of input.
+## 23.F supply package
+
+Three registry rows: PM-141 and PM-207 implemented from the printed papers,
+each under a name that says what the paper defines; PM-025 blocked.
+
+### 23.F.1 PM-141 Bullwhip (beer game): implemented as the source's one-retailer model; no chain, no beer game; an error in the source
+
+- **Source read.** Lee, Padmanabhan and Whang, "Information Distortion in
+  a Supply Chain: The Bullwhip Effect", Management Science 43(4), 546-558
+  (1997), doi 10.1287/mnsc.43.4.546. The publisher's page answers HTTP 403;
+  OpenAlex lists no open copy. Read: the printed article as a scan with a
+  JSTOR cover page (14 pages with the cover), hosted on a course page of
+  Bilkent University (`courses.ie.bilkent.edu.tr/ie102/wp-content/uploads/
+  sites/12/2019/02/Lee-Padmanabhan-Whang-1997-MS.pdf`; the site's
+  robots.txt allows it). It is neither the publisher's copy nor an
+  author's; it is the printed text. All of it was read from the text
+  layer; pp. 549-550 (Sec. 3.1) also as page images, because the text
+  layer garbles the equations. For the owner to accept or reject, as in
+  D-045.
+- **Registry against source.** The registry names the row "Bullwhip (beer
+  game)", claims a static network and lists "lead times, ordering policy,
+  demand process". The source is an analysis, not a simulation: four
+  separate models of one retailer (or N retailers) and one supplier, one
+  per cause of the effect (demand signal processing, rationing game, order
+  batching, price variations). It has no network and no chain of stages.
+  The beer game is Sterman's experiment (1989), which the source discusses
+  in Secs. 2 and 3.1 and does not define. Of a chain it says only that the
+  effect "will propagate in an amplified form upwards the supply chain if
+  each member in the supply chain processes order signals coming from
+  below", without an ordering rule for an upstream member, whose incoming
+  orders no longer follow the demand process the rule of Eq. 3.3 is
+  derived for. The source is clear about what it defines, so it wins:
+  the model of Sec. 3.1 is implemented, under the name "Bullwhip:
+  order-up-to retailer with correlated demand", with no network. No chain
+  and no beer game were invented. If the owner wants the beer game or a
+  multi-stage chain, the row needs another source (for the beer game,
+  Sterman 1989, which this paper cites).
+- **What is implemented.** Demand D_t = d + ρ D_(t-1) + u_t with normal
+  u_t; the order of Eq. 3.3, z_t = D_(t-1) + a (D_(t-1) − D_(t-2)) with
+  a = ρ(1 − ρ^(ν+1))/(1 − ρ); the engine reports the measured variances of
+  demand and orders next to Eq. 3.5. The other three causes (Secs. 3.2 to
+  3.4) are different models (a one-period game, a counting argument, a
+  dynamic program whose solution is only characterised) and are not
+  implemented.
+- **Left out, with the reason.** The stock itself and the constant part of
+  the order-up-to level (Eq. 3.2: the safety stock K*σ√(...), with K* from
+  the costs h, π, c and the discount factor β). It cancels in the orders,
+  the source gives no values for the four costs, and its formula for the
+  variance is wrong (next item).
+- **Error in the source (Sec. 3.1, above Eq. 3.2).** The variance of the
+  total demand of the next ν + 1 periods is printed as Σ = Σ_(k=1..ν+1)
+  Σ_(i=1..k) ρ^(2(k−i)) σ². That is the sum of the variances of the single
+  demands; the demands of different periods share noise terms and their
+  covariances are missing. The variance is σ² Σ_(i=1..ν+1)
+  ((1 − ρ^(ν+2−i))/(1 − ρ))². For ρ = 0.5, σ = 10, ν = 3: printed 489.06,
+  correct 982.81; the forecast errors of a run of 100 000 periods have the
+  second (test `test_printed_variance_of_lead_time_demand_omits_covariances`).
+  The two agree for ν = 0 and for ρ = 0. Eq. 3.3 and Eq. 3.5, and with
+  them everything implemented, do not depend on Σ. Both values are in
+  `unde.analytic.lead_time_demand_variance`.
+- **Misprint.** After Eq. 3.5: "when 0 < ρ < 1 and ν = 0, we have Var(z_1)
+  = Var(D_0) + 2ρ"; Eq. 3.5 gives Var(D_0) + 2ρσ².
+- **Checked.** Eq. 3.5 follows from Eq. 3.4 with the three moments printed
+  below it (worked through). Measured order variances agree with Eq. 3.5
+  within five standard errors for (ρ, ν) = (0.5, 3), (0.3, 0), (0.8, 5),
+  (0.9, 1) and (−0.4, 2); the standard errors are below 2 % of the value.
+- **Chosen here because the source is silent.** All numerical defaults
+  (the source works in symbols): d = 100, ρ = 0.5, σ = 10, ν = 3 (the
+  lead time the source names for the beer game), 1000 periods. The start:
+  the two demands before the first period are drawn from the long-run
+  distribution, so that the variances of Eq. 3.5 hold from the first
+  period. The normal demand is not cut off at zero and orders may be
+  negative, as in the source ("excess inventory can be returned without
+  cost"); both are counted in the output.
+- **Outside the source.** For ρ < 0 the rule gives orders that vary less
+  than the demand; the source's theorem is for 0 < ρ < 1. The engine
+  accepts −1 < ρ < 1, the range of the source's demand process.
+
+### 23.F.2 PM-207 NK fitness landscape: the cited paper has no NK landscape; its uncorrelated landscape is implemented; two estimates do not hold as printed
+
+- **Source read.** Kauffman and Levin, "Towards a general theory of
+  adaptive walks on rugged landscapes", Journal of Theoretical Biology
+  128, 11-45 (1987), doi 10.1016/s0022-5193(87)80029-2. Closed at the
+  publisher; OpenAlex lists no open copy. Read: the printed article as a
+  scan (35 pages) kept among the papers of the public code repository of
+  the book "Think Complexity", 2nd edition
+  (`raw.githubusercontent.com/AllenDowney/ThinkComplexity2/master/papers/
+  kauffman87towards.pdf`, fetched with a plain request; the host has no
+  robots.txt). A copy of the same file on cocalc.com redirected to a page
+  its robots.txt disallows and was not fetched. Neither the publisher's
+  copy nor an author's; it is the printed text. Read from the text layer:
+  abstract, introduction, framework, examples and questions (pp. 11-19),
+  "Adaptation on an uncorrelated landscape" and "Branching probabilities"
+  (pp. 19-24), "Some implications" (pp. 24-27), the long-jump theory
+  (pp. 27-29), most of the section on correlated landscapes (pp. 34-38),
+  "Two limitations on adaptation" (pp. 38-43); pp. 21-23 and Table 1 also
+  as page images. Skimmed: the numerical tests (pp. 29-34) and the
+  conclusions. For the owner to accept or reject, as in D-045.
+- **Registry against source.** The registry names the row "NK fitness
+  landscape", mechanism "adaptive walks on a landscape whose ruggedness is
+  set by K interacting traits", parameters "N traits, K interactions".
+  The cited paper contains no such landscape. Its "N" and "K" are the
+  number of genes and of inputs per gene of random Boolean networks ("NK
+  Boolean models"), which serve as one of two numerical examples of
+  adaptation on correlated landscapes. The landscape with ruggedness tuned
+  by K was published later (Kauffman and Weinberger 1989; Kauffman's 1993
+  book); those texts were not read and are not approved. What the cited
+  paper states in full is its baseline case, the uncorrelated landscape
+  (which in the later family is the extreme K = N − 1, a statement from
+  outside the source). The source is clear about what it defines, so it
+  wins: the uncorrelated landscape is implemented, under the name
+  "Adaptive walk on an uncorrelated fitness landscape", with the
+  parameters N (positions) and B (letters) of the source and no K. If the
+  owner wants the NK landscape itself, the row needs the 1989 paper as
+  its source.
+- **What is implemented.** B^N sequences, neighbours at one change,
+  fitness independent and uniform (the source's stated assumption); the
+  walk through fitter neighbours with the source's two moves (one of the
+  fitter neighbours with equal probability; the fittest) from the least
+  fit sequence or from a random one. No network: the registry claims no
+  substrate.
+- **Reproduced.** Eqs. 1, 2 and 4 (number of local optima: agreement
+  within five standard errors, each below 1 % of the value, for (N, B) =
+  (10, 2), (6, 4), (4, 8)); Eq. 5b (chance of being a local optimum by rank, in
+  four bands of rank, N = 6); that walks are short and lengthen with the
+  logarithm of the number of neighbours D; that greedy walks are shorter
+  and average less than 2 steps (measured 1.59 to 1.67).
+- **Does not hold as printed, recorded and not asserted.** (1) The source
+  calls R = log2(D − 1) "the upper bound on average walk length" from the
+  least fit sequence. Measured means (1500 to 4000 runs, standard error
+  0.02 to 0.04): D = 3: 2.09 against 1.00; D = 4: 2.44 against 1.58;
+  D = 8: 3.16 against 2.81; D = 12: 3.53 against 3.46; D = 16: 3.83
+  against 3.91; D = 18 (B = 4): 3.95 against 4.09; D = 28 (B = 8): 4.39
+  against 4.75. It is not an upper bound for D up to 12, and the mean
+  grows by about 0.7 of a step per doubling of D where log2 gives 1. The
+  source derives the value by placing the walk at its average rank after
+  every step and says that this ignores the spread. The small cases are
+  confirmed by an exact calculation over all orderings (N = 2: 5/3 by
+  hand; N = 3 and (N, B) = (2, 3) by enumeration), which the engine
+  matches. The test asserts only that the mean is within one step of
+  log2(D − 1) for D = 12, 18 and 28. (2) The source estimates that a
+  greedy walk from the least fit sequence ends after one step with
+  probability ((D − 1)/D)^(D−1), "which tends to 1/e", 0.37. Measured
+  0.52 for D = 12 (two letters). The estimate again puts the fittest
+  neighbour at its average rank; integrating over its rank gives
+  D/(2D − 1), which tends to 1/2 (worked out here, not in the source; the
+  finite-size form is in the test, and the runs match it). With more than
+  two letters the measured share is higher still (0.53 for B = 4, D = 18;
+  0.58 for B = 8, D = 28), because some neighbours of the fittest
+  neighbour are neighbours of the start too. The 0.37 is not asserted;
+  the explanation text gives both values.
+- **Not implemented.** Long-jump adaptation (Eqs. 8a, 8b), the Boolean
+  network and travelling salesman experiments (Figs. 2 to 8, Table 1),
+  the "random Boolean hypercube" with binomial fitness values, and the
+  population-genetic limits of the last section. Table 1 prints 0.448
+  for N = 50 at generation 50, between 0.724 at generation 20 and 0.766
+  at generation 100, although the best network is kept from one
+  generation to the next; probably a misprint (seen on the page image);
+  nothing here depends on it.
+- **Chosen here.** N = 10 (the source treats general N; its drawing has
+  N = 4). From the source: B = 2 (its concrete example), the random move
+  (its stated assumption) and the start at the least fit sequence (the
+  start of its estimates). The landscape is held in memory, so B^N is
+  limited to 2^20; a run then takes about 0.4 s, most of it counting the
+  local optima of the whole landscape for the output.
+
+### 23.F.3 PM-025 Generalized Bass: source not obtained; blocked
+
+- **Source.** Bass, Krishnan and Jain, "Why the Bass Model Fits without
+  Decision Variables", Marketing Science 13(3), 203-223 (1994), doi
+  10.1287/mksc.13.3.203.
+- **What was tried.** The publisher's page answers HTTP 403. OpenAlex,
+  Unpaywall and Semantic Scholar list the paper as closed with no
+  repository copy; CORE has the record without a file. The first author's
+  own site (bassbasement.org), which used to host his papers, answers
+  "Error 403 - This web app is stopped" over plain HTTP and has a
+  certificate that does not match over HTTPS (not overridden).
+  ResearchGate lists a copy; its page refused the plain request (HTTP 403)
+  and was not tried another way. Four web searches (title; title with
+  "jstor"; title with the journal's issue; title with phrases expected in
+  the text) found no copy on an author's, course or repository page. Archive snapshots were
+  not tried (see 21.F.1).
+- **Not used.** The open texts that state the generalized Bass model are
+  other papers: a chapter of a Padova thesis, a 2020 CEIBS working paper
+  by one of the authors that reviews diffusion models, and Fruchter and
+  Van den Bulte (2011) on the model's advertising policies. None is the
+  cited paper; no substitute approved.
+- **To unblock.** Supply the article. Note for whoever implements it: the
+  registry's row (continuous time, deterministic, no substrate, parameters
+  p, q, m and covariate coefficients) describes an aggregate curve with no
+  network; the plain Bass model is in the catalogue as PM-024.
+
+### 23.F.4 Shared code touched by the package
+
+- `spec.py`: two rule classes appended (`OrderUpToRule`, `AdaptiveWalkRule`)
+  and added to the union of rules.
+- New modules: `engines/e4_supply.py`, `engines/e12_landscape.py`,
+  `models/catalogue_supply.py`, `explain_supply.py`, `analytic_supply.py`.
+- Hooks: five lines in `engines/__init__.py`, one in `analytic.py`, four in
+  `models/catalogue.py`, seven in `explain.py`.
+- The web interface needs no change to run the two models. It draws the
+  time series (demand and orders; fitness, relative rank and fitter
+  neighbours). The two choice parameters of PM-207 (`move`, `start`) use
+  the existing kind of parameter for choices.
+- One existing test changed, by one word:
+  `tests/unit/test_e12_unit.py::test_every_agent_rule_has_rule_functions`
+  assumes that every E12 model uses the `agent` rule except the kinds it
+  lists as having engines of their own; `adaptive-walk` was added to that
+  list.
+## 23.D points2 package
+
+### 23.D.1 PM-098 ETAS: the cited paper has no spatial part
+
+- The registry describes the model as "Marked spatiotemporal Hawkes with
+  magnitude-dependent productivity and power-law decay" with the key
+  parameters "μ, K, α, c, p, spatial kernel". The cited source (Ogata,
+  J. Amer. Statist. Assoc. 83, 9-27, 1988) models occurrence times and
+  magnitudes only: its conditional intensity, Eq. 17, is a function of
+  time, and the last section names the modelling of space as a task for
+  the future. The paper wins: PM-098 is implemented without places.
+- The registry writes α for the effect of magnitude. The source writes β
+  (Eq. 16) and uses the same letter for the magnitude-frequency law of
+  Eq. 2 (β = b ln 10 there). The implementation calls the first `beta` and
+  the slope of the second `b`.
+- The source's name for the model is "epidemic-type model"; the name ETAS
+  is later. The catalogue shows "ETAS (epidemic-type aftershock model)".
+- Source read: the published article, as a scan (a JSTOR copy, page images
+  without a text layer) kept on a server of the author's institute
+  (bemlar.ism.ac.jp), which has no robots.txt. The publisher's page
+  answered a plain request with status 403. All pages were read as images.
+- The best model of the source has p = 1.0 (Table 3). The integral of
+  K / (t + c)^p over all time is then infinite: the expected number of
+  direct aftershocks of a shock grows as the logarithm of the time since
+  it, and the process has no stationary state. A shock of the reference
+  magnitude at the start of the span of the data (35,064 days) has 0.249
+  direct aftershocks on average by its end. This is a property of the
+  printed estimates and is stated in the explanation text.
+
+### 23.D.2 PM-098: number of shocks with the printed estimates, and the magnitudes
+
+- The source does not print the slope b of the magnitude-frequency law for
+  its data, and its simulations (Fig. 16) reuse the magnitudes of the
+  catalogue (Table 1) in their order. The implementation draws magnitudes
+  from the exponential law of Eqs. 2-3 with b = 1 (marked as chosen): the
+  source says b is "near unity", and its counts of Sec. 4 (47, 19 and 6 of
+  the 483 shocks with M ≥ 7.0, 7.4 and 7.7) agree with b = 1 within the
+  scatter of such counts.
+- Comparison with the data, not asserted in any test: the catalogue has
+  483 shocks in 35,064 days. 2000 runs with the defaults over that span
+  gave a mean of 783 shocks (standard error 17; the renewal equation gives
+  804), a median of 627, quartiles 526 and 801, and 15% of the runs had
+  483 or fewer. The mean is carried by rare runs with a very large shock:
+  the exponential law has no upper bound and the median of the largest
+  magnitude of a run was 8.9, against 8.2 in the catalogue. The 7% of the
+  runs whose largest magnitude was at most 8.2 had 461 shocks on average
+  (median 460). So the printed estimates with catalogue-like magnitudes
+  give about the observed number, and the unbounded law gives more.
+- With β = 1.61 and b ln 10 = 2.30 the productivity exp(β (M − M_r)) has a
+  finite mean (3.34) and an infinite variance.
+- Not attempted: the log-likelihoods and AIC values of Table 2 and the
+  re-estimation of Table 3. They need the catalogue of Table 1 (483 rows,
+  available only as page images), which is data and was not transcribed.
+- The simulation method the source refers to (Ogata 1981, thinning with
+  the conditional intensity) is a different paper and was not read; the
+  engine's thinning is written from the principle and is tested against
+  the time-change property of the source's own Sec. 3.3.
+
+### 23.D.3 PM-293 Log-Gaussian Cox process: version read, what is left out
+
+- Source read: the authors' manuscript of the same paper (PostScript dated
+  21 September 1997, 50 pages) from the third author's university page.
+  The publisher's page answered a plain request with status 403. The
+  link on the author's page names a `.ps.gz` file that does not exist;
+  the file without `.gz` does. Differences from the journal text are
+  unknown.
+- The registry gives the substrate as a static network (confidence Low)
+  and the time as continuous. The source has neither a network nor time:
+  it is a pattern of points in the plane. It is implemented on the unit
+  square without a network; a run sweeps the square column by column only
+  so that it can be watched.
+- Of the seven correlation functions of Table 1, five can be chosen.
+  (a) Cardinal sine, sin(a/β)/(a/β): with the method of Sec. 6.1 the
+  covariance matrix on the extended grid has negative eigenvalues of about
+  −0.07 to −0.14 of the largest one at extensions of 128 to 1024 points
+  per side (β = 0.094 and 0.027, 65 cells), so the method does not apply.
+  The source used this function in Figs. 1 to 3 and names the turning
+  bands method as its alternative, without describing it. The function is
+  kept in `lgcp_correlation` for the comparison of 23.D.4.
+  (b) Bessel: the table prints "exp(−(a/β)²)J0(a/ β)" with a gap before the
+  last β in the copy read; a symbol may be missing, so it is left out.
+- Sec. 6.1 says the smallest extension, 2(M − 1) points per side, may not
+  give a positive semi-definite matrix and that a larger one may help. The
+  engine doubles the side up to 2048 points and refuses the parameters if
+  none works (for example the exponential function with β = 50). The
+  tolerance for "negative" is 10⁻⁹ of the largest eigenvalue (an
+  implementation choice; the Gaussian function gives values of −10⁻¹⁶ from
+  rounding).
+- Not implemented: the multivariate process (Sec. 5), simulation
+  conditional on the number of points (Sec. 6.2, used for Figs. 2 and 3),
+  estimation (Sec. 7) and prediction (Sec. 8). Sec. 8 was read only at its
+  end (the simulation study that supplies the defaults).
+
+### 23.D.4 PM-293: the scales of Fig. 3 and equal variances
+
+- Fig. 3 says the scales β of its four columns are chosen so that the mean
+  and the variance of the number of points are equal within a row. With
+  the variance formula of Sec. 2 and each printed scale taken as known to
+  ±0.0005, 17 of the 18 pairs of columns in the three rows are consistent.
+  One is not, by a hair: in the first row (σ² = 1) the exponential function
+  with β = 0.143 gives the integral 0.10251 (0.10193 to 0.10309 over the
+  rounding interval) and the cardinal sine with β = 0.094 gives 0.10091
+  (0.09988 to 0.10193); the intervals miss by 6·10⁻⁶. The same holds with
+  the variance of the process on a grid of 65 or 129 cells. The pair is
+  left out of the test and nothing is asserted about it.
+- The printed intensity ρ = 148.41 of the simulation study of Sec. 8
+  (μ = 4, σ² = 2) is exp(5) and is reproduced.
+- Not reproduced because not attempted: the estimates of the simulation
+  studies (Sec. 7: means .0513 and 2.08 over 20 simulations; Sec. 8: 3.78,
+  2.46, .077) and of the two data sets; they need the estimation
+  procedure, which is not part of the model, and the data.
+
+### 23.D.5 PM-085 Branching random walk: blocked, source not readable
+
+- The registry's source is Biggins, "Martingale convergence in the
+  branching random walk", J. Appl. Probab. 14(1), 25-37 (1977),
+  doi:10.2307/3213258. `source_access.json` lists the DOI as not found.
+- Tried with plain requests: the DOI (resolves to the publisher's page at
+  cambridge.org, which shows the abstract and "Get access"; the PDF address
+  in the page's metadata returns an HTML page, not a PDF); the article's
+  page at jstor.org (answers with an automated-access check, "Client
+  Challenge"; not pursued); OpenAlex, Unpaywall and Semantic Scholar (all:
+  closed, no open copy, no repository copy); guesses at a page of the
+  author at Sheffield (no answer or not found). Two web searches found no
+  copy either.
+- What exists openly are later papers that restate the theorem (Lyons,
+  arXiv math/9803100; Kyprianou 2000). They are different papers and not
+  approved substitutes, so nothing is implemented.
+- Note for a later attempt: the paper is about the convergence of a
+  martingale of the branching random walk; the walk itself is defined
+  there in a few lines, and the registry row ("offspring are displaced
+  from the parent's position") names no offspring or displacement law, so
+  defaults would have to come from the paper.
+
+### 23.D.6 Shared code touched by the package
+
+- `spec.py`: two rule classes (`MarkedHawkesRule`, `LogGaussianCoxRule`)
+  after `SpatialHawkesRule`, and one line in the union of rules.
+- New modules: `engines/e5_marked.py`, `engines/e5_cox.py`,
+  `models/catalogue_points2.py`, `explain_points2.py`,
+  `analytic_points2.py`.
+- Hooks: five lines in `engines/__init__.py`, one in `analytic.py`, four
+  in `models/catalogue.py`, seven in `explain.py`, two in `api/checks.py`
+  (so that the check before a run reports parameters the simulation
+  method of PM-293 cannot handle).
+- The web interface needs no change to run the two models, but it draws
+  only the time series. The points of PM-293 (their places) and the shocks
+  of PM-098 (times and magnitudes) are returned with a single run
+  (`events`) and are not drawn; for PM-293 the pattern is the result, so a
+  scatter plot of the events would be needed to see it. The horizontal
+  axis of a PM-293 run is labelled "Position".
+
+## 24. Found while extending the catalogue (batch 21)
+
+## 24.A persuasion package
+
+PM-008 (Maki–Thompson rumor), PM-022 (Stochastic Threshold) and PM-172
+(Social impact model). All three are blocked: one row names only a book that
+could not be read, one cites no source, and one cites a paper of which no
+readable copy was found. No code, no spec, no explanation text and no
+verification test was written; the package adds only the reasons
+(`models/catalogue_persuasion.py`, hooked into `models/catalogue.py` with
+two lines) and a test that the service reports the three as blocked
+(`tests/unit/test_api_batch21_persuasion.py`). No request was refused by the
+session's permission system; the one refusal below came from the site asked.
+All requests were plain and were made on 15 December 2026.
+
+### 24.A.1 PM-008 Maki–Thompson rumor: the named book was not readable; blocked
+
+The registry's source cell reads "Maki & Thompson 1973 (book, no DOI)": D. P.
+Maki, M. Thompson, "Mathematical Models and Applications, with Emphasis on
+the Social, Life, and Management Sciences", Prentice-Hall, 1973.
+
+Tried:
+
+- The Internet Archive's search interface (its robots.txt was read and does
+  not disallow it): one scan of the book exists there (identifier
+  `mathematicalmode00maki`), marked `access-restricted-item: true` and
+  available only by borrowing, which needs a member's sign-in. It was not
+  opened.
+- One web search for the full text: only later papers that cite the book.
+
+Not used: the later papers that restate the model (for example the arXiv
+papers on its limit theorems) are different texts, so substitutes. Nothing
+was built.
+
+Not examined, because the book was not read: whether the registry's two
+parameters ("spreading rate, stifling rate") are the book's (the model
+usually given under this name has one contact rate), whether the book states
+the model in continuous time as the registry says, and whether it defines it
+on a network at all (the registry claims a static graph with medium
+confidence).
+
+### 24.A.2 PM-022 Stochastic Threshold: the registry cites no source; blocked
+
+The source cell of the row is empty and its description check reads "No
+source DOI". The row gives a mechanism in one line ("Adoption probability
+rises smoothly around a threshold"), the parameters "threshold, slope" and a
+draft entry "#18", and names no author, year or title. There is therefore no
+text to read, and the mechanism line does not fix the function (logistic,
+probit or another), what the threshold is compared with (a count or a
+fraction of neighbours), or the update. Picking a paper that fits the
+description would be a substitute. Nothing was fetched and nothing was
+built. A source for the row is needed from the registry's owner.
+
+### 24.A.3 PM-172 Social impact model: source not obtained; blocked
+
+The registry cites doi 10.1037/0033-295x.97.3.362: Nowak, Szamrej, Latané,
+"From private attitude to public opinion: a dynamic theory of social
+impact", Psychological Review 97(3), 362–376 (1990). `source_access.json`
+lists it as closed.
+
+Tried:
+
+- The DOI: redirects to doi.apa.org, which answered HTTP 403 with an
+  automated-access check page. The request was not repeated in another
+  form.
+- OpenAlex, Unpaywall and Semantic Scholar: closed, no repository copy, no
+  open PDF.
+- Two web searches for a copy kept by an author or an institution: only
+  index pages (abstract and citation) were found.
+
+Not used: the searches did turn up open copies of other texts on the same
+theory (Latané, "Dynamic social impact: the creation of culture by
+communication", 1996; later reviews and physics papers that restate the
+model). They are different papers, so substitutes; none was opened. Nothing
+was built.
+
+Not examined, because the paper was not read: the registry's parameters
+("individual strengths, distance exponent, noise") and its claim of a
+static graph (the model is usually described on a square grid with
+distance-weighted influence of all others).
+## 24.B routing package
+
+The package adds no model. All three sources are closed at their publishers
+and no copy of the same paper could be fetched by a plain request. All
+requests were made on 2026-12-15 with the default client of the command-line
+fetch tool, no user-agent string set.
+
+### 24.B.1 PM-036 Dynamic network flow: blocked, source not readable
+
+- The registry's source is Ford and Fulkerson, "Constructing Maximal Dynamic
+  Flows from Static Flows", Operations Research 6(3), 419-433 (1958),
+  doi:10.1287/opre.6.3.419. `source_access.json` lists it as closed.
+- Tried: the DOI (pubsonline.informs.org, HTTP 403) and the publisher's PDF
+  address (HTTP 403); OpenAlex (closed, no open copy); the RAND page of the
+  authors' memorandum of the same title, RM-1981 (1957), the guessed
+  address of its PDF and the RAND page of their paper P-1079, "Construction
+  of Maximal Dynamic Flows in Networks" (all HTTP 403, as was rand.org's
+  robots.txt). A scan of P-1079 is listed on a government report server
+  whose robots.txt also answered HTTP 403; since the site's rules for
+  automated access could not be read, nothing was fetched from it. Three
+  web searches found no other copy.
+- Entry 8.4 records that the memorandum RM-1981 was retrieved in an earlier
+  phase as 37 scanned pages without a text layer and was not read. That
+  copy is not in the repository and could not be fetched again, so whether
+  it is the same text as the journal paper was not examined.
+- P-1079 has a different title and, by the search result's description,
+  gives the algorithm without proofs; whether it would count as the same
+  paper was not decided because it was not fetched. The authors' book
+  ("Flows in Networks", 1962) and later texts on flows over time are
+  different texts and not approved substitutes.
+- Only the abstract was read (from OpenAlex): arcs carry an integer
+  traversal time and an integer capacity; the question is the maximal
+  amount shipped from one node to another in T periods; the solution is a
+  set of chain flows repeated to the end of the horizon. That is not enough
+  to implement the paper's algorithm or to take a test case from it.
+
+### 24.B.2 PM-197 Wardrop traffic assignment: blocked, source not readable
+
+- The registry's source is Wardrop, "Some Theoretical Aspects of Road
+  Traffic Research" (Road Paper No. 36), Proceedings of the Institution of
+  Civil Engineers 1(3), 325-362 (1952), doi:10.1680/ipeds.1952.11259.
+  `source_access.json` lists it as closed.
+- Tried: the DOI (now resolves to emerald.com, HTTP 403), the publisher's
+  PDF address and its PDF viewer (HTTP 403), the former publisher address
+  at icevirtuallibrary.com (HTTP 403); OpenAlex (closed, no open copy; its
+  abstract field holds keywords only).
+- A scan of the paper is listed by web search on a personal page at
+  people.irisa.fr. That site's robots.txt disallows everything for a list
+  of named automated agents that includes this kind of client, so nothing
+  was fetched from it. A copy once listed at its.uci.edu returns HTTP 404.
+  Three web searches found no other copy.
+- Note for a later attempt (from the catalogue record and keywords, not
+  from the paper): the paper is long and covers speed distributions, overtaking, signals and
+  before-and-after studies; the two criteria for the distribution of
+  traffic over alternative routes are one section of it. The registry row
+  asks for origin-destination demands and link cost functions on a
+  network; what example and what cost function the paper itself gives is
+  not known to me and would decide whether defaults exist.
+
+### 24.B.3 PM-319 Muskingum flood routing: blocked, source not readable
+
+- The registry's source is Cunge, "On the Subject of a Flood Propagation
+  Computation Method (Muskingum Method)", Journal of Hydraulic Research
+  7(2), 205-230 (1969), doi:10.1080/00221686909500264.
+  `source_access.json` lists it as closed.
+- Tried: the DOI (tandfonline.com, HTTP 403) and the publisher's PDF
+  address (HTTP 403); OpenAlex (closed, no open copy, no abstract). The
+  document library of the journal's association (iahr.org) has a page for
+  the paper with a download address under `/library/download-paper-file`,
+  which its robots.txt disallows; it was not fetched. Three web searches
+  found no other copy.
+- What exists openly are later explanations of the Muskingum-Cunge method
+  by other authors and an agency's training text. They are different texts
+  and not approved substitutes, so nothing is implemented.
+- Note: the registry row names "storage constant K, weighting factor x",
+  which is the classical Muskingum method; the cited paper is known for
+  deriving those two coefficients from channel properties. Which of the
+  two the row means would have to be settled from the paper.
+
+### 24.B.4 Shared code touched by the package
+
+- New module `models/catalogue_routing.py` (reasons only) and two lines at
+  the end of `models/catalogue.py`. No engine, rule, explain or analytic
+  code, no tests, since no model was added.
+## 24.C mechanics package
+
+Three rows: PM-035, PM-133, PM-231. None is implemented; the reasons are in
+`src/unde/models/catalogue_mechanics.py` (`BLOCKED_MECHANICS`). Files
+fetched for the package are kept outside the repository.
+
+### 24.C.1 PM-035 Nonlinear diffusion: the row cites no source; blocked
+
+The source cell of the row is empty and its description check reads "No
+source DOI" (the row is one of the seven that section 5 lists as
+having no DOI). The row says only "Diffusion rate depends on the local state" and
+names one key parameter, "state-dependent diffusivity D(x)". It does not
+give the form of D, the equation on a network (whether D is taken at the
+node, at the neighbour or on the link), or any value. By the rule in force
+(DECISIONS D-079) a row without a source is blocked; no other text was
+looked for, since any text would be a substitute chosen by the implementer.
+Nothing was implemented.
+
+What would unblock it: a source named by the owner.
+
+### 24.C.2 PM-133 Burridge–Knopoff spring-block: source not obtained; blocked
+
+The registry cites R. Burridge and L. Knopoff, "Model and theoretical
+seismicity", Bull. Seismol. Soc. Am. 57(3), 341–371 (1967),
+doi 10.1785/bssa0570030341. `source_access.json` lists no open copy.
+
+- The publisher: the doi address leads to pubs.geoscienceworld.org, which
+  answered HTTP 403 with an automated-access check page ("Just a
+  moment..."), both for the article page and for the PDF address that
+  Crossref lists. The check was not worked around.
+- OpenAlex and Unpaywall: closed, no repository copy. Semantic Scholar's
+  API: no record under the DOI.
+- Three web searches (two standard, one extended): no author's page or
+  repository copy. They returned later papers and reviews that restate the
+  model (for example Carlson, Langer and Shaw, Rev. Mod. Phys. 66, 657),
+  and index pages (scispace.com, semanticscholar.org) with the citation
+  only. The later papers are substitutes and none was used.
+
+Only the bibliographic record (Crossref) was obtained; not a line of the
+article was read. Nothing was implemented.
+
+A point for whoever reads the article: by the summaries the searches
+returned, the article describes both a laboratory model and a numerical
+one, and viscosity is added to the numerical model to obtain aftershocks.
+The friction law and the parameter values of the numerical model are what
+the row needs ("spring constants, friction law, drive velocity"); the form
+usually simulated today (velocity-weakening friction, uniform blocks) is
+that of the later papers and may differ from the article's. This was not
+checked.
+
+### 24.C.3 PM-231 XY model: source read; it states a Hamiltonian and no process; blocked
+
+- **Source read.** The registry cites doi 10.4324/9780429494116-24, a
+  chapter (pages 493–515) of the book "Basic Notions of Condensed Matter
+  Physics" (CRC Press, 2018 reissue). By its Crossref record the chapter is
+  J. M. Kosterlitz and D. J. Thouless, "Ordering, metastability and phase
+  transitions in two-dimensional systems", that is the reprint of J. Phys.
+  C: Solid State Phys. 6, 1181–1203 (1973), doi 10.1088/0022-3719/6/7/010.
+  The chapter is closed (the publisher's page shows the title only). The
+  journal's own PDF address, which OpenAlex lists as open, answered HTTP
+  403 with an automated-access check. The journal article was fetched by a
+  plain request from a page of the University of California, Irvine
+  (`physics.uci.edu/~taborek/publications/other/jcv6i7p1181.pdf`, a scan of
+  the 23 journal pages with a text layer; the site's robots.txt does not
+  disallow the path). That the reprint in the book has the same text as the
+  journal article was not compared, since the chapter could not be opened.
+  Read in full: Sections 1 to 3 (introduction, the model system of charges,
+  the two-dimensional xy model), with Eqs. 42–44 and 53–60 also looked at
+  as page images because the text layer garbles formulas. Read as text
+  only, formulas mostly lost: Sections 4 to 6 (crystal, neutral superfluid,
+  Heisenberg model). The Appendix (solution of dy/dx = −exp(−xy)) was not
+  read beyond its first lines.
+- **What it states.** Spins of unit length confined to the plane on a
+  simple square lattice, with H = −J Σ_⟨ij⟩ cos(φ_i − φ_j), J > 0, nearest
+  neighbours only (Eq. 42). Everything after that is an approximate
+  equilibrium theory: the Hamiltonian is expanded to quadratic order and
+  split into spin waves and vortices (Eqs. 43–50); the vortices are treated
+  as the dilute two-dimensional Coulomb gas of Section 2 with an iterated
+  mean field for the dielectric constant; the spin-wave correlation
+  function decays as a power, exponent k_B T / 4πJ (Eq. 53); the energy of
+  two vortices one lattice spacing apart is 2μ with μ = π²J (Eq. 57); the
+  estimate for a single free vortex is k_B T_c = πJ (Eq. 4), and with the
+  screening by pairs T_c solves πJ/k_B T_c − 1 ≈ π ỹ_c(0) exp(−π²J/k_B T_c)
+  ≈ 0.12 (Eq. 58).
+- **What it does not state.** Any dynamics: there is no update rule, no
+  sampling method, no equation of motion, no time. There is no simulation
+  and no number measured on a finite lattice.
+- **Registry against source.** The row files the model as a stochastic
+  process in continuous time on engine E1 (with the continuous node state
+  already noted in entry 4.2 as a broader reading of that engine). The
+  source has no process. The row claims a static network; the source has
+  the square lattice only. The row's key parameters, "coupling J,
+  temperature", are the source's.
+- **Why nothing was built.** To run the model a rule must be chosen whole:
+  Metropolis with some proposal width, a heat bath, or Langevin dynamics,
+  with a clock. Each samples the same equilibrium distribution, but the
+  rule, its parameters and what "time" means would come from no source,
+  and the texts that give such rules for this model are other papers. The
+  earlier note on a like case (22.A.1) took the same line. The
+  source's own numbers would also not serve as a check of a simulation: Eq.
+  58 is a mean-field estimate which the authors themselves call unlikely
+  to have the correct form of singularity, and it is stated for an infinite
+  system.
+- **What would unblock it.** The owner's choice of a sampling rule (or a
+  source that gives one). With a rule fixed, independent checks exist that
+  need no further paper: for two spins the exact ⟨cos(φ_1 − φ_2)⟩ =
+  I_1(J/k_B T) / I_0(J/k_B T), and at low temperature the power-law
+  exponent of Eq. 53.
+## 24.E partners package
+
+The package adds no model: both of its sources could not be read.
+
+### 24.E.1 PM-224 Production and inventory avalanches: blocked, source not accessible
+
+- **Source.** Bak, Chen, Scheinkman and Woodford, "Aggregate fluctuations
+  from independent sectoral shocks: self-organized criticality in a model of
+  production and inventory dynamics", Ricerche Economiche 47(1), 3–30
+  (1993), doi 10.1016/0035-5054(93)90023-V. `source_access.json` lists no
+  open copy.
+- **What was tried (plain requests only, 2026-12-15).**
+  - The DOI resolves to the publisher (linkinghub.elsevier.com, then
+    sciencedirect.com); the PDF address answered HTTP 403.
+  - The authors' working paper of the same title, NBER Working Paper 4241
+    (1992), doi 10.3386/w4241, which OpenAlex lists as open: nber.org
+    answered HTTP 403 ("Error 403 Forbidden", from its cache server) for
+    the paper's page, for `w4241.pdf` and for the file address; the SSRN
+    record of the same working paper (abstract 227052) answered HTTP 403
+    for the page and for the delivery address. Not tried another way.
+  - The same working paper is listed by the Santa Fe Institute as working
+    paper 93-01-004, and a web search shows a PDF address for it in the
+    institute's file store. The institute's `robots.txt` has
+    `Disallow: *.pdf` for all agents, so the file was not fetched (the
+    file store's own `robots.txt` answers "Access Denied").
+  - OpenAlex lists a CiteSeerX record (10.1.1.37.7059). citeseerx.ist.psu.edu
+    redirects to a web.archive.org snapshot, and the session's network
+    refused that connection; not tried another way.
+  - OpenAlex and Semantic Scholar list no further copy; two web searches
+    found none on an author's or university page.
+- **Not used.** A web search listed a file in Columbia's Academic Commons
+  (doi 10.7916/D8902DW6) next to this title. It was fetched and is a
+  different paper: Scheinkman and Woodford, "Self-Organized Criticality and
+  Economic Fluctuations", Am. Econ. Rev. 84(2), 417–421 (1994), a
+  six-page summary. Only its first page was looked at, to identify it; it
+  is a substitute and no substitute is approved. Also seen and not used:
+  Bak, Chen, Scheinkman, Woodford, "Self-organized criticality and
+  fluctuations in economics" (Santa Fe working paper 92-04-018), another
+  text. Nothing was implemented.
+- **Note for a later attempt.** If the owner can supply the article or the
+  working paper (NBER 4241 / Santa Fe 93-01-004 are the same text as far
+  as the listings say), the model can be attempted. The registry row
+  (engine E7, static substrate, "inventory threshold, production batch
+  size") could not be checked against the paper.
+
+### 24.E.2 PM-308 Pair-formation epidemic: blocked, source not accessible
+
+- **Source.** Dietz and Hadeler, "Epidemiological models for sexually
+  transmitted diseases", J. Math. Biol. 26, 1–25 (1988),
+  doi 10.1007/BF00280169. `source_access.json` lists no open copy.
+- **What was tried (plain requests only, 2026-12-15).** The DOI resolves to
+  link.springer.com, which serves the abstract and "Access this article" /
+  "Buy article"; the PDF address (`/content/pdf/10.1007/BF00280169.pdf`,
+  also at rd.springer.com) returns the article page, not a PDF. OpenAlex,
+  Unpaywall and Semantic Scholar: closed, no open location, no repository
+  copy (OpenAlex's only other location is the PubMed record, which has no
+  text). Two web searches (title with the authors; with "repository
+  Tübingen") found no copy on an author's or institution's page.
+- **Not used.** Open texts that describe the model exist (Dietz, "The
+  epidemiological models of Karl-Peter Hadeler", a 2018 review in PubMed
+  Central; later chapters by the authors on pair formation). They are
+  different texts; no substitute is approved, so nothing was implemented.
+- **Note on the registry row.** Checked against the abstract only: the
+  abstract speaks of pair formation giving temporary protection to a pair
+  of two susceptibles and of the classical models as the limit of an
+  infinite separation rate, which agrees with the row's mechanism. The
+  row claims static, temporal and adaptive network substrates; whether the
+  paper has any network (its abstract describes compartments of singles
+  and pairs) could not be checked.
+
+### 24.E.3 Shared code touched by the package
+
+- New module `models/catalogue_partners.py` (the two reasons) and three
+  lines at the end of `models/catalogue.py`. No engine, rule, explain or
+  analytic code. New test `tests/unit/test_api_batch21_partners.py`.
+## 24.D agents package
+
+### 24.D.1 PM-095 Marked Hawkes: blocked, the row cites no source
+
+- The source cell of the row is empty and its check column reads "No
+  source DOI" (the row is one of the seven listed without a DOI in §5). Its
+  draft entry is "#141", which names no text. The key parameters are given
+  as "baseline, kernel, mark distribution and impact", with no form and no
+  value for any of them.
+- The catalogue already has a rule kind `marked-hawkes`, built for PM-098
+  from Ogata (1988), the paper that row cites: a power-law kernel, an
+  exponential impact of the magnitude and that paper's estimates. Running
+  it under PM-095 would put the source of another row in the place of a
+  missing one, and the choice of kernel, mark law and impact function for
+  a general "marked Hawkes" row would be the implementer's. Nothing was
+  implemented and no paper was looked for in its place.
+- To unblock: a source for the row (the owner's choice), from which the
+  kernel, the mark distribution, the impact function and the defaults can
+  be taken. If that source's model is the one of PM-098 with other
+  functions, the existing rule and engine (`engines/e5_marked.py`) are
+  the place to extend.
+
+### 24.D.2 PM-276 Spreading activation: blocked, the source has no equations
+
+- Source read, in full (22 pages, text layer of the scan): Collins and
+  Loftus, Psychological Review 82(6), 407-428 (1975), the published
+  article, from the second author's page at her university
+  (faculty.sites.uci.edu, which redirects to the university's file host).
+  The publisher's page answered a plain request with status 403;
+  `source_access.json` lists no open copy.
+- The paper is a theory in words. Its "local processing assumptions" are:
+  (1) activation spreads from a processed concept "in a decreasing
+  gradient", the decrease "inversely proportional to the accessibility or
+  strength of the links in the path"; (2) activation is released from the
+  node "at a fixed rate" for as long as the concept is processed, one
+  concept at a time; (3) activation "decreases over time and/or
+  intervening activity", which the authors call "a noncommittal
+  assumption"; (4) activation from different sources sums, and an
+  intersection is evaluated when the sum "reaches threshold". None of
+  these has an equation. There is no decay law, no value of a rate, a
+  threshold or a link strength, and no statement of whether a node passes
+  on what it receives once or continuously. The only network is the
+  sketch of Fig. 1 (line length stands for relatedness, no numbers). The
+  remaining assumptions (5 to 13) concern the layout of memory and the
+  weighing of evidence in a decision, also without numbers.
+- The paper contains no simulation and no computed result. Its results
+  are accounts in words of reaction times measured by others (for example
+  1.52 s, 1.22 s and 1.29 s from Loftus 1973a), which the theory explains
+  by direction only. The conclusion says that as a prescription for a
+  computer "many details are omitted". There is nothing in the source to
+  check an implementation against.
+- The registry describes the row as discrete time, deterministic, with
+  the key parameters "decay per step, firing threshold, link strengths"
+  (and §4 lists it as "E3 with a nonlinear term"). The source has the
+  three notions but no time step and no numbers; a rule of the form
+  "activation ← decay × activation + sum over links of strength × output
+  above a threshold" is that of later texts (not read, not approved as
+  substitutes). Nothing was implemented and no trial code was written.
+- To unblock: a source that states the update rule and its constants, as
+  the owner's choice.
+
+### 24.D.3 PM-287 Contract net protocol: blocked, the source leaves the decisions to the application
+
+- Source read, in full (10 pages with the five appendices): Smith, IEEE
+  Transactions on Computers C-29(12), 1104-1113 (1980), the published
+  article, from a course page of a university (cs.ucf.edu). This is a
+  copy of the same paper but not the author's own: the author's site
+  (reidgsmith.com), which a search lists as holding the same file,
+  reset every plain connection (three tries; its robots.txt could not be
+  read either, so nothing was fetched from it). The publisher's page
+  gives no text (status 202 with an empty page to a plain request);
+  `source_access.json` lists no open copy. If a course-page copy is not
+  an acceptable reading of the source, the row is blocked for that reason
+  instead; the outcome is the same.
+- What the paper specifies: the message types and their slots (task
+  announcement, bid, announced and directed award, acknowledgment, report,
+  termination, node available, request, information; BNF in Fig. 5), the
+  states of a contract (Appendix C) and the contract and task records
+  (Appendix D).
+- What it leaves open, in its own words: ranking an announcement is "in
+  general, a task-specific operation"; at each opportunity a node makes "a
+  (task-specific) decision whether to submit a bid"; "the definition of
+  satisfactory is task-specific"; at the expiration time "the appropriate
+  action is task-specific". It says of itself that it "offers a framework
+  that specifies the type of information that is to fill a message slot"
+  and that "it remains the difficult task of the user to specify the
+  actual content". Appendix E lists the defaults of the author's
+  simulator CNET for these procedures; for the bid procedure it says "No
+  default action is taken", so the defaults alone give a system in which
+  no node bids and every announcement is reissued. Sec. IV-A.6 calls the
+  choices of the negotiation process "only tentative".
+- The paper has no workload: no rate or number of tasks, no execution
+  times, no message delays, no number of nodes, no eligibility or bid
+  contents beyond the wording of the three example messages of Figs. 1
+  to 3 (the distributed sensing example, whose rule for choosing "a set of
+  bidders that covers its area" is not stated). It reports no measurement
+  of CNET, so there is no published number or figure to compare with.
+- A simulator would therefore need a task generator, durations, a bidding
+  rule and an award rule made up by the implementer, checked against
+  nothing in the source. Nothing was implemented and no trial code was
+  written.
+- Registry against source: the row says "Deterministic", "Discrete" and
+  claims a static network substrate with high confidence. The source
+  assumes asynchronous nodes each of which "can communicate with every
+  other node" (no network structure), and a global clock only for
+  expiration times.
+- To unblock: a source that fixes an application of the protocol with its
+  rules and a measured result (the paper cites its own references 7 and
+  10 for the sensing and search applications; they were not read).
+
+### 24.D.4 Shared code touched by the package
+
+- New module `models/catalogue_agents.py` (reasons only) and two lines at
+  the end of `models/catalogue.py`. New test
+  `tests/unit/test_api_batch21_agents.py` (the service lists the three
+  rows as blocked with their reasons and refuses to run them). No engine,
+  rule, explanation or analytic text was added, and no existing test was
+  changed.

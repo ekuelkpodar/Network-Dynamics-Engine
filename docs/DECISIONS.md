@@ -1148,6 +1148,9 @@ The owner answered the open questions O-22 to O-25 and O-34 to O-40 with
 - **O-84** PM-281: the row is named "Slotted ALOHA" but its cited paper
   is the unslotted protocol, which is what was built and how it is named.
   Keep it under this row, or give the row a slotted source.
+  Note: the service and the web picker list models by the registry's
+  name, so this model is offered as "Slotted ALOHA"; only its detail page
+  and explanation say "unslotted". Not changed here.
 - **O-85** PM-306: accept the reading that holds the stimulus at zero
   (not in the text; gives Figs. 2 and 4, not Fig. 3), or leave blocked.
 - **O-86** PM-138: keep the Eq. 1 reading of exact ties, chosen because
@@ -1164,6 +1167,92 @@ The owner answered the open questions O-22 to O-25 and O-34 to O-40 with
   default q = 0.3. PM-289: trees only.
 - **O-90** Accept the copies named in D-068.
 - **O-91** PM-198, PM-248, PM-131, PM-132, PM-298: supply the papers.
+- **O-92** PM-161: the row describes generalized Lotka–Volterra equations
+  with growth rates; its cited paper (May 1972) has only the linear model
+  dx/dt = Ax of a random community, which is what was built and how it is
+  named. Keep it under this row, or give the row a Lotka–Volterra source.
+  The picker offers it under the registry's name.
+- **O-93** PM-180: Sec. V and parts of Sec. IV of the source were not
+  read; rings and chains only. Keep it although the stated density 1/4
+  for rules 122 and 126 is 0.50 here.
+- **O-94** PM-280: all six defaults, the grid and the scheme details are
+  chosen (the source has no numbers); three test tolerances were set after
+  seeing the results. The row's relaxation time is not in the paper. The
+  authors' preprint was read, not the printed article.
+- **O-95** PM-171: Secs. 3, 4, 5.3 to 5.5, 6 and 7 of the review were not
+  read; six defaults are chosen; four printed statements are not matched.
+- **O-96** PM-061: built without a network (the paper has all-to-all
+  coupling only). The stated 1% accuracy of Eq. 7.7.6 up to K = 0.7 is
+  not matched (2 to 3% here); the factor of two of Sec. 3.7 is matched
+  only over the span of Fig. 5.
+- **O-97** PM-108: q has no default; Eq. 1 is applied to any network and
+  gives an isolated node a tie.
+- **O-98** Accept the copies named in D-071.
+- **O-99** Supply the papers for PM-051, PM-233, PM-232, PM-182, PM-059,
+  PM-183, PM-216, PM-170, PM-202, PM-203, PM-152, PM-153.
+- **O-100** PM-032: built as Turing's two-morphogen system under the
+  name "Turing reaction–diffusion (two morphogens)"; the row's Fisher–KPP
+  fronts and multilayer networks are not in the paper and are not built.
+  The start disturbance 0.05 is chosen (the outcome of the default ramp
+  depends on it). The continuing noise of Sec. 10 (v) is not built. Five
+  printed items do not match the printed equations (22.C.3 to 22.C.7) and
+  one tolerance (roots on p. 64, 0.0016) was set from the result.
+- **O-101** PM-288: the paper was read in full and prints only the
+  velocity rule; the literal reading diverges and does not find the f6
+  optimum (0 of 200 runs). Blocked under D-050. The alternative is to
+  build the diverging rule with exact moment checks and record the failed
+  claim.
+- **O-102** PM-063: the paper was read in full and has no equation and no
+  parameter value; blocked. Say if a later text by the same author may
+  stand in.
+- **O-103** Supply the papers for PM-177, PM-178, PM-179, PM-044, PM-067,
+  PM-284, PM-060, PM-186, PM-123, PM-218, PM-220, PM-194, PM-092, PM-139,
+  PM-093; or permit the hosts named in 22.A (the publisher's text-mining
+  server) and 22.D (the institute copy of PM-123 could not be reached).
+- **O-104** Accept the copies named in D-074.
+- **O-105** PM-141 and PM-207: each row names something its cited paper
+  does not contain (a beer game and chain; a tunable-K landscape). The
+  paper's own fully stated model was built under a new name ("Bullwhip:
+  order-up-to retailer with correlated demand"; "Adaptive walk on an
+  uncorrelated fitness landscape"), as for PM-161. The picker shows the
+  registry names. Keep, or block as row/paper mismatches. PM-141: all
+  defaults chosen. PM-207: read in sections; two statements of the paper
+  not matched (23.F.2); one test threshold redesigned after seeing data.
+- **O-106** PM-100: Fig. 7 is matched by dQ/dt = mu S I, not by the
+  printed mu S J. The printed form is the default; the other is an option
+  labelled as the implementer's reading. Keep the option or remove it.
+- **O-107** PM-034: built as advection only (the paper has no separate
+  diffusion term), no parameters; Example 1's y direction and the
+  figures are not matched (23.B.2).
+- **O-108** PM-309: the threshold of Eqs. 15-16 is implemented as derived
+  (b where a is printed), as the paper's appendix and Fig. 4 require;
+  start values chosen. PM-160: three of four defaults chosen; Eq. 3 not
+  built. PM-259: alpha = 0.1 chosen; starts from one unit.
+- **O-109** PM-098: b = 1 chosen; the thinning is written from the
+  principle (the paper points to another paper for it); the mean shock
+  count of default runs (783) is above the catalogue's 483. PM-293: read
+  from the authors' manuscript; two correlation families left out; the
+  conditional simulation of Sec. 6.2 not built.
+- **O-110** Accept the copies named in D-077.
+- **O-111** Supply the papers for PM-007, PM-009, PM-028, PM-042, PM-244,
+  PM-285, PM-085, PM-251, PM-025.
+- **O-112** PM-231 is blocked by a judgement: the source read (Kosterlitz
+  and Thouless 1973, the journal text of the reprinted chapter) states
+  the energy function and an equilibrium theory but no dynamics. Name a
+  sampling rule (Metropolis, heat bath or Langevin) and it can be built
+  and checked against the exact two-spin value and Eq. 53; or leave it
+  blocked (24.C.3).
+- **O-113** PM-276 and PM-287 were read in full and state no rule that
+  can be run without inventing it (24.D.2, 24.D.3). Leave them blocked,
+  or name a later text that fixes the rules. PM-287 was read from a
+  course page's copy of the article, not the author's own.
+- **O-114** PM-022, PM-035 and PM-095 cite no source and PM-008 names a
+  book that could not be read (24.A.1, 24.A.2, 24.C.1, 24.D.1). Name a
+  source for each, or leave them blocked.
+- **O-115** Supply the papers for PM-172, PM-036, PM-197, PM-319, PM-133,
+  PM-224 and PM-308. Scans of PM-197 and of the working paper of PM-224
+  are listed on sites whose robots.txt forbids automated fetching; they
+  were not fetched (24.B.2, 24.E.1).
 
 ## D-062 Batch 15 started on the owner's instruction
 
@@ -1396,3 +1485,260 @@ all as built". Read as: every batch 15 model stays in the state it has.
   (E2), belief-propagation (E4), threshold-release (E7), backpressure
   (E9). New ODE systems: pulse-coupled, lif-network, balanced-binary. New
   agent models: contest-hierarchy, ant-system.
+
+## D-069 Owner's answer after batch 17 (2026-12-14): keep them all as built
+
+Asked O-84 to O-91 in the batch 17 report, the owner answered "Keep them
+all as built". Read as: every batch 17 model stays in the state it has.
+
+- O-84: PM-281 stays as the unslotted protocol of the cited paper, under
+  the registry's name in the picker. O-87: PM-071 stays with the 6%
+  tolerance; it remains recorded as a tolerance set from the result.
+- O-85: PM-306 stays blocked. O-91: PM-198, PM-248, PM-131, PM-132 and
+  PM-298 stay blocked until the papers are supplied.
+- O-86 (PM-138), O-88 (PM-062, PM-219), O-89 (PM-237, PM-157, PM-056,
+  PM-289): kept as built, with the chosen readings and defaults marked as
+  chosen. O-90: the copies named in D-068 are accepted.
+- The answer was given to the list O-84 to O-91. O-75 to O-83, O-41 to
+  O-65 and the older O-2, O-3, O-5 to O-16 were mentioned as still open and
+  were not answered one by one; they are treated as still open, and those
+  models stay as built until answered.
+
+## D-070 Batch 18 started on the owner's instruction
+
+- Eighteen of the remaining 68, chosen as in D-062: PM-051, PM-233,
+  PM-108; PM-180, PM-232, PM-182; PM-059, PM-061, PM-183; PM-216, PM-170,
+  PM-171; PM-202, PM-161, PM-203; PM-152, PM-153, PM-280. The rule is
+  unchanged: the same paper read by a plain request, or the model is
+  blocked.
+
+## D-071 Batch 18: eighteen more models attempted
+
+- Six models were implemented and verified and twelve were blocked.
+  Implemented: PM-108; PM-180; PM-061; PM-171; PM-161; PM-280. Blocked,
+  each because the source could not be read by a plain request: PM-051
+  (21.A.2), PM-233 (21.A.3), PM-232 (21.B.2), PM-182 (21.B.3), PM-059
+  (21.C.1), PM-183 (21.C.2), PM-216 (21.D.2), PM-170 (21.D.3), PM-202,
+  PM-203 (21.E), PM-152 (21.F.1), PM-153 (21.F.2). Fetches of archive
+  snapshots were refused by the permission system or the network for
+  PM-051, PM-152, PM-216 and PM-170 and were not tried another way.
+- Registry against source: PM-161 (21.E) is a Lotka–Volterra row whose
+  cited paper contains only a linear random-community model; the paper was
+  implemented under the name "Random community stability (May)" (O-92).
+  PM-061 and PM-171 are network rows whose sources have no network; both
+  run without one. PM-280: no relaxation term in the paper. PM-180: a line
+  of sites only.
+- Copies read: authors' own pages for PM-180, PM-171, PM-061; the authors'
+  preprint (Conservation Laws Preprint Server 1999-008) for PM-280; a
+  seminar page at MIT hosting the printed pages for PM-161; a third-party
+  paper index (scispace) hosting the printed article for PM-108 (O-98).
+  Partial readings: PM-180 and PM-171 (see O-93, O-95); PM-161's Eq. 1
+  taken from the text layer of the scan only.
+- Published statements not reproduced and not asserted: PM-180 (density
+  1/4 for rules 122 and 126: 0.50 here; "0.13" of Fig. 21 is exactly
+  124/1024; H ~ tau for rule 126: linear, factor not 1), PM-171 (the
+  Peierls–Nabarro frequency 0.18 at g = 1: 0.246 here; the prefactor of
+  Eq. 2.79; "not more than two lattice spacings": about 7 here; Eq. 2.67),
+  PM-061 (accuracy of Eq. 7.7.6; the factor of two at late times; the
+  Satoh comparison), PM-161 (width exponent 2/3: about 0.73 on few draws).
+- Tolerances set after seeing results: PM-280 (convergence threshold,
+  front positions, plateau). PM-061 and PM-108 changed expectations of
+  their own tests, listed in their reports and stated in the tests.
+- One figure for PM-180 (mean distance about 168 among pairs still apart)
+  was written as measured but was derived from the mean over all pairs;
+  the wording in the test comment and in 21.B.1 was corrected at merge.
+- While looking for PM-182 a package fetched four listing pages from the
+  author's institute before noticing that the host's robots file
+  disallows automated access; nothing further was fetched from it.
+- Existing code changed by packages: `ImitationRule.majority_noise` and a
+  branch in `e1_imitation.py` (PM-108); `OdeSystem.directed` in
+  `e4_ode.py` (PM-161); one exclusion of PM-161 in
+  `test_api_batch8_social.py`; two hooks in `api/checks.py`.
+- New rule kinds: neighbourhood-table (E1), road-riemann (E4). New ODE
+  systems: random-community, frenkel-kontorova, stuart-landau.
+
+## D-072 Owner's answer after batch 18 (2026-12-14): keep them all as built
+
+Asked O-92 to O-99 in the batch 18 report, the owner answered "Keep them
+all as built". Read as: every batch 18 model stays in the state it has.
+
+- O-92: PM-161 stays as the paper's linear system, under the registry's
+  name in the picker. O-93 (PM-180) and O-95 (PM-171) stay on a partial
+  reading, with the statements that did not reproduce recorded and not
+  asserted. O-94: PM-280 stays with its chosen defaults and scheme and
+  with the three tolerances recorded as set from the result. O-96
+  (PM-061) and O-97 (PM-108) stay as built. O-98: the copies named in
+  D-071 are accepted.
+- O-99: PM-051, PM-233, PM-232, PM-182, PM-059, PM-183, PM-216, PM-170,
+  PM-202, PM-203, PM-152 and PM-153 stay blocked until the papers are
+  supplied.
+- The answer was given to the list O-92 to O-99. O-75 to O-83, O-41 to
+  O-65 and the older O-2, O-3, O-5 to O-16 are treated as still open, and
+  those models stay as built until answered.
+
+## D-073 Batch 19 started on the owner's instruction
+
+- Eighteen of the remaining 50, chosen as in D-062: PM-177, PM-178,
+  PM-179; PM-044, PM-067, PM-284; PM-060, PM-032, PM-186; PM-123, PM-218,
+  PM-220; PM-063, PM-288, PM-194; PM-092, PM-139, PM-093. The rule is
+  unchanged: the same paper read by a plain request, or the model is
+  blocked.
+
+## D-074 Batch 19: eighteen more models attempted
+
+- One model was implemented and verified and seventeen were blocked.
+  Implemented: PM-032. Blocked because the source could not be read by a
+  plain request: PM-177, PM-178, PM-179 (22.A); PM-044, PM-067, PM-284
+  (22.B); PM-060, PM-186 (22.C.1, 22.C.2); PM-123, PM-218, PM-220 (22.D);
+  PM-194 (22.E.3); PM-092, PM-139, PM-093 (22.F). Blocked after a full
+  reading: PM-063 (22.E.1: no equation and no parameter value in the
+  paper) and PM-288 (22.E.2: rules left open and the literal reading does
+  not reproduce the central result, D-050; trial code kept outside the
+  repository).
+- Requests refused by the permission system and not tried another way:
+  the publisher's text-mining server and third-party upload sites for
+  PM-177, PM-178 and PM-179. Sites whose robots.txt disallows automated
+  access were not fetched (22.A, 22.B, 22.C). Hosts that could not be
+  reached: the institute copy of PM-123 and a department page for PM-218.
+- Registry against source: PM-032's row names Fisher–KPP fronts and
+  multilayer networks, which the cited paper does not contain; the paper's
+  two-morphogen system on a ring (run here on any undirected network) was
+  implemented under the name "Turing reaction–diffusion (two morphogens)".
+  PM-288's row (inertia, coefficients, topology) and PM-063's row
+  (weights, pairwise additive) describe later forms, not the cited papers.
+- Copies read: for PM-032 the printed article as hosted on a seminar page
+  at MIT, read in full, equations from page images; for PM-063 and PM-288
+  the printed papers on university course pages (O-104).
+- Published items not matched and not asserted, PM-032: the X column of
+  the four-lobed equilibrium of Table 1; the instability range printed on
+  p. 65; a condition of Sec. 9 case (c); "7Y^2" on p. 64 read as 7X^2.
+  The three-lobed pattern of Table 1 is matched to 0.044 at worst (it was
+  recorded with noise) and the test asserts that band. The roots on p. 64
+  agree to 0.0016, a tolerance set after seeing the result.
+- Chosen default: PM-032's start disturbance 0.05 (with reason and the
+  measured table in 22.C).
+- Names: new modules `catalogue_economy2.py` and `catalogue_swarms2.py`
+  because the plain names exist from earlier batches.
+- Counts: 212 implemented, 79 blocked, 32 not started.
+
+## D-075 Owner's answer after batch 19 (2026-12-14): keep them all as built
+
+Asked O-100 to O-104 in the batch 19 report, the owner answered "Keep them
+all as built". Read as: every batch 19 model stays in the state it has.
+
+- O-100: PM-032 stays as Turing's two-morphogen system under the
+  registry's name in the picker, with the chosen disturbance and without
+  the noise term. O-101: PM-288 stays blocked. O-102: PM-063 stays
+  blocked; no other text stands in. O-104: the copies named in D-074 are
+  accepted.
+- O-103: PM-177, PM-178, PM-179, PM-044, PM-067, PM-284, PM-060, PM-186,
+  PM-123, PM-218, PM-220, PM-194, PM-092, PM-139 and PM-093 stay blocked
+  until the papers are supplied; no further host was permitted.
+- The answer was given to the list O-100 to O-104. O-75 to O-83, O-41 to
+  O-65 and the older O-2, O-3, O-5 to O-16 are treated as still open, and
+  those models stay as built until answered.
+
+## D-076 Batch 20 started on the owner's instruction
+
+- Eighteen of the remaining 32, chosen as in D-062: PM-007, PM-009,
+  PM-100; PM-028, PM-034, PM-042; PM-244, PM-285, PM-259; PM-098, PM-293,
+  PM-085; PM-160, PM-251, PM-309; PM-141, PM-207, PM-025. The rule is
+  unchanged: the same paper read by a plain request, or the model is
+  blocked.
+
+## D-077 Batch 20: eighteen more models attempted
+
+- Nine models were implemented and verified and nine were blocked.
+  Implemented: PM-100; PM-034; PM-259; PM-098, PM-293; PM-160, PM-309;
+  PM-141, PM-207. Blocked, each because the source could not be read by a
+  plain request: PM-007, PM-009 (23.A); PM-028, PM-042 (23.B); PM-244,
+  PM-285 (23.C); PM-085 (23.D.5); PM-251 (23.E.2); PM-025 (23.F.3).
+- Registry against source: PM-141 and PM-207 are rows whose cited papers
+  do not contain the named model; the papers' own models were implemented
+  under new names (O-105). PM-034: advection only. PM-098: no spatial
+  kernel in the paper. PM-259, PM-293, PM-309, PM-160, PM-100, PM-141,
+  PM-207: no network in the source; they run without one.
+- Copies read: the publisher's own site (PM-309); authors' or their
+  institutes' pages (PM-100, PM-034, PM-098, PM-293 as the authors'
+  manuscript); university course pages hosting the printed article
+  (PM-259, PM-160, PM-141); a public repository of a textbook hosting the
+  printed article (PM-207) (O-110). PM-207 was read in sections.
+- Errors found in sources and handled as recorded: PM-309 (threshold of
+  Eqs. 15-16; implemented as derived), PM-141 (the lead-time variance
+  printed above Eq. 3.2 omits covariances; nothing built depends on it),
+  PM-034 (Eq. 1 indices; the limit of Proposition 10), PM-100 (Fig. 7
+  against Eq. 15).
+- Published statements not matched and not asserted: PM-100 (peak at
+  t = 29: 27.5 here), PM-034 (Example 1, y direction), PM-207 (log2(D-1)
+  as an upper bound; 1/e for one-step greedy walks: about 1/2), PM-098
+  (shock count against the catalogue), PM-259 (two entries of Table 1 by
+  less than a last digit; estimate columns of Tables 2 and 3), PM-293
+  (one pair of Fig. 3).
+- Existing tests changed by subagents, smallest change each:
+  `test_api.py::test_model_detail` (took PM-100 as its not-started
+  example) and one exclusion in `test_e12_unit.py`.
+- Counts: 221 implemented, 88 blocked, 14 not started.
+
+## D-078 Owner's answer after batch 20 (2026-12-15): keep them all as built
+
+Asked O-105 to O-111 in the batch 20 report, the owner answered "Keep them
+all as built". Read as: every batch 20 model stays in the state it has.
+
+- O-105: PM-141 and PM-207 stay under their new names, with the chosen
+  defaults of PM-141. O-106: PM-100 keeps the "infectious" option; the
+  printed equation stays the default. O-107: PM-034 stays as advection
+  only. O-108: the derived threshold and chosen start values of PM-309,
+  the three chosen defaults of PM-160 and the chosen α of PM-259 stay.
+  O-109: PM-098 keeps the chosen b and its thinning; PM-293 stays as
+  built from the authors' manuscript. O-110: the copies named in D-077
+  are accepted.
+- O-111: PM-007, PM-009, PM-028, PM-042, PM-244, PM-285, PM-085, PM-251
+  and PM-025 stay blocked until the papers are supplied.
+- The answer was given to the list O-105 to O-111. O-75 to O-83, O-41 to
+  O-65 and the older O-2, O-3, O-5 to O-16 are treated as still open, and
+  those models stay as built until answered.
+
+## D-079 Batch 21 (the last) started on the owner's instruction
+
+- The fourteen models still not started: PM-008, PM-022, PM-172; PM-036,
+  PM-197, PM-319; PM-035, PM-133, PM-231; PM-095, PM-276, PM-287; PM-224,
+  PM-308. PM-022, PM-035 and PM-095 cite no source and PM-008 names only a
+  book; by the rule in force they are blocked unless the named text itself
+  can be read. The rule is unchanged: the same paper read by a plain
+  request, or the model is blocked.
+
+## D-080 Batch 21: the last fourteen models attempted, all blocked
+
+- None of the fourteen was implemented; all are in `BLOCKED` with the
+  reason, in five packages (REGISTRY_ISSUES 24.A to 24.E). No engine,
+  rule or model code was added.
+- No source cited, nothing sought in its place: PM-022, PM-035, PM-095.
+  PM-095 does not borrow the `marked-hawkes` rule built for PM-098 from
+  another paper.
+- Source not readable by a plain request (publisher refused, no authors'
+  or repository copy found): PM-008 (a book; the one scan is lending
+  only), PM-172, PM-036, PM-197, PM-319, PM-133, PM-224, PM-308. Copies
+  on sites whose robots.txt forbids automated access, or whose
+  robots.txt could not be read, were not fetched (PM-197, PM-224,
+  PM-036, PM-319). An archive snapshot for PM-224 was refused by the
+  session's network and not sought another way.
+- Source read, no rule to implement: PM-231 (energy function and
+  equilibrium theory only, no dynamics; journal text read from a
+  university page, the book reprint itself not opened), PM-276 (a theory
+  in words, no update rule or numbers; read in full from the second
+  author's university page), PM-287 (message formats only; bidding and
+  award left to the application, the paper's defaults make no node bid;
+  read in full from a university course page, not the author's copy).
+- Process: one subagent queried the Internet Archive's search before
+  reading its robots.txt; read afterwards, it does not disallow that
+  path. Two files fetched as possible copies turned out to be other
+  papers and were not used.
+- Tests: with no model left "not started", two assertions in
+  `tests/unit/test_api.py` that needed such a model were rewritten to
+  assert that there is none (`test_catalogue_lists_all_models_with_states`,
+  `test_model_detail`). No other existing test was changed.
+- The container restarted once just after the packages were launched;
+  nothing had been written and the subagents resumed.
+- Counts: 221 implemented, 102 blocked, 0 not started. Every registry
+  row now has a state other than "not started".
+
