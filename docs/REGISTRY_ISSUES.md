@@ -15535,3 +15535,87 @@ Not examined, because the paper was not read: the registry's parameters
 ("individual strengths, distance exponent, noise") and its claim of a
 static graph (the model is usually described on a square grid with
 distance-weighted influence of all others).
+## 24.B routing package
+
+The package adds no model. All three sources are closed at their publishers
+and no copy of the same paper could be fetched by a plain request. All
+requests were made on 2026-12-15 with the default client of the command-line
+fetch tool, no user-agent string set.
+
+### 24.B.1 PM-036 Dynamic network flow: blocked, source not readable
+
+- The registry's source is Ford and Fulkerson, "Constructing Maximal Dynamic
+  Flows from Static Flows", Operations Research 6(3), 419-433 (1958),
+  doi:10.1287/opre.6.3.419. `source_access.json` lists it as closed.
+- Tried: the DOI (pubsonline.informs.org, HTTP 403) and the publisher's PDF
+  address (HTTP 403); OpenAlex (closed, no open copy); the RAND page of the
+  authors' memorandum of the same title, RM-1981 (1957), the guessed
+  address of its PDF and the RAND page of their paper P-1079, "Construction
+  of Maximal Dynamic Flows in Networks" (all HTTP 403, as was rand.org's
+  robots.txt). A scan of P-1079 is listed on a government report server
+  whose robots.txt also answered HTTP 403; since the site's rules for
+  automated access could not be read, nothing was fetched from it. Three
+  web searches found no other copy.
+- Entry 8.4 records that the memorandum RM-1981 was retrieved in an earlier
+  phase as 37 scanned pages without a text layer and was not read. That
+  copy is not in the repository and could not be fetched again, so whether
+  it is the same text as the journal paper was not examined.
+- P-1079 has a different title and, by the search result's description,
+  gives the algorithm without proofs; whether it would count as the same
+  paper was not decided because it was not fetched. The authors' book
+  ("Flows in Networks", 1962) and later texts on flows over time are
+  different texts and not approved substitutes.
+- Only the abstract was read (from OpenAlex): arcs carry an integer
+  traversal time and an integer capacity; the question is the maximal
+  amount shipped from one node to another in T periods; the solution is a
+  set of chain flows repeated to the end of the horizon. That is not enough
+  to implement the paper's algorithm or to take a test case from it.
+
+### 24.B.2 PM-197 Wardrop traffic assignment: blocked, source not readable
+
+- The registry's source is Wardrop, "Some Theoretical Aspects of Road
+  Traffic Research" (Road Paper No. 36), Proceedings of the Institution of
+  Civil Engineers 1(3), 325-362 (1952), doi:10.1680/ipeds.1952.11259.
+  `source_access.json` lists it as closed.
+- Tried: the DOI (now resolves to emerald.com, HTTP 403), the publisher's
+  PDF address and its PDF viewer (HTTP 403), the former publisher address
+  at icevirtuallibrary.com (HTTP 403); OpenAlex (closed, no open copy; its
+  abstract field holds keywords only).
+- A scan of the paper is listed by web search on a personal page at
+  people.irisa.fr. That site's robots.txt disallows everything for a list
+  of named automated agents that includes this kind of client, so nothing
+  was fetched from it. A copy once listed at its.uci.edu returns HTTP 404.
+  Three web searches found no other copy.
+- Note for a later attempt (from the catalogue record and keywords, not
+  from the paper): the paper is long and covers speed distributions, overtaking, signals and
+  before-and-after studies; the two criteria for the distribution of
+  traffic over alternative routes are one section of it. The registry row
+  asks for origin-destination demands and link cost functions on a
+  network; what example and what cost function the paper itself gives is
+  not known to me and would decide whether defaults exist.
+
+### 24.B.3 PM-319 Muskingum flood routing: blocked, source not readable
+
+- The registry's source is Cunge, "On the Subject of a Flood Propagation
+  Computation Method (Muskingum Method)", Journal of Hydraulic Research
+  7(2), 205-230 (1969), doi:10.1080/00221686909500264.
+  `source_access.json` lists it as closed.
+- Tried: the DOI (tandfonline.com, HTTP 403) and the publisher's PDF
+  address (HTTP 403); OpenAlex (closed, no open copy, no abstract). The
+  document library of the journal's association (iahr.org) has a page for
+  the paper with a download address under `/library/download-paper-file`,
+  which its robots.txt disallows; it was not fetched. Three web searches
+  found no other copy.
+- What exists openly are later explanations of the Muskingum-Cunge method
+  by other authors and an agency's training text. They are different texts
+  and not approved substitutes, so nothing is implemented.
+- Note: the registry row names "storage constant K, weighting factor x",
+  which is the classical Muskingum method; the cited paper is known for
+  deriving those two coefficients from channel properties. Which of the
+  two the row means would have to be settled from the paper.
+
+### 24.B.4 Shared code touched by the package
+
+- New module `models/catalogue_routing.py` (reasons only) and two lines at
+  the end of `models/catalogue.py`. No engine, rule, explain or analytic
+  code, no tests, since no model was added.

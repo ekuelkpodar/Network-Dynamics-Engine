@@ -4532,3 +4532,6 @@ BLOCKED.update(BLOCKED_SUPPLY)
 from .catalogue_persuasion import BLOCKED_PERSUASION  # noqa: E402
 
 BLOCKED.update(BLOCKED_PERSUASION)
+from .catalogue_routing import BLOCKED_ROUTING  # noqa: E402
+
+BLOCKED.update(BLOCKED_ROUTING)
