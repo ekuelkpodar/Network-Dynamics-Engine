@@ -4539,3 +4539,6 @@ from .catalogue_mechanics import BLOCKED_MECHANICS, MECHANICS_SPECS  # noqa: E40
 
 SPECS = (*SPECS, *MECHANICS_SPECS)
 BLOCKED.update(BLOCKED_MECHANICS)
+from .catalogue_partners import BLOCKED_PARTNERS  # noqa: E402
+
+BLOCKED.update(BLOCKED_PARTNERS)

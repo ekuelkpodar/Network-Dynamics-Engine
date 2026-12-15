@@ -15727,3 +15727,78 @@ checked.
   need no further paper: for two spins the exact ⟨cos(φ_1 − φ_2)⟩ =
   I_1(J/k_B T) / I_0(J/k_B T), and at low temperature the power-law
   exponent of Eq. 53.
+## 24.E partners package
+
+The package adds no model: both of its sources could not be read.
+
+### 24.E.1 PM-224 Production and inventory avalanches: blocked, source not accessible
+
+- **Source.** Bak, Chen, Scheinkman and Woodford, "Aggregate fluctuations
+  from independent sectoral shocks: self-organized criticality in a model of
+  production and inventory dynamics", Ricerche Economiche 47(1), 3–30
+  (1993), doi 10.1016/0035-5054(93)90023-V. `source_access.json` lists no
+  open copy.
+- **What was tried (plain requests only, 2026-12-15).**
+  - The DOI resolves to the publisher (linkinghub.elsevier.com, then
+    sciencedirect.com); the PDF address answered HTTP 403.
+  - The authors' working paper of the same title, NBER Working Paper 4241
+    (1992), doi 10.3386/w4241, which OpenAlex lists as open: nber.org
+    answered HTTP 403 ("Error 403 Forbidden", from its cache server) for
+    the paper's page, for `w4241.pdf` and for the file address; the SSRN
+    record of the same working paper (abstract 227052) answered HTTP 403
+    for the page and for the delivery address. Not tried another way.
+  - The same working paper is listed by the Santa Fe Institute as working
+    paper 93-01-004, and a web search shows a PDF address for it in the
+    institute's file store. The institute's `robots.txt` has
+    `Disallow: *.pdf` for all agents, so the file was not fetched (the
+    file store's own `robots.txt` answers "Access Denied").
+  - OpenAlex lists a CiteSeerX record (10.1.1.37.7059). citeseerx.ist.psu.edu
+    redirects to a web.archive.org snapshot, and the session's network
+    refused that connection; not tried another way.
+  - OpenAlex and Semantic Scholar list no further copy; two web searches
+    found none on an author's or university page.
+- **Not used.** A web search listed a file in Columbia's Academic Commons
+  (doi 10.7916/D8902DW6) next to this title. It was fetched and is a
+  different paper: Scheinkman and Woodford, "Self-Organized Criticality and
+  Economic Fluctuations", Am. Econ. Rev. 84(2), 417–421 (1994), a
+  six-page summary. Only its first page was looked at, to identify it; it
+  is a substitute and no substitute is approved. Also seen and not used:
+  Bak, Chen, Scheinkman, Woodford, "Self-organized criticality and
+  fluctuations in economics" (Santa Fe working paper 92-04-018), another
+  text. Nothing was implemented.
+- **Note for a later attempt.** If the owner can supply the article or the
+  working paper (NBER 4241 / Santa Fe 93-01-004 are the same text as far
+  as the listings say), the model can be attempted. The registry row
+  (engine E7, static substrate, "inventory threshold, production batch
+  size") could not be checked against the paper.
+
+### 24.E.2 PM-308 Pair-formation epidemic: blocked, source not accessible
+
+- **Source.** Dietz and Hadeler, "Epidemiological models for sexually
+  transmitted diseases", J. Math. Biol. 26, 1–25 (1988),
+  doi 10.1007/BF00280169. `source_access.json` lists no open copy.
+- **What was tried (plain requests only, 2026-12-15).** The DOI resolves to
+  link.springer.com, which serves the abstract and "Access this article" /
+  "Buy article"; the PDF address (`/content/pdf/10.1007/BF00280169.pdf`,
+  also at rd.springer.com) returns the article page, not a PDF. OpenAlex,
+  Unpaywall and Semantic Scholar: closed, no open location, no repository
+  copy (OpenAlex's only other location is the PubMed record, which has no
+  text). Two web searches (title with the authors; with "repository
+  Tübingen") found no copy on an author's or institution's page.
+- **Not used.** Open texts that describe the model exist (Dietz, "The
+  epidemiological models of Karl-Peter Hadeler", a 2018 review in PubMed
+  Central; later chapters by the authors on pair formation). They are
+  different texts; no substitute is approved, so nothing was implemented.
+- **Note on the registry row.** Checked against the abstract only: the
+  abstract speaks of pair formation giving temporary protection to a pair
+  of two susceptibles and of the classical models as the limit of an
+  infinite separation rate, which agrees with the row's mechanism. The
+  row claims static, temporal and adaptive network substrates; whether the
+  paper has any network (its abstract describes compartments of singles
+  and pairs) could not be checked.
+
+### 24.E.3 Shared code touched by the package
+
+- New module `models/catalogue_partners.py` (the two reasons) and three
+  lines at the end of `models/catalogue.py`. No engine, rule, explain or
+  analytic code. New test `tests/unit/test_api_batch21_partners.py`.
