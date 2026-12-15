@@ -15454,3 +15454,5 @@ each under a name that says what the paper defines; PM-025 blocked.
   (`events`) and are not drawn; for PM-293 the pattern is the result, so a
   scatter plot of the events would be needed to see it. The horizontal
   axis of a PM-293 run is labelled "Position".
+
+## 24. Found while extending the catalogue (batch 21)

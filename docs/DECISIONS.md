@@ -1661,3 +1661,31 @@ all as built". Read as: every batch 19 model stays in the state it has.
   `test_api.py::test_model_detail` (took PM-100 as its not-started
   example) and one exclusion in `test_e12_unit.py`.
 - Counts: 221 implemented, 88 blocked, 14 not started.
+
+## D-078 Owner's answer after batch 20 (2026-12-15): keep them all as built
+
+Asked O-105 to O-111 in the batch 20 report, the owner answered "Keep them
+all as built". Read as: every batch 20 model stays in the state it has.
+
+- O-105: PM-141 and PM-207 stay under their new names, with the chosen
+  defaults of PM-141. O-106: PM-100 keeps the "infectious" option; the
+  printed equation stays the default. O-107: PM-034 stays as advection
+  only. O-108: the derived threshold and chosen start values of PM-309,
+  the three chosen defaults of PM-160 and the chosen α of PM-259 stay.
+  O-109: PM-098 keeps the chosen b and its thinning; PM-293 stays as
+  built from the authors' manuscript. O-110: the copies named in D-077
+  are accepted.
+- O-111: PM-007, PM-009, PM-028, PM-042, PM-244, PM-285, PM-085, PM-251
+  and PM-025 stay blocked until the papers are supplied.
+- The answer was given to the list O-105 to O-111. O-75 to O-83, O-41 to
+  O-65 and the older O-2, O-3, O-5 to O-16 are treated as still open, and
+  those models stay as built until answered.
+
+## D-079 Batch 21 (the last) started on the owner's instruction
+
+- The fourteen models still not started: PM-008, PM-022, PM-172; PM-036,
+  PM-197, PM-319; PM-035, PM-133, PM-231; PM-095, PM-276, PM-287; PM-224,
+  PM-308. PM-022, PM-035 and PM-095 cite no source and PM-008 names only a
+  book; by the rule in force they are blocked unless the named text itself
+  can be read. The rule is unchanged: the same paper read by a plain
+  request, or the model is blocked.
