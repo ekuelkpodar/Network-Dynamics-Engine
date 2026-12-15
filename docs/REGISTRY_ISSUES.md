@@ -15456,3 +15456,82 @@ each under a name that says what the paper defines; PM-025 blocked.
   axis of a PM-293 run is labelled "Position".
 
 ## 24. Found while extending the catalogue (batch 21)
+
+## 24.A persuasion package
+
+PM-008 (Maki–Thompson rumor), PM-022 (Stochastic Threshold) and PM-172
+(Social impact model). All three are blocked: one row names only a book that
+could not be read, one cites no source, and one cites a paper of which no
+readable copy was found. No code, no spec, no explanation text and no
+verification test was written; the package adds only the reasons
+(`models/catalogue_persuasion.py`, hooked into `models/catalogue.py` with
+two lines) and a test that the service reports the three as blocked
+(`tests/unit/test_api_batch21_persuasion.py`). No request was refused by the
+session's permission system; the one refusal below came from the site asked.
+All requests were plain and were made on 15 December 2026.
+
+### 24.A.1 PM-008 Maki–Thompson rumor: the named book was not readable; blocked
+
+The registry's source cell reads "Maki & Thompson 1973 (book, no DOI)": D. P.
+Maki, M. Thompson, "Mathematical Models and Applications, with Emphasis on
+the Social, Life, and Management Sciences", Prentice-Hall, 1973.
+
+Tried:
+
+- The Internet Archive's search interface (its robots.txt was read and does
+  not disallow it): one scan of the book exists there (identifier
+  `mathematicalmode00maki`), marked `access-restricted-item: true` and
+  available only by borrowing, which needs a member's sign-in. It was not
+  opened.
+- One web search for the full text: only later papers that cite the book.
+
+Not used: the later papers that restate the model (for example the arXiv
+papers on its limit theorems) are different texts, so substitutes. Nothing
+was built.
+
+Not examined, because the book was not read: whether the registry's two
+parameters ("spreading rate, stifling rate") are the book's (the model
+usually given under this name has one contact rate), whether the book states
+the model in continuous time as the registry says, and whether it defines it
+on a network at all (the registry claims a static graph with medium
+confidence).
+
+### 24.A.2 PM-022 Stochastic Threshold: the registry cites no source; blocked
+
+The source cell of the row is empty and its description check reads "No
+source DOI". The row gives a mechanism in one line ("Adoption probability
+rises smoothly around a threshold"), the parameters "threshold, slope" and a
+draft entry "#18", and names no author, year or title. There is therefore no
+text to read, and the mechanism line does not fix the function (logistic,
+probit or another), what the threshold is compared with (a count or a
+fraction of neighbours), or the update. Picking a paper that fits the
+description would be a substitute. Nothing was fetched and nothing was
+built. A source for the row is needed from the registry's owner.
+
+### 24.A.3 PM-172 Social impact model: source not obtained; blocked
+
+The registry cites doi 10.1037/0033-295x.97.3.362: Nowak, Szamrej, Latané,
+"From private attitude to public opinion: a dynamic theory of social
+impact", Psychological Review 97(3), 362–376 (1990). `source_access.json`
+lists it as closed.
+
+Tried:
+
+- The DOI: redirects to doi.apa.org, which answered HTTP 403 with an
+  automated-access check page. The request was not repeated in another
+  form.
+- OpenAlex, Unpaywall and Semantic Scholar: closed, no repository copy, no
+  open PDF.
+- Two web searches for a copy kept by an author or an institution: only
+  index pages (abstract and citation) were found.
+
+Not used: the searches did turn up open copies of other texts on the same
+theory (Latané, "Dynamic social impact: the creation of culture by
+communication", 1996; later reviews and physics papers that restate the
+model). They are different papers, so substitutes; none was opened. Nothing
+was built.
+
+Not examined, because the paper was not read: the registry's parameters
+("individual strengths, distance exponent, noise") and its claim of a
+static graph (the model is usually described on a square grid with
+distance-weighted influence of all others).
