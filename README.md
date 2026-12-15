@@ -79,8 +79,10 @@ cd web && npm install && npm run build && cd ..
 uv run unde serve            # then open http://127.0.0.1:8000
 ```
 
-Six numbered steps run across the top of the page, in the order you would
-work. The screenshots below follow one example through all six: the SIR
+Six numbered steps run down the left side of the page (across the top on a
+narrow window), in the order you would work. Each step says in a few words
+what it is for, then shows what you chose there, such as the model's name or
+the network's size, and turns into a tick once it is done. The screenshots below follow one example through all six: the SIR
 epidemic model on a random network of 10,000 nodes.
 
 ### 1. Models

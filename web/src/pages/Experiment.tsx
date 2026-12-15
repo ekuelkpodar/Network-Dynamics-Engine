@@ -163,7 +163,7 @@ export function Experiment() {
           <p>Choose a model and its settings. {net ? `The network is the one you built: ${fmt(net.n_nodes)} nodes, mean degree ${fmt(net.mean_degree)}.` : spec && !needsNet ? "This model describes a whole population and needs no network." : "Models that run on a network use the one from the network builder."}</p>
         </div>
       </div>
-      <div className="cols wide-right">
+      <div className="cols wide-right sticky-side">
         <div className="stack">
           <div className="card">
             <Pick label="Model" value={app.model} onChange={(v) => app.setModel(v)} placeholder="Choose a model"

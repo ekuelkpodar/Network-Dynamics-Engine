@@ -195,7 +195,7 @@ export function NetworkBuilder() {
               )}
               {net.n_components !== undefined && net.n_components > 1 && (
                 <div className="note">
-                  The network is in {fmt(net.n_components)} separate parts{net.isolated_nodes > 0 && `, including ${fmt(net.isolated_nodes)} nodes with no links`}. Spreading cannot cross between parts, and random-walk models need a connected network.
+                  The network is in {fmt(net.n_components)} separate parts{net.isolated_nodes > 0 && `, including ${fmt(net.isolated_nodes)} ${net.isolated_nodes === 1 ? "node" : "nodes"} with no links`}. Spreading cannot cross between parts, and random-walk models need a connected network.
                 </div>
               )}
               {!net.reproducible && <div className="note">Uploaded data is not stored with a run. To repeat a run later you will need this file again; its fingerprint is checked.</div>}
