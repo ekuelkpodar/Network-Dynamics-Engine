@@ -4542,3 +4542,6 @@ BLOCKED.update(BLOCKED_MECHANICS)
 from .catalogue_partners import BLOCKED_PARTNERS  # noqa: E402
 
 BLOCKED.update(BLOCKED_PARTNERS)
+from .catalogue_agents import BLOCKED_AGENTS  # noqa: E402
+
+BLOCKED.update(BLOCKED_AGENTS)
