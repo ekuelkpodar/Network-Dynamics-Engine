@@ -40,7 +40,8 @@ def test_catalogue_lists_all_models_with_states(client: TestClient) -> None:
     for r in rows:
         by_state[r["state"]] = by_state.get(r["state"], 0) + 1
     assert by_state == meta["state_counts"]
-    assert by_state["blocked"] == 91 and by_state["not started"] == 11
+    # Since batch 21 every registry model is either implemented or blocked.
+    assert by_state["blocked"] == 102 and "not started" not in by_state
     assert len(client.get("/api/glossary").json()) == 155
 
 
@@ -55,8 +56,8 @@ def test_model_detail(client: TestClient) -> None:
     voter = client.get("/api/models/PM-045").json()
     assert voter["spec"] is None and voter["state"] == "blocked" and voter["blocked_reason"]
     listed = client.get("/api/models").json()
-    other = client.get("/api/models/" + next(m["id"] for m in listed if m["state"] == "not started")).json()
-    assert other["spec"] is None and other["state"] == "not started"
+    # No model is left "not started" since batch 21, so that state has no example to fetch.
+    assert not [m for m in listed if m["state"] == "not started"]
     assert client.get("/api/models/PM-999").status_code == 404
 
 

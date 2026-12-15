@@ -971,3 +971,11 @@ Nine models were added in six packages (D-077), laid out as before.
 - **E12**: `e12_landscape.py` (PM-207: the rule kind `adaptive-walk`;
   the landscape is held in memory and capped at 2^20 sequences).
 
+## 34. Batch 21: nothing added
+
+The last fourteen registry rows were all blocked (D-080), so batch 21
+added five reason-only modules (`catalogue_persuasion.py`,
+`catalogue_routing.py`, `catalogue_mechanics.py`, `catalogue_partners.py`,
+`catalogue_agents.py`) and no engine, rule or explain code. The catalogue
+is complete in the sense that every row is implemented and verified (221)
+or blocked with a reason (102).

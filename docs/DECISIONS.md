@@ -1236,6 +1236,23 @@ The owner answered the open questions O-22 to O-25 and O-34 to O-40 with
 - **O-110** Accept the copies named in D-077.
 - **O-111** Supply the papers for PM-007, PM-009, PM-028, PM-042, PM-244,
   PM-285, PM-085, PM-251, PM-025.
+- **O-112** PM-231 is blocked by a judgement: the source read (Kosterlitz
+  and Thouless 1973, the journal text of the reprinted chapter) states
+  the energy function and an equilibrium theory but no dynamics. Name a
+  sampling rule (Metropolis, heat bath or Langevin) and it can be built
+  and checked against the exact two-spin value and Eq. 53; or leave it
+  blocked (24.C.3).
+- **O-113** PM-276 and PM-287 were read in full and state no rule that
+  can be run without inventing it (24.D.2, 24.D.3). Leave them blocked,
+  or name a later text that fixes the rules. PM-287 was read from a
+  course page's copy of the article, not the author's own.
+- **O-114** PM-022, PM-035 and PM-095 cite no source and PM-008 names a
+  book that could not be read (24.A.1, 24.A.2, 24.C.1, 24.D.1). Name a
+  source for each, or leave them blocked.
+- **O-115** Supply the papers for PM-172, PM-036, PM-197, PM-319, PM-133,
+  PM-224 and PM-308. Scans of PM-197 and of the working paper of PM-224
+  are listed on sites whose robots.txt forbids automated fetching; they
+  were not fetched (24.B.2, 24.E.1).
 
 ## D-062 Batch 15 started on the owner's instruction
 
@@ -1689,3 +1706,39 @@ all as built". Read as: every batch 20 model stays in the state it has.
   book; by the rule in force they are blocked unless the named text itself
   can be read. The rule is unchanged: the same paper read by a plain
   request, or the model is blocked.
+
+## D-080 Batch 21: the last fourteen models attempted, all blocked
+
+- None of the fourteen was implemented; all are in `BLOCKED` with the
+  reason, in five packages (REGISTRY_ISSUES 24.A to 24.E). No engine,
+  rule or model code was added.
+- No source cited, nothing sought in its place: PM-022, PM-035, PM-095.
+  PM-095 does not borrow the `marked-hawkes` rule built for PM-098 from
+  another paper.
+- Source not readable by a plain request (publisher refused, no authors'
+  or repository copy found): PM-008 (a book; the one scan is lending
+  only), PM-172, PM-036, PM-197, PM-319, PM-133, PM-224, PM-308. Copies
+  on sites whose robots.txt forbids automated access, or whose
+  robots.txt could not be read, were not fetched (PM-197, PM-224,
+  PM-036, PM-319). An archive snapshot for PM-224 was refused by the
+  session's network and not sought another way.
+- Source read, no rule to implement: PM-231 (energy function and
+  equilibrium theory only, no dynamics; journal text read from a
+  university page, the book reprint itself not opened), PM-276 (a theory
+  in words, no update rule or numbers; read in full from the second
+  author's university page), PM-287 (message formats only; bidding and
+  award left to the application, the paper's defaults make no node bid;
+  read in full from a university course page, not the author's copy).
+- Process: one subagent queried the Internet Archive's search before
+  reading its robots.txt; read afterwards, it does not disallow that
+  path. Two files fetched as possible copies turned out to be other
+  papers and were not used.
+- Tests: with no model left "not started", two assertions in
+  `tests/unit/test_api.py` that needed such a model were rewritten to
+  assert that there is none (`test_catalogue_lists_all_models_with_states`,
+  `test_model_detail`). No other existing test was changed.
+- The container restarted once just after the packages were launched;
+  nothing had been written and the subagents resumed.
+- Counts: 221 implemented, 102 blocked, 0 not started. Every registry
+  row now has a state other than "not started".
+

@@ -44,8 +44,8 @@ from the paper.
 | State | Models |
 |---|---|
 | Implemented and verified | 221 |
-| Blocked: the source could not be read, or disagrees with the registry | 88 |
-| Not started | 14 |
+| Blocked: the source could not be read, or disagrees with the registry | 102 |
+| Not started | 0 |
 
 A blocked model has no code at all. Nothing is filled in by guesswork;
 `docs/STATUS.md` gives the state of every model and the reason, and
