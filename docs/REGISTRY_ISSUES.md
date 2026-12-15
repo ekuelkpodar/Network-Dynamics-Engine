@@ -15619,3 +15619,111 @@ fetch tool, no user-agent string set.
 - New module `models/catalogue_routing.py` (reasons only) and two lines at
   the end of `models/catalogue.py`. No engine, rule, explain or analytic
   code, no tests, since no model was added.
+## 24.C mechanics package
+
+Three rows: PM-035, PM-133, PM-231. None is implemented; the reasons are in
+`src/unde/models/catalogue_mechanics.py` (`BLOCKED_MECHANICS`). Files
+fetched for the package are kept outside the repository.
+
+### 24.C.1 PM-035 Nonlinear diffusion: the row cites no source; blocked
+
+The source cell of the row is empty and its description check reads "No
+source DOI" (the row is one of the seven that section 5 lists as
+having no DOI). The row says only "Diffusion rate depends on the local state" and
+names one key parameter, "state-dependent diffusivity D(x)". It does not
+give the form of D, the equation on a network (whether D is taken at the
+node, at the neighbour or on the link), or any value. By the rule in force
+(DECISIONS D-079) a row without a source is blocked; no other text was
+looked for, since any text would be a substitute chosen by the implementer.
+Nothing was implemented.
+
+What would unblock it: a source named by the owner.
+
+### 24.C.2 PM-133 Burridge–Knopoff spring-block: source not obtained; blocked
+
+The registry cites R. Burridge and L. Knopoff, "Model and theoretical
+seismicity", Bull. Seismol. Soc. Am. 57(3), 341–371 (1967),
+doi 10.1785/bssa0570030341. `source_access.json` lists no open copy.
+
+- The publisher: the doi address leads to pubs.geoscienceworld.org, which
+  answered HTTP 403 with an automated-access check page ("Just a
+  moment..."), both for the article page and for the PDF address that
+  Crossref lists. The check was not worked around.
+- OpenAlex and Unpaywall: closed, no repository copy. Semantic Scholar's
+  API: no record under the DOI.
+- Three web searches (two standard, one extended): no author's page or
+  repository copy. They returned later papers and reviews that restate the
+  model (for example Carlson, Langer and Shaw, Rev. Mod. Phys. 66, 657),
+  and index pages (scispace.com, semanticscholar.org) with the citation
+  only. The later papers are substitutes and none was used.
+
+Only the bibliographic record (Crossref) was obtained; not a line of the
+article was read. Nothing was implemented.
+
+A point for whoever reads the article: by the summaries the searches
+returned, the article describes both a laboratory model and a numerical
+one, and viscosity is added to the numerical model to obtain aftershocks.
+The friction law and the parameter values of the numerical model are what
+the row needs ("spring constants, friction law, drive velocity"); the form
+usually simulated today (velocity-weakening friction, uniform blocks) is
+that of the later papers and may differ from the article's. This was not
+checked.
+
+### 24.C.3 PM-231 XY model: source read; it states a Hamiltonian and no process; blocked
+
+- **Source read.** The registry cites doi 10.4324/9780429494116-24, a
+  chapter (pages 493–515) of the book "Basic Notions of Condensed Matter
+  Physics" (CRC Press, 2018 reissue). By its Crossref record the chapter is
+  J. M. Kosterlitz and D. J. Thouless, "Ordering, metastability and phase
+  transitions in two-dimensional systems", that is the reprint of J. Phys.
+  C: Solid State Phys. 6, 1181–1203 (1973), doi 10.1088/0022-3719/6/7/010.
+  The chapter is closed (the publisher's page shows the title only). The
+  journal's own PDF address, which OpenAlex lists as open, answered HTTP
+  403 with an automated-access check. The journal article was fetched by a
+  plain request from a page of the University of California, Irvine
+  (`physics.uci.edu/~taborek/publications/other/jcv6i7p1181.pdf`, a scan of
+  the 23 journal pages with a text layer; the site's robots.txt does not
+  disallow the path). That the reprint in the book has the same text as the
+  journal article was not compared, since the chapter could not be opened.
+  Read in full: Sections 1 to 3 (introduction, the model system of charges,
+  the two-dimensional xy model), with Eqs. 42–44 and 53–60 also looked at
+  as page images because the text layer garbles formulas. Read as text
+  only, formulas mostly lost: Sections 4 to 6 (crystal, neutral superfluid,
+  Heisenberg model). The Appendix (solution of dy/dx = −exp(−xy)) was not
+  read beyond its first lines.
+- **What it states.** Spins of unit length confined to the plane on a
+  simple square lattice, with H = −J Σ_⟨ij⟩ cos(φ_i − φ_j), J > 0, nearest
+  neighbours only (Eq. 42). Everything after that is an approximate
+  equilibrium theory: the Hamiltonian is expanded to quadratic order and
+  split into spin waves and vortices (Eqs. 43–50); the vortices are treated
+  as the dilute two-dimensional Coulomb gas of Section 2 with an iterated
+  mean field for the dielectric constant; the spin-wave correlation
+  function decays as a power, exponent k_B T / 4πJ (Eq. 53); the energy of
+  two vortices one lattice spacing apart is 2μ with μ = π²J (Eq. 57); the
+  estimate for a single free vortex is k_B T_c = πJ (Eq. 4), and with the
+  screening by pairs T_c solves πJ/k_B T_c − 1 ≈ π ỹ_c(0) exp(−π²J/k_B T_c)
+  ≈ 0.12 (Eq. 58).
+- **What it does not state.** Any dynamics: there is no update rule, no
+  sampling method, no equation of motion, no time. There is no simulation
+  and no number measured on a finite lattice.
+- **Registry against source.** The row files the model as a stochastic
+  process in continuous time on engine E1 (with the continuous node state
+  already noted in entry 4.2 as a broader reading of that engine). The
+  source has no process. The row claims a static network; the source has
+  the square lattice only. The row's key parameters, "coupling J,
+  temperature", are the source's.
+- **Why nothing was built.** To run the model a rule must be chosen whole:
+  Metropolis with some proposal width, a heat bath, or Langevin dynamics,
+  with a clock. Each samples the same equilibrium distribution, but the
+  rule, its parameters and what "time" means would come from no source,
+  and the texts that give such rules for this model are other papers. The
+  earlier note on a like case (22.A.1) took the same line. The
+  source's own numbers would also not serve as a check of a simulation: Eq.
+  58 is a mean-field estimate which the authors themselves call unlikely
+  to have the correct form of singularity, and it is stated for an infinite
+  system.
+- **What would unblock it.** The owner's choice of a sampling rule (or a
+  source that gives one). With a rule fixed, independent checks exist that
+  need no further paper: for two spins the exact ⟨cos(φ_1 − φ_2)⟩ =
+  I_1(J/k_B T) / I_0(J/k_B T), and at low temperature the power-law
+  exponent of Eq. 53.

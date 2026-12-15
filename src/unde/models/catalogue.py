@@ -4535,3 +4535,7 @@ BLOCKED.update(BLOCKED_PERSUASION)
 from .catalogue_routing import BLOCKED_ROUTING  # noqa: E402
 
 BLOCKED.update(BLOCKED_ROUTING)
+from .catalogue_mechanics import BLOCKED_MECHANICS, MECHANICS_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *MECHANICS_SPECS)
+BLOCKED.update(BLOCKED_MECHANICS)
