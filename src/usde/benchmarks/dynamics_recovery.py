@@ -14,6 +14,9 @@ Grid (the full run):
 * at 1 % noise, seeds 0, 1, 2: irregular sampling (random times), and one hidden state
   (the last state of the system left out of the data);
 * extra rows with a stated non-default setting (Van der Pol needs cubic terms: degree 3);
+* extra rows for irregular sampling with the two documented ways round the refusal of
+  the default derivative method (`resample=true`, `derivative=spline`), and for
+  Lorenz-63 with 2001 instead of 1001 samples;
 * extra rows for SIR on the epidemic phase only (data window t_end 60 instead of the reference
   120; the engine configuration is the default): over 120 the validation block lies in the
   settled tail, where even dI/dt = 0 fits within the noise.
@@ -77,12 +80,16 @@ class DynCase:
     options: dict[str, Any] = field(default_factory=dict)
     #: a data window other than the reference system's own ``t_end`` (a property of the data, not of D12)
     t_end: float | None = None
+    #: a sample count other than N_SAMPLES (a property of the data)
+    n_samples: int | None = None
 
     @property
     def config(self) -> str:
         parts = [f"{k}={v}" for k, v in sorted(self.options.items())]
         if self.t_end is not None:
             parts.append(f"data t_end={self.t_end:g}")
+        if self.n_samples is not None:
+            parts.append(f"data n={self.n_samples}")
         return ", ".join(parts) or "default"
 
     @property
@@ -102,6 +109,11 @@ def cases(quick: bool = False) -> list[DynCase]:
     # SIR over its reference window (t_end 120) spends the validation block in the settled tail; the same
     # default engine configuration on the epidemic phase only (t_end 60):
     out += [DynCase("km-sir", nz, sd, t_end=60.0) for nz in NOISE_LEVELS for sd in SEEDS]
+    # irregular samples: the default derivative (Savitzky-Golay) refuses them by design; the two documented ways on
+    out += [DynCase(s, 0.01, sd, irregular=True, options=o) for o in ({"resample": True}, {"derivative": "spline"})
+            for s in SYSTEMS if s != "unde-lorenz96" for sd in SEEDS]
+    # Lorenz-63 sampled twice as densely (the engine's own noise-free test uses 2001 samples)
+    out += [DynCase("lorenz-63", nz, sd, n_samples=2001) for nz in (0.0, 0.01) for sd in SEEDS]
     return out
 
 
@@ -166,12 +178,13 @@ def run_case(case: DynCase, root: Path, progress: Callable[[str], None] = lambda
 
     states, rhs, params = _states_and_truth(case)
     observe = states[:-1] if case.hidden else None
-    spec = SyntheticSpec(system=case.system, n_samples=N_SAMPLES, noise=case.noise, irregular=case.irregular,
+    spec = SyntheticSpec(system=case.system, n_samples=case.n_samples or N_SAMPLES, noise=case.noise, irregular=case.irregular,
                          observe=observe, seed=case.seed, t_end=case.t_end)
     ds_id = (f"bench-{case.system}-n{round(case.noise * 100)}-s{case.seed}-{case.sampling[:3]}"
              f"{'-hid' if case.hidden else ''}"
              + "".join(f"-{k}{v}" for k, v in sorted(case.options.items()))
-             + (f"-t{case.t_end:g}" if case.t_end is not None else ""))
+             + (f"-t{case.t_end:g}" if case.t_end is not None else "")
+             + (f"-n{case.n_samples}" if case.n_samples is not None else ""))
     store = DatasetStore(root / "datasets")
     generate(spec, dataset_id=ds_id, store=store)
     manifest = read_manifest(ds_id, root)  # ground truth: read by the benchmark only
