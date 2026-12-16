@@ -72,11 +72,14 @@ _ROWS: list[tuple[str, str, str, list[DataKind], str]] = [
 #: capabilities with an engine, and their status and reason; everything else is "proposed"
 _STATUS: dict[str, tuple[EngineStatus, str]] = {
     "D11": ("implemented", "templates, sparse and gplearn backends tested; PySR backend experimental."),
+    "D12": ("implemented", "PySINDy and built-in STLSQ backends tested on Lotka-Volterra, SIR and Lorenz-63; "
+                           "weak form experimental."),
 }
 
 #: engine factories: capability id -> "module:attribute" of a zero-argument constructor
 _FACTORIES: dict[str, str] = {
     "D11": "usde.discovery.symbolic.engine:SymbolicRegressionEngine",
+    "D12": "usde.discovery.dynamics.engine:SystemIdentificationEngine",
 }
 
 
