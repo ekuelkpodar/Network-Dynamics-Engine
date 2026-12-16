@@ -1104,6 +1104,16 @@ wheels = [
 ]
 
 [[package]]
+name = "netlsd"
+version = "1.0.2"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "numpy" },
+    { name = "scipy" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/37/05/9f479b6fd30275290bc2abdd15dc2364b6942758a3616cd9210bcb659952/NetLSD-1.0.2.tar.gz", hash = "sha256:2e407e5db5dbc54079f99537d7608079e2ee73f1415ce8fb0eab9497936c7349", size = 5986, upload-time = "2018-09-27T09:27:51.13Z" }
+
+[[package]]
 name = "networkx"
 version = "3.7"
 source = { registry = "https://pypi.org/simple" }
@@ -2133,6 +2143,9 @@ io = [
 pysr = [
     { name = "pysr" },
 ]
+structure = [
+    { name = "netlsd" },
+]
 symbolic = [
     { name = "gplearn" },
     { name = "scikit-learn" },
@@ -2141,6 +2154,7 @@ symbolic = [
 usde = [
     { name = "fastapi" },
     { name = "gplearn" },
+    { name = "netlsd" },
     { name = "pyarrow" },
     { name = "pysindy" },
     { name = "scikit-learn" },
@@ -2169,6 +2183,7 @@ requires-dist = [
     { name = "fastapi", marker = "extra == 'api'", specifier = ">=0.115" },
     { name = "gplearn", marker = "extra == 'symbolic'", specifier = ">=0.4.2" },
     { name = "igraph", specifier = ">=0.11" },
+    { name = "netlsd", marker = "extra == 'structure'", specifier = ">=1.0" },
     { name = "networkx", specifier = ">=3.4" },
     { name = "numba", specifier = ">=0.61" },
     { name = "numpy", specifier = ">=2.1" },
@@ -2182,11 +2197,11 @@ requires-dist = [
     { name = "scipy", specifier = ">=1.14" },
     { name = "sympy", marker = "extra == 'symbolic'", specifier = ">=1.13" },
     { name = "typer", specifier = ">=0.15" },
-    { name = "unde", extras = ["api", "symbolic", "io", "dynamics"], marker = "extra == 'usde'" },
+    { name = "unde", extras = ["api", "symbolic", "io", "dynamics", "structure"], marker = "extra == 'usde'" },
     { name = "uvicorn", marker = "extra == 'api'", specifier = ">=0.32" },
     { name = "websockets", marker = "extra == 'api'", specifier = ">=13" },
 ]
-provides-extras = ["api", "symbolic", "pysr", "io", "dynamics", "usde"]
+provides-extras = ["api", "symbolic", "pysr", "io", "dynamics", "structure", "usde"]
 
 [package.metadata.requires-dev]
 dev = [

@@ -129,6 +129,22 @@ def create_router(root: Path | None = None) -> APIRouter:
         out["markdown"] = prof.to_markdown()
         return out
 
+    @r.get("/datasets/{dataset_id}/fingerprint")
+    def fingerprint_dataset(dataset_id: str, version: str | None = None,
+                            seed: int = Query(0, ge=0, le=2**31 - 1),
+                            n_null: int = Query(20, ge=0, le=200)) -> dict[str, Any]:
+        from .structure.store import dataset_fingerprint
+
+        _dataset(dataset_id)
+        try:
+            fp, ver, cached = dataset_fingerprint(datasets, base, dataset_id, version, seed=seed, n_null=n_null)
+        except (KeyError, ValueError) as e:
+            raise HTTPException(422, str(e)) from e
+        out: dict[str, Any] = fp.model_dump(mode="json")
+        out["dataset_version"] = ver
+        out["cached"] = cached
+        return out
+
     # ---------------------------------------------------------- discovery
     @r.get("/discovery/engines")
     def engines() -> list[dict[str, Any]]:
