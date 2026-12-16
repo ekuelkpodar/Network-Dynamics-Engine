@@ -1,0 +1,233 @@
+# USDE decisions
+
+Decisions of the USDE discovery layer, numbered `D-n` within USDE (independent of the
+UNDE decision log in [DECISIONS.md](DECISIONS.md), which continues from D-080 and is
+only extended when USDE touches UNDE). Each entry gives the alternatives considered and
+the reason for the choice.
+
+## D-1 Phases 1–2 were rebuilt from the written specification (Case B)
+
+The patch `usde-phase0-2.patch` with the first implementation of Phases 1–2 was not
+available in this environment (searched the repository, the home directories and
+`/tmp`). Phases 1–2 were therefore built from the written specification (Appendix A of
+the task), with the module layout it names.
+
+* Alternatives: wait for the patch; build Phase 3 on top of nothing.
+* Reason: the specification is detailed enough to build from; waiting would block
+  every later work package. Differences from the lost patch cannot be known; the test
+  suite in `tests/usde/` is the definition of the behaviour that exists now.
+
+## D-2 USDE lives in the same distribution, in its own package
+
+`src/usde` is a second package of the `unde` distribution, with its own console
+script `usde`. Heavy dependencies are extras: `symbolic` (SymPy, scikit-learn,
+gplearn), `pysr`, `io` (pyarrow) and `usde` (everything a USDE user normally needs);
+later work packages add their own extras in the same way. The core `usde` modules import only
+UNDE's own dependencies, and `unde.api.create_app` mounts `/api/usde` inside
+`try/except ImportError`, so an UNDE-only installation works unchanged.
+
+* Alternatives: a separate distribution; adding the dependencies to UNDE.
+* Reason: one repository and one version; no extra weight for users who only simulate.
+
+## D-3 Capability catalogue D01–D40: names assigned here
+
+The task names some capability IDs (D11 symbolic regression, D12 system
+identification, D14 network dynamics discovery, D15 network reconstruction, D21
+compatibility, D22 calibration) but the full list of 40 from the original design was
+not available. The remaining names were assigned here, grouped into ten packages
+(statistics, equations, dynamics, networks, calibration-and-inference,
+model-selection, extremes, learning, synthetic-data, knowledge). They are capability
+labels; a label says nothing about whether the capability is built, which is what the
+`status` field is for.
+
+* Alternatives: leave the unknown IDs unnamed.
+* Reason: the API and the CLI list all 40; unnamed rows would be useless to a user.
+  **Open question for the owner:** confirm or replace the names of the IDs not given
+  in the task.
+
+## D-4 Equations are expression trees, never code
+
+Every equation is a validated tree of `Var`, `Const`, `Unary` and `Binary` nodes from
+a fixed list of operations, with limits on size and depth. Text is parsed with a
+whitelist walk over Python's `ast` (no `eval`, `exec`, `sympify` or `lambdify`), and
+evaluated by a NumPy interpreter. SymPy is used only to build expressions node by node
+for display and structural comparison in benchmarks.
+
+* Alternatives: SymPy parsing; compiling to Python.
+* Reason: discovered equations and uploaded files are untrusted; a tree interpreter
+  has no path to code execution.
+
+## D-5 Jobs run in spawned processes with limits
+
+Each discovery job runs in its own process started with `spawn`, with an address-space
+limit (4 GB by default), a wall-time limit plus a 10 s grace period after which the
+process is killed, cooperative cancellation through a shared flag, and at most two
+jobs at once.
+
+* Alternatives: threads in the server; a task queue service.
+* Reason: a runaway search must not take the web service down; no extra service to
+  run.
+
+## D-6 Results are hashed and checked on read
+
+`result.json` is written atomically, its SHA-256 recorded in the experiment, and the
+hash checked every time the result is read (API, CLI, reports). Dataset blobs are
+stored under their SHA-256 and re-hashed on load.
+
+* Alternatives: trust files on disk.
+* Reason: reports must not silently present results that were edited after the run.
+
+## D-7 Logistic growth is a USDE reference system, not UNDE's Bass model with p = 0
+
+The task suggested reusing UNDE's Bass model (PM-024) with p = 0 for logistic growth
+if its bounds allow. They do (p ≥ 0), but UNDE starts Bass at F(0) = 0 with no way to
+set another start, and with p = 0 the solution stays at 0.
+
+* Alternatives: change UNDE's Bass model to accept a start (changes a verified model).
+* Reason: UNDE models are not changed by USDE; the logistic system is written as a
+  USDE reference system and tested against its closed form.
+
+## D-8 Full trajectories of UNDE models that record only summaries
+
+UNDE's Lorenz-96 (PM-275) records site summaries, and its Kuramoto model (PM-058)
+records phases only at the end of a run. Discovery needs every state over time.
+Lorenz-96 is integrated with UNDE's own tendency function; Kuramoto is run as
+consecutive UNDE runs, each starting from the previous end state, with the natural
+frequencies given explicitly.
+
+* Alternatives: add per-step recording to UNDE (changes UNDE); write the equations
+  again in USDE only (no longer tests against UNDE's code).
+* Reason: reuses UNDE's code unchanged. The Kuramoto construction is checked against
+  an independent USDE network-ode integration (agreement better than 1e-6).
+
+## D-9 Synthetic ground truth lives outside the dataset store
+
+The manifest with the true equations and parameters is written to
+`<data root>/synthetic/manifests/`, not to the dataset's metadata, so that nothing
+that loads a dataset can see it. Network graphs are stored as a separate, visible
+dataset because they are an input in the known-network tasks.
+
+* Alternatives: a hidden field in the dataset record.
+* Reason: a separate directory makes "engines never read it" checkable by a test.
+
+## D-10 Candidate parameters are named variables; no promotion code
+
+A D11 equation stored as a candidate has its free constants replaced by named
+parameters (`c0, c1, ...`) with their fitted values and intervals, so a candidate
+can be simulated with other values or refitted (WP4). `evidence_status` is a
+literal type that accepts only `candidate`.
+
+* Alternatives: keep constants inline; allow a status such as "promoted".
+* Reason: named parameters are what calibration needs. Promotion to a UNDE model is
+  a manual process through UNDE's registry and verification (docs/CANDIDATE_MODELS.md);
+  a status field that could say otherwise would invite automatic promotion.
+
+## D-11 D11 does not warn about residual patterns of an exact fit
+
+When the recommendation's validation RMSE is at most 1e-9 × sd(target), the
+autocorrelation and heteroscedasticity warnings are not raised (found in the browser
+test: noise-free quadratic data produced a heteroscedasticity warning about residuals
+of order 1e-15).
+
+## D-12 D12: support refinement next to thresholded least squares
+
+For each state D12 adds best-subset supports (exhaustive while a subset size has at
+most 3000 subsets, greedy beyond) to the supports from the STLSQ threshold path, and
+ranks all of them together by forward simulation of the validation block. Both
+backends use a ridge of 1e-6.
+
+* Alternatives: STLSQ alone with a validated threshold; PySINDy's default ridge 0.05.
+* Reason: SIR has S + I + R = 1, so a polynomial library with a constant is exactly
+  collinear and single-threshold STLSQ kept wrong terms; the default ridge 0.05 lost
+  Lotka–Volterra terms in testing.
+
+## D-13 The recommendation rule has an absolute slack
+
+D12 recommends the Pareto-front system with the fewest active terms whose validation
+error is at most (1 + 0.1) × best + 0.005.
+
+* Alternatives: relative tolerance only (as D11).
+* Reason: on noise-free Lorenz-63 the best error is near zero, and a relative
+  tolerance alone then picked an over-fitted system.
+
+## D-14 Benchmark data windows are stated, not tuned silently
+
+The dynamics benchmark runs every system over its reference window with the default
+D12 configuration. Any other setting (degree 3 for Van der Pol, the epidemic phase
+t_end 60 for SIR) is a separate row with the setting in its `config` column, so the
+default-configuration results stay visible, failures included.
+
+## D-15 No Optuna: stochastic calibration uses seeded random search
+
+D22 calibrates stochastic models by seeded quasi-random search followed by a local
+Nelder–Mead refinement on a common-random-numbers objective. The TPE sampler of
+Optuna was considered and **not added**, by the owner's choice: Optuna (MIT) depends
+on tqdm (MPL-2.0 and MIT, file-level copyleft), and rule 0.9 asks before such a
+dependency.
+
+* Alternatives: Optuna's TPE as an optional extra.
+* Reason: the owner chose the option without a new dependency.
+
+## D-16 Research tracks: all pending
+
+The hybrid-model, grid foundation-model, network-dynamics foundation-model and
+research-agent tracks are defined in [USDE_ROADMAP.md](USDE_ROADMAP.md) with a
+question, pilot, metric against a named baseline and compute cap. No track has
+started; each go/no-go decision will be a new entry here.
+
+* Alternatives: build them as work packages now.
+* Reason: none has evidence yet that it beats a simpler baseline, and two need
+  downloads or compute that require the owner's approval.
+
+## D-17 Network discovery uses several trajectories; inferred edges are a separate record
+
+D14 and D15 accept several stacked runs (option `trajectory_column`), and the network
+benchmark uses several runs from independent starts on the same graph. Inferred edges
+are `InferredEdge` records with evidence status `inferred` (a literal type), method,
+score and assumptions, kept in the result and never written into a graph dataset.
+
+* Alternatives: one long trajectory; writing inferred edges into a graph dataset.
+* Reason: on one trajectory of graph diffusion the coupling columns were singular even
+  with exact derivatives; and an inferred edge must never be mistaken for an observed one.
+
+## D-18 Engines read data only under the experiment store's root
+
+`RunContext` carries `data_root`, set by the experiment store from its own location.
+D14, D21 and D22 read datasets and graphs only there. The option `data_root`, which the
+calibration engine accepted, is still accepted for direct calls, but a value that
+resolves to another directory is refused.
+
+* Alternatives: keep the option free; drop it entirely.
+* Reason: a free option let an HTTP caller point an engine at any directory on the
+  server; dropping it would break direct library calls that pass the same root.
+
+## D-19 The arena ranks by one metric, with no composite score
+
+D27 fits every contestant on the same blocked split (the first share of the distinct
+times) and ranks them by the RMSE of the target on the held-out block. Contestants
+within 5 % of the best are marked tied and the result warns `not-distinguishable`.
+Contestants that fail or give no finite held-out prediction are listed with their error
+and are not ranked. Number of parameters and fitting-block RMSE are shown, not scored.
+
+* Alternatives: an information criterion; a weighted score of error, complexity and
+  stability; random or rolling splits.
+* Reason: contestants differ in kind (a formula in time, an ODE, a stochastic network
+  model), so likelihood-based criteria are not comparable between them, and a weighted
+  score hides its weights; a blocked split is the forecast question asked of epidemic
+  data. Rolling splits are a possible later addition.
+
+## D-20 Empirical demonstration: one CDC wave, nominal population
+
+The owner chose CDC weekly COVID-19 cases for one state (public domain). The demonstration
+uses Washington State and the Omicron wave, weeks ending 2021-12-08 to 2022-03-30. The
+window was chosen after looking at the series: from the last low week before the rise to
+the trough after it. The SIR fits use a nominal population N = 10 000 000 with the
+reporting fraction rho fitted: with incidence observed through rho, N and rho enter only
+as the product N × rho, which the report states. One weekly wave has 17 rows, fewer than
+D11 (20) and D12 (30) need; they are also run on the full 173-week series, labelled as such.
+
+* Alternatives: the state's census population (the Census Bureau pages could not be read
+  from this sandbox, and N would still be confounded with rho and prior immunity); daily
+  data (this dataset is weekly); lowering D11/D12's minimum rows.
+* Reason: report only what the data determine, without an external number that could not
+  be checked; keep the engines' own refusal rules.

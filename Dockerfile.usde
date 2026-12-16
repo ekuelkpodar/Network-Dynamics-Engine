@@ -1,0 +1,46 @@
+# USDE with the optional PySR backend: Python 3.13, uv, Julia (pinned, installed with juliaup)
+# and `unde[usde,pysr]`. PySR's Julia packages are installed at build time by the first
+# `import pysr`, so a container starts without downloads.
+#
+#   docker build -f Dockerfile.usde -t unde-usde .
+#   docker run --rm unde-usde uv run pytest tests/usde -m pysr -o addopts=""
+#   docker run --rm -p 8000:8000 unde-usde uv run unde serve --host 0.0.0.0 --port 8000
+FROM python:3.13-slim-bookworm
+
+ARG JULIA_VERSION=1.11.9
+ARG UV_VERSION=0.11.32
+
+ENV DEBIAN_FRONTEND=noninteractive \
+    PATH=/root/.juliaup/bin:/root/.local/bin:$PATH \
+    UV_LINK_MODE=copy \
+    USDE_ENABLE_PYSR=1 \
+    # use the pinned Julia instead of letting juliapkg download its own. This must be the
+    # real binary (linked below), not juliaup's launcher in ~/.juliaup/bin, from which
+    # juliapkg cannot find libjulia.
+    PYTHON_JULIAPKG_EXE=/usr/local/bin/julia-pinned \
+    PYTHON_JULIACALL_HANDLE_SIGNALS=yes \
+    OPENBLAS_NUM_THREADS=1
+
+RUN apt-get update && apt-get install -y --no-install-recommends curl ca-certificates git \
+    && rm -rf /var/lib/apt/lists/*
+
+# Julia: juliaup, then one pinned version as the default channel
+RUN curl -fsSL https://install.julialang.org | sh -s -- --yes --default-channel ${JULIA_VERSION} \
+    && ln -s "$(julia -e 'print(joinpath(Sys.BINDIR, "julia"))')" /usr/local/bin/julia-pinned \
+    && julia-pinned --version
+
+# uv (pinned)
+RUN curl -LsSf https://astral.sh/uv/${UV_VERSION}/install.sh | sh && uv --version
+
+WORKDIR /app
+COPY pyproject.toml uv.lock README.md ./
+COPY src ./src
+COPY tests ./tests
+COPY docs ./docs
+RUN uv sync --frozen --extra usde --extra pysr
+
+# first import installs PySR's Julia dependencies (SymbolicRegression.jl) into the image
+RUN uv run python -c "import pysr; print('pysr', pysr.__version__)"
+
+EXPOSE 8000
+CMD ["uv", "run", "usde", "--help"]

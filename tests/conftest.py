@@ -8,6 +8,7 @@ goodness-of-fit p-values.  They were fixed before the tests were first run.
 from __future__ import annotations
 
 import numpy as np
+import pytest
 
 #: a sample mean must lie within this many standard errors of the exact value
 Z = 4.0
@@ -34,3 +35,18 @@ def chi_square_p(observed: np.ndarray, expected_prob: np.ndarray, min_expected: 
         assert obs[-1] == 0, "outcomes observed that the exact distribution forbids"
         obs, exp = obs[:-1], exp[:-1]
     return float(chisquare(obs, exp * obs.sum() / exp.sum()).pvalue)
+
+
+def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item]) -> None:
+    """Skip tests marked ``pysr`` (USDE; they need PySR and Julia) unless ``-m pysr`` selects them.
+
+    This hook lives here, not in ``tests/usde/conftest.py``: a second ``conftest`` module
+    would shadow this one for the UNDE tests that ``from conftest import ...``.
+    """
+    selected = config.getoption("-m") or ""
+    if "pysr" in selected and "not pysr" not in selected:
+        return
+    skip = pytest.mark.skip(reason="needs PySR and Julia; run with -m pysr")
+    for item in items:
+        if "pysr" in item.keywords:
+            item.add_marker(skip)

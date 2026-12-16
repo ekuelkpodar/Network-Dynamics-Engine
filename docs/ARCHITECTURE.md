@@ -1,6 +1,7 @@
 # UNDE architecture
 
-Status: **proposal, awaiting approval**. Nothing below is built yet.
+Status: **built**. The design below was approved and implemented; what is built
+and verified is listed in `STATUS.md` (323 registry rows, 221 implemented and verified).
 Written 2026-12-11 after reading all eleven tabs of the registry workbook and the
 literature survey. Library versions are the ones checked on that date
 (see `DECISIONS.md`).

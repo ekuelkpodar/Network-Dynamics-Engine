@@ -717,6 +717,16 @@ def create_app(web_dist: str | Path | None = None, data_dir: str | Path | None =
             with contextlib.suppress(Exception):
                 await ws.close()
 
+    # ------------------------------------------------- USDE discovery layer
+    # Mounted only when the optional ``usde`` package and its dependencies import;
+    # UNDE itself works without it. Registered before the front-end catch-all.
+    try:
+        from usde.api import create_router as _usde_router
+    except ImportError:
+        pass
+    else:
+        app.include_router(_usde_router(Path(data_dir) / "usde" if data_dir is not None else None))
+
     # -------------------------------------------------------------- front end
     dist = Path(web_dist or os.environ.get("UNDE_WEB_DIST", "")
                 or Path(__file__).resolve().parents[3] / "web" / "dist")

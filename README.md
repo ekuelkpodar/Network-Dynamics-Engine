@@ -16,6 +16,7 @@ to studying its rare outcomes.
 - [A tour of the web interface](#a-tour-of-the-web-interface)
 - [Install and try the library](#install-and-try-the-library)
 - [Rare and extreme outcomes](#rare-and-extreme-outcomes)
+- [USDE: discovery from data](#usde-discovery-from-data)
 - [Checks](#checks)
 - [Documents](#documents)
 
@@ -278,6 +279,36 @@ print(unde.explain("SIR", g, beta=0.14))             # the model in plain langua
 Also `extremes.early_warning` for time series. On the command line:
 `unde explain`, `unde tail`, `unde rare`.
 
+## USDE: discovery from data
+
+USDE is a discovery layer on top of UNDE (package `usde` in the same repository). It
+reads a dataset, assesses its quality, and searches for equations that describe it.
+Everything it finds is a **candidate (not a verified UNDE model)**; it never changes
+UNDE's catalogue. Install its extras with `uv sync --extra usde`.
+
+```
+uv run usde dataset import data.csv          # store a file; the version is its SHA-256
+uv run usde dataset profile data             # quality findings and suggested engines
+uv run usde discover symbolic data --target y --input x
+uv run usde experiments list                 # every run, with provenance
+uv run usde report EXPERIMENT_ID --format html -o report.html
+uv run usde engines list                     # capabilities D01-D40 and their real status
+uv run usde discover dynamics data --time-column t   # D12: dx/dt = f(x) (needs --extra dynamics)
+uv run usde discover compatibility data      # D21: which UNDE models could describe the data
+uv run usde discover calibrate data --model reference:km-sir   # D22: fit a model to a series
+uv run usde arena data --target I            # D27: compare models on one held-out block
+uv run usde synthetic generate --system lotka-volterra --id lv --noise 0.01   # known answer, truth kept apart
+uv run usde candidates list                  # candidate models (never verified UNDE models)
+uv run usde bench --dynamics --network       # recovery benchmarks (docs/BENCHMARKS_DISCOVERY.md)
+```
+
+In the web interface the **Discover** section does the same: upload, assessment,
+then one of three modes. **Equation** searches for y = f(x); **Dynamics** identifies
+differential equations and simulates a chosen candidate; **Arena** fits several
+models on the same part of a series and ranks them by their error on the rest. Each
+run links to its full report. See
+`docs/USDE_STATUS.md` for what is built and `docs/USDE_ARCHITECTURE.md` for how.
+
 ## Checks
 
 ```
@@ -287,7 +318,8 @@ uv run mypy src
 uv run unde status --write docs/STATUS.md
 uv run unde bench
 cd web && npm run build      # type-checks and builds the front end
-node web/e2e/flow-mouse.cjs  # browser tests (seven scripts in web/e2e); need Playwright and a running service
+uv run pytest tests/usde   # USDE tests
+node web/e2e/flow-mouse.cjs  # browser tests (scripts in web/e2e); need Playwright and a running service
 uv run --group docs mkdocs serve   # the documentation site
 ```
 
@@ -300,5 +332,6 @@ uv run --group docs mkdocs serve   # the documentation site
 - `docs/BENCHMARKS.md` measured performance
 - `docs/models.md` every implemented model: rule, parameters, source, tests (generated)
 - `docs/problems.md` influence maximization, immunization, source detection
+- `docs/USDE_STATUS.md`, `docs/USDE_ARCHITECTURE.md`, `docs/USDE_DECISIONS.md` the USDE discovery layer
 
 No licence has been chosen yet.

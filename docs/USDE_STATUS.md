@@ -1,0 +1,137 @@
+# USDE status
+
+What is built in the USDE discovery layer, with the evidence for each claim. Every
+equation or model USDE produces is a **candidate (not a verified UNDE model)**. The
+UNDE catalogue is unchanged by USDE: 323 registry rows, 221 implemented-and-verified,
+102 blocked, no new `PM-` models.
+
+Statuses: **implemented** (built and tested here), **experimental** (built, but a part
+could not be run or tested here; the reason is given), **proposed** (designed, not
+built), **blocked** (needs something unavailable).
+
+## Components
+
+| component | status | evidence |
+|---|---|---|
+| records, storage, expression trees (`schemas.py`, `storage.py`, `expressions/`) | implemented | `test_usde_expressions.py` (parser refusals, limits, JSON round trip, fixed constants, snapping, units) |
+| ingestion and dataset store (`ingestion/`, `datasets.py`) | implemented | `test_usde_ingest_formats.py`, `test_usde_ingest_refusals.py`, `test_usde_datasets.py` |
+| profiling (`profiling/`) | implemented | `test_usde_profile.py` (profiling is a function, not a discovery engine; capability D01 in the catalogue is therefore listed as proposed) |
+| D11 symbolic regression: templates, sparse, gplearn backends | implemented | `test_usde_symbolic_engine.py`, `test_usde_symbolic_backends.py`, [BENCHMARKS_DISCOVERY.md](BENCHMARKS_DISCOVERY.md) |
+| D11 PySR backend | implemented (off by default; needs Julia and `USDE_ENABLE_PYSR=1`) | `tests/usde/test_usde_pysr_integration.py` (marker `pysr`) passed here with PySR 2.7.3 and Julia 1.11.9 installed by juliaup: D11 with PySR alone recovers y = 2.5 x² − 1 |
+| `Dockerfile.usde`, `.github/workflows/usde-pysr.yml` | experimental | written, not run: this sandbox has no Docker daemon, and the workflow runs on GitHub Actions after merge; the same steps (juliaup, `uv sync`, first `import pysr`, `pytest -m pysr`) were run here directly |
+| validation helpers (`validation/`) | implemented | `test_usde_symbolic_validation.py` |
+| experiments (`experiments.py`) | implemented | `test_usde_experiments.py` (lifecycle, tamper detection, failure, cancellation, rerun) |
+| job runner (`jobs.py`) | implemented | `test_usde_jobs.py` (wall-time kill, cooperative and forced cancel, queue of two) |
+| reports (`reports.py`) | implemented | `test_usde_reports.py` |
+| HTTP API (`api.py`, mounted at `/api/usde`) | implemented | `test_usde_api.py`, which also checks `/api/meta` still reports 323 models |
+| command line (`usde`) | implemented | `usde engines list`, `usde bench` were run to produce the benchmark file |
+| web: Discover section | implemented | `web/e2e/flow-discover.cjs` run in Chromium against `unde serve` |
+| USDE reference systems (`reference/`) | implemented | `test_usde_reference.py` (exact properties; agreement with UNDE's Kuramoto) |
+| UNDE-backed reference trajectories (`reference/unde_systems.py`) | implemented | `test_usde_reference.py` (Gompertz, Lorenz-96, SIR reproducible with seeds) |
+| synthetic data factory (`synthetic/`, `usde synthetic generate`) | implemented | `test_usde_synthetic.py` (degradations, determinism, graph stored separately, engines never open manifests) |
+| candidate models (`candidates.py`, `simulation/candidate.py`, `usde candidates`, `/api/usde/candidates`, Simulate on the Discover page) | implemented | `test_usde_candidates.py`; `web/e2e/flow-discover.cjs` (simulate step) |
+| derivative estimation (`derivatives/`: fd, Savitzky–Golay, smoothing spline, total variation) | implemented | `test_usde_derivatives.py` |
+| D12 system identification (`discovery/dynamics/`; backends `sindy` (PySINDy 2.1, MIT) and `builtin-stlsq`) | implemented | `test_usde_dynamics_recovery.py` (exact term sets of Lotka–Volterra and SIR at 1 % noise, seeds 0–2, default configuration, both backends; noise-free Lorenz-63), `test_usde_dynamics_engine.py` (warnings, refusals, determinism, cancellation, no access to manifests); `web/e2e/flow-dynamics.cjs`; benchmark in [BENCHMARKS_DISCOVERY.md](BENCHMARKS_DISCOVERY.md) |
+| D12 weak-form option | experimental | sindy backend, polynomial library and uniform grid only; tested on Lotka–Volterra only; no ensemble or support refinement |
+| D12 delay embedding (Takens) | implemented | `test_usde_dynamics_engine.py` |
+| D14 network dynamics discovery (`discovery/network/dynamics.py`; known network, unknown f and g) | implemented | `test_usde_network_d14.py` (graph diffusion: only `x_j - x_i`, coefficient within 2 %; Kuramoto: only `sin(theta_j - theta_i)`, K within 2 %, per-node constants within 0.02; refusals, determinism, cancellation); benchmark in [BENCHMARKS_DISCOVERY.md](BENCHMARKS_DISCOVERY.md) |
+| D15 network reconstruction (`discovery/network/reconstruction.py`; known dynamics form, unknown network) | implemented | `test_usde_network_d15.py` (diffusion: recall 1, precision ≥ 0.9; Kuramoto: PR-AUC ≥ 0.9; inferred edges carry evidence status `inferred` and never touch the observed graph dataset; a single linear trajectory is flagged `non-identifiable`) |
+| observation models (`observation/`: incidence, prevalence, reporting fraction, delays; Poisson, negative binomial, Gaussian) | implemented | `test_usde_observation.py` |
+| D21 compatibility (`inference/compatibility.py`; which models a dataset can be compared with) | implemented | `test_usde_compatibility.py` |
+| D22 calibration (`inference/calibration/`; km-sir, km-seir, ODE candidates, UNDE PM-003/PM-005; known network, mean-field or graph family; profiles and identifiability report) | implemented | `test_usde_calibration_ode.py`, `test_usde_calibration_ident.py` (early-epidemic beta/gamma confound: the growth rate is identified, beta and gamma are not), `test_usde_calibration_engine.py`, `test_usde_calibration_network.py` (PM-003 on a known Erdős–Rényi graph within the tolerances stated in the test), `test_usde_calibration_family.py` (unknown network: the report states the approach and identifiability) |
+| Bayesian and simulation-based inference (`inference/sbi.py`) | proposed (interface only) | [SIMULATION_BASED_INFERENCE.md](SIMULATION_BASED_INFERENCE.md) |
+| D27 model arena (`arena.py`, `usde arena`, `POST /api/usde/model-selection/jobs`, Arena mode on the Discover page) | implemented | `test_usde_arena.py` (one blocked split for every contestant, ranking by held-out RMSE, ties within 5 %, failed contestants listed and not ranked, refusals, cancellation); `web/e2e/flow-arena.cjs` run in Chromium against `unde serve` |
+| data root of engines (`RunContext.data_root`) | implemented | `test_usde_data_root.py` (an engine reads datasets only under the experiment store's root; an option pointing elsewhere is refused) |
+| ND2 adapter (`discovery/network/nd2.py`) | proposed (interface only) | reports `unavailable` without a checkpoint (`USDE_ND2_CHECKPOINT`); no checkpoint was downloaded (needs the owner's approval); test checks it never downloads |
+| `usde discover dynamics`, `usde bench --dynamics`, Dynamics mode on the Discover page | implemented | browser flow above; the benchmark file was produced by `usde bench --dynamics` |
+| capability catalogue D01–D40 | implemented as a list | D11, D12, D14, D15, D21, D22, D27 have status `implemented`; all others are `proposed` |
+
+## MVP checklist (brief §28, items 1–16)
+
+The brief's §28 is not in this repository. The task text names only items 10–14
+("select a compatible model, calibrate it, run an ensemble, compare with observations,
+and inspect uncertainty and residuals") and says the MVP needs one licensed empirical
+dataset. The wording of items 1–9, 15 and 16 is therefore **unknown**; they are listed
+as unknown rather than guessed. The components above cover import, profiling,
+symbolic regression, system identification, candidate models, reports and the web
+interface, which are likely among them, but that mapping is not confirmed.
+
+| item | text (from the task) | state | evidence or reason |
+|---|---|---|---|
+| 1–9 | unknown (brief §28 not available) | unknown | wording not available; see the components table |
+| 10 | select a compatible model | done | D21 (`test_usde_compatibility.py`); `usde discover compatibility` |
+| 11 | calibrate it | done | D22 (`test_usde_calibration_*.py`); known network, mean-field and graph-family approaches |
+| 12 | run an ensemble | done | D22 simulates R seeded `unde.ensemble` realisations at the estimate for the predictive band (`test_usde_calibration_network.py`) |
+| 13 | compare with observations | done | held-out forecast error and band coverage in every D22 result; D27 arena (`test_usde_arena.py`, `flow-arena.cjs`) |
+| 14 | inspect uncertainty and residuals | done | profile intervals, identifiability report and predictive band; residual diagnostics on the fitting block (`test_usde_calibration_engine.py`) |
+| 15–16 | unknown (brief §28 not available) | unknown | wording not available |
+| empirical dataset (number unknown) | one appropriately licensed real dataset | done | CDC weekly COVID-19 cases, Washington State (public domain); [EMPIRICAL_DEMO.md](EMPIRICAL_DEMO.md) |
+
+## Empirical demonstration
+
+**A fit to one empirical dataset is not empirical validation.** `usde demo empirical`
+runs D11, D12, D22 and the arena on one COVID-19 wave from CDC's weekly case counts for
+Washington State (public domain; [data/empirical/README.md](https://github.com/ekuelkpodar/Network-Dynamics-Engine/blob/main/data/empirical/README.md)).
+The full output is [EMPIRICAL_DEMO.md](EMPIRICAL_DEMO.md). In short, as that run reports:
+
+* D11 and D12 refuse the wave: it has fewer weekly rows than they require. On the full
+  multi-wave series they run, but the recommended equations are trivial and the engines
+  warn (see the report).
+* D22 fits Kermack–McKendrick SIR to incidence with a fitted reporting fraction; only the
+  product N × rho is determined, and the profiles of beta and gamma are flagged flat
+  (`non-identifiable`), so their values are not interpretable.
+* The arena ranks the SIR model alone; D11 and D12 are listed as failed for the same
+  reason.
+
+| component | status | evidence |
+|---|---|---|
+| empirical demonstration (`benchmarks/empirical.py`, `usde demo empirical`) | implemented | `test_usde_empirical.py` (window, file hash check); report generated by the command |
+
+## Benchmarks
+
+See [BENCHMARKS_DISCOVERY.md](BENCHMARKS_DISCOVERY.md), generated by `usde bench`.
+Failures are listed there with the rest.
+
+## Known limitations
+
+* The names of capability IDs other than those given in the task were assigned in
+  this work (USDE decision D-3) and await confirmation.
+* D12 on Kermack–McKendrick SIR over the reference window (t_end 120): the validation
+  block lies in the settled tail, where a constant fits within the noise; D12 raises
+  `uninformative-validation` and does not recover the structure. On the epidemic phase
+  (t_end 60) it does; both are rows of the benchmark.
+* D12 at 1 % noise does not recover Lorenz-63 or Lorenz-96 exactly, and Van der Pol needs
+  degree 3 (not the default 2); see the benchmark.
+* Network reconstruction from one trajectory of a linear network (diffusion) is not
+  identifiable; D15 warns `non-identifiable`, and the benchmark uses several runs from
+  independent starts (see [NETWORK_DISCOVERY.md](NETWORK_DISCOVERY.md)).
+* D14 with per-node constants assumes the node order of the time series; simulating
+  such a candidate through the API with a graph dataset in UNDE's order can mismatch them.
+* D22: profile intervals of stochastic models (PM-003, PM-005) are optimistic and need not
+  contain the true values, because the mean of seeded realisations is fitted; graph-family
+  fits are slow and conditional on the family; the early-epidemic identifiability demo uses
+  a window up to 1 % infected (see [AUTOUNDE.md](AUTOUNDE.md)).
+* D22 demos simulate with `unde.ensemble` on an Erdős–Rényi graph, because the synthetic
+  factory simulates SIR only on a complete graph.
+* The arena ranks on one dataset and one split; its result is a comparison on that
+  dataset, not evidence that the winning model is the mechanism.
+* Phases 1–2 were rebuilt from the written specification because the original patch
+  was not available (USDE decision D-1).
+
+## Test runs
+
+| after | `uv run pytest tests/usde` | `uv run pytest tests/unit -k api -m "not slow"` |
+|---|---|---|
+| before USDE | no `tests/usde` | 886 passed, 487 deselected |
+| WP0 (Phases 1–2) | 145 passed | 886 passed, 487 deselected |
+| WP1 (reference systems, synthetic data) | 164 passed | 886 passed, 487 deselected |
+| WP2 (candidate models) | 172 passed | 886 passed, 487 deselected |
+| WP3 (derivatives, D12) | 216 passed | 886 passed, 487 deselected |
+| WP5 (PySR) | 216 passed, 2 skipped (marker `pysr`); `-m pysr`: 2 passed | not re-run (no UNDE change) |
+| WP6 (D14, D15) | 242 passed, 2 skipped (`pysr`) | 886 passed, 487 deselected |
+| WP4 (observation, D21, D22, D27 arena) | 289 passed, 2 skipped (`pysr`) | 886 passed, 487 deselected |
+| WP8 (empirical) and WP9 (docs) | 292 passed, 2 skipped (`pysr`) (`--collect-only`: 294 tests) | 886 passed, 487 deselected |
+
+Full suite, run once at commit 952cabe (`pytest tests`, OpenBLAS one thread): **3766 passed, 2 skipped, 0 failed** in 1 h 49 min; the 2 skips are the PySR tests (`-m pysr`). `main` (35c52b4) collects 3474 tests, this branch 3768.
+
+The two tests the brief lists as known UNDE failures (`test_batch11_evolution.py::test_attractor_matches_integration_of_eq_2`, `test_batch15_evolution2.py::test_grammar_coherence_appears_near_3_5_n_sentences_as_in_fig_2`) **passed** in this run, and they also pass on `main` (35c52b4) in this container. Their state is therefore unchanged by this branch, which touches neither them nor the code they exercise (outside `usde` it changes only `src/unde/api/app.py`, to mount the router, and `tests/conftest.py`, D-082). Whether they fail elsewhere probably depends on the platform; they were not fixed or hidden here.
