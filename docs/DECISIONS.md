@@ -1755,3 +1755,16 @@ untouched, and USDE's own decisions are recorded in `docs/USDE_DECISIONS.md`.
 - Reason: one server and one web interface; an UNDE-only installation (without
   the USDE extras) behaves exactly as before. Checked by `tests/unit -k api`
   (886 passed before and after) and `tests/usde/test_usde_api.py`.
+
+## D-082 The USDE `pysr` skip hook moves to `tests/conftest.py`
+
+The USDE tests had their own `tests/usde/conftest.py` holding one hook that skips tests
+marked `pysr` unless `-m pysr` is given. With both files, `pytest tests` stopped at
+collection: the UNDE tests that `from conftest import P_MIN, Z` found the USDE module
+under the name `conftest`. The hook now lives in `tests/conftest.py` and the USDE file
+is removed. The hook only acts on tests marked `pysr`; no UNDE test carries that marker.
+
+- Alternatives: `--import-mode=importlib` for the whole suite; running the two suites
+  separately only.
+- Reason: the smallest change that lets `pytest tests` collect again; the import mode
+  would change how every UNDE test is imported.
