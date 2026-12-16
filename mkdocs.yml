@@ -63,3 +63,6 @@ nav:
       - Synthetic data and reference systems: SYNTHETIC_DATA_FACTORY.md
       - Candidate models: CANDIDATE_MODELS.md
       - Benchmarks: BENCHMARKS_DISCOVERY.md
+      - Discovery engines: DISCOVERY_ENGINES.md
+      - Scientific foundation models: SCIENTIFIC_FOUNDATION_MODELS.md
+      - Roadmap: USDE_ROADMAP.md

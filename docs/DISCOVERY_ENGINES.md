@@ -1,0 +1,117 @@
+# Discovery engines: forty capability labels, ten packages
+
+The capability catalogue (`usde.discovery.catalogue`) lists forty IDs, D01–D40. They are
+**capability labels**, not forty modules: they differ greatly in size, and many will
+share code. Each row has a `package` field naming one of ten real packages, and a
+truthful status: `implemented` only with a working engine and passing tests,
+`experimental` with the reason, `proposed` otherwise.
+
+| package | what belongs there | code |
+|---|---|---|
+| `statistics` | profiling, dependence, causal discovery, change points, distributions, decomposition, anomalies, projections, clustering, feature relevance | `usde.profiling` (profiling is a function, not an engine) |
+| `equations` | symbolic regression | `usde.discovery.symbolic` |
+| `dynamics` | system identification, ODE/PDE discovery | `usde.discovery.dynamics`, `usde.derivatives` |
+| `networks` | network dynamics discovery, reconstruction, structure, temporal and higher-order inference, sources, hidden nodes | see [NETWORK_DISCOVERY.md](NETWORK_DISCOVERY.md) |
+| `calibration-and-inference` | AutoUNDE compatibility, calibration, Bayesian and simulation-based inference, identifiability, data assimilation | see [AUTOUNDE.md](AUTOUNDE.md) |
+| `model-selection` | the model arena, information criteria and cross-validation | see [AUTOUNDE.md](AUTOUNDE.md) |
+| `extremes` | extreme-value analysis and early-warning signals; wraps `unde.extremes` rather than re-implementing it | none yet |
+| `learning` | hybrid mechanistic-learned models, Koopman/DMD, reservoir computing, foundation-model adapters | none yet; see [SCIENTIFIC_FOUNDATION_MODELS.md](SCIENTIFIC_FOUNDATION_MODELS.md) |
+| `synthetic-data` | ground-truth datasets from reference systems and UNDE models | `usde.synthetic`, `usde.reference` |
+| `knowledge` | literature linking, hypothesis generation, experiment design, the research agent | none yet; research track in [USDE_ROADMAP.md](USDE_ROADMAP.md) |
+
+## The catalogue as built
+
+The tables below are the output of `usde engines list --markdown` and are regenerated
+from the code, not edited by hand.
+
+<!-- generated: usde engines list --markdown -->
+### `statistics`
+
+| id | capability | status | data kinds | note |
+|---|---|---|---|---|
+| D01 | Data profiling | proposed | table, time-series, network | not built yet |
+| D02 | Dependence analysis | proposed | table, time-series | not built yet |
+| D03 | Causal discovery | proposed | table, time-series | not built yet |
+| D04 | Change-point detection | proposed | time-series | not built yet |
+| D05 | Distribution fitting | proposed | table | not built yet |
+| D06 | Time-series decomposition | proposed | time-series | not built yet |
+| D07 | Anomaly detection | proposed | table, time-series | not built yet |
+| D08 | Dimensionality reduction | proposed | table | not built yet |
+| D09 | Clustering | proposed | table | not built yet |
+| D10 | Feature relevance | proposed | table | not built yet |
+
+### `equations`
+
+| id | capability | status | data kinds | note |
+|---|---|---|---|---|
+| D11 | Symbolic regression | implemented | table, time-series | templates, sparse and gplearn backends tested; PySR backend experimental. |
+
+### `dynamics`
+
+| id | capability | status | data kinds | note |
+|---|---|---|---|---|
+| D12 | System identification | implemented | time-series | PySINDy and built-in STLSQ backends tested on Lotka-Volterra, SIR and Lorenz-63; weak form experimental. |
+| D13 | ODE and PDE discovery | proposed | time-series | not built yet |
+
+### `networks`
+
+| id | capability | status | data kinds | note |
+|---|---|---|---|---|
+| D14 | Network dynamics discovery | proposed | network, time-series | not built yet |
+| D15 | Network reconstruction | proposed | time-series | not built yet |
+| D16 | Community and structure inference | proposed | network | not built yet |
+| D17 | Temporal network inference | proposed | network, time-series | not built yet |
+| D18 | Higher-order interaction inference | proposed | network, time-series | not built yet |
+| D19 | Source localisation | proposed | network, time-series | not built yet |
+| D20 | Hidden-node inference | proposed | network, time-series | not built yet |
+
+### `calibration-and-inference`
+
+| id | capability | status | data kinds | note |
+|---|---|---|---|---|
+| D21 | AutoUNDE model compatibility | proposed | table, time-series | not built yet |
+| D22 | Model calibration | proposed | time-series | not built yet |
+| D23 | Bayesian inference | proposed | time-series | not built yet |
+| D24 | Simulation-based inference | proposed | time-series | not built yet |
+| D25 | Identifiability analysis | proposed | time-series | not built yet |
+| D26 | Data assimilation | proposed | time-series | not built yet |
+
+### `model-selection`
+
+| id | capability | status | data kinds | note |
+|---|---|---|---|---|
+| D27 | Model arena | proposed | time-series | not built yet |
+| D28 | Information criteria and cross-validation | proposed | table, time-series | not built yet |
+
+### `extremes`
+
+| id | capability | status | data kinds | note |
+|---|---|---|---|---|
+| D29 | Extreme-value analysis | proposed | table, time-series | not built yet |
+| D30 | Early-warning signals | proposed | time-series | not built yet |
+
+### `learning`
+
+| id | capability | status | data kinds | note |
+|---|---|---|---|---|
+| D31 | Hybrid mechanistic-learned models | proposed | time-series | not built yet |
+| D32 | Koopman and DMD | proposed | time-series | not built yet |
+| D33 | Reservoir computing | proposed | time-series | not built yet |
+| D34 | Scientific foundation model adapters | proposed | array | not built yet |
+| D35 | Network-dynamics foundation model | proposed | network, time-series | not built yet |
+
+### `synthetic-data`
+
+| id | capability | status | data kinds | note |
+|---|---|---|---|---|
+| D36 | Synthetic data factory | proposed | time-series | not built yet |
+
+### `knowledge`
+
+| id | capability | status | data kinds | note |
+|---|---|---|---|---|
+| D37 | Literature linking | proposed | table, time-series | not built yet |
+| D38 | Hypothesis generation | proposed | table, time-series | not built yet |
+| D39 | Experiment design | proposed | table, time-series | not built yet |
+| D40 | Research agent | proposed | table, time-series | not built yet |
+

@@ -156,3 +156,25 @@ The dynamics benchmark runs every system over its reference window with the defa
 D12 configuration. Any other setting (degree 3 for Van der Pol, the epidemic phase
 t_end 60 for SIR) is a separate row with the setting in its `config` column, so the
 default-configuration results stay visible, failures included.
+
+## D-15 No Optuna: stochastic calibration uses seeded random search
+
+D22 calibrates stochastic models by seeded quasi-random search followed by a local
+Nelder–Mead refinement on a common-random-numbers objective. The TPE sampler of
+Optuna was considered and **not added**, by the owner's choice: Optuna (MIT) depends
+on tqdm (MPL-2.0 and MIT, file-level copyleft), and rule 0.9 asks before such a
+dependency.
+
+* Alternatives: Optuna's TPE as an optional extra.
+* Reason: the owner chose the option without a new dependency.
+
+## D-16 Research tracks: all pending
+
+The hybrid-model, grid foundation-model, network-dynamics foundation-model and
+research-agent tracks are defined in [USDE_ROADMAP.md](USDE_ROADMAP.md) with a
+question, pilot, metric against a named baseline and compute cap. No track has
+started; each go/no-go decision will be a new entry here.
+
+* Alternatives: build them as work packages now.
+* Reason: none has evidence yet that it beats a simpler baseline, and two need
+  downloads or compute that require the owner's approval.

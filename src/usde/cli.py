@@ -99,13 +99,27 @@ def dataset_profile(dataset_id: str, version: Annotated[str | None, typer.Option
 
 # ------------------------------------------------------------------ engines
 @engines_app.command("list")
-def engines_list(as_json: Annotated[bool, typer.Option("--json")] = False) -> None:
+def engines_list(as_json: Annotated[bool, typer.Option("--json")] = False,
+                 markdown: Annotated[bool, typer.Option("--markdown", help="Markdown tables grouped by "
+                                                                          "package")] = False) -> None:
     """List the discovery capabilities D01–D40 and their status."""
     from .discovery.catalogue import catalogue
 
     rows = catalogue()
     if as_json:
         typer.echo(json.dumps([r.model_dump(mode="json") for r in rows], indent=2))
+        return
+    if markdown:
+        packages = list(dict.fromkeys(r.package for r in rows))
+        out = []
+        for pkg in packages:
+            out.append(f"### `{pkg}`\n\n| id | capability | status | data kinds | note |\n|---|---|---|---|---|")
+            for r in rows:
+                if r.package == pkg:
+                    note = (r.status_reason or r.summary).replace("|", "\\|")
+                    out.append(f"| {r.id} | {r.name} | {r.status} | {', '.join(r.data_kinds)} | {note} |")
+            out.append("")
+        typer.echo("\n".join(out))
         return
     for r in rows:
         typer.echo(f"{r.id}  {r.status:12s} {r.package:28s} {r.name}")
