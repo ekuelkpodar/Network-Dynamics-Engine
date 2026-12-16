@@ -144,6 +144,72 @@ def dataset_fingerprint_cmd(dataset_id: str, version: Annotated[str | None, type
     typer.echo(fp.model_dump_json(indent=2) if as_json else to_markdown(fp))
 
 
+@dataset_app.command("fit-generators")
+def dataset_fit_generators(dataset_id: str, version: Annotated[str | None, typer.Option()] = None,
+                           generators: Annotated[str | None, typer.Option(help="Comma-separated: er, ba, ws, rr, "
+                                                                               "pl, sbm, dr (default: all).")] = None,
+                           n_boot: Annotated[int, typer.Option("--n-boot", min=0, max=500)] = 30,
+                           ensemble: Annotated[int, typer.Option("--ensemble", min=0, max=500,
+                                                                 help="Also simulate N graphs from each fit and "
+                                                                      "compare the fingerprints.")] = 0,
+                           seed: Annotated[int, typer.Option(min=0)] = 0,
+                           as_json: Annotated[bool, typer.Option("--json")] = False,
+                           data_dir: DataDir = None) -> None:
+    """Fit graph generators to a network dataset (candidates, never UNDE models)."""
+    from .datasets import DatasetStore
+    from .structure.store import dataset_generator_fits
+
+    root = _root(data_dir)
+    store = DatasetStore(root / "datasets")
+    names = [x for x in (generators or "").split(",") if x.strip()] or None
+    try:
+        fits, ver, _ = dataset_generator_fits(store, root, dataset_id, version, generators=names, n_boot=n_boot,
+                                              seed=seed)
+    except (KeyError, ValueError) as e:
+        _fail(str(e))
+    ensembles = []
+    if ensemble >= 2:
+        from .structure.ensemble import FINGERPRINT_SETTINGS, generator_ensemble
+        from .structure.fingerprint import compute_fingerprint
+
+        graph = store.load(dataset_id, ver).graph
+        assert graph is not None
+        obs = compute_fingerprint(graph, seed=seed, **FINGERPRINT_SETTINGS)
+        for f in fits.fits:
+            if f.status == "fitted":
+                typer.echo(f"ensemble of {ensemble} graphs from {f.generator} ...", err=True)
+                ensembles.append(generator_ensemble(obs, f, n_members=ensemble, seed=seed))
+    if as_json:
+        out = fits.model_dump(mode="json")
+        if ensembles:
+            out["ensembles"] = [e.model_dump(mode="json") for e in ensembles]
+        typer.echo(json.dumps(out, indent=2))
+        return
+    lines = [f"## Generator fits of {dataset_id}@{ver[:12]} (candidates; bootstrap {fits.n_boot}, seed {fits.seed})",
+             "", "| generator | status | parameters (estimate, bootstrap SE, 95 % interval) | warnings |",
+             "|---|---|---|---|"]
+    for f in fits.fits:
+        if f.status != "fitted":
+            lines.append(f"| {f.generator} | not applicable | {f.reason} | |")
+            continue
+        ps = "; ".join(f"{p.name} = {p.value:.4g}" if isinstance(p.value, float) else f"{p.name} = {p.value}"
+                       for p in f.params if p.kind in ("integer", "real"))
+        unc = "; ".join(f"{p.name}: SE {p.se:.2g}, [{p.ci_low:.4g}, {p.ci_high:.4g}]" for p in f.params
+                        if p.kind == "real" and p.se is not None and p.ci_low is not None and p.ci_high is not None)
+        lines.append(f"| {f.generator} | fitted | {ps}{' (' + unc + ')' if unc else ''} | "
+                     f"{', '.join(w.code for w in f.warnings) or '—'} |")
+    if ensembles:
+        lines += ["", "| generator | ensemble members | distance to ensemble mean | patterns inside 2.5–97.5 % |",
+                  "|---|---|---|---|"]
+        for ens in ensembles:
+            inside = sum(1 for k, p in ens.observed_percentile.items()
+                         if p is not None and 0.025 <= p <= 0.975)
+            dist = "—" if ens.distance is None else f"{ens.distance:.3g}"
+            lines.append(f"| {ens.fit_spec['generator']} | {ens.n_members} | {dist} | {inside} of "
+                         f"{len(ens.observed_percentile)} |")
+    typer.echo("\n".join(lines))
+
+
 # ------------------------------------------------------------------ engines
 @engines_app.command("list")
 def engines_list(as_json: Annotated[bool, typer.Option("--json")] = False,
@@ -454,6 +520,8 @@ def bench(quick: Annotated[bool, typer.Option(help="Fewer cases and smaller sear
                                                                                   "regression benchmark.")] = True,
           fingerprint: Annotated[bool, typer.Option("--fingerprint", help="Run the structure-fingerprint "
                                                                           "benchmark (WP-S1).")] = False,
+          generators: Annotated[bool, typer.Option("--generators", help="Run the generator-fitting recovery "
+                                                                        "benchmark (WP-S2).")] = False,
           output: Annotated[Path | None, typer.Option("--output", "-o",
                                                       help="Write the Markdown tables here.")] = None) -> None:
     """Benchmark the discovery engines on problems with known answers."""
@@ -464,7 +532,8 @@ def bench(quick: Annotated[bool, typer.Option(help="Fewer cases and smaller sear
 
     prov = provenance()
     flags = " ".join(f for f, on in (("--quick", quick), ("--dynamics", dynamics), ("--network", network),
-                                     ("--fingerprint", fingerprint), ("--no-symbolic", not symbolic)) if on)
+                                     ("--fingerprint", fingerprint), ("--generators", generators),
+                                     ("--no-symbolic", not symbolic)) if on)
     md = ("# Discovery benchmarks\n\n"
           f"Generated by `usde bench{' ' + flags if flags else ''}` on {prov.created[:10]} "
           f"(git commit `{(prov.git_commit or 'unknown')[:12]}`, Python {prov.python}, {prov.platform}). "
@@ -495,6 +564,13 @@ def bench(quick: Annotated[bool, typer.Option(help="Fewer cases and smaller sear
         md += ("\n## Structure fingerprint (WP-S1)\n\n"
                + (fingerprint_bench.__doc__ or "").split("\n\n", 1)[1].split("Run ``python")[0]
                + fingerprint_bench.to_markdown(frows))
+    if generators:
+        from .benchmarks import generators as generators_bench
+
+        grows = generators_bench.run(quick=quick, progress=say)
+        md += ("\n## Generator fitting (WP-S2)\n\n"
+               + (generators_bench.__doc__ or "").split("\n\n", 1)[1].split("Run ``python")[0]
+               + generators_bench.to_markdown(grows))
     if output is not None:
         from .storage import atomic_write_bytes
 

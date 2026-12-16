@@ -447,3 +447,78 @@ class StructureFingerprint(Record):
     not_run: list[str] = Field(default_factory=list)
     method: dict[str, str] = Field(default_factory=dict)
     assumptions: list[str] = Field(default_factory=list)
+
+
+# ------------------------------------------------------------ generator fits (WP-S2)
+
+GeneratorName = Literal["erdos_renyi", "barabasi_albert", "watts_strogatz", "random_regular",
+                        "power_law_configuration_es", "stochastic_block_model", "directed_random"]
+
+
+class FittedParameter(Record):
+    """One fitted generator argument with its parametric-bootstrap uncertainty."""
+
+    name: str
+    kind: Literal["integer", "real", "matrix", "vector"]
+    #: a number, or a list (block sizes) or list of lists (block densities)
+    value: Any
+    se: Num = None
+    ci_low: Num = None
+    ci_high: Num = None
+    #: mean bootstrap refit minus the fitted value
+    bias: Num = None
+    #: integer parameters: share of bootstrap refits equal to the fitted value
+    recovery_share: Num = None
+
+
+class GeneratorFit(Record):
+    """Parameters of one generator fitted to an observed graph (a candidate, never a UNDE model)."""
+
+    generator: GeneratorName
+    status: Literal["fitted", "not-applicable"]
+    reason: str = ""
+    params: list[FittedParameter] = Field(default_factory=list)
+    #: {"generator", "args", "seed"}: rebuilt by usde.structure.generators.build_from_spec
+    spec: dict[str, Any] = Field(default_factory=dict)
+    loglik: Num = None
+    #: stochastic block model: the fitted block of each node
+    labels: list[int] | None = None
+    n_boot: int = 0
+    seed: int = 0
+    graph_hash: str = ""
+    n_nodes: int = 0
+    n_edges: int = 0
+    method: str = ""
+    assumptions: list[str] = Field(default_factory=list)
+    warnings: list[DiscoveryWarning] = Field(default_factory=list)
+    evidence_status: EvidenceStatus = "candidate"
+    seconds: float = 0.0
+
+
+class GeneratorFits(Record):
+    """All generator fits of one graph (the cached unit of the API and CLI)."""
+
+    graph_hash: str
+    seed: int
+    n_boot: int
+    fits: list[GeneratorFit]
+
+
+class GeneratorEnsemble(Record):
+    """Fingerprints of graphs simulated from a fitted generator, and the observed graph against them."""
+
+    fit_spec: dict[str, Any]
+    n_members: int
+    seed: int
+    fingerprint_settings: dict[str, Any] = Field(default_factory=dict)
+    #: the pattern vector of each member
+    members: list[dict[str, float]] = Field(default_factory=list)
+    mean: dict[str, Num] = Field(default_factory=dict)
+    spread: dict[str, Num] = Field(default_factory=dict)
+    #: pattern -> {"2.5": q, "50": q, "97.5": q}
+    quantiles: dict[str, dict[str, Num]] = Field(default_factory=dict)
+    #: share of members with a value below the observed one (ties count half), per pattern
+    observed_percentile: dict[str, Num] = Field(default_factory=dict)
+    distance: Num = None
+    warnings: list[DiscoveryWarning] = Field(default_factory=list)
+    seconds: float = 0.0

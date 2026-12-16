@@ -145,6 +145,23 @@ def create_router(root: Path | None = None) -> APIRouter:
         out["cached"] = cached
         return out
 
+    @r.get("/datasets/{dataset_id}/generator-fits")
+    def generator_fits(dataset_id: str, version: str | None = None, generators: str | None = None,
+                       n_boot: int = Query(30, ge=0, le=50), seed: int = Query(0, ge=0, le=2**31 - 1)) -> dict[str, Any]:
+        from .structure.store import dataset_generator_fits
+
+        _dataset(dataset_id)
+        names = [x for x in (generators or "").split(",") if x.strip()] or None
+        try:
+            fits, ver, cached = dataset_generator_fits(datasets, base, dataset_id, version, generators=names,
+                                                       n_boot=n_boot, seed=seed)
+        except (KeyError, ValueError) as e:
+            raise HTTPException(422, str(e)) from e
+        out: dict[str, Any] = fits.model_dump(mode="json")
+        out["dataset_version"] = ver
+        out["cached"] = cached
+        return out
+
     # ---------------------------------------------------------- discovery
     @r.get("/discovery/engines")
     def engines() -> list[dict[str, Any]]:

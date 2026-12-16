@@ -11,7 +11,7 @@ from pydantic import ValidationError
 
 from .. import storage
 from ..datasets import DatasetStore
-from ..schemas import FINGERPRINT_VERSION, StructureFingerprint
+from ..schemas import FINGERPRINT_VERSION, GeneratorFits, StructureFingerprint
 from .fingerprint import compute_fingerprint
 
 #: options of compute_fingerprint that a caller of the API or CLI may set
@@ -50,3 +50,32 @@ def dataset_fingerprint(store: DatasetStore, root: Path, dataset_id: str, versio
     fp = compute_fingerprint(data.graph, **settings)
     storage.atomic_write_json(path, fp)
     return fp, ver, False
+
+
+#: bump when the generator estimators change, so cached fits are recomputed
+GENERATOR_FITS_VERSION = 1
+
+
+def dataset_generator_fits(store: DatasetStore, root: Path, dataset_id: str, version: str | None = None, *,
+                           generators: list[str] | None = None, n_boot: int = 30,
+                           seed: int = 0) -> tuple[GeneratorFits, str, bool]:
+    """Generator fits of a network dataset version: (fits, full version, read from cache)."""
+    from .generators import fit_all, resolve_names
+
+    names = resolve_names(generators)
+    storage.check_id(dataset_id, "dataset id")
+    ver = store.resolve_version(dataset_id, version).version
+    body = json.dumps({"v": GENERATOR_FITS_VERSION, "generators": names, "n_boot": n_boot, "seed": seed},
+                      sort_keys=True)
+    path = root / "generator-fits" / f"{ver}-{hashlib.sha256(body.encode()).hexdigest()[:16]}.json"
+    if path.exists():
+        try:
+            return GeneratorFits.model_validate(storage.read_json(path)), ver, True
+        except (ValidationError, ValueError):
+            pass
+    data = store.load(dataset_id, ver)
+    if data.kind != "network" or data.graph is None:
+        raise ValueError(f"dataset {dataset_id!r} is a {data.kind}, not a network: fitting generators needs a graph")
+    fits = fit_all(data.graph, names, n_boot=n_boot, seed=seed)
+    storage.atomic_write_json(path, fits)
+    return fits, ver, False
