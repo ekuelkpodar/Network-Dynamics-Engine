@@ -146,8 +146,11 @@ Failures are listed there with the rest.
 | WP4 (observation, D21, D22, D27 arena) | 289 passed, 2 skipped (`pysr`) | 886 passed, 487 deselected |
 | WP8 (empirical) and WP9 (docs) | 292 passed, 2 skipped (`pysr`) (`--collect-only`: 294 tests) | 886 passed, 487 deselected |
 | WP-S1 (structure fingerprint) | 340 passed, 2 skipped (`pysr`); `-m slow` fingerprint tests: 2 passed (1e5 edges under 300 s) | 886 passed, 487 deselected |
+| WP-S2 (generator fitting) | 381 passed, 2 skipped (`pysr`), slow deselected; the 24 n = 1000 recovery tests ran in the full suite | 886 passed, 487 deselected |
 
 WP-S1 full suite, at commit 19b01d3 (`uv run pytest`, slow tests included, OpenBLAS one thread): **3814 passed, 2 skipped (PySR), 0 failed** in 1 h 38 min.
+
+WP-S2 full suite, at commit cc5d704 (`uv run pytest`, slow tests included, OpenBLAS one thread): **3885 passed, 2 skipped (PySR), 0 failed** in 1 h 52 min.
 
 Full suite, run once at commit 952cabe (`pytest tests`, OpenBLAS one thread): **3766 passed, 2 skipped, 0 failed** in 1 h 49 min; the 2 skips are the PySR tests (`-m pysr`). `main` (35c52b4) collects 3474 tests, this branch 3768.
 
