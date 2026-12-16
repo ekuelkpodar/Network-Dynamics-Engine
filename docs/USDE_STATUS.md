@@ -36,9 +36,15 @@ built), **blocked** (needs something unavailable).
 | D12 delay embedding (Takens) | implemented | `test_usde_dynamics_engine.py` |
 | D14 network dynamics discovery (`discovery/network/dynamics.py`; known network, unknown f and g) | implemented | `test_usde_network_d14.py` (graph diffusion: only `x_j - x_i`, coefficient within 2 %; Kuramoto: only `sin(theta_j - theta_i)`, K within 2 %, per-node constants within 0.02; refusals, determinism, cancellation); benchmark in [BENCHMARKS_DISCOVERY.md](BENCHMARKS_DISCOVERY.md) |
 | D15 network reconstruction (`discovery/network/reconstruction.py`; known dynamics form, unknown network) | implemented | `test_usde_network_d15.py` (diffusion: recall 1, precision ≥ 0.9; Kuramoto: PR-AUC ≥ 0.9; inferred edges carry evidence status `inferred` and never touch the observed graph dataset; a single linear trajectory is flagged `non-identifiable`) |
+| observation models (`observation/`: incidence, prevalence, reporting fraction, delays; Poisson, negative binomial, Gaussian) | implemented | `test_usde_observation.py` |
+| D21 compatibility (`inference/compatibility.py`; which models a dataset can be compared with) | implemented | `test_usde_compatibility.py` |
+| D22 calibration (`inference/calibration/`; km-sir, km-seir, ODE candidates, UNDE PM-003/PM-005; known network, mean-field or graph family; profiles and identifiability report) | implemented | `test_usde_calibration_ode.py`, `test_usde_calibration_ident.py` (early-epidemic beta/gamma confound: the growth rate is identified, beta and gamma are not), `test_usde_calibration_engine.py`, `test_usde_calibration_network.py` (PM-003 on a known Erdős–Rényi graph within the tolerances stated in the test), `test_usde_calibration_family.py` (unknown network: the report states the approach and identifiability) |
+| Bayesian and simulation-based inference (`inference/sbi.py`) | proposed (interface only) | [SIMULATION_BASED_INFERENCE.md](SIMULATION_BASED_INFERENCE.md) |
+| D27 model arena (`arena.py`, `usde arena`, `POST /api/usde/model-selection/jobs`, Arena mode on the Discover page) | implemented | `test_usde_arena.py` (one blocked split for every contestant, ranking by held-out RMSE, ties within 5 %, failed contestants listed and not ranked, refusals, cancellation); `web/e2e/flow-arena.cjs` run in Chromium against `unde serve` |
+| data root of engines (`RunContext.data_root`) | implemented | `test_usde_data_root.py` (an engine reads datasets only under the experiment store's root; an option pointing elsewhere is refused) |
 | ND2 adapter (`discovery/network/nd2.py`) | proposed (interface only) | reports `unavailable` without a checkpoint (`USDE_ND2_CHECKPOINT`); no checkpoint was downloaded (needs the owner's approval); test checks it never downloads |
 | `usde discover dynamics`, `usde bench --dynamics`, Dynamics mode on the Discover page | implemented | browser flow above; the benchmark file was produced by `usde bench --dynamics` |
-| capability catalogue D01–D40 | implemented as a list | D11, D12, D14, D15 have status `implemented`; all others are `proposed` |
+| capability catalogue D01–D40 | implemented as a list | D11, D12, D14, D15, D21, D22, D27 have status `implemented`; all others are `proposed` |
 
 ## Benchmarks
 
@@ -60,6 +66,14 @@ Failures are listed there with the rest.
   independent starts (see [NETWORK_DISCOVERY.md](NETWORK_DISCOVERY.md)).
 * D14 with per-node constants assumes the node order of the time series; simulating
   such a candidate through the API with a graph dataset in UNDE's order can mismatch them.
+* D22: profile intervals of stochastic models (PM-003, PM-005) are optimistic and need not
+  contain the true values, because the mean of seeded realisations is fitted; graph-family
+  fits are slow and conditional on the family; the early-epidemic identifiability demo uses
+  a window up to 1 % infected (see [AUTOUNDE.md](AUTOUNDE.md)).
+* D22 demos simulate with `unde.ensemble` on an Erdős–Rényi graph, because the synthetic
+  factory simulates SIR only on a complete graph.
+* The arena ranks on one dataset and one split; its result is a comparison on that
+  dataset, not evidence that the winning model is the mechanism.
 * Phases 1–2 were rebuilt from the written specification because the original patch
   was not available (USDE decision D-1).
 
@@ -74,3 +88,4 @@ Failures are listed there with the rest.
 | WP3 (derivatives, D12) | 216 passed | 886 passed, 487 deselected |
 | WP5 (PySR) | 216 passed, 2 skipped (marker `pysr`); `-m pysr`: 2 passed | not re-run (no UNDE change) |
 | WP6 (D14, D15) | 242 passed, 2 skipped (`pysr`) | 886 passed, 487 deselected |
+| WP4 (observation, D21, D22, D27 arena) | 289 passed, 2 skipped (`pysr`) | 886 passed, 487 deselected |

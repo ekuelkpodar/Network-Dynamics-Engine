@@ -160,6 +160,14 @@ def create_router(root: Path | None = None) -> APIRouter:
             raise HTTPException(422, str(e)) from e
         return {"id": exp.id, "status": "queued"}
 
+    @r.post("/model-selection/jobs")
+    def submit_arena(req: _JobRequest) -> dict[str, Any]:
+        """The model arena (D27) as a job; status, cancel and results as for discovery jobs."""
+        cfg = req.configuration
+        if cfg.engine_id != "D27" or cfg.objective.task != "model-selection":
+            raise HTTPException(422, "model-selection jobs run the arena: engine_id 'D27', task 'model-selection'")
+        return submit(req)
+
     @r.get("/discovery/jobs/{job_id}")
     def job_status(job_id: str) -> dict[str, Any]:
         try:

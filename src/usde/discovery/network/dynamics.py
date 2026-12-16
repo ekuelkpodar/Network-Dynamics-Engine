@@ -46,6 +46,7 @@ from __future__ import annotations
 import time
 from collections.abc import Sequence
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any
 
 import numpy as np
@@ -346,7 +347,8 @@ class NetworkDynamicsEngine:
 
     # ------------------------------------------------------------------- run
 
-    def _resolve_graph(self, opts: _Opts, series: NodeSeries) -> tuple[NodeGraph, list[str], dict[str, Any]]:
+    def _resolve_graph(self, opts: _Opts, series: NodeSeries,
+                       data_root: Path | None = None) -> tuple[NodeGraph, list[str], dict[str, Any]]:
         if self._graph is not None:
             if isinstance(self._graph, NodeGraph):
                 if self._graph.n_nodes != series.n_nodes:
@@ -362,7 +364,7 @@ class NetworkDynamicsEngine:
         if store is None:
             from ...datasets import DatasetStore
 
-            store = DatasetStore()
+            store = DatasetStore(data_root / "datasets") if data_root is not None else DatasetStore()
         loaded = store.load(opts.graph_dataset, opts.graph_version)
         version = store.resolve_version(opts.graph_dataset, opts.graph_version).version
         g, w, f = graph_from_loaded(loaded, series.node_ids)
@@ -379,7 +381,7 @@ class NetworkDynamicsEngine:
         if "nd2" in opts.backends:
             runs.append(ND2Adapter(opts.nd2_checkpoint).status())
         series = prepare(data, config, opts.max_nodes, opts.trajectory_column)
-        graph, gwarn, ginfo = self._resolve_graph(opts, series)
+        graph, gwarn, ginfo = self._resolve_graph(opts, series, ctx.data_root)
         for w in gwarn:
             warnings.append(DiscoveryWarning(code="partial-observation", severity="serious", message=w))
         if ginfo.get("n_isolated_series_nodes"):

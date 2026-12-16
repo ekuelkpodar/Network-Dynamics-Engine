@@ -333,11 +333,21 @@ LIMITATIONS = [
 ]
 
 
-def data_root_option(options: dict[str, Any]) -> Path:
-    """The data root a D21/D22 run reads datasets and candidates from (option ``data_root`` or the default)."""
+def data_root_option(options: dict[str, Any], ctx: RunContext | None = None) -> Path:
+    """The data root a D21/D22 run reads datasets and candidates from.
+
+    The run context's ``data_root`` (set by the experiment store) wins; an option
+    ``data_root`` that names a different directory is refused, so a caller of the HTTP
+    API cannot point an engine at another part of the file system. Without a context
+    root: the option, else the default data root.
+    """
     v = options.get("data_root")
     if v is not None and not isinstance(v, str):
         raise ValueError("option 'data_root' must be text")
+    if ctx is not None and ctx.data_root is not None:
+        if v and Path(v).resolve() != Path(ctx.data_root).resolve():
+            raise ValueError("option 'data_root' differs from the data root of the experiment store")
+        return Path(ctx.data_root)
     return storage.data_root(Path(v) if v else None)
 
 
@@ -375,7 +385,7 @@ class CompatibilityEngine:
         if not comp.compatible:
             raise ValueError("D21 cannot run on these data: " + "; ".join(comp.reasons))
         opts = dict(config.options)
-        root = data_root_option(opts)
+        root = data_root_option(opts, ctx)
         ctx.report(0.05, "profiling the data")
         prof = profile_data(data, seed=config.seed)
         graph_ok = False

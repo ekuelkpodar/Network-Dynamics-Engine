@@ -29,7 +29,7 @@ def test_usde_api_meta_still_served_and_usde_mounted(client: TestClient) -> None
     assert meta.status_code == 200 and meta.json()["n_models"] == 323
     engines = client.get("/api/usde/discovery/engines").json()
     assert len(engines) == 40
-    assert [e["id"] for e in engines if e["status"] == "implemented"] == ["D11", "D12", "D14", "D15", "D21", "D22"]
+    assert [e["id"] for e in engines if e["status"] == "implemented"] == ["D11", "D12", "D14", "D15", "D21", "D22", "D27"]
 
 
 def test_usde_api_dataset_round_trip(client: TestClient) -> None:
@@ -83,3 +83,10 @@ def test_usde_api_symbolic_job_and_report(client: TestClient) -> None:
     page = client.get(f"/api/usde/experiments/{job['id']}/report?format=html")
     assert "<script" not in page.text.lower()
     assert [e["id"] for e in client.get("/api/usde/experiments").json()] == [job["id"]]
+
+
+def test_usde_api_model_selection_route_runs_only_the_arena(client: TestClient) -> None:
+    cfg = {"engine_id": "D11", "dataset": {"dataset_id": "nope"},
+           "objective": {"task": "symbolic-regression", "target": "y"}}
+    r = client.post("/api/usde/model-selection/jobs", json={"configuration": cfg})
+    assert r.status_code == 422 and "arena" in r.json()["detail"]

@@ -53,3 +53,6 @@ export const saveCandidate = (experiment_id: string, candidate_id: string) => po
 export const simulateCandidate = (id: string, body: Record<string, unknown>) => post<Simulation>(`${U}/candidates/${id}/simulate`, body);
 export interface Preview { columns?: string[]; time_column?: string | null; rows?: unknown[][] }
 export const previewOf = (id: string, n = 1) => get<Preview>(`${U}/datasets/${id}/preview?n=${n}`);
+export interface ArenaRow { contestant: string; status: string; rank?: number; model?: string; rmse_held_out?: number | null; rmse_fit?: number | null; n_params?: number; warnings?: string[]; error?: string; note?: string; tied_with_best?: boolean; t?: number[]; predicted?: (number | null)[] }
+export interface Arena { target: string; time_column: string; metric: string; t_split: number; tie: number; rows: ArenaRow[]; observed: { t: number[]; y: (number | null)[] }; winner: string | null }
+export const submitArena = (configuration: Configuration, name = "") => post<{ id: string; status: string }>(`${U}/model-selection/jobs`, { configuration, name });

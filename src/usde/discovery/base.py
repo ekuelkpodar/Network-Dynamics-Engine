@@ -5,6 +5,7 @@ from __future__ import annotations
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import TYPE_CHECKING, Any, Protocol, runtime_checkable
 
 from ..schemas import (
@@ -33,6 +34,9 @@ class RunContext:
     cancelled: Callable[[], bool] = field(default=lambda: False)
     #: monotonic time after which the engine must stop
     deadline: float | None = None
+    #: the USDE data root of the experiment store running the engine (datasets/, candidates/);
+    #: engines that read other stored records (D14 graph datasets, D21/D22 candidates) use it
+    data_root: Path | None = None
 
     def check(self) -> None:
         """Raise :class:`Cancelled` if the run was cancelled or the deadline has passed."""

@@ -69,6 +69,7 @@ class ExperimentStore:
 
     def __init__(self, root: Path | None = None, datasets: DatasetStore | None = None) -> None:
         base = storage.data_root() if root is None else Path(root)
+        self.base = base
         self.root = base / "experiments"
         self.root.mkdir(parents=True, exist_ok=True)
         self.datasets = datasets if datasets is not None else DatasetStore(base / "datasets")
@@ -154,7 +155,8 @@ class ExperimentStore:
         run_ctx = RunContext(progress=both,
                              cancelled=base.cancelled,
                              deadline=base.deadline if base.deadline is not None
-                             else time.monotonic() + exp.configuration.time_limit_s)
+                             else time.monotonic() + exp.configuration.time_limit_s,
+                             data_root=base.data_root or self.base)
         try:
             cfg = exp.configuration
             data = self.datasets.load(cfg.dataset.dataset_id, cfg.dataset.version)

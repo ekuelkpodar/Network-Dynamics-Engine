@@ -44,8 +44,19 @@ def sections(exp: Experiment, result: DiscoveryResult | None, profile_md: str | 
                            "(the SHA-256 of the imported bytes)."))
     out.append(("Data quality", profile_md.strip() if profile_md else
                 "No profile was attached to this report; run `usde dataset profile` for one."))
-    method = [f"- split: {cfg.split} (60/20/20 train/validation/test)"
-              + (f" along `{cfg.split_variable}`" if cfg.split_variable else ""),
+    if cfg.engine_id in ("D22", "D27"):
+        split_line = (f"- split: blocked by time; fitting block = first {cfg.options.get('split', 0.75)} of the "
+                      "distinct observation times, the rest held out")
+    elif cfg.engine_id == "D21":
+        split_line = "- split: none (compatibility is a filter, nothing is fitted)"
+    elif cfg.engine_id == "D15":
+        split_line = "- split: none (every node regression uses all samples; see the result's split summary)"
+    elif cfg.engine_id in ("D12", "D14"):
+        split_line = "- split: blocked by time (60/20/20 train/validation/test)"
+    else:
+        split_line = (f"- split: {cfg.split} (60/20/20 train/validation/test)"
+                      + (f" along `{cfg.split_variable}`" if cfg.split_variable else ""))
+    method = [split_line,
               f"- seed: {cfg.seed}", f"- time limit: {cfg.time_limit_s:g} s",
               f"- backends requested: {', '.join(cfg.backends) or 'engine default'}"]
     if cfg.options:
@@ -59,6 +70,12 @@ def sections(exp: Experiment, result: DiscoveryResult | None, profile_md: str | 
     if result is None:
         out.append(("Result", f"No result: {exp.error or exp.status}."))
         out.append(("Reproducibility", _repro(exp)))
+        return out
+
+    arena = result.details.get("arena")
+    if isinstance(arena, dict):
+        out.extend(_arena_sections(arena, result))
+        out.append(("Reproducibility", _repro(exp, result)))
         return out
 
     rows = ["| | equation | complexity | validation RMSE | front | selection rate |",
@@ -107,6 +124,28 @@ def sections(exp: Experiment, result: DiscoveryResult | None, profile_md: str | 
                              "check stability."))
     out.append(("Reproducibility", _repro(exp, result)))
     return out
+
+
+def _arena_sections(arena: dict[str, Any], result: DiscoveryResult) -> list[tuple[str, str]]:
+    """Report sections of a model-arena (D27) result: one table, the rule, no composite score."""
+    rows = ["| rank | contestant | model | held-out RMSE | fitting-block RMSE | parameters | warnings |",
+            "|---|---|---|---|---|---|---|"]
+    ok = sorted((r for r in arena.get("rows", []) if r.get("status") == "ok"), key=lambda r: r.get("rank", 0))
+    for r in ok:
+        tie = " (not distinguishable from the best)" if r.get("tied_with_best") and r.get("rank", 1) > 1 else ""
+        rows.append(f"| {r.get('rank')} | `{r['contestant']}` | `{str(r.get('model', ''))[:200]}` | "
+                    f"{_fmt(r.get('rmse_held_out'))}{tie} | {_fmt(r.get('rmse_fit'))} | {r.get('n_params', '')} | "
+                    f"{', '.join(r.get('warnings') or [])} |")
+    failed = [f"- `{r['contestant']}`: {r.get('error', 'failed')}" for r in arena.get("rows", [])
+              if r.get("status") != "ok"]
+    body = (f"Target `{arena.get('target')}`; fitted on observations up to t = {_fmt(arena.get('t_split'))}, "
+            f"scored on the rest by {arena.get('metric')}. Every model here is a **{CANDIDATE_LABEL}** "
+            "or a calibrated reference model; the ranking is not evidence that any of them is correct.\n\n"
+            + "\n".join(rows))
+    if failed:
+        body += "\n\nNot ranked:\n" + "\n".join(failed)
+    lim = [f"- **{w.severity}** `{w.code}`: {w.message}" for w in result.warnings]
+    return [("Arena", body), ("Limitations", "\n".join(lim))]
 
 
 def _repro(exp: Experiment, result: DiscoveryResult | None = None) -> str:

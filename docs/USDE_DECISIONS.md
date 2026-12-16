@@ -189,3 +189,29 @@ score and assumptions, kept in the result and never written into a graph dataset
 * Alternatives: one long trajectory; writing inferred edges into a graph dataset.
 * Reason: on one trajectory of graph diffusion the coupling columns were singular even
   with exact derivatives; and an inferred edge must never be mistaken for an observed one.
+
+## D-18 Engines read data only under the experiment store's root
+
+`RunContext` carries `data_root`, set by the experiment store from its own location.
+D14, D21 and D22 read datasets and graphs only there. The option `data_root`, which the
+calibration engine accepted, is still accepted for direct calls, but a value that
+resolves to another directory is refused.
+
+* Alternatives: keep the option free; drop it entirely.
+* Reason: a free option let an HTTP caller point an engine at any directory on the
+  server; dropping it would break direct library calls that pass the same root.
+
+## D-19 The arena ranks by one metric, with no composite score
+
+D27 fits every contestant on the same blocked split (the first share of the distinct
+times) and ranks them by the RMSE of the target on the held-out block. Contestants
+within 5 % of the best are marked tied and the result warns `not-distinguishable`.
+Contestants that fail or give no finite held-out prediction are listed with their error
+and are not ranked. Number of parameters and fitting-block RMSE are shown, not scored.
+
+* Alternatives: an information criterion; a weighted score of error, complexity and
+  stability; random or rolling splits.
+* Reason: contestants differ in kind (a formula in time, an ODE, a stochastic network
+  model), so likelihood-based criteria are not comparable between them, and a weighted
+  score hides its weights; a blocked split is the forecast question asked of epidemic
+  data. Rolling splits are a possible later addition.

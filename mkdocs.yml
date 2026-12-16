@@ -57,6 +57,8 @@ nav:
       - Symbolic regression: SYMBOLIC_REGRESSION.md
       - System identification: SYSTEM_IDENTIFICATION.md
       - Network discovery: NETWORK_DISCOVERY.md
+      - Calibration and arena (AutoUNDE): AUTOUNDE.md
+      - Simulation-based inference: SIMULATION_BASED_INFERENCE.md
       - Data ingestion: DATA_INGESTION.md
       - Data schemas: SCIENTIFIC_DATA_SCHEMAS.md
       - Scientific validation: SCIENTIFIC_VALIDATION.md

@@ -5,8 +5,8 @@ import { baseOption, Chart } from "../components/Chart";
 import { cssVar, SLOT_VARS } from "../state";
 import { Check, Num, Pick, Segmented } from "../components/ui";
 import {
-  CANDIDATE_LABEL, U, cancelJob, previewOf, saveCandidate, simulateCandidate, engines, experiment, jobStatus, listDatasets, profileOf, submitJob, upload,
-  type CandidateModel, type Dataset, type DiscoveryResult, type Simulation, type EngineSpec, type Experiment, type JobStatus, type Profile,
+  CANDIDATE_LABEL, U, cancelJob, previewOf, submitArena, saveCandidate, simulateCandidate, engines, experiment, jobStatus, listDatasets, profileOf, submitJob, upload,
+  type Arena, type CandidateModel, type Dataset, type DiscoveryResult, type Simulation, type EngineSpec, type Experiment, type JobStatus, type Profile,
 } from "../usde";
 
 const DONE = ["succeeded", "failed", "cancelled"];
@@ -22,7 +22,12 @@ export function Discover() {
   const [inputs, setInputs] = useState<string[]>([]);
   const [backends, setBackends] = useState<string[]>([]);
   const [split, setSplit] = useState("random");
-  const [mode, setMode] = useState<"equation" | "dynamics">("equation");
+  const [mode, setMode] = useState<"equation" | "dynamics" | "arena">("equation");
+  const [contestants, setContestants] = useState<string[]>(["d11", "d12", "reference:km-sir", "unde:PM-003"]);
+  const [quantity, setQuantity] = useState("prevalence");
+  const [population, setPopulation] = useState<number | null>(null);
+  const [network, setNetwork] = useState<string>("mean-field");
+  const [arenaSplit, setArenaSplit] = useState<number | null>(0.75);
   const [timeCol, setTimeCol] = useState<string | null>(null);
   const [states, setStates] = useState<string[]>([]);
   const [dynBackend, setDynBackend] = useState("default");
@@ -50,6 +55,8 @@ export function Discover() {
   const d11 = specs.find((s) => s.id === "D11");
   const d12 = specs.find((s) => s.id === "D12");
   const d12Ready = d12 !== undefined && d12.status !== "proposed";
+  const d27Ready = specs.some((s) => s.id === "D27" && s.status !== "proposed");
+  const graphs = datasets.filter((d) => ["graph", "network"].includes(d.versions[d.versions.length - 1]!.data_schema.kind));
 
   useEffect(() => {
     setProfile(null);
@@ -112,6 +119,23 @@ export function Discover() {
     setDone(null);
     setDynSim(null);
     setSim(null);
+    if (mode === "arena") {
+      if (!timeCol || !target) return;
+      try {
+        const calibration: Record<string, unknown> = { observed: { [target]: quantity }, network, noise: "poisson" };
+        if (network === "mean-field") calibration.population = population ?? 0;
+        const r = await submitArena({
+          engine_id: "D27", dataset: { dataset_id: ds.id, version: latest!.version },
+          objective: { task: "model-selection", time_column: timeCol, target },
+          backends: [], split: "blocked", seed: seed ?? 0, time_limit_s: timeLimit ?? 600,
+          options: { contestants, split: arenaSplit ?? 0.75, calibration },
+        }, `${ds.name}: arena on ${target}`);
+        setJob({ id: r.id, status: r.status, progress: { fraction: 0, message: "queued" }, error: null });
+      } catch (e) {
+        setError((e as Error).message);
+      }
+      return;
+    }
     if (mode === "dynamics") {
       if (!timeCol || !states.length) return;
       try {
@@ -237,11 +261,40 @@ export function Discover() {
 
       {ds && numeric.length > 1 && (
         <section className="card" aria-labelledby="discover-setup">
-          <h3 id="discover-setup">3. Search for {mode === "dynamics" ? "differential equations" : "an equation"}</h3>
-          <Segmented label="What to look for" value={mode} onChange={(m) => setMode(m as "equation" | "dynamics")} options={[
-            { id: "equation", label: "Equation (y = f(x))" }, { id: "dynamics", label: "Dynamics (dx/dt = f(x))" },
+          <h3 id="discover-setup">3. {mode === "arena" ? "Compare models" : mode === "dynamics" ? "Search for differential equations" : "Search for an equation"}</h3>
+          <Segmented label="What to do" value={mode} onChange={(m) => setMode(m as "equation" | "dynamics" | "arena")} options={[
+            { id: "equation", label: "Equation (y = f(x))" }, { id: "dynamics", label: "Dynamics (dx/dt = f(x))" }, { id: "arena", label: "Arena (compare models)" },
           ]} />
-          {mode === "dynamics" ? (
+          {mode === "arena" ? (
+            <>
+              {!d27Ready && <div className="note warn">The model arena (D27) is not available on this server.</div>}
+              <p className="small muted">Every model is fitted on the first part of the series and ranked by one metric: the RMSE of the target on the rest. There is no combined score.</p>
+              <div className="row">
+                <Pick label="Time column" value={timeCol} onChange={setTimeCol} placeholder="Choose the time column" options={numeric.map((n) => ({ id: n, label: n }))} />
+                <Pick label="Target (the column to predict)" value={target} onChange={setTarget} options={numeric.filter((n) => n !== timeCol).map((n) => ({ id: n, label: n }))} />
+                <Pick label="The target is" value={quantity} onChange={(q) => setQuantity(q ?? "prevalence")} options={[
+                  { id: "prevalence", label: "prevalence (currently infected)" }, { id: "incidence", label: "incidence (new cases per step)" },
+                  { id: "cumulative", label: "cumulative cases" }, { id: "removed", label: "removed" }]} />
+              </div>
+              <fieldset className="field">
+                <legend>Contestants</legend>
+                <div className="row">
+                  {[["d11", "Symbolic regression of the target on time (D11)"], ["d12", "System identification (D12)"],
+                    ["reference:km-sir", "SIR ODE, calibrated"], ["reference:km-seir", "SEIR ODE, calibrated"],
+                    ["unde:PM-003", "UNDE stochastic SIR (PM-003), calibrated"], ["unde:PM-005", "UNDE stochastic SEIR (PM-005), calibrated"]].map(([id, label]) => (
+                    <Check key={id} checked={contestants.includes(id!)} onChange={(on) => setContestants(on ? [...contestants, id!] : contestants.filter((x) => x !== id))}>{label}</Check>
+                  ))}
+                </div>
+              </fieldset>
+              <div className="row">
+                <Pick label="Network for the UNDE models" value={network} onChange={(n) => setNetwork(n ?? "mean-field")} options={[
+                  { id: "mean-field", label: "No network: mean-field (assumed well mixed)" },
+                  ...graphs.map((g) => ({ id: `known:${g.id}`, label: `Known network: ${g.name}` }))]} />
+                {network === "mean-field" && <Num label="Population size" value={population} onChange={setPopulation} integer min={1} />}
+                <Num label="Fitting share of the series" value={arenaSplit} onChange={setArenaSplit} min={0.3} max={0.95} />
+              </div>
+            </>
+          ) : mode === "dynamics" ? (
             <>
               {!d12Ready && <div className="note warn">The system-identification engine (D12) is not available on this server{d12 ? `: ${d12.status_reason}` : ""}.</div>}
               <Pick label="Time column" value={timeCol} onChange={(t) => { setTimeCol(t); setStates(numeric.filter((n) => n !== t)); }} placeholder="Choose the time column" options={numeric.map((n) => ({ id: n, label: n }))} />
@@ -291,7 +344,8 @@ export function Discover() {
             <Num label="Time limit (s)" value={timeLimit} onChange={setTimeLimit} min={5} max={3600} />
           </div>
           <div className="row">
-            <Button className="btn primary" isDisabled={running || (mode === "dynamics" ? !d12Ready || !timeCol || states.length === 0 : !target || inputs.length === 0 || backends.length === 0)} onPress={run}>Run discovery</Button>
+            <Button className="btn primary" isDisabled={running || (mode === "arena" ? !d27Ready || !timeCol || !target || contestants.length === 0 || (network === "mean-field" && !population)
+              : mode === "dynamics" ? !d12Ready || !timeCol || states.length === 0 : !target || inputs.length === 0 || backends.length === 0)} onPress={run}>{mode === "arena" ? "Run the arena" : "Run discovery"}</Button>
             {running && <Button className="btn" onPress={() => cancelJob(job!.id).catch(() => undefined)}>Cancel</Button>}
           </div>
           {job && (
@@ -306,6 +360,9 @@ export function Discover() {
 
       {error && <div className="note bad" role="alert">{error}</div>}
 
+      {result && done && result.engine_id === "D27" && result.details?.arena ? (
+        <ArenaResults arena={result.details.arena as Arena} result={result} experimentId={done.experiment.id} />
+      ) : null}
       {result && done && result.engine_id === "D12" && (
         <DynamicsResults result={result} experimentId={done.experiment.id} busy={simBusy !== null} onSimulate={simulateSystem} />
       )}
@@ -331,7 +388,7 @@ export function Discover() {
         </section>
       )}
 
-      {result && done && result.engine_id !== "D12" && (
+      {result && done && !["D12", "D27"].includes(result.engine_id) && (
         <section className="card" aria-labelledby="discover-results">
           <h3 id="discover-results">Candidate equations</h3>
           <p className="small muted">Ranking: {result.ranking_rule}</p>
@@ -425,6 +482,58 @@ function DynamicsResults({ result, experimentId, busy, onSimulate }: { result: D
       <div className="row">
         <Button className="btn" isDisabled={busy || rec.length === 0} onPress={onSimulate}>{busy ? "Working…" : "Simulate the recommended system"}</Button>
       </div>
+      <p><a href={`${U}/experiments/${experimentId}/report?format=html`} target="_blank" rel="noreferrer">Open the full report</a> · <a href={`${U}/experiments/${experimentId}/report?format=md`} target="_blank" rel="noreferrer">Markdown</a></p>
+    </section>
+  );
+}
+
+/** Results of the model arena (D27): one table ranked by held-out RMSE, failures listed, and the forecasts against the held-out data. */
+function ArenaResults({ arena, result, experimentId }: { arena: Arena; result: DiscoveryResult; experimentId: string }) {
+  const ok = arena.rows.filter((r) => r.status === "ok").sort((a, b) => (a.rank ?? 0) - (b.rank ?? 0));
+  const failed = arena.rows.filter((r) => r.status !== "ok");
+  return (
+    <section className="card" aria-labelledby="discover-arena">
+      <h3 id="discover-arena">Arena: which model predicts the held-out data best?</h3>
+      <p className="small muted">Ranking: {result.ranking_rule}</p>
+      {result.warnings.map((w, i) => <div key={i} className={`note ${w.severity === "serious" ? "bad" : w.severity === "info" ? "" : "warn"}`}><strong>{w.code}</strong>: {w.message}</div>)}
+      <div className="table-wrap">
+        <table className="plain arena">
+          <caption className="sr-only">Contestants ranked by the RMSE of {arena.target} on the held-out block</caption>
+          <thead><tr><th scope="col">Rank</th><th scope="col">Contestant</th><th scope="col">Fitted model</th><th scope="col">Held-out RMSE</th><th scope="col">Fitting-block RMSE</th><th scope="col">Parameters</th><th scope="col">Warnings</th></tr></thead>
+          <tbody>
+            {ok.map((r) => (
+              <tr key={r.contestant} className={r.rank === 1 ? "recommended" : undefined}>
+                <td>{r.rank}{r.tied_with_best && (r.rank ?? 1) > 1 ? " (tie)" : ""}</td>
+                <td><code>{r.contestant}</code></td>
+                <td><code className="wrap">{r.model}</code></td>
+                <td>{fmt(r.rmse_held_out ?? NaN)}</td>
+                <td>{fmt(r.rmse_fit ?? NaN)}</td>
+                <td>{r.n_params ?? ""}</td>
+                <td>{(r.warnings ?? []).join(", ")}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {failed.length > 0 && (
+        <>
+          <h4>Not ranked</h4>
+          <ul>{failed.map((r) => <li key={r.contestant}><code>{r.contestant}</code>: {r.error}</li>)}</ul>
+        </>
+      )}
+      <Chart deps={[experimentId]} label={`Held-out ${arena.target}: observed and each contestant's forecast`}
+        build={() => ({ ...baseOption(), tooltip: { ...(baseOption().tooltip as object), trigger: "axis" }, legend: { top: 0 },
+          xAxis: { ...(baseOption().xAxis as object), type: "value", name: arena.time_column, min: "dataMin" },
+          yAxis: { ...(baseOption().yAxis as object), type: "value", name: arena.target },
+          series: [
+            { name: "observed", type: "scatter", symbolSize: 6, itemStyle: { color: cssVar("--series-neutral") }, data: arena.observed.t.map((t, i) => [t, arena.observed.y[i]]) },
+            ...ok.map((r, k) => {
+              const color = k < SLOT_VARS.length ? cssVar(SLOT_VARS[k]!) : cssVar("--series-neutral");
+              return { name: r.contestant, type: "line", showSymbol: false, lineStyle: { width: 2, color }, itemStyle: { color }, data: (r.t ?? []).map((t, i) => [t, r.predicted?.[i] ?? null]) };
+            }),
+          ] })}
+        table={{ head: [arena.time_column, "observed", ...ok.map((r) => r.contestant)], rows: arena.observed.t.map((t, i) => [fmt(t), fmt(arena.observed.y[i] ?? NaN), ...ok.map((r) => fmt(r.predicted?.[i] ?? NaN))]) }} />
+      <p className="small muted">Fitted on observations up to {arena.time_column} = {fmt(arena.t_split)}; the chart shows the held-out block only.</p>
       <p><a href={`${U}/experiments/${experimentId}/report?format=html`} target="_blank" rel="noreferrer">Open the full report</a> · <a href={`${U}/experiments/${experimentId}/report?format=md`} target="_blank" rel="noreferrer">Markdown</a></p>
     </section>
   );

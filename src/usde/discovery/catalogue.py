@@ -81,6 +81,8 @@ _STATUS: dict[str, tuple[EngineStatus, str]] = {
     "D21": ("implemented", "four written rules over registry rows, ModelSpecs and the data profile; tested."),
     "D22": ("implemented", "deterministic and stochastic calibration tested on synthetic epidemics (known network, "
                            "mean-field, early-epidemic identifiability)."),
+    "D27": ("implemented", "D11, D12 and D22 contestants on one blocked split, ranked by held-out RMSE; tested on a "
+                           "synthetic network epidemic."),
 }
 
 #: engine factories: capability id -> "module:attribute" of a zero-argument constructor
@@ -91,6 +93,7 @@ _FACTORIES: dict[str, str] = {
     "D15": "usde.discovery.network.reconstruction:NetworkReconstructionEngine",
     "D21": "usde.inference.compatibility:CompatibilityEngine",
     "D22": "usde.inference.calibration.engine:CalibrationEngine",
+    "D27": "usde.arena:ModelArenaEngine",
 }
 
 

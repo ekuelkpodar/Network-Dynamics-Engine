@@ -202,15 +202,7 @@ def discover_dynamics(dataset_id: str,
     """System identification (D12): find candidate differential equations d(state)/dt = f(states)."""
     from .schemas import DatasetRef, DiscoveryConfiguration, DiscoveryObjective
 
-    opts: dict[str, object] = {}
-    for it in option or []:
-        k, sep, v = it.partition("=")
-        if not sep:
-            _fail(f"expected NAME=VALUE, got {it!r}")
-        try:
-            opts[k.strip()] = json.loads(v)
-        except json.JSONDecodeError:
-            opts[k.strip()] = v
+    opts = _parse_options(option)
     for k, val in (("backend", backend), ("derivative", derivative), ("library", library), ("degree", degree)):
         if val is not None:
             opts[k] = val
@@ -218,6 +210,100 @@ def discover_dynamics(dataset_id: str,
         engine_id="D12", dataset=DatasetRef(dataset_id=dataset_id, version=version or ""),
         objective=DiscoveryObjective(task="dynamics", time_column=time_column, states=list(states or [])),
         split="blocked", seed=seed, time_limit_s=time_limit, options=opts)
+    _run_config(cfg, name, data_dir, as_json)
+
+
+def _parse_options(items: list[str] | None) -> dict[str, object]:
+    """``NAME=VALUE`` pairs; a VALUE that parses as JSON is used as JSON, else as text."""
+    opts: dict[str, object] = {}
+    for it in items or []:
+        k, sep, v = it.partition("=")
+        if not sep:
+            _fail(f"expected NAME=VALUE, got {it!r}")
+        try:
+            opts[k.strip()] = json.loads(v)
+        except json.JSONDecodeError:
+            opts[k.strip()] = v
+    return opts
+
+
+@discover_app.command("compatibility")
+def discover_compatibility(dataset_id: str,
+                           time_column: Annotated[str | None, typer.Option()] = None,
+                           option: Annotated[list[str] | None, typer.Option("--option", help="NAME=VALUE")] = None,
+                           version: Annotated[str | None, typer.Option()] = None,
+                           name: Annotated[str, typer.Option()] = "",
+                           as_json: Annotated[bool, typer.Option("--json")] = False,
+                           data_dir: DataDir = None) -> None:
+    """AutoUNDE compatibility (D21): which verified UNDE models could describe the data, and why not."""
+    from .schemas import DatasetRef, DiscoveryConfiguration, DiscoveryObjective
+
+    cfg = DiscoveryConfiguration(
+        engine_id="D21", dataset=DatasetRef(dataset_id=dataset_id, version=version or ""),
+        objective=DiscoveryObjective(task="compatibility", time_column=time_column),
+        options=_parse_options(option))
+    _run_config(cfg, name, data_dir, as_json)
+
+
+@discover_app.command("calibrate")
+def discover_calibrate(dataset_id: str,
+                       model: Annotated[str, typer.Option(help="reference:km-sir, reference:km-seir, unde:PM-003, "
+                                                               "unde:PM-005 or candidate:<id>")],
+                       time_column: Annotated[str | None, typer.Option()] = None,
+                       network: Annotated[str | None, typer.Option(help="known:<graph dataset>, mean-field or "
+                                                                        "graph-family:<generator>")] = None,
+                       option: Annotated[list[str] | None, typer.Option(
+                           "--option", help='NAME=VALUE, e.g. observed=\'{"cases": "incidence"}\' population=1000')] = None,
+                       version: Annotated[str | None, typer.Option()] = None,
+                       seed: Annotated[int, typer.Option()] = 0,
+                       time_limit: Annotated[float, typer.Option()] = 900.0,
+                       name: Annotated[str, typer.Option()] = "",
+                       as_json: Annotated[bool, typer.Option("--json")] = False,
+                       data_dir: DataDir = None) -> None:
+    """Calibration (D22): fit a reference system, a candidate or a UNDE epidemic model to a time series."""
+    from .schemas import DatasetRef, DiscoveryConfiguration, DiscoveryObjective
+
+    opts = {**_parse_options(option), "model": model}
+    if network is not None:
+        opts["network"] = network
+    cfg = DiscoveryConfiguration(
+        engine_id="D22", dataset=DatasetRef(dataset_id=dataset_id, version=version or ""),
+        objective=DiscoveryObjective(task="calibration", time_column=time_column),
+        seed=seed, time_limit_s=time_limit, options=opts)
+    _run_config(cfg, name, data_dir, as_json)
+
+
+@app.command("arena")
+def arena(dataset_id: str,
+          target: Annotated[str, typer.Option(help="the observed column every contestant predicts")],
+          time_column: Annotated[str | None, typer.Option()] = None,
+          contestant: Annotated[list[str] | None, typer.Option(
+              "--contestant", help="repeatable: d11, d12, reference:km-sir, reference:km-seir, unde:PM-003, "
+                                   "unde:PM-005, candidate:<id> (default: d11, d12, reference:km-sir, "
+                                   "unde:PM-003)")] = None,
+          split: Annotated[float, typer.Option(help="fraction of observation times in the fitting block")] = 0.75,
+          calibration: Annotated[str, typer.Option(help="JSON object of D22 options for the calibrated "
+                                                        "contestants")] = "{}",
+          version: Annotated[str | None, typer.Option()] = None,
+          seed: Annotated[int, typer.Option()] = 0,
+          time_limit: Annotated[float, typer.Option()] = 1800.0,
+          name: Annotated[str, typer.Option()] = "",
+          as_json: Annotated[bool, typer.Option("--json")] = False,
+          data_dir: DataDir = None) -> None:
+    """Model arena (D27): fit several models on one blocked split and rank them by held-out RMSE."""
+    from .schemas import DatasetRef, DiscoveryConfiguration, DiscoveryObjective
+
+    try:
+        cal = json.loads(calibration)
+    except json.JSONDecodeError as e:
+        _fail(f"--calibration is not JSON: {e}")
+    opts: dict[str, object] = {"split": split, "calibration": cal}
+    if contestant:
+        opts["contestants"] = list(contestant)
+    cfg = DiscoveryConfiguration(
+        engine_id="D27", dataset=DatasetRef(dataset_id=dataset_id, version=version or ""),
+        objective=DiscoveryObjective(task="model-selection", time_column=time_column, target=target),
+        seed=seed, time_limit_s=time_limit, options=opts)
     _run_config(cfg, name, data_dir, as_json)
 
 

@@ -194,7 +194,9 @@ Options: `model`, `network`, `graph_args`, `n_nodes`, `mean_degree`, `observed`,
 `population`, `rho`, `fit_rho`, `noise`, `dispersion`, `fit_dispersion`, `sd`, `fit_sd`,
 `delay`, `delay_lag`, `delay_mean`, `delay_sd`, `step`, `t0`, `initial`,
 `initial_values`, `n_realisations`, `n_starts`, `n_search`, `n_draws`, `split`,
-`fixed`, `bounds`, `profiles`, `seed`, `data_root`.
+`fixed`, `bounds`, `profiles`, `seed`, `data_root`. Inside an experiment the data
+root is the experiment store's own; an option `data_root` that names another directory
+is refused (USDE decision D-18).
 
 ## Demos (tests with known answers)
 
@@ -215,6 +217,23 @@ upload and runs the D22 engine on it; the engine never sees the truth.
 Tolerances are stated in the test files. Results (estimates, runtimes) are produced
 by running the tests and are not copied into this document.
 
+## Model arena (D27)
+
+`usde arena DATASET --target I` (or `POST /api/usde/model-selection/jobs`, or Arena
+mode on the Discover page) runs several contestants on one dataset:
+
+* `d11` — symbolic regression of the target on time;
+* `d12` — system identification on the fitting block, simulated forward from the first
+  observed state;
+* `reference:km-sir`, `reference:km-seir`, `unde:PM-003`, `unde:PM-005`,
+  `candidate:<id>` — calibrated by D22 with the options given in `calibration`.
+
+Every contestant is fitted on the same blocked split (the first `split` share of the
+distinct times, default 0.75) and ranked by the RMSE of the target on the held-out
+block. There is no composite score (USDE decision D-19). Contestants within 5 % of the
+best are marked tied; failed contestants are listed with their error and not ranked.
+The report has an Arena section with the table and the ranking rule.
+
 ## Limitations
 
 * Calibration fits the parameters of a given model; it cannot establish that the model
@@ -233,6 +252,8 @@ by running the tests and are not copied into this document.
   parameters at a search bound, they are approximate.
 * Mean-field fits of network data misstate per-edge rates; graph-family fits are
   conditional on the family and its argument ranges.
+* The arena compares contestants on one dataset and one split; a win is not evidence
+  that the model is the mechanism.
 * Only km-sir, km-seir, ode candidates and UNDE PM-003/PM-005 can be calibrated.
 * Bayesian and simulation-based inference are proposed, not implemented
   ([SIMULATION_BASED_INFERENCE.md](SIMULATION_BASED_INFERENCE.md)).

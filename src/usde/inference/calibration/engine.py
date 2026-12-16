@@ -239,7 +239,7 @@ class CalibrationEngine:
         if not comp.compatible:
             raise ValueError("D22 cannot run on these data: " + "; ".join(comp.reasons))
         o = dict(config.options)
-        root = data_root_option(o)
+        root = data_root_option(o, ctx)
         assert data.frame is not None
         tcol, mapping, _ = observed_columns(data, config)
         assert tcol is not None
@@ -332,7 +332,9 @@ class CalibrationEngine:
             "observation_model": {c: describe(m) for c, m in result.observation_models.items()},
             "predictive": result.predictive, "forecast": result.forecast,
             "bounds": [b.model_dump(mode="json") for b in result.bounds],
-            "model": result.model_info, "data_root_source": "option data_root" if o.get("data_root") else "default",
+            "model": result.model_info,
+            "data_root_source": ("experiment store" if ctx.data_root is not None
+                                 else "option data_root" if o.get("data_root") else "default"),
         }
         fe = result.forecast.get("error", {})
         metrics = Metrics(rmse_test=fe.get("rmse"), n_train=result.split.get("n_train", 0),
