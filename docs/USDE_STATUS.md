@@ -44,6 +44,7 @@ built), **blocked** (needs something unavailable).
 | data root of engines (`RunContext.data_root`) | implemented | `test_usde_data_root.py` (an engine reads datasets only under the experiment store's root; an option pointing elsewhere is refused) |
 | ND2 adapter (`discovery/network/nd2.py`) | proposed (interface only) | reports `unavailable` without a checkpoint (`USDE_ND2_CHECKPOINT`); no checkpoint was downloaded (needs the owner's approval); test checks it never downloads |
 | `usde discover dynamics`, `usde bench --dynamics`, Dynamics mode on the Discover page | implemented | browser flow above; the benchmark file was produced by `usde bench --dynamics` |
+| structure fingerprint (`structure/`, `usde dataset fingerprint`, `GET /api/usde/datasets/{id}/fingerprint`, fingerprint section of `usde dataset profile`, `usde bench --fingerprint`; WP-S1, decision D-21) | implemented | `test_usde_fingerprint.py` (closed forms on ring, periodic lattice, complete graph and star, to 1e-9; hand-counted triads and graphlets; sparse solvers against dense; same record for the same seed and across 1 and 4 BLAS threads; distance properties; refusals and cancellation; API cache and 422 for non-network data; CLI), `test_usde_fingerprint_tails.py`, `test_usde_netlsd.py` (closed-form heat traces; interpolation within 5 % of exact on 3,000 nodes; `netlsd` package backend agrees to 1e-10); `slow` test: 1e5 edges within 300 s; benchmark in [BENCHMARKS_DISCOVERY.md](BENCHMARKS_DISCOVERY.md). Not an engine: D16 stays `proposed` until WP-S3 |
 | capability catalogue D01–D40 | implemented as a list | D11, D12, D14, D15, D21, D22, D27 have status `implemented`; all others are `proposed` |
 
 ## MVP checklist (brief §28, items 1–16)
@@ -115,6 +116,11 @@ Failures are listed there with the rest.
   factory simulates SIR only on a complete graph.
 * The arena ranks on one dataset and one split; its result is a comparison on that
   dataset, not evidence that the winning model is the mechanism.
+* Structure fingerprint: 4-node graphlets are skipped (not sampled) above a work budget,
+  which excludes hub-dominated graphs from about 5,000 nodes (BA, m = 5). Directed 4-node
+  motifs are not computed. Above 2,000 nodes the NetLSD trace is interpolated (3.1 % from
+  exact on the tested graph). Weighted graphs are fingerprinted by their topology only
+  (warning `weights-ignored`).
 * Phases 1–2 were rebuilt from the written specification because the original patch
   was not available (USDE decision D-1).
 

@@ -231,3 +231,80 @@ D11 (20) and D12 (30) need; they are also run on the full 173-week series, label
   data (this dataset is weekly); lowering D11/D12's minimum rows.
 * Reason: report only what the data determine, without an external number that could not
   be checked; keep the engines' own refusal rules.
+
+## D-21 Structure fingerprint (WP-S1)
+
+`usde.structure.compute_fingerprint` turns a `StaticGraph` into a versioned
+`StructureFingerprint` (`FINGERPRINT_VERSION = 1`, `usde/schemas.py`). It is a set of
+tested patterns, not a model: nothing is added to UNDE's registry, and capability D16 stays
+`proposed` until structure model selection (WP-S3) exists. Choices:
+
+* **Degree tail.** The power law is fitted by `unde.extremes.tails` (Clauset, Shalizi and
+  Newman 2009: discrete MLE, KS-chosen `xmin`, bootstrap goodness of fit with `n_boot`
+  samples) and compared with lognormal and exponential by Vuong's test, unchanged. The
+  **truncated power law** `k^-alpha e^-lambda k` is not in UNDE; it is fitted in USDE
+  (`usde/structure/tails.py`), discrete only. Its normaliser is a direct sum up to
+  `ceil(40/lambda)` terms (at most 1e4) plus an integral over `u = log x` for the rest
+  (agreement with a 3e7-term sum to 1e-6 relative, tested). Being nested, it is compared by
+  `p = erfc(sqrt(|R|))` (Appendix C of the paper); an optimiser result worse than the power
+  law is clamped to `lambda = 0, R = 0`. The verdict follows a stated rule (recorded in each
+  record) and is never drawn from a log-log slope.
+* **Nulls.** Degree-preserving rewiring (igraph `rewire`, 10 × m swaps, simple graphs; in-
+  and out-degrees kept for directed graphs), 20 by default, seeds spawned from
+  `numpy.random.SeedSequence(seed)`. The same nulls give the Z-scores, the significance
+  profile `Z/|Z|` (Milo et al. 2004) and the rich-club ratio `rho = phi/phi_null`
+  (Colizza et al. 2006) at the 50th–99th degree percentiles. A Z-score whose null standard
+  deviation is 0 is `null`, not infinite. Fewer than 2 nulls: `cannot_assess`.
+* **Subgraphs.** Directed graphs: the 13 connected triad classes. Undirected: open triads
+  and triangles (exact), and the 6 connected 4-node graphlets only when the estimated work
+  `sum C(k,3) + sum_edges (k_u - 1)(k_v - 1)` is at most `graphlet_budget = 2e7`.
+  Measured here: Barabási–Albert (BA) with 2,000 nodes and m = 5, 7.1e6 work, 2.3 s per count;
+  BA with 5,000 nodes, 2.5e7, 9.9 s; Erdős–Rényi (ER) with 1e5 edges, 1.3e7, 3.1 s; BA with
+  20,000 nodes, 1.5e8, 74 s. With 21 counts per fingerprint, the last would take about
+  26 minutes. Above the budget the graphlets are `not_run`, with the numbers, rather than
+  sampled. Directed 4-node motifs are not computed.
+* **NetLSD** (Tsitsulin et al., KDD 2018, read in the paper): the normalized Laplacian,
+  `h_t = sum exp(-t lambda_j)`, 250 times log-spaced in [1e-2, 1e2]. Exact eigenvalues are
+  used up to 2,000 nodes. Above that, 150 eigenvalues are taken from each end (ARPACK, fixed
+  start vector), with the interior linearly interpolated (Sec. 4.2). Zero eigenvalues are set
+  from the component count. On a 3,000-node BA graph the interpolated trace is within 3.1 %
+  of the exact one (the test allows 5 %). Two normalisation notes:
+  * The empty graph's trace is `n`, since all its eigenvalues are 0, so the empty
+    normalisation is `h/n`. The extracted paper text was garbled at that formula.
+  * The complete-graph normalisation keeps the paper's `1 + (n-1) e^-t`, although the exact
+    nonzero eigenvalue of `K_n` is `n/(n-1)`. The tests check the exact eigenvalues
+    separately.
+
+  The `netlsd` package (MIT, optional extra `structure`) is a second backend on request.
+  It agrees with the builtin to 1e-10 in the test. It is not seeded (ARPACK without
+  `v0`), so it is not the default.
+* **Spectral solvers.** Dense below 1,500 nodes. Above that, the adjacency spectrum uses
+  ARPACK with a fixed start vector, and the algebraic connectivity uses LOBPCG orthogonal to
+  the constant vector, with a Jacobi preconditioner, a fixed start block and a residual
+  check (`null` plus `cannot_assess` if the check fails). Shift-invert ARPACK was tried
+  first and dropped: its sparse LU took 794 s on a BA graph with 1e5 edges, against 2.4 s for
+  LOBPCG. Both sparse solvers match the dense ones in a test (relative 1e-9 and 1e-7).
+* **Paths.** BFS on the largest component from 500 seeded sources (exact when the
+  component is smaller). The largest distance found is reported as a diameter lower bound.
+* **Distance.** `fingerprint_distance` is the root mean square of
+  `w_k (a_k - b_k) / s_k` over the named scalar patterns (`pattern_vector`) that both
+  records and the spread define. `ensemble_spread` is the per-pattern standard deviation
+  over an ensemble, floored at `0.01 × max(1, |mean|)`. Without the floor, a pattern that
+  is constant over a fixed-size ensemble, such as the mean degree, turned a 1 % difference
+  into a distance of 3e7 (seen in development).
+* **Determinism.** Every random step takes `seed`. Integers are equal and floats agree to
+  relative 1e-9 across runs and across 1 and 4 BLAS threads (tested in subprocesses).
+* **Time.** With defaults and one BLAS thread, about 1e5 edges take 75 s (BA, 20,000
+  nodes, m = 5: heat trace 52 s, nulls 12 s, 4-node graphlets over budget) and 138 s (ER,
+  mean degree 10: nulls with graphlets 70 s, heat trace 63 s). The stated limit, checked
+  by a `slow` test, is **300 s for 1e5 edges**.
+* **Cache.** `GET /api/usde/datasets/{id}/fingerprint` and `usde dataset fingerprint` store
+  results under `<data root>/fingerprints/<dataset version>-<settings hash>.json`. The hash
+  includes `FINGERPRINT_VERSION`. A file that does not validate is recomputed.
+
+* Alternatives: sampled graphlet counts (for example ORCA or random walks); the `netlsd`
+  package as the default; configuration-model nulls with multi-edges; Hill or
+  log-binned slope estimators for tails.
+* Reason: exact counts within a stated budget, a seeded and deterministic spectrum, and a
+  null that keeps the graph simple are reproducible and checkable against closed forms. A
+  slope is not evidence of a power law.

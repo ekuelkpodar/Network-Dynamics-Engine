@@ -31,8 +31,10 @@ FloatArray = NDArray[np.float64]
 MIN_POSITIVE = 50
 #: a test favours one side only when its p-value is below this (Clauset et al. use 0.1)
 P_LEVEL = 0.1
-#: direct summation of the truncated power law's normaliser stops after this many terms
-MAX_TERMS = 1_000_000
+#: direct summation of the truncated power law's normaliser stops after this many terms; the rest
+#: is integrated (the terms are smooth there, so the midpoint integral's error is far below 1e-12 of
+#: the total). A million terms made each likelihood evaluation slow when lambda tends to 0.
+MAX_TERMS = 10_000
 
 VERDICT_RULE = (
     f"'ruled out' when the bootstrap goodness-of-fit p-value is below {P_LEVEL}; otherwise "
