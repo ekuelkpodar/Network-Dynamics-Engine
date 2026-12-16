@@ -293,11 +293,20 @@ uv run usde discover symbolic data --target y --input x
 uv run usde experiments list                 # every run, with provenance
 uv run usde report EXPERIMENT_ID --format html -o report.html
 uv run usde engines list                     # capabilities D01-D40 and their real status
-uv run usde bench                            # recovery benchmark (docs/BENCHMARKS_DISCOVERY.md)
+uv run usde discover dynamics data --time-column t   # D12: dx/dt = f(x) (needs --extra dynamics)
+uv run usde discover compatibility data      # D21: which UNDE models could describe the data
+uv run usde discover calibrate data --model reference:km-sir   # D22: fit a model to a series
+uv run usde arena data --target I            # D27: compare models on one held-out block
+uv run usde synthetic generate --system lotka-volterra --id lv --noise 0.01   # known answer, truth kept apart
+uv run usde candidates list                  # candidate models (never verified UNDE models)
+uv run usde bench --dynamics --network       # recovery benchmarks (docs/BENCHMARKS_DISCOVERY.md)
 ```
 
 In the web interface the **Discover** section does the same: upload, assessment,
-search, and a table of candidate equations with a link to the full report. See
+then one of three modes. **Equation** searches for y = f(x); **Dynamics** identifies
+differential equations and simulates a chosen candidate; **Arena** fits several
+models on the same part of a series and ranks them by their error on the rest. Each
+run links to its full report. See
 `docs/USDE_STATUS.md` for what is built and `docs/USDE_ARCHITECTURE.md` for how.
 
 ## Checks

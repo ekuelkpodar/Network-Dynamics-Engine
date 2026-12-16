@@ -11,24 +11,42 @@ promotion of a candidate to an UNDE model is a manual process described in
 
 ```
 src/usde/
-  schemas.py        Pydantic records (extra fields forbidden, schema_version, non-finite -> null)
+  schemas.py        Pydantic records (extra fields forbidden, schema_version, non-finite -> null),
+                    including CandidateModel and InferredEdge
   storage.py        data root, ID checks, SHA-256, atomic writes
   expressions/      validated expression trees: nodes, safe parser, evaluator,
                     serialisation, LaTeX/infix/SymPy export, unit checks
   ingestion/        readers for tables, arrays and networks, with size and safety limits
   datasets.py       DatasetStore: content-addressed versions, metadata, previews
   profiling/        DataProfile: quality findings, relations, time and network structure
+  reference/        reference systems with exact properties (systems.py) and
+                    UNDE-backed trajectories (unde_systems.py)
+  synthetic/        synthetic datasets with hidden manifests (generator.py)
+  candidates.py     CandidateStore: candidate models, never in UNDE's catalogue
+  simulation/       ODE integration of expression trees (ode.py), candidate simulation
+  derivatives/      finite differences, Savitzky-Golay, smoothing spline, total variation
+  observation/      observation models: incidence, prevalence, reporting, delays, noise
   discovery/
-    base.py         DiscoveryEngine protocol, RunContext (progress, cancel, deadline)
-    catalogue.py    capability catalogue D01–D40 with truthful statuses
+    base.py         DiscoveryEngine protocol, RunContext (progress, cancel, deadline, data root)
+    catalogue.py    capability catalogue D01-D40 with truthful statuses and packages
     symbolic/       D11 symbolic regression (templates, sparse STLSQ, gplearn, PySR)
+    dynamics/       D12 system identification (library, PySINDy and built-in STLSQ,
+                    delay embedding)
+    network/        D14 network dynamics (dynamics.py), D15 reconstruction
+                    (reconstruction.py), shared code (common.py), ND2 interface (nd2.py)
+  inference/
+    compatibility.py  D21: which UNDE models the data could be compared with
+    calibration/    D22: model adapters, fitting, profiles and identifiability, engine
+    demos.py        calibration demos with known answers
+    sbi.py          simulation-based inference: interface only (proposed)
+  arena.py          D27 model arena: one blocked split, ranking by held-out RMSE
   validation/       splits, Pareto front, residual diagnostics
   experiments.py    ExperimentStore: create, execute, hash-checked results, rerun
   jobs.py           JobManager: one spawned process per job, limits, cancellation
   reports.py        Markdown / JSON / escaped HTML reports
   api.py            FastAPI router mounted at /api/usde
   cli.py            the `usde` command
-  benchmarks/       recovery benchmarks with known answers
+  benchmarks/       recovery benchmarks with known answers (symbolic, dynamics, network)
 ```
 
 ## Data flow
@@ -59,4 +77,7 @@ src/usde/
   `~/.unde/usde`.
 * Network files are read into UNDE's `StaticGraph`, so later engines can simulate
   UNDE models on them.
-* The web interface has a **Discover** section (`web/src/pages/Discover.tsx`).
+* The web interface has a **Discover** section (`web/src/pages/Discover.tsx`) with
+  three modes: Equation (D11), Dynamics (D12, with candidate simulation) and Arena (D27).
+* D21 reads UNDE's registry and `unde.models.SPECS`; D22 and the arena simulate UNDE
+  models PM-003 and PM-005 with `unde.ensemble`. Neither writes to UNDE.

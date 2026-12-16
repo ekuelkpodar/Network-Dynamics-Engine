@@ -29,7 +29,7 @@ from the code, not edited by hand.
 
 | id | capability | status | data kinds | note |
 |---|---|---|---|---|
-| D01 | Data profiling | proposed | table, time-series, network | not built yet |
+| D01 | Data profiling | proposed | table, time-series, network | no engine; profiling is built as the function usde.profiling.profile (`usde dataset profile`). |
 | D02 | Dependence analysis | proposed | table, time-series | not built yet |
 | D03 | Causal discovery | proposed | table, time-series | not built yet |
 | D04 | Change-point detection | proposed | time-series | not built yet |
@@ -44,7 +44,7 @@ from the code, not edited by hand.
 
 | id | capability | status | data kinds | note |
 |---|---|---|---|---|
-| D11 | Symbolic regression | implemented | table, time-series | templates, sparse and gplearn backends tested; PySR backend experimental. |
+| D11 | Symbolic regression | implemented | table, time-series | templates, sparse and gplearn backends tested; PySR backend tested by the pysr integration test (needs Julia). |
 
 ### `dynamics`
 
@@ -57,8 +57,8 @@ from the code, not edited by hand.
 
 | id | capability | status | data kinds | note |
 |---|---|---|---|---|
-| D14 | Network dynamics discovery | proposed | network, time-series | not built yet |
-| D15 | Network reconstruction | proposed | time-series | not built yet |
+| D14 | Network dynamics discovery | implemented | network, time-series | tested on graph diffusion and Kuramoto on Erdos-Renyi graphs (see docs/NETWORK_DISCOVERY.md) |
+| D15 | Network reconstruction | implemented | time-series | tested on graph diffusion and Kuramoto on Erdos-Renyi graphs (see docs/NETWORK_DISCOVERY.md) |
 | D16 | Community and structure inference | proposed | network | not built yet |
 | D17 | Temporal network inference | proposed | network, time-series | not built yet |
 | D18 | Higher-order interaction inference | proposed | network, time-series | not built yet |
@@ -69,8 +69,8 @@ from the code, not edited by hand.
 
 | id | capability | status | data kinds | note |
 |---|---|---|---|---|
-| D21 | AutoUNDE model compatibility | proposed | table, time-series | not built yet |
-| D22 | Model calibration | proposed | time-series | not built yet |
+| D21 | AutoUNDE model compatibility | implemented | table, time-series | four written rules over registry rows, ModelSpecs and the data profile; tested. |
+| D22 | Model calibration | implemented | time-series | deterministic and stochastic calibration tested on synthetic epidemics (known network, mean-field, early-epidemic identifiability). |
 | D23 | Bayesian inference | proposed | time-series | not built yet |
 | D24 | Simulation-based inference | proposed | time-series | not built yet |
 | D25 | Identifiability analysis | proposed | time-series | not built yet |
@@ -80,7 +80,7 @@ from the code, not edited by hand.
 
 | id | capability | status | data kinds | note |
 |---|---|---|---|---|
-| D27 | Model arena | proposed | time-series | not built yet |
+| D27 | Model arena | implemented | time-series | tested on a synthetic network epidemic with all four default contestants. |
 | D28 | Information criteria and cross-validation | proposed | table, time-series | not built yet |
 
 ### `extremes`
@@ -104,7 +104,7 @@ from the code, not edited by hand.
 
 | id | capability | status | data kinds | note |
 |---|---|---|---|---|
-| D36 | Synthetic data factory | proposed | time-series | not built yet |
+| D36 | Synthetic data factory | proposed | time-series | no engine; the synthetic factory is built as usde.synthetic (`usde synthetic generate`). |
 
 ### `knowledge`
 
