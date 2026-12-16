@@ -34,8 +34,12 @@ pysr = [
 io = [
     "pyarrow>=17",
 ]
+# PySINDy (MIT) and its dependency derivative (MIT): D12 system identification
+dynamics = [
+    "pysindy>=2.1",
+]
 usde = [
-    "unde[api,symbolic,io]",
+    "unde[api,symbolic,io,dynamics]",
 ]
 
 [project.scripts]
