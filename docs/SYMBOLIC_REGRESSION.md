@@ -247,6 +247,14 @@ export USDE_ENABLE_PYSR=1
 uv run pytest tests/usde -m pysr -o addopts=""     # the integration test
 ```
 
+Set `PYTHON_JULIAPKG_EXE` in **every** shell that imports PySR. Without it, juliapkg
+downloads the newest Julia into the virtual environment and re-resolves PySR's Julia
+environment for that version; switching back then needs
+`python -c "import juliapkg; juliapkg.resolve(force=True)"` (seen while setting this up).
+
+PySR's run files (hall of fame, and a pickled checkpoint that USDE never reads) go to a
+temporary directory that is removed after the fit, not to `./outputs`.
+
 ### The integration test
 
 `tests/usde/test_usde_pysr_integration.py` (marker `pysr`, excluded from the default run

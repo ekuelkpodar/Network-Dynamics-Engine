@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import os
 import re
+import tempfile
 from collections.abc import Callable, Mapping, Sequence
 
 import numpy as np
@@ -84,15 +85,21 @@ def fit_pysr(env: Mapping[str, FloatArray], y: FloatArray, inputs: Sequence[str]
     from pysr import PySRRegressor
 
     X = np.column_stack([np.asarray(env[n], dtype=float) for n in inputs])
-    model = PySRRegressor(niterations=niterations, binary_operators=BINARY_OPERATORS,
-                          unary_operators=UNARY_OPERATORS, random_state=seed, deterministic=True,
-                          parallelism="serial", progress=False, verbosity=0)
-    model.fit(X, y)
+    # PySR writes its hall of fame and a pickled checkpoint to ``output_directory``
+    # (default ``./outputs``). Keep them in a temporary directory that is removed
+    # afterwards; USDE reads only the equations from the fitted object, never the pickle.
+    with tempfile.TemporaryDirectory(prefix="usde-pysr-") as tmp:
+        model = PySRRegressor(niterations=niterations, binary_operators=BINARY_OPERATORS,
+                              unary_operators=UNARY_OPERATORS, random_state=seed, deterministic=True,
+                              parallelism="serial", progress=False, verbosity=0, output_directory=tmp,
+                              tempdir=tmp)
+        model.fit(X, y)
+        equations = [str(t) for t in model.equations_["equation"]]
     check()
     out: list[Candidate] = []
-    for text in list(model.equations_["equation"]):
+    for text in equations:
         try:
-            out.append(Candidate(pysr_to_expr(str(text), inputs), "pysr", f"PySR: {text}"))
+            out.append(Candidate(pysr_to_expr(text, inputs), "pysr", f"PySR: {text}"))
         except ExpressionError:
             continue
     return out
