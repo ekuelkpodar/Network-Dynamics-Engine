@@ -5,7 +5,9 @@ fail, synchronise or pile up on networks: epidemics, rumours, bank defaults,
 power-grid blackouts, opinions, traffic, avalanches. It is the simulation core
 of Complexity Atlas. You can use it three ways: as a Python library, from the
 command line, or through a web interface that takes you from picking a model
-to studying its rare outcomes.
+to studying its rare outcomes. A discovery layer, USDE, works the other way
+round: it starts from your data and proposes candidate equations and models
+for it.
 
 ![Live run: an epidemic spreading over a random network](docs/screenshots/live-run.png)
 
@@ -75,16 +77,19 @@ influence maximization, immunization and finding the source of a rumour.
 ## A tour of the web interface
 
 ```
-uv sync --extra api
+uv sync --extra api          # or --extra usde to include the Discover step
 cd web && npm install && npm run build && cd ..
 uv run unde serve            # then open http://127.0.0.1:8000
 ```
 
-Six numbered steps run down the left side of the page (across the top on a
+Seven numbered steps run down the left side of the page (across the top on a
 narrow window), in the order you would work. Each step says in a few words
 what it is for, then shows what you chose there, such as the model's name or
-the network's size, and turns into a tick once it is done. The screenshots below follow one example through all six: the SIR
-epidemic model on a random network of 10,000 nodes.
+the network's size, and turns into a tick once it is done. Steps 1 to 6 simulate
+models from the catalogue; the screenshots follow one example through all six:
+the SIR epidemic model on a random network of 10,000 nodes. Step 7, Discover,
+works the other way round: it starts from your own data and looks for equations
+and models that describe it.
 
 ### 1. Models
 
@@ -141,6 +146,42 @@ summary table with the difference of means and its standard error. Here the
 only difference is the infection rate, above and near the epidemic threshold.
 
 ![Compare: two ensembles, what differs and their tails overlaid](docs/screenshots/compare.png)
+
+### 7. Discover
+
+Upload a table (CSV, TSV, JSON or Parquet). The page first assesses it, with
+findings such as gaps, outliers or a periodic component and the engines worth
+trying next, then offers three modes. Everything Discover finds is labelled
+**candidate (not a verified UNDE model)** and never enters the catalogue; each
+run is stored with its provenance and links to a full report.
+
+**Equation** searches for a formula y = f(x) with several methods (templates,
+sparse regression, genetic programming, and PySR when enabled). Candidates are
+ranked on held-out rows, and the simplest one within 5 % of the best error is
+recommended. Here the data follow y = 2.5 x² − 1, and that is the
+recommendation:
+
+![Discover, Equation mode: candidate formulas ranked on held-out rows](docs/screenshots/discover-equation.png)
+
+**Dynamics** identifies differential equations dx/dt = f(x) from time series.
+Each candidate system is simulated forward and scored on a later block of the
+data it was not fitted on. On noisy predator–prey data it recovers the
+Lotka–Volterra terms with coefficients close to the true 1, −0.5, −0.6 and 0.2:
+
+![Discover, Dynamics mode: candidate systems with the recommended pair](docs/screenshots/discover-dynamics.png)
+
+Any candidate can be simulated next to the data it came from:
+
+![The recommended system simulated beyond the observed data](docs/screenshots/discover-simulate.png)
+
+**Arena** fits several models to the first part of a series and ranks them by
+one number, their error on the rest; there is no combined score. Contestants
+include symbolic regression, system identification, a calibrated SIR or SEIR
+ODE and UNDE's stochastic SIR and SEIR. Errors within 5 % of each other are
+reported as a tie, and the page reminds you that one held-out block of one
+dataset does not prove a model correct:
+
+![Discover, Arena mode: four models ranked by held-out error](docs/screenshots/discover-arena.png)
 
 ### Guides
 
@@ -302,11 +343,8 @@ uv run usde candidates list                  # candidate models (never verified 
 uv run usde bench --dynamics --network       # recovery benchmarks (docs/BENCHMARKS_DISCOVERY.md)
 ```
 
-In the web interface the **Discover** section does the same: upload, assessment,
-then one of three modes. **Equation** searches for y = f(x); **Dynamics** identifies
-differential equations and simulates a chosen candidate; **Arena** fits several
-models on the same part of a series and ranks them by their error on the rest. Each
-run links to its full report. See
+In the web interface step 7, [Discover](#7-discover), does the same: upload,
+assessment, then the Equation, Dynamics or Arena mode. See
 `docs/USDE_STATUS.md` for what is built and `docs/USDE_ARCHITECTURE.md` for how.
 
 ## Checks
