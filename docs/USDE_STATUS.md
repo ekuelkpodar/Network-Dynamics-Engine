@@ -139,6 +139,8 @@ Failures are listed there with the rest.
 | WP8 (empirical) and WP9 (docs) | 292 passed, 2 skipped (`pysr`) (`--collect-only`: 294 tests) | 886 passed, 487 deselected |
 | WP-S1 (structure fingerprint) | 340 passed, 2 skipped (`pysr`); `-m slow` fingerprint tests: 2 passed (1e5 edges under 300 s) | 886 passed, 487 deselected |
 
+WP-S1 full suite, at commit 19b01d3 (`uv run pytest`, slow tests included, OpenBLAS one thread): **3814 passed, 2 skipped (PySR), 0 failed** in 1 h 38 min.
+
 Full suite, run once at commit 952cabe (`pytest tests`, OpenBLAS one thread): **3766 passed, 2 skipped, 0 failed** in 1 h 49 min; the 2 skips are the PySR tests (`-m pysr`). `main` (35c52b4) collects 3474 tests, this branch 3768.
 
 The two tests the brief lists as known UNDE failures (`test_batch11_evolution.py::test_attractor_matches_integration_of_eq_2`, `test_batch15_evolution2.py::test_grammar_coherence_appears_near_3_5_n_sentences_as_in_fig_2`) **passed** in this run, and they also pass on `main` (35c52b4) in this container. Their state is therefore unchanged by this branch, which touches neither them nor the code they exercise (outside `usde` it changes only `src/unde/api/app.py`, to mount the router, and `tests/conftest.py`, D-082). Whether they fail elsewhere probably depends on the platform; they were not fixed or hidden here.
