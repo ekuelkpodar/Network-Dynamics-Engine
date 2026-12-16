@@ -17,7 +17,8 @@ built), **blocked** (needs something unavailable).
 | ingestion and dataset store (`ingestion/`, `datasets.py`) | implemented | `test_usde_ingest_formats.py`, `test_usde_ingest_refusals.py`, `test_usde_datasets.py` |
 | profiling (`profiling/`) | implemented | `test_usde_profile.py` (profiling is a function, not a discovery engine; capability D01 in the catalogue is therefore listed as proposed) |
 | D11 symbolic regression: templates, sparse, gplearn backends | implemented | `test_usde_symbolic_engine.py`, `test_usde_symbolic_backends.py`, [BENCHMARKS_DISCOVERY.md](BENCHMARKS_DISCOVERY.md) |
-| D11 PySR backend | experimental | the conversion of PySR output into expression trees is tested without Julia; a PySR fit has not been run here (no Julia installation) |
+| D11 PySR backend | implemented (off by default; needs Julia and `USDE_ENABLE_PYSR=1`) | `tests/usde/test_usde_pysr_integration.py` (marker `pysr`) passed here with PySR 2.7.3 and Julia 1.11.9 installed by juliaup: D11 with PySR alone recovers y = 2.5 x² − 1 |
+| `Dockerfile.usde`, `.github/workflows/usde-pysr.yml` | experimental | written, not run: this sandbox has no Docker daemon, and the workflow runs on GitHub Actions after merge; the same steps (juliaup, `uv sync`, first `import pysr`, `pytest -m pysr`) were run here directly |
 | validation helpers (`validation/`) | implemented | `test_usde_symbolic_validation.py` |
 | experiments (`experiments.py`) | implemented | `test_usde_experiments.py` (lifecycle, tamper detection, failure, cancellation, rerun) |
 | job runner (`jobs.py`) | implemented | `test_usde_jobs.py` (wall-time kill, cooperative and forced cancel, queue of two) |

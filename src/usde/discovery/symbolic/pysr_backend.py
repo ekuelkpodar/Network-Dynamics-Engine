@@ -1,4 +1,4 @@
-"""PySR backend (experimental, off by default).
+"""PySR backend (off by default: needs Julia and USDE_ENABLE_PYSR=1).
 
 PySR runs a Julia search; importing the ``pysr`` package installs and starts Julia,
 which can download hundreds of megabytes. So it is never imported at module import

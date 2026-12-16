@@ -71,7 +71,7 @@ export function Discover() {
     if (tc) setMode("dynamics");
   }, [numeric]);
   useEffect(() => {
-    // a backend entry is its id, optionally followed by a note in parentheses ("pysr (experimental, ...)")
+    // a backend entry is its id, optionally followed by a note in parentheses ("pysr (off: set USDE_ENABLE_PYSR=1; ...)")
     if (d11 && !backends.length) setBackends(d11.backends.filter((b) => !b.includes(" ")));
   }, [d11]);
 

@@ -71,7 +71,7 @@ _ROWS: list[tuple[str, str, str, list[DataKind], str]] = [
 
 #: capabilities with an engine, and their status and reason; everything else is "proposed"
 _STATUS: dict[str, tuple[EngineStatus, str]] = {
-    "D11": ("implemented", "templates, sparse and gplearn backends tested; PySR backend experimental."),
+    "D11": ("implemented", "templates, sparse and gplearn backends tested; PySR backend tested by the pysr integration test (needs Julia)."),
     "D12": ("implemented", "PySINDy and built-in STLSQ backends tested on Lotka-Volterra, SIR and Lorenz-63; "
                            "weak form experimental."),
 }

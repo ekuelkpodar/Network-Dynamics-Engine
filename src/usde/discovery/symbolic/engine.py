@@ -98,7 +98,7 @@ LIMITATIONS = [
     "gplearn's protected division and logarithm are converted to plain division and log(abs(x)), "
     "so converted programs can differ from gplearn's own near a zero denominator.",
     "One target at a time; inputs must be numeric. Rows with missing values are dropped.",
-    "PySR is experimental and off unless USDE_ENABLE_PYSR=1 (it needs Julia).",
+    "PySR is off unless USDE_ENABLE_PYSR=1 (it needs Julia; see Enabling PySR in docs/SYMBOLIC_REGRESSION.md).",
 ]
 
 
@@ -225,14 +225,14 @@ class SymbolicRegressionEngine:
         ok, _ = gplearn_backend.available()
         backends.append("gplearn" if ok else "gplearn (unavailable: not installed)")
         ok, _ = pysr_backend.available()
-        backends.append("pysr (experimental)" if ok else "pysr (experimental, off: set USDE_ENABLE_PYSR=1)")
+        backends.append("pysr" if ok else "pysr (off: set USDE_ENABLE_PYSR=1; needs Julia)")
         return DiscoveryEngineSpec(
             id=ENGINE_ID, name="Symbolic regression", package="equations", status="implemented",
             summary="Closed-form candidate equations y = f(x) from tabular data, ranked on held-out "
                     "rows with a Pareto front of accuracy against complexity.",
             data_kinds=["table", "time-series"], backends=backends, options=dict(OPTIONS),
             limitations=list(LIMITATIONS),
-            status_reason="templates, sparse and gplearn backends tested; PySR backend experimental.")
+            status_reason="templates, sparse and gplearn backends tested; PySR backend tested by the pysr integration test (needs Julia).")
 
     # ----------------------------------------------------------- compatibility
 

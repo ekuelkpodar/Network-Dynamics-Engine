@@ -20,7 +20,13 @@ from usde.discovery.symbolic.engine import SymbolicRegressionEngine
 from usde.expressions import from_dict, parse
 from usde.expressions.evaluate import evaluate
 from usde.ingestion.readers import LoadedData
-from usde.schemas import DataSchema, DatasetRef, DiscoveryConfiguration, DiscoveryObjective, Variable
+from usde.schemas import (
+    DataSchema,
+    DatasetRef,
+    DiscoveryConfiguration,
+    DiscoveryObjective,
+    Variable,
+)
 
 pytestmark = pytest.mark.pysr
 
