@@ -22,7 +22,9 @@ src/usde/
   structure/        structure fingerprint of a graph (WP-S1, D-21): fingerprint.py (record,
                     pattern vector, distance), tails.py (degree tails incl. truncated power
                     law), motifs.py (triads, graphlets, rewired nulls, rich club), netlsd.py
-                    (heat trace), store.py (cache per dataset version), _graph.py (igraph)
+                    (heat trace), store.py (cache per dataset version), _graph.py (igraph);
+                    generators.py, sbm.py, ensemble.py (generator fits, bootstrap and
+                    ensembles, WP-S2, D-22)
   reference/        reference systems with exact properties (systems.py) and
                     UNDE-backed trajectories (unde_systems.py)
   synthetic/        synthetic datasets with hidden manifests (generator.py)

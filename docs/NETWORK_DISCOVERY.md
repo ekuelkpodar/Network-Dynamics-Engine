@@ -205,6 +205,18 @@ WP-S3, and D16 stays `proposed`. Use it from the command line with
 `usde dataset fingerprint ID`, or over HTTP with
 `GET /api/usde/datasets/{id}/fingerprint`.
 
+## Generator fits and ensembles (WP-S2)
+
+`usde.structure.generators.fit_generator` (USDE decision D-22) estimates the arguments of
+a generator from an observed graph, with a seeded parametric bootstrap. The generators are
+Erdős–Rényi, Barabási–Albert, Watts–Strogatz, random regular, a power-law configuration
+model, a stochastic block model with K chosen by ICL, and directed random graphs.
+`generator_ensemble` simulates graphs from a fit and places the observed fingerprint among
+theirs, giving per-pattern percentiles, 2.5–97.5 % bands and a distance. Fits are
+candidates. Choosing between generators is WP-S3. Use it from the command line with
+`usde dataset fit-generators ID --ensemble 30`, or over HTTP with
+`GET /api/usde/datasets/{id}/generator-fits`.
+
 ## Evidence statuses
 
 - D14: candidate models and equations have `evidence_status = "candidate"` (as D11 and

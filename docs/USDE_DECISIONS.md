@@ -312,3 +312,76 @@ tested patterns, not a model: nothing is added to UNDE's registry, and capabilit
 * Reason: exact counts within a stated budget, a seeded and deterministic spectrum, and a
   null that keeps the graph simple are reproducible and checkable against closed forms. A
   slope is not evidence of a power law.
+
+## D-22 Generator fitting and ensembles (WP-S2)
+
+`usde.structure.generators.fit_generator` estimates the arguments of one graph generator
+from an observed graph. `usde.structure.ensemble.generator_ensemble` simulates graphs from
+the fit and compares their fingerprints (D-21) with the observed one. A fit is a candidate
+(`evidence_status = "candidate"`): nothing is added to UNDE, and D16 stays `proposed`
+until model selection (WP-S3). Choices:
+
+* **Estimators.** A closed form is used wherever the generator has one:
+  * Erdős–Rényi: mean degree 2m/n. The generator is G(n, m), so this is exact.
+  * Barabási–Albert: igraph's `Barabasi(n, m)` has exactly m(n − m) + m(m − 1)/2 edges
+    (tested), so m solves that equation. A graph with no integer solution gets warning
+    `not-exact`.
+  * Random regular: the common degree. Unequal degrees make the fit not applicable.
+  * Directed random: m/n.
+  * Power-law configuration: k_min is the minimum degree, and gamma is the discrete maximum
+    likelihood estimate with xmin = k_min.
+* **Watts–Strogatz p.** igraph rewires each edge *endpoint* with probability p. A ring
+  triangle therefore survives with probability about (1 − p)^6, not the (1 − p)^3 of
+  Barrat and Weigt (2000), whose model rewires one end. With the exponent 3 the estimate
+  was 0.22 for a true p of 0.1, which is how this was noticed. The start value
+  p0 = 1 − (C/C0)^(1/6) is refined by simulation calibration: the mean transitivity of 6
+  seeded graphs at each of 11 values of p within p0 ± 0.1 is interpolated at the observed
+  transitivity.
+* **Stochastic block model** (`usde/structure/sbm.py`):
+  * Bernoulli likelihood with hard labels.
+  * The start is a seeded k-means (`scipy.cluster.vq.kmeans2`) of the K leading adjacency
+    eigenvectors, taken by largest magnitude so disassortative blocks are seen too.
+  * Greedy single-node moves follow, in node order, until a sweep changes nothing.
+  * K is chosen by ICL (Daudin, Picard and Robin 2008), searched upward from 1. The search
+    stops after two successive drops or at K = 8.
+  * No scikit-learn, so the fit is part of core.
+* **Power-law configuration is a USDE generator.** UNDE's `power_law_configuration` uses
+  igraph's rejection sampler `configuration_simple`. It does not finish on some draws:
+  n = 200, gamma = 2.5 with k_min = 2 at seed 0, and with k_min = 1 at seed 1. On the
+  owner's decision, UNDE is unchanged. USDE's `power_law_configuration_es` draws degrees
+  in the same way, redraws non-graphical sequences (Erdős–Gallai, at most 100 times) and
+  wires them with igraph's `edge_switching_simple`, which always terminates. Its graphs
+  therefore differ from UNDE's for the same seed.
+* **Uncertainty.** The parametric bootstrap uses 30 graphs by default, simulated from the
+  fit with seeds from `SeedSequence([seed, generator index])` and refitted. It gives the
+  standard error, the 2.5–97.5 % percentile interval and the bias, and for integer
+  parameters the share of refits that return the same value. SBM refits search K within 1
+  of the fit, with 2 k-means starts instead of 4, and their block densities are matched to
+  the simulated blocks before they are pooled. These two shortcuts keep the cost down;
+  they are recorded in each fit's `method`.
+* **Warnings:**
+  * `few-samples` (fewer than 50 nodes);
+  * `boundary-estimate`;
+  * `not-exact`;
+  * `disconnected`;
+  * `weights-ignored`;
+  * `bootstrap-failures`;
+  * `biased-estimator`, raised when the bootstrap bias exceeds both half the standard
+    error and 3 standard errors of the bootstrap mean. The second bound was added after
+    10-sample bootstraps raised it on noise.
+* **Ensembles.** 30 members by default, with seeds from `SeedSequence([seed, 101])`. Each
+  member's fingerprint uses 10 nulls and no tail bootstrap, and the observed graph is
+  fingerprinted with the same settings. The ensemble stores the mean, spread, quantiles,
+  the observed percentile per pattern and the distance. Acceptance is decided in WP-S3.
+* **Interfaces.**
+  * `usde dataset fit-generators` (with `--ensemble N`).
+  * `GET /api/usde/datasets/{id}/generator-fits`, with at most 50 bootstrap graphs. It is
+    cached under `<data root>/generator-fits/`.
+  * Ensembles are not served over HTTP; in WP-S3 they will run as a job.
+
+* Alternatives: degree-corrected or nested SBM (graph-tool, an optional conda extra, planned
+  for WP-S3); fixing UNDE's generator (declined by the owner); maximum-likelihood or ABC
+  estimation of p.
+* Reason: closed forms are exact and cheap; the simulation calibration removes the
+  finite-size bias of the clustering formula; the bootstrap measures what the closed
+  forms ignore (giant component, degree cap) instead of assuming it away.

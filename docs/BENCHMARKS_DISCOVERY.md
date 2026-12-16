@@ -473,3 +473,75 @@ clock on one machine with ``OPENBLAS_NUM_THREADS`` as set by the caller.
 | Barabási–Albert m=5 | 0 | 20000 | 99985 | 8.65 | 2.90 | 61.30 | 0.02 | 1.18 | 0.76 | 11.25 | 86.12 | alternative preferred: truncated_power_law (2.92) | 4-node graphlets |
 | Barabási–Albert m=5 | 1 | 20000 | 99985 | 4.76 | 2.83 | 54.12 | 0.02 | 1.20 | 1.69 | 11.23 | 75.90 | power law not ruled out; not distinguishable from: lognormal, truncated_power_law (3.08) | 4-node graphlets |
 | Barabási–Albert m=5 | 2 | 20000 | 99985 | 5.07 | 1.97 | 49.45 | 0.03 | 1.22 | 1.80 | 11.05 | 70.63 | power law not ruled out; not distinguishable from: lognormal, truncated_power_law (3.03) | 4-node graphlets |
+
+## Generator fitting (WP-S2)
+
+This section was generated separately, by `usde bench --generators --no-symbolic` on 2026-12-16 (git commit `4bd9e1ff2aa1`, Python 3.13.18, Linux-6.18.44-fc-v2641-x86_64-with-glibc2.39). Every number below comes from that run; nothing is typed by hand.
+
+Each case simulates a graph from a generator with known arguments (UNDE's generators, and
+USDE's ``power_law_configuration_es``), fits the same generator with
+``usde.structure.generators.fit_generator`` (parametric bootstrap of 30 graphs), and
+checks the estimate against the truth with a pass condition fixed before the run (USDE
+decision D-22):
+
+* Erdős–Rényi (mean degree 6), Barabási–Albert (m = 3), random regular (k = 4): exact;
+* directed random (mean degree 4): within 2 bootstrap standard errors and within 5 %;
+* Watts–Strogatz (k = 6, p = 0.1): k exact, p within 0.03;
+* power-law configuration (gamma = 2.5, k_min = 2): k_min exact, gamma within 0.15 at
+  n = 1000 and 0.3 at n = 200;
+* stochastic block model, 2 and 3 equal blocks, p_in = 0.1, p_out = 0.01 at n = 200 and
+  p_in = 0.03, p_out = 0.003 at n = 1000: K exact, block-label agreement at least 0.95
+  after matching, every block density within 3 bootstrap standard errors.
+
+48 of 48 cases pass.
+
+| generator | n | seed | recovered | estimate | warnings | seconds |
+|---|---|---|---|---|---|---|
+| Erdős–Rényi | 200 | 0 | yes | mean_degree = 6 (truth 6.0) | — | 0.0 |
+| Erdős–Rényi | 200 | 1 | yes | mean_degree = 6 (truth 6.0) | — | 0.0 |
+| Erdős–Rényi | 200 | 2 | yes | mean_degree = 6 (truth 6.0) | — | 0.0 |
+| Barabási–Albert | 200 | 0 | yes | m = 3 (truth 3) | — | 0.0 |
+| Barabási–Albert | 200 | 1 | yes | m = 3 (truth 3) | — | 0.0 |
+| Barabási–Albert | 200 | 2 | yes | m = 3 (truth 3) | — | 0.0 |
+| random regular | 200 | 0 | yes | k = 4 (truth 4) | — | 0.0 |
+| random regular | 200 | 1 | yes | k = 4 (truth 4) | — | 0.0 |
+| random regular | 200 | 2 | yes | k = 4 (truth 4) | — | 0.0 |
+| directed random | 200 | 0 | yes | mean degree 4.175, SE 0.138 | — | 0.0 |
+| directed random | 200 | 1 | yes | mean degree 3.935, SE 0.112 | — | 0.0 |
+| directed random | 200 | 2 | yes | mean degree 4.02, SE 0.114 | — | 0.0 |
+| Watts–Strogatz | 200 | 0 | yes | k = 6, p = 0.1218 | — | 2.9 |
+| Watts–Strogatz | 200 | 1 | yes | k = 6, p = 0.1042 | — | 2.9 |
+| Watts–Strogatz | 200 | 2 | yes | k = 6, p = 0.0976 | — | 2.0 |
+| power-law configuration (USDE) | 200 | 0 | yes | gamma = 2.2806 (tol 0.3), k_min = 2 | — | 0.1 |
+| power-law configuration (USDE) | 200 | 1 | yes | gamma = 2.5211 (tol 0.3), k_min = 2 | — | 0.1 |
+| power-law configuration (USDE) | 200 | 2 | yes | gamma = 2.4958 (tol 0.3), k_min = 2 | — | 0.1 |
+| SBM, 2 blocks | 200 | 0 | yes | K = 2, label agreement 1.000, worst abs(p - truth) / SE 1.64 | — | 8.9 |
+| SBM, 2 blocks | 200 | 1 | yes | K = 2, label agreement 1.000, worst abs(p - truth) / SE 0.63 | — | 9.8 |
+| SBM, 2 blocks | 200 | 2 | yes | K = 2, label agreement 1.000, worst abs(p - truth) / SE 1.51 | — | 12.2 |
+| SBM, 3 blocks | 200 | 0 | yes | K = 3, label agreement 0.990, worst abs(p - truth) / SE 1.61 | — | 15.0 |
+| SBM, 3 blocks | 200 | 1 | yes | K = 3, label agreement 0.995, worst abs(p - truth) / SE 2.69 | — | 18.3 |
+| SBM, 3 blocks | 200 | 2 | yes | K = 3, label agreement 0.990, worst abs(p - truth) / SE 0.52 | — | 16.7 |
+| Erdős–Rényi | 1000 | 0 | yes | mean_degree = 6 (truth 6.0) | — | 0.1 |
+| Erdős–Rényi | 1000 | 1 | yes | mean_degree = 6 (truth 6.0) | — | 0.1 |
+| Erdős–Rényi | 1000 | 2 | yes | mean_degree = 6 (truth 6.0) | — | 0.1 |
+| Barabási–Albert | 1000 | 0 | yes | m = 3 (truth 3) | — | 0.1 |
+| Barabási–Albert | 1000 | 1 | yes | m = 3 (truth 3) | — | 0.1 |
+| Barabási–Albert | 1000 | 2 | yes | m = 3 (truth 3) | — | 0.1 |
+| random regular | 1000 | 0 | yes | k = 4 (truth 4) | — | 0.1 |
+| random regular | 1000 | 1 | yes | k = 4 (truth 4) | — | 0.1 |
+| random regular | 1000 | 2 | yes | k = 4 (truth 4) | — | 0.1 |
+| directed random | 1000 | 0 | yes | mean degree 4.078, SE 0.0565 | — | 0.0 |
+| directed random | 1000 | 1 | yes | mean degree 3.965, SE 0.0507 | — | 0.0 |
+| directed random | 1000 | 2 | yes | mean degree 4.007, SE 0.0673 | — | 0.0 |
+| Watts–Strogatz | 1000 | 0 | yes | k = 6, p = 0.0970 | — | 11.2 |
+| Watts–Strogatz | 1000 | 1 | yes | k = 6, p = 0.1015 | — | 9.6 |
+| Watts–Strogatz | 1000 | 2 | yes | k = 6, p = 0.0926 | — | 9.1 |
+| power-law configuration (USDE) | 1000 | 0 | yes | gamma = 2.4518 (tol 0.15), k_min = 2 | — | 0.5 |
+| power-law configuration (USDE) | 1000 | 1 | yes | gamma = 2.4701 (tol 0.15), k_min = 2 | — | 0.5 |
+| power-law configuration (USDE) | 1000 | 2 | yes | gamma = 2.4926 (tol 0.15), k_min = 2 | — | 0.5 |
+| SBM, 2 blocks | 1000 | 0 | yes | K = 2, label agreement 1.000, worst abs(p - truth) / SE 1.59 | — | 73.9 |
+| SBM, 2 blocks | 1000 | 1 | yes | K = 2, label agreement 1.000, worst abs(p - truth) / SE 2.24 | — | 73.4 |
+| SBM, 2 blocks | 1000 | 2 | yes | K = 2, label agreement 1.000, worst abs(p - truth) / SE 1.16 | — | 48.3 |
+| SBM, 3 blocks | 1000 | 0 | yes | K = 3, label agreement 1.000, worst abs(p - truth) / SE 1.99 | — | 62.7 |
+| SBM, 3 blocks | 1000 | 1 | yes | K = 3, label agreement 0.996, worst abs(p - truth) / SE 1.68 | — | 68.8 |
+| SBM, 3 blocks | 1000 | 2 | yes | K = 3, label agreement 0.999, worst abs(p - truth) / SE 1.01 | biased-estimator | 77.4 |
