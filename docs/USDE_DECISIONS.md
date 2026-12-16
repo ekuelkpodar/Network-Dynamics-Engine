@@ -1,0 +1,78 @@
+# USDE decisions
+
+Decisions of the USDE discovery layer, numbered `D-n` within USDE (independent of the
+UNDE decision log in [DECISIONS.md](DECISIONS.md), which continues from D-080 and is
+only extended when USDE touches UNDE). Each entry gives the alternatives considered and
+the reason for the choice.
+
+## D-1 Phases 1–2 were rebuilt from the written specification (Case B)
+
+The patch `usde-phase0-2.patch` with the first implementation of Phases 1–2 was not
+available in this environment (searched the repository, the home directories and
+`/tmp`). Phases 1–2 were therefore built from the written specification (Appendix A of
+the task), with the module layout it names.
+
+* Alternatives: wait for the patch; build Phase 3 on top of nothing.
+* Reason: the specification is detailed enough to build from; waiting would block
+  every later work package. Differences from the lost patch cannot be known; the test
+  suite in `tests/usde/` is the definition of the behaviour that exists now.
+
+## D-2 USDE lives in the same distribution, in its own package
+
+`src/usde` is a second package of the `unde` distribution, with its own console
+script `usde`. Heavy dependencies are extras: `symbolic` (SymPy, scikit-learn,
+gplearn), `pysr`, `io` (pyarrow) and `usde` (everything a USDE user normally needs);
+later work packages add their own extras in the same way. The core `usde` modules import only
+UNDE's own dependencies, and `unde.api.create_app` mounts `/api/usde` inside
+`try/except ImportError`, so an UNDE-only installation works unchanged.
+
+* Alternatives: a separate distribution; adding the dependencies to UNDE.
+* Reason: one repository and one version; no extra weight for users who only simulate.
+
+## D-3 Capability catalogue D01–D40: names assigned here
+
+The task names some capability IDs (D11 symbolic regression, D12 system
+identification, D14 network dynamics discovery, D15 network reconstruction, D21
+compatibility, D22 calibration) but the full list of 40 from the original design was
+not available. The remaining names were assigned here, grouped into ten packages
+(statistics, equations, dynamics, networks, calibration-and-inference,
+model-selection, extremes, learning, synthetic-data, knowledge). They are capability
+labels; a label says nothing about whether the capability is built, which is what the
+`status` field is for.
+
+* Alternatives: leave the unknown IDs unnamed.
+* Reason: the API and the CLI list all 40; unnamed rows would be useless to a user.
+  **Open question for the owner:** confirm or replace the names of the IDs not given
+  in the task.
+
+## D-4 Equations are expression trees, never code
+
+Every equation is a validated tree of `Var`, `Const`, `Unary` and `Binary` nodes from
+a fixed list of operations, with limits on size and depth. Text is parsed with a
+whitelist walk over Python's `ast` (no `eval`, `exec`, `sympify` or `lambdify`), and
+evaluated by a NumPy interpreter. SymPy is used only to build expressions node by node
+for display and structural comparison in benchmarks.
+
+* Alternatives: SymPy parsing; compiling to Python.
+* Reason: discovered equations and uploaded files are untrusted; a tree interpreter
+  has no path to code execution.
+
+## D-5 Jobs run in spawned processes with limits
+
+Each discovery job runs in its own process started with `spawn`, with an address-space
+limit (4 GB by default), a wall-time limit plus a 10 s grace period after which the
+process is killed, cooperative cancellation through a shared flag, and at most two
+jobs at once.
+
+* Alternatives: threads in the server; a task queue service.
+* Reason: a runaway search must not take the web service down; no extra service to
+  run.
+
+## D-6 Results are hashed and checked on read
+
+`result.json` is written atomically, its SHA-256 recorded in the experiment, and the
+hash checked every time the result is read (API, CLI, reports). Dataset blobs are
+stored under their SHA-256 and re-hashed on load.
+
+* Alternatives: trust files on disk.
+* Reason: reports must not silently present results that were edited after the run.

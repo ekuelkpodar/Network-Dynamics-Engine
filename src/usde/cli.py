@@ -1,0 +1,281 @@
+"""The ``usde`` command line."""
+
+from __future__ import annotations
+
+import json
+import sys
+from pathlib import Path
+from typing import Annotated
+
+import typer
+
+app = typer.Typer(help="USDE: discovery tools on top of UNDE. Everything it finds is a candidate, "
+                       "not a verified UNDE model.", no_args_is_help=True)
+dataset_app = typer.Typer(help="Import, list and profile datasets.", no_args_is_help=True)
+engines_app = typer.Typer(help="The discovery capability catalogue.", no_args_is_help=True)
+discover_app = typer.Typer(help="Run a discovery engine on a dataset.", no_args_is_help=True)
+experiments_app = typer.Typer(help="Stored experiments.", no_args_is_help=True)
+app.add_typer(dataset_app, name="dataset")
+app.add_typer(engines_app, name="engines")
+app.add_typer(discover_app, name="discover")
+app.add_typer(experiments_app, name="experiments")
+
+DataDir = Annotated[Path | None, typer.Option("--data-dir", help="USDE data root. Default: $USDE_DATA_DIR, "
+                                                                   "else $UNDE_DATA_DIR/usde, else ~/.unde/usde")]
+
+
+def _root(data_dir: Path | None) -> Path:
+    from .storage import data_root
+
+    return data_root(data_dir)
+
+
+def _fail(msg: str) -> None:
+    typer.echo(f"error: {msg}", err=True)
+    raise typer.Exit(1)
+
+
+# ------------------------------------------------------------------ dataset
+@dataset_app.command("import")
+def dataset_import(path: Path, name: Annotated[str, typer.Option()] = "",
+                   dataset_id: Annotated[str | None, typer.Option("--id")] = None,
+                   time_column: Annotated[str | None, typer.Option()] = None,
+                   no_time_column: Annotated[bool, typer.Option()] = False,
+                   directed: Annotated[bool, typer.Option()] = False,
+                   data_dir: DataDir = None) -> None:
+    """Import a file as a new dataset or a new version of an existing one."""
+    from .datasets import DatasetStore
+    from .ingestion.readers import MAX_BYTES, IngestionError
+    from .schemas import ReaderConfig
+
+    if not path.is_file():
+        _fail(f"{path} is not a file")
+    if path.stat().st_size > MAX_BYTES:
+        _fail(f"{path} is larger than {MAX_BYTES // 1024**2} MB")
+    store = DatasetStore(_root(data_dir) / "datasets")
+    try:
+        ds, ver = store.import_bytes(path.read_bytes(), path.name, name=name or path.stem, dataset_id=dataset_id,
+                                     reader=ReaderConfig(time_column=time_column, no_time_column=no_time_column,
+                                                         directed=directed))
+    except (IngestionError, ValueError) as e:
+        _fail(str(e))
+    s = ver.data_schema
+    typer.echo(f"{ds.id} version {ver.version[:12]}: {s.kind}, {s.n_rows or s.n_nodes} "
+               f"{'rows' if s.n_rows else 'nodes'}")
+
+
+@dataset_app.command("list")
+def dataset_list(data_dir: DataDir = None) -> None:
+    """List datasets and their latest versions."""
+    from .datasets import DatasetStore
+
+    for ds in DatasetStore(_root(data_dir) / "datasets").list():
+        v = ds.versions[-1]
+        typer.echo(f"{ds.id:30s} {v.version[:12]}  {v.data_schema.kind:12s} {v.filename}  ({len(ds.versions)} "
+                   f"version{'s' if len(ds.versions) != 1 else ''})")
+
+
+@dataset_app.command("profile")
+def dataset_profile(dataset_id: str, version: Annotated[str | None, typer.Option()] = None,
+                    as_json: Annotated[bool, typer.Option("--json")] = False, data_dir: DataDir = None) -> None:
+    """Profile a dataset: quality findings, relations, time and network structure."""
+    from .datasets import DatasetStore
+    from .profiling import profile
+
+    store = DatasetStore(_root(data_dir) / "datasets")
+    try:
+        data = store.load(dataset_id, version)
+    except (KeyError, ValueError) as e:
+        _fail(str(e))
+    prof = profile(data, seed=0)
+    typer.echo(prof.model_dump_json(indent=2) if as_json else prof.to_markdown())
+
+
+# ------------------------------------------------------------------ engines
+@engines_app.command("list")
+def engines_list(as_json: Annotated[bool, typer.Option("--json")] = False) -> None:
+    """List the discovery capabilities D01–D40 and their status."""
+    from .discovery.catalogue import catalogue
+
+    rows = catalogue()
+    if as_json:
+        typer.echo(json.dumps([r.model_dump(mode="json") for r in rows], indent=2))
+        return
+    for r in rows:
+        typer.echo(f"{r.id}  {r.status:12s} {r.package:28s} {r.name}")
+
+
+# ----------------------------------------------------------------- discover
+def _run_config(config: object, name: str, data_dir: Path | None, as_json: bool) -> None:
+    from .discovery.base import RunContext
+    from .discovery.catalogue import NotImplementedEngine
+    from .experiments import ExperimentStore
+    from .reports import render_markdown
+    from .schemas import DiscoveryConfiguration
+
+    assert isinstance(config, DiscoveryConfiguration)
+    store = ExperimentStore(_root(data_dir))
+    try:
+        exp = store.create(config, name=name)
+    except (NotImplementedEngine, KeyError, ValueError) as e:
+        _fail(str(e))
+
+    def progress(f: float, m: str) -> None:
+        sys.stderr.write(f"\r{100 * f:5.1f}%  {m[:70]:70s}")
+        sys.stderr.flush()
+
+    exp = store.execute(exp.id, RunContext(progress=progress))
+    sys.stderr.write("\n")
+    result = store.result(exp.id) if exp.status == "succeeded" else None
+    if as_json:
+        from .reports import render_json
+
+        typer.echo(json.dumps(render_json(exp, result), indent=2))
+    else:
+        typer.echo(render_markdown(exp, result))
+    if exp.status != "succeeded":
+        raise typer.Exit(1)
+
+
+@discover_app.command("symbolic")
+def discover_symbolic(dataset_id: str, target: Annotated[str, typer.Option()],
+                      inputs: Annotated[list[str] | None, typer.Option("--input")] = None,
+                      backends: Annotated[list[str] | None, typer.Option("--backend")] = None,
+                      split: Annotated[str, typer.Option()] = "random",
+                      split_variable: Annotated[str | None, typer.Option()] = None,
+                      version: Annotated[str | None, typer.Option()] = None,
+                      seed: Annotated[int, typer.Option()] = 0,
+                      time_limit: Annotated[float, typer.Option()] = 300.0,
+                      name: Annotated[str, typer.Option()] = "",
+                      as_json: Annotated[bool, typer.Option("--json")] = False,
+                      data_dir: DataDir = None) -> None:
+    """Symbolic regression (D11): find candidate equations target = f(inputs)."""
+    from .schemas import DatasetRef, DiscoveryConfiguration, DiscoveryObjective
+
+    if split not in ("random", "blocked", "extrapolate"):
+        _fail("--split must be random, blocked or extrapolate")
+    cfg = DiscoveryConfiguration(
+        engine_id="D11", dataset=DatasetRef(dataset_id=dataset_id, version=version or ""),
+        objective=DiscoveryObjective(task="symbolic-regression", target=target, inputs=list(inputs or [])),
+        backends=list(backends or []), split=split, split_variable=split_variable, seed=seed,
+        time_limit_s=time_limit)
+    _run_config(cfg, name, data_dir, as_json)
+
+
+# -------------------------------------------------------------- experiments
+@experiments_app.command("list")
+def experiments_list(data_dir: DataDir = None) -> None:
+    """List experiments, newest first."""
+    from .experiments import ExperimentStore
+
+    for e in ExperimentStore(_root(data_dir)).list():
+        typer.echo(f"{e.id}  {e.status:10s} {e.configuration.engine_id}  {e.configuration.dataset.dataset_id}  "
+                   f"{e.name}")
+
+
+@experiments_app.command("show")
+def experiments_show(exp_id: str, data_dir: DataDir = None) -> None:
+    """Show an experiment record and its result as JSON."""
+    from .experiments import ExperimentStore, TamperedError
+    from .reports import render_json
+
+    store = ExperimentStore(_root(data_dir))
+    try:
+        exp = store.get(exp_id)
+        result = store.result(exp_id) if exp.status == "succeeded" else None
+    except (KeyError, ValueError, TamperedError) as e:
+        _fail(str(e))
+    typer.echo(json.dumps(render_json(exp, result), indent=2))
+
+
+@experiments_app.command("rerun")
+def experiments_rerun(exp_id: str, data_dir: DataDir = None) -> None:
+    """Run an experiment's configuration again and compare the two results."""
+    from .experiments import ExperimentStore
+
+    store = ExperimentStore(_root(data_dir))
+    try:
+        new, comparison = store.rerun(exp_id)
+    except (KeyError, ValueError) as e:
+        _fail(str(e))
+    typer.echo(f"new experiment {new.id}: {new.status}")
+    typer.echo(json.dumps(comparison, indent=2, default=str))
+
+
+@experiments_app.command("export")
+def experiments_export(exp_id: str, output: Annotated[Path, typer.Option("--output", "-o")],
+                       data_dir: DataDir = None) -> None:
+    """Write an experiment and its result to a JSON file."""
+    from .experiments import ExperimentStore
+    from .reports import render_json
+    from .storage import atomic_write_json
+
+    store = ExperimentStore(_root(data_dir))
+    try:
+        exp = store.get(exp_id)
+        result = store.result(exp_id) if exp.status == "succeeded" else None
+    except (KeyError, ValueError) as e:
+        _fail(str(e))
+    digest = atomic_write_json(output, render_json(exp, result))
+    typer.echo(f"wrote {output} (sha256 {digest[:12]})")
+
+
+# ------------------------------------------------------------------- report
+@app.command("report")
+def report(exp_id: str, format: Annotated[str, typer.Option()] = "md",
+           output: Annotated[Path | None, typer.Option("--output", "-o")] = None,
+           data_dir: DataDir = None) -> None:
+    """Render an experiment report as Markdown, HTML or JSON."""
+    from .experiments import ExperimentStore, TamperedError
+    from .reports import render_html, render_json, render_markdown
+    from .storage import atomic_write_bytes
+
+    store = ExperimentStore(_root(data_dir))
+    try:
+        exp = store.get(exp_id)
+        result = store.result(exp_id) if exp.status == "succeeded" else None
+    except (KeyError, ValueError, TamperedError) as e:
+        _fail(str(e))
+    if format == "md":
+        text = render_markdown(exp, result)
+    elif format == "html":
+        text = render_html(exp, result)
+    elif format == "json":
+        text = json.dumps(render_json(exp, result), indent=2)
+    else:
+        _fail("--format must be md, html or json")
+    if output is None:
+        typer.echo(text)
+    else:
+        atomic_write_bytes(output, text.encode())
+        typer.echo(f"wrote {output}")
+
+
+# -------------------------------------------------------------------- bench
+@app.command("bench")
+def bench(quick: Annotated[bool, typer.Option(help="Fewer cases and smaller searches.")] = False,
+          output: Annotated[Path | None, typer.Option("--output", "-o",
+                                                      help="Write the Markdown table here.")] = None) -> None:
+    """Benchmark the discovery engines on problems with known answers."""
+    from .benchmarks import symbolic_recovery
+    from .experiments import provenance
+
+    prov = provenance()
+    rows = symbolic_recovery.run(quick=quick)
+    md = ("# Discovery benchmarks\n\n"
+          f"Generated by `usde bench{' --quick' if quick else ''}` on {prov.created[:10]} "
+          f"(git commit `{(prov.git_commit or 'unknown')[:12]}`, Python {prov.python}, {prov.platform}). "
+          "Every number below comes from that run; nothing is typed by hand. Cases that were not "
+          "recovered are listed like the others.\n\n"
+          "## Symbolic regression (D11)\n\n" + symbolic_recovery.to_markdown(rows))
+    if output is not None:
+        from .storage import atomic_write_bytes
+
+        atomic_write_bytes(output, md.encode())
+        typer.echo(f"wrote {output}")
+    else:
+        typer.echo(md)
+
+
+if __name__ == "__main__":  # pragma: no cover
+    app()

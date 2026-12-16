@@ -345,3 +345,13 @@ table.plain td.r + td:not(.r), table.plain th.r + th:not(.r) { padding-left: 20p
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
+
+/* ---------------------------------------------------------- Discover (USDE) */
+.discover fieldset.field { border: 0; padding: 0; margin: 0; }
+.discover fieldset.field legend { font-weight: 600; font-size: 0.9rem; margin-bottom: 6px; }
+.discover .file-btn { position: relative; cursor: pointer; }
+.discover .file-btn:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+.discover .findings { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.discover .table-wrap { overflow-x: auto; }
+.discover tr.recommended td { background: var(--accent-soft); }
+.discover tr.recommended .badge { margin-left: 8px; }

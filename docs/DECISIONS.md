@@ -1742,3 +1742,16 @@ all as built". Read as: every batch 20 model stays in the state it has.
 - Counts: 221 implemented, 102 blocked, 0 not started. Every registry
   row now has a state other than "not started".
 
+
+## D-081 The USDE discovery layer is mounted by the UNDE service when installed
+
+`unde.api.create_app` includes the router of the separate `usde` package at
+`/api/usde`, inside `try/except ImportError` and before the front-end catch-all
+route. With a `data_dir`, USDE keeps its data in `data_dir/usde`. Nothing else in
+UNDE changes: the registry, `unde.models.SPECS` and the verification tests are
+untouched, and USDE's own decisions are recorded in `docs/USDE_DECISIONS.md`.
+
+- Alternatives: a separate service for USDE; no web integration.
+- Reason: one server and one web interface; an UNDE-only installation (without
+  the USDE extras) behaves exactly as before. Checked by `tests/unit -k api`
+  (886 passed before and after) and `tests/usde/test_usde_api.py`.

@@ -9,12 +9,13 @@ import { NetworkBuilder } from "./pages/NetworkBuilder";
 import { ExplainPanel } from "./components/Explain";
 import { Compare } from "./pages/Compare";
 import { Results } from "./pages/Results";
+import { Discover } from "./pages/Discover";
 import { Check, Compass, Logo, Moon, Sun } from "./components/icons";
 import { Ctx, type AppState, type ExplainFor, type Page, type Theme } from "./state";
 
-const PAGES: Page[] = ["models", "network", "experiment", "run", "results", "compare"];
+const PAGES: Page[] = ["models", "network", "experiment", "run", "results", "compare", "discover"];
 
-/** The six sections in workflow order, with a one-line hint shown under each until it holds a choice. */
+/** The sections in workflow order (Discover, the USDE layer, last), with a one-line hint shown under each until it holds a choice. */
 const STEPS: { id: Page; title: string; hint: string }[] = [
   { id: "models", title: "Models", hint: "What spreads, and how" },
   { id: "network", title: "Network", hint: "Who is linked to whom" },
@@ -22,6 +23,7 @@ const STEPS: { id: Page; title: string; hint: string }[] = [
   { id: "run", title: "Live run", hint: "Watch it unfold" },
   { id: "results", title: "Results", hint: "Saved runs, summarised" },
   { id: "compare", title: "Compare", hint: "Runs side by side" },
+  { id: "discover", title: "Discover", hint: "Equations from your data" },
 ];
 
 function readHash(): { page: Page; arg: string | null } {
@@ -248,6 +250,7 @@ export function App() {
           <TabPanel id="run"><LiveRun /></TabPanel>
           <TabPanel id="results"><Results /></TabPanel>
           <TabPanel id="compare"><Compare /></TabPanel>
+          <TabPanel id="discover"><Discover /></TabPanel>
         </main>
       </Tabs>
       <ExplainPanel what={explainFor} open={explainOpen} onClose={() => setExplainOpen(false)} />

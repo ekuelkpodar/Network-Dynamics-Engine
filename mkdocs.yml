@@ -50,3 +50,13 @@ nav:
       - Architecture: ARCHITECTURE.md
       - Decisions: DECISIONS.md
       - Benchmarks: BENCHMARKS.md
+  - USDE (discovery):
+      - Status: USDE_STATUS.md
+      - Architecture: USDE_ARCHITECTURE.md
+      - Decisions: USDE_DECISIONS.md
+      - Symbolic regression: SYMBOLIC_REGRESSION.md
+      - Data ingestion: DATA_INGESTION.md
+      - Data schemas: SCIENTIFIC_DATA_SCHEMAS.md
+      - Scientific validation: SCIENTIFIC_VALIDATION.md
+      - Security and privacy: SECURITY_AND_PRIVACY.md
+      - Benchmarks: BENCHMARKS_DISCOVERY.md

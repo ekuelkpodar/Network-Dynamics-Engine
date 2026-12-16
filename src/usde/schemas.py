@@ -112,7 +112,9 @@ class Dataset(Record):
 
 class DatasetRef(Record):
     dataset_id: str
-    version: str
+    #: full SHA-256 or a unique prefix; empty means the latest version (resolved when an
+    #: experiment is created, so a stored experiment always names a full version)
+    version: str = ""
 
 
 # ------------------------------------------------------------------- engines
