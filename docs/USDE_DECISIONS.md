@@ -215,3 +215,19 @@ and are not ranked. Number of parameters and fitting-block RMSE are shown, not s
   model), so likelihood-based criteria are not comparable between them, and a weighted
   score hides its weights; a blocked split is the forecast question asked of epidemic
   data. Rolling splits are a possible later addition.
+
+## D-20 Empirical demonstration: one CDC wave, nominal population
+
+The owner chose CDC weekly COVID-19 cases for one state (public domain). The demonstration
+uses Washington State and the Omicron wave, weeks ending 2021-12-08 to 2022-03-30. The
+window was chosen after looking at the series: from the last low week before the rise to
+the trough after it. The SIR fits use a nominal population N = 10 000 000 with the
+reporting fraction rho fitted: with incidence observed through rho, N and rho enter only
+as the product N × rho, which the report states. One weekly wave has 17 rows, fewer than
+D11 (20) and D12 (30) need; they are also run on the full 173-week series, labelled as such.
+
+* Alternatives: the state's census population (the Census Bureau pages could not be read
+  from this sandbox, and N would still be confounded with rho and prior immunity); daily
+  data (this dataset is weekly); lowering D11/D12's minimum rows.
+* Reason: report only what the data determine, without an external number that could not
+  be checked; keep the engines' own refusal rules.

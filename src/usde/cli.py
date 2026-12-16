@@ -25,6 +25,8 @@ app.add_typer(synthetic_app, name="synthetic")
 candidates_app = typer.Typer(help="Candidate models (not verified UNDE models): list, show, add, simulate.",
                              no_args_is_help=True)
 app.add_typer(candidates_app, name="candidates")
+demo_app = typer.Typer(help="Demonstrations on real data.", no_args_is_help=True)
+app.add_typer(demo_app, name="demo")
 
 DataDir = Annotated[Path | None, typer.Option("--data-dir", help="USDE data root. Default: $USDE_DATA_DIR, "
                                                                    "else $UNDE_DATA_DIR/usde, else ~/.unde/usde")]
@@ -609,3 +611,13 @@ def candidates_simulate(cand_id: str, t_end: Annotated[float, typer.Option()] = 
 
 if __name__ == "__main__":  # pragma: no cover
     app()
+
+
+@demo_app.command("empirical")
+def demo_empirical(output: Annotated[Path, typer.Option("--output", "-o", help="Write the Markdown report here.")]
+                   = Path("docs/EMPIRICAL_DEMO.md")) -> None:
+    """D11, D12, D22 and the arena on one COVID-19 wave (CDC, Washington State, public domain)."""
+    from .benchmarks.empirical import main
+
+    main(output, progress=lambda m: typer.echo(m, err=True))
+    typer.echo(f"wrote {output}", err=True)
