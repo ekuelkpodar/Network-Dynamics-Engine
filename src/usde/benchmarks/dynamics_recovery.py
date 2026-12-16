@@ -48,6 +48,7 @@ No result in the documentation is typed by hand; they come from this module.
 
 from __future__ import annotations
 
+import re
 import sys
 import tempfile
 import time
@@ -185,6 +186,7 @@ def run_case(case: DynCase, root: Path, progress: Callable[[str], None] = lambda
              + "".join(f"-{k}{v}" for k, v in sorted(case.options.items()))
              + (f"-t{case.t_end:g}" if case.t_end is not None else "")
              + (f"-n{case.n_samples}" if case.n_samples is not None else ""))
+    ds_id = re.sub(r"[^a-z0-9-]", "", ds_id.lower())[:64]
     store = DatasetStore(root / "datasets")
     generate(spec, dataset_id=ds_id, store=store)
     manifest = read_manifest(ds_id, root)  # ground truth: read by the benchmark only
