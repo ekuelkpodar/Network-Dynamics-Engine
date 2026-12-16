@@ -16,7 +16,7 @@ export interface Metrics { rmse_validation: number | null; rmse_test: number | n
 export interface Candidate { id: string; infix: string; latex: string; lhs: string | null; complexity: number; metrics: Metrics; backend: string; on_pareto_front: boolean; recommended: boolean; selection_rate: number | null; evidence_status: string }
 export interface Warning { code: string; message: string; severity: string }
 export interface BackendRun { backend: string; status: string; seconds: number; n_candidates: number; message: string }
-export interface DiscoveryResult { engine_id: string; candidates: Candidate[]; recommended_id: string | null; ranking_rule: string; warnings: Warning[]; backends: BackendRun[] }
+export interface DiscoveryResult { engine_id: string; candidates: Candidate[]; recommended_id: string | null; ranking_rule: string; warnings: Warning[]; backends: BackendRun[]; details?: Record<string, unknown> }
 export interface Experiment { id: string; name: string; status: string; error: string | null; configuration: Configuration }
 export interface Configuration {
   engine_id: string;
@@ -51,3 +51,5 @@ export interface CandidateModel { id: string; name: string; kind: string; states
 export interface Simulation { candidate: string; label: string; kind: string; t: number[]; series: Record<string, (number | null)[]>; success: boolean; message: string }
 export const saveCandidate = (experiment_id: string, candidate_id: string) => post<CandidateModel>(`${U}/candidates`, { experiment_id, candidate_id });
 export const simulateCandidate = (id: string, body: Record<string, unknown>) => post<Simulation>(`${U}/candidates/${id}/simulate`, body);
+export interface Preview { columns?: string[]; time_column?: string | null; rows?: unknown[][] }
+export const previewOf = (id: string, n = 1) => get<Preview>(`${U}/datasets/${id}/preview?n=${n}`);

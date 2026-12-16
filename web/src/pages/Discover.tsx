@@ -2,16 +2,17 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "react-aria-components";
 import { fmt } from "../api";
 import { baseOption, Chart } from "../components/Chart";
-import { cssVar } from "../state";
+import { cssVar, SLOT_VARS } from "../state";
 import { Check, Num, Pick, Segmented } from "../components/ui";
 import {
-  CANDIDATE_LABEL, U, cancelJob, saveCandidate, simulateCandidate, engines, experiment, jobStatus, listDatasets, profileOf, submitJob, upload,
+  CANDIDATE_LABEL, U, cancelJob, previewOf, saveCandidate, simulateCandidate, engines, experiment, jobStatus, listDatasets, profileOf, submitJob, upload,
   type CandidateModel, type Dataset, type DiscoveryResult, type Simulation, type EngineSpec, type Experiment, type JobStatus, type Profile,
 } from "../usde";
 
 const DONE = ["succeeded", "failed", "cancelled"];
 
-/** Discover: upload a table, read its assessment, and search for candidate equations (USDE D11). */
+/** Discover: upload a table, read its assessment, and search for candidate equations (USDE D11)
+ *  or candidate differential equations of a time series (USDE D12, "Dynamics" mode). */
 export function Discover() {
   const [datasets, setDatasets] = useState<Dataset[]>([]);
   const [datasetId, setDatasetId] = useState<string | null>(null);
@@ -21,6 +22,12 @@ export function Discover() {
   const [inputs, setInputs] = useState<string[]>([]);
   const [backends, setBackends] = useState<string[]>([]);
   const [split, setSplit] = useState("random");
+  const [mode, setMode] = useState<"equation" | "dynamics">("equation");
+  const [timeCol, setTimeCol] = useState<string | null>(null);
+  const [states, setStates] = useState<string[]>([]);
+  const [dynBackend, setDynBackend] = useState("default");
+  const [derivative, setDerivative] = useState("savgol");
+  const [dynSim, setDynSim] = useState<{ model: CandidateModel; run: Simulation; observed: { t: number[]; cols: Record<string, number[]> } } | null>(null);
   const [seed, setSeed] = useState<number | null>(0);
   const [timeLimit, setTimeLimit] = useState<number | null>(120);
   const [job, setJob] = useState<JobStatus | null>(null);
@@ -41,10 +48,14 @@ export function Discover() {
   const latest = ds ? ds.versions[ds.versions.length - 1]! : null;
   const numeric = useMemo(() => (latest?.data_schema.variables ?? []).filter((v) => v.dtype === "numeric" || v.dtype === "integer").map((v) => v.name), [latest]);
   const d11 = specs.find((s) => s.id === "D11");
+  const d12 = specs.find((s) => s.id === "D12");
+  const d12Ready = d12 !== undefined && d12.status !== "proposed";
 
   useEffect(() => {
     setProfile(null);
     setDone(null);
+    setDynSim(null);
+    setSim(null);
     setJob(null);
     if (!datasetId) return;
     profileOf(datasetId).then(setProfile).catch((e) => setError((e as Error).message));
@@ -54,6 +65,10 @@ export function Discover() {
     const t = numeric[numeric.length - 1]!;
     setTarget(t);
     setInputs(numeric.filter((n) => n !== t));
+    const tc = latest?.data_schema.time_column ?? null;
+    setTimeCol(tc && numeric.includes(tc) ? tc : null);
+    setStates(numeric.filter((n) => n !== tc));
+    if (tc) setMode("dynamics");
   }, [numeric]);
   useEffect(() => {
     // a backend entry is its id, optionally followed by a note in parentheses ("pysr (experimental, ...)")
@@ -92,9 +107,28 @@ export function Discover() {
   };
 
   const run = async () => {
-    if (!ds || !target) return;
+    if (!ds) return;
     setError("");
     setDone(null);
+    setDynSim(null);
+    setSim(null);
+    if (mode === "dynamics") {
+      if (!timeCol || !states.length) return;
+      try {
+        const options: Record<string, unknown> = { derivative };
+        if (dynBackend !== "default") options.backend = dynBackend;
+        const r = await submitJob({
+          engine_id: "D12", dataset: { dataset_id: ds.id, version: latest!.version },
+          objective: { task: "dynamics", time_column: timeCol, states },
+          backends: [], split: "blocked", seed: seed ?? 0, time_limit_s: timeLimit ?? 120, options,
+        }, `${ds.name}: dynamics of ${states.join(", ")}`);
+        setJob({ id: r.id, status: r.status, progress: { fraction: 0, message: "queued" }, error: null });
+      } catch (e) {
+        setError((e as Error).message);
+      }
+      return;
+    }
+    if (!target) return;
     try {
       const r = await submitJob({
         engine_id: "D11", dataset: { dataset_id: ds.id, version: latest!.version },
@@ -122,6 +156,31 @@ export function Discover() {
       const inputs: Record<string, number[]> = { [x]: xs };
       for (const other of model.inputs.slice(1)) inputs[other] = xs.map(() => cols[other]?.median ?? 0);
       setSim({ model, x, xs, run: await simulateCandidate(model.id, { inputs }) });
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setSimBusy(null);
+    }
+  };
+
+  /** Store the recommended system of a D12 experiment and simulate it from the first observed row. */
+  const simulateSystem = async () => {
+    if (!done || !ds || !timeCol) return;
+    setError("");
+    setSimBusy("system");
+    try {
+      const model = await saveCandidate(done.experiment.id, done.result?.recommended_id ?? "");
+      const pv = await previewOf(ds.id, 200);
+      const cols = pv.columns ?? [];
+      const rows = (pv.rows ?? []) as (number | null)[][];
+      const at = (name: string, i: number) => Number(rows[i]?.[cols.indexOf(name)] ?? NaN);
+      const y0 = Object.fromEntries(model.states.map((s) => [s, at(s, 0)]));
+      const tCol = profile?.columns.find((c) => c.name === timeCol);
+      const t0 = tCol?.min ?? at(timeCol, 0), t1 = tCol?.max ?? t0 + 1;
+      const run = await simulateCandidate(model.id, { t_end: t1 - t0, n_points: 401, y0 });
+      const t = rows.map((_, i) => at(timeCol, i) - t0);
+      const obs = Object.fromEntries(model.states.map((s) => [s, rows.map((_, i) => at(s, i))]));
+      setDynSim({ model, run, observed: { t, cols: obs } });
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -178,7 +237,31 @@ export function Discover() {
 
       {ds && numeric.length > 1 && (
         <section className="card" aria-labelledby="discover-setup">
-          <h3 id="discover-setup">3. Search for an equation</h3>
+          <h3 id="discover-setup">3. Search for {mode === "dynamics" ? "differential equations" : "an equation"}</h3>
+          <Segmented label="What to look for" value={mode} onChange={(m) => setMode(m as "equation" | "dynamics")} options={[
+            { id: "equation", label: "Equation (y = f(x))" }, { id: "dynamics", label: "Dynamics (dx/dt = f(x))" },
+          ]} />
+          {mode === "dynamics" ? (
+            <>
+              {!d12Ready && <div className="note warn">The system-identification engine (D12) is not available on this server{d12 ? `: ${d12.status_reason}` : ""}.</div>}
+              <Pick label="Time column" value={timeCol} onChange={(t) => { setTimeCol(t); setStates(numeric.filter((n) => n !== t)); }} placeholder="Choose the time column" options={numeric.map((n) => ({ id: n, label: n }))} />
+              <fieldset className="field">
+                <legend>States</legend>
+                <div className="row">
+                  {numeric.filter((n) => n !== timeCol).map((n) => (
+                    <Check key={n} checked={states.includes(n)} onChange={(on) => setStates(on ? [...states, n] : states.filter((x) => x !== n))}>{n}</Check>
+                  ))}
+                </div>
+              </fieldset>
+              <Segmented label="Backend" value={dynBackend} onChange={setDynBackend} options={[
+                { id: "default", label: "Default" }, { id: "sindy", label: "PySINDy" }, { id: "builtin-stlsq", label: "Built-in STLSQ" },
+              ]} />
+              <Segmented label="Derivative estimate" value={derivative} onChange={setDerivative} options={[
+                { id: "savgol", label: "Savitzky–Golay" }, { id: "spline", label: "Smoothing spline" }, { id: "fd", label: "Finite differences" }, { id: "tv", label: "Total variation" },
+              ]} />
+              <p className="small muted">Hold-out: blocked in time (first 60 % fit, next 20 % validation, last 20 % test).</p>
+            </>
+          ) : (<>
           <Pick label="Target" value={target} onChange={(t) => { setTarget(t); setInputs(numeric.filter((n) => n !== t)); }} options={numeric.map((n) => ({ id: n, label: n }))} />
           <fieldset className="field">
             <legend>Inputs</legend>
@@ -202,12 +285,13 @@ export function Discover() {
           <Segmented label="Hold-out split" value={split} onChange={setSplit} options={[
             { id: "random", label: "Random" }, { id: "blocked", label: "Blocked (in order)" }, { id: "extrapolate", label: "Extrapolate" },
           ]} />
+          </>)}
           <div className="row">
             <Num label="Seed" value={seed} onChange={setSeed} integer min={0} />
             <Num label="Time limit (s)" value={timeLimit} onChange={setTimeLimit} min={5} max={3600} />
           </div>
           <div className="row">
-            <Button className="btn primary" isDisabled={running || !target || inputs.length === 0 || backends.length === 0} onPress={run}>Run discovery</Button>
+            <Button className="btn primary" isDisabled={running || (mode === "dynamics" ? !d12Ready || !timeCol || states.length === 0 : !target || inputs.length === 0 || backends.length === 0)} onPress={run}>Run discovery</Button>
             {running && <Button className="btn" onPress={() => cancelJob(job!.id).catch(() => undefined)}>Cancel</Button>}
           </div>
           {job && (
@@ -222,7 +306,32 @@ export function Discover() {
 
       {error && <div className="note bad" role="alert">{error}</div>}
 
-      {result && done && (
+      {result && done && result.engine_id === "D12" && (
+        <DynamicsResults result={result} experimentId={done.experiment.id} busy={simBusy !== null} onSimulate={simulateSystem} />
+      )}
+      {dynSim && (
+        <section className="card" aria-labelledby="discover-dynsim">
+          <h3 id="discover-dynsim">Simulated system</h3>
+          <p><code>{Object.entries(dynSim.model.equations_text).map(([k, v]) => `${k} = ${v}`).join("; ")}</code> <span className="badge warn">{dynSim.model.label}</span></p>
+          {!dynSim.run.success && <div className="note warn">The simulation stopped early: {dynSim.run.message}</div>}
+          <Chart deps={[dynSim.model.id]} label={`Simulated states of the candidate system against the observed data`}
+            build={() => ({ ...baseOption(), tooltip: { ...(baseOption().tooltip as object), trigger: "axis" },
+              legend: { top: 0 },
+              xAxis: { ...(baseOption().xAxis as object), type: "value", name: "time since start" },
+              yAxis: { ...(baseOption().yAxis as object), type: "value" },
+              series: dynSim.model.states.flatMap((s, k) => {
+                const color = k < SLOT_VARS.length ? cssVar(SLOT_VARS[k]!) : cssVar("--series-neutral");
+                return [
+                  { name: `${s} (candidate)`, type: "line", showSymbol: false, lineStyle: { width: 2, color }, itemStyle: { color }, data: dynSim.run.t.map((t, i) => [t, dynSim.run.series[s]?.[i] ?? null]) },
+                  { name: `${s} (data)`, type: "scatter", symbolSize: 4, itemStyle: { color, opacity: 0.45 }, data: dynSim.observed.t.map((t, i) => [t, dynSim.observed.cols[s]?.[i] ?? null]) },
+                ];
+              }) })}
+            table={{ head: ["t", ...dynSim.model.states], rows: dynSim.run.t.filter((_, i) => i % 20 === 0).map((t, j) => [fmt(t), ...dynSim.model.states.map((s) => fmt(dynSim.run.series[s]?.[j * 20] ?? NaN))]) }} />
+          <p className="small muted">Started from the first observed row; data points shown are the first 200 rows. Stored as <code>{dynSim.model.id}</code>. A simulated candidate is still a candidate, not a UNDE model.</p>
+        </section>
+      )}
+
+      {result && done && result.engine_id !== "D12" && (
         <section className="card" aria-labelledby="discover-results">
           <h3 id="discover-results">Candidate equations</h3>
           <p className="small muted">Ranking: {result.ranking_rule}</p>
@@ -264,5 +373,58 @@ export function Discover() {
         </section>
       )}
     </div>
+  );
+}
+
+/** Results of a D12 run: the candidate equations per state, the ranking rule, warnings and term inclusion probabilities. */
+function DynamicsResults({ result, experimentId, busy, onSimulate }: { result: DiscoveryResult; experimentId: string; busy: boolean; onSimulate: () => void }) {
+  const incl = (result.details?.inclusion_probabilities ?? null) as Record<string, Record<string, number>> | null;
+  const backend = (result.details?.backend ?? null) as { name?: string; version?: string; licence?: string } | null;
+  const rec = result.candidates.filter((c) => c.recommended);
+  const others = result.candidates.filter((c) => !c.recommended && c.on_pareto_front);
+  return (
+    <section className="card" aria-labelledby="discover-dyn-results">
+      <h3 id="discover-dyn-results">Candidate differential equations</h3>
+      <p className="small muted">Ranking: {result.ranking_rule}</p>
+      {backend?.name && <p className="small muted">Backend: {backend.name}{backend.version ? ` ${backend.version}` : ""}{backend.licence ? ` (${backend.licence})` : ""}</p>}
+      {result.warnings.map((w, i) => <div key={i} className={`note ${w.severity === "error" ? "bad" : "warn"}`}><strong>{w.code}</strong>: {w.message}</div>)}
+      <div className="table-wrap">
+        <table className="plain">
+          <caption className="sr-only">Candidate equations; the recommended system first</caption>
+          <thead><tr><th scope="col">Equation</th><th scope="col">Terms</th><th scope="col">Validation error</th><th scope="col">Test error</th><th scope="col">Status</th></tr></thead>
+          <tbody>
+            {[...rec, ...others].map((c) => (
+              <tr key={c.id} className={c.recommended ? "recommended" : undefined}>
+                <td><code>{c.lhs ?? ""} = {c.infix}</code>{c.recommended && <span className="badge good">recommended</span>}</td>
+                <td>{c.complexity}</td>
+                <td>{fmt(c.metrics.rmse_validation)}</td>
+                <td>{fmt(c.metrics.rmse_test)}</td>
+                <td><span className="badge warn">{CANDIDATE_LABEL}</span></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {incl && Object.keys(incl).length > 0 && (
+        <details>
+          <summary>Term inclusion probabilities (ensemble)</summary>
+          <div className="table-wrap">
+            <table className="plain">
+              <caption className="sr-only">Share of ensemble models that kept each term</caption>
+              <thead><tr><th scope="col">Equation</th><th scope="col">Term</th><th scope="col">Inclusion</th></tr></thead>
+              <tbody>
+                {Object.entries(incl).flatMap(([eq, terms]) => Object.entries(terms).filter(([, p]) => p > 0).sort((a, b) => b[1] - a[1]).map(([term, p]) => (
+                  <tr key={`${eq}-${term}`}><td>{eq}</td><td><code>{term}</code></td><td>{fmt(p)}</td></tr>
+                )))}
+              </tbody>
+            </table>
+          </div>
+        </details>
+      )}
+      <div className="row">
+        <Button className="btn" isDisabled={busy || rec.length === 0} onPress={onSimulate}>{busy ? "Working…" : "Simulate the recommended system"}</Button>
+      </div>
+      <p><a href={`${U}/experiments/${experimentId}/report?format=html`} target="_blank" rel="noreferrer">Open the full report</a> · <a href={`${U}/experiments/${experimentId}/report?format=md`} target="_blank" rel="noreferrer">Markdown</a></p>
+    </section>
   );
 }
