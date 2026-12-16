@@ -630,6 +630,9 @@ class SymbolicRegressionEngine:
                           prep: _Prepared, sd_y: float, boot: dict[str, Any] | None,
                           front: list[CandidateEquation]) -> list[DiscoveryWarning]:
         w: list[DiscoveryWarning] = []
+        # residuals at rounding level (an exact fit) have no meaningful pattern
+        if rec.rmse_val <= 1e-9 * sd_y:
+            diag = None
         if rec.rmse_val > 1.5 * rec.rmse_train and rec.rmse_val > 1e-6 * sd_y:
             w.append(DiscoveryWarning(code="overfitting", message=(
                 f"the recommended equation's validation RMSE ({rec.rmse_val:.4g}) is more than 1.5 times its "

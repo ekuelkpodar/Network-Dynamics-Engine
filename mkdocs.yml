@@ -60,4 +60,5 @@ nav:
       - Scientific validation: SCIENTIFIC_VALIDATION.md
       - Security and privacy: SECURITY_AND_PRIVACY.md
       - Synthetic data and reference systems: SYNTHETIC_DATA_FACTORY.md
+      - Candidate models: CANDIDATE_MODELS.md
       - Benchmarks: BENCHMARKS_DISCOVERY.md

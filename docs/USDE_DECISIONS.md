@@ -109,3 +109,22 @@ dataset because they are an input in the known-network tasks.
 
 * Alternatives: a hidden field in the dataset record.
 * Reason: a separate directory makes "engines never read it" checkable by a test.
+
+## D-10 Candidate parameters are named variables; no promotion code
+
+A D11 equation stored as a candidate has its free constants replaced by named
+parameters (`c0, c1, ...`) with their fitted values and intervals, so a candidate
+can be simulated with other values or refitted (WP4). `evidence_status` is a
+literal type that accepts only `candidate`.
+
+* Alternatives: keep constants inline; allow a status such as "promoted".
+* Reason: named parameters are what calibration needs. Promotion to a UNDE model is
+  a manual process through UNDE's registry and verification (docs/CANDIDATE_MODELS.md);
+  a status field that could say otherwise would invite automatic promotion.
+
+## D-11 D11 does not warn about residual patterns of an exact fit
+
+When the recommendation's validation RMSE is at most 1e-9 × sd(target), the
+autocorrelation and heteroscedasticity warnings are not raised (found in the browser
+test: noise-free quadratic data produced a heteroscedasticity warning about residuals
+of order 1e-15).

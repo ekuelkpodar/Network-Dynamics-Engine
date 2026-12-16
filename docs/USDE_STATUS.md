@@ -28,6 +28,7 @@ built), **blocked** (needs something unavailable).
 | USDE reference systems (`reference/`) | implemented | `test_usde_reference.py` (exact properties; agreement with UNDE's Kuramoto) |
 | UNDE-backed reference trajectories (`reference/unde_systems.py`) | implemented | `test_usde_reference.py` (Gompertz, Lorenz-96, SIR reproducible with seeds) |
 | synthetic data factory (`synthetic/`, `usde synthetic generate`) | implemented | `test_usde_synthetic.py` (degradations, determinism, graph stored separately, engines never open manifests) |
+| candidate models (`candidates.py`, `simulation/candidate.py`, `usde candidates`, `/api/usde/candidates`, Simulate on the Discover page) | implemented | `test_usde_candidates.py`; `web/e2e/flow-discover.cjs` (simulate step) |
 | capability catalogue D01–D40 | implemented as a list | only D11 has status `implemented`; all others are `proposed` |
 
 ## Benchmarks
@@ -49,3 +50,4 @@ Failures are listed there with the rest.
 | before USDE | no `tests/usde` | 886 passed, 487 deselected |
 | WP0 (Phases 1–2) | 145 passed | 886 passed, 487 deselected |
 | WP1 (reference systems, synthetic data) | 164 passed | 886 passed, 487 deselected |
+| WP2 (candidate models) | 172 passed | 886 passed, 487 deselected |

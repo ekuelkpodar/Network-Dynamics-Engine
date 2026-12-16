@@ -13,9 +13,10 @@ from typing import Any
 
 from fastapi import APIRouter, HTTPException, Query, Request
 from fastapi.responses import HTMLResponse, PlainTextResponse
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 from . import storage
+from .candidates import CandidateNotFound, CandidateStore
 from .datasets import DatasetStore
 from .discovery.catalogue import NotImplementedEngine, catalogue, get_engine
 from .experiments import ExperimentNotFound, ExperimentStore, TamperedError
@@ -23,6 +24,25 @@ from .ingestion.readers import MAX_BYTES, IngestionError
 from .jobs import JobManager
 from .reports import render_html, render_json, render_markdown
 from .schemas import DiscoveryConfiguration, ReaderConfig
+
+
+class _SimulateRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    t_end: float = Field(10.0, gt=0, le=1e9)
+    n_points: int = Field(201, ge=2, le=20_000)
+    y0: dict[str, float | list[float]] | None = None
+    params: dict[str, float | list[float]] = Field(default_factory=dict)
+    #: algebraic candidates: input values, or a range for the first input
+    inputs: dict[str, list[float]] | None = None
+    #: network-ode candidates: a dataset holding the graph
+    graph_dataset: str | None = None
+
+
+class _FromExperiment(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    experiment_id: str
+    candidate_id: str | None = None
+    name: str = ""
 
 
 class _JobRequest(BaseModel):
@@ -191,5 +211,67 @@ def create_router(root: Path | None = None) -> APIRouter:
             return HTMLResponse(render_html(exp, result),
                                 headers={"Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'"})
         return PlainTextResponse(render_markdown(exp, result), media_type="text/markdown; charset=utf-8")
+
+    # --------------------------------------------------------- candidates
+    candidates = CandidateStore(base)
+
+    @r.get("/candidates")
+    def list_candidates() -> list[dict[str, Any]]:
+        return [{**c.model_dump(mode="json"), "equations_text": c.describe()} for c in candidates.list()]
+
+    @r.post("/candidates")
+    def candidate_from_experiment(req: _FromExperiment) -> dict[str, Any]:
+        try:
+            c = candidates.from_experiment(experiments, req.experiment_id, req.candidate_id, req.name)
+        except (ExperimentNotFound, CandidateNotFound, ValueError) as e:
+            raise HTTPException(422, str(e)) from e
+        return {**c.model_dump(mode="json"), "equations_text": c.describe()}
+
+    @r.get("/candidates/{cand_id}")
+    def get_candidate(cand_id: str) -> dict[str, Any]:
+        try:
+            c = candidates.get(cand_id)
+        except (CandidateNotFound, ValueError) as e:
+            raise _404(f"candidate {cand_id!r}") from e
+        return {**c.model_dump(mode="json"), "equations_text": c.describe()}
+
+    @r.post("/candidates/{cand_id}/simulate")
+    def simulate(cand_id: str, req: _SimulateRequest) -> dict[str, Any]:
+        import numpy as np
+
+        from .simulation.candidate import simulate_candidate
+
+        try:
+            c = candidates.get(cand_id)
+        except (CandidateNotFound, ValueError) as e:
+            raise _404(f"candidate {cand_id!r}") from e
+        try:
+            graph = None
+            if c.kind == "network-ode":
+                if not req.graph_dataset:
+                    raise ValueError("a network-ode candidate needs graph_dataset")
+                loaded = datasets.load(req.graph_dataset)
+                if loaded.graph is None:
+                    raise ValueError(f"dataset {req.graph_dataset!r} is not a network")
+                graph = loaded.graph
+            if c.kind == "algebraic":
+                vals = {k: np.asarray(v, np.float64) for k, v in (req.inputs or {}).items()}
+                n = len(next(iter(vals.values()))) if vals else req.n_points
+                t = np.arange(n, dtype=np.float64)
+                tr = simulate_candidate(c, t, params=req.params, inputs=vals)
+            else:
+                t = np.linspace(0.0, req.t_end, req.n_points)
+                tr = simulate_candidate(c, t, y0=req.y0, params=req.params, graph=graph)
+        except (ValueError, KeyError) as e:
+            raise HTTPException(422, str(e)) from e
+
+        def clean(a: Any) -> Any:
+            arr = np.asarray(a, np.float64)
+            return np.where(np.isfinite(arr), arr, np.nan).tolist()
+
+        series = {k: [None if x != x else x for x in clean(v)] if np.ndim(v) == 1
+                  else [[None if x != x else x for x in row] for row in clean(v)] for k, v in tr.series.items()}
+        return {"candidate": c.id, "label": c.label, "kind": c.kind, "t": tr.t.tolist(), "series": series,
+                "success": tr.success, "message": tr.message, "provenance": tr.provenance}
 
     return r

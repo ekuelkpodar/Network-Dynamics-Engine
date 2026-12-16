@@ -192,6 +192,11 @@ Stated verbatim in every result as `DiscoveryResult.ranking_rule`:
 | `units-incomplete`, `units-unreadable` | the units check was skipped or some units could not be read | info |
 | `no-candidates` | no backend produced a candidate with finite validation error | serious |
 
+The two residual-pattern warnings (`autocorrelated-residuals`, `heteroscedasticity`) are
+not raised when the recommendation's validation RMSE is at most 1e-9 × sd(target): such
+residuals are rounding error of an exact fit and their pattern means nothing. The
+overfitting warning likewise needs a validation RMSE above 1e-6 × sd(target).
+
 ## Benchmark
 
 `src/usde/benchmarks/symbolic_recovery.py` runs D11 on nine seeded cases with known

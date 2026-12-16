@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "react-aria-components";
 import { fmt } from "../api";
+import { baseOption, Chart } from "../components/Chart";
+import { cssVar } from "../state";
 import { Check, Num, Pick, Segmented } from "../components/ui";
 import {
-  CANDIDATE_LABEL, U, cancelJob, engines, experiment, jobStatus, listDatasets, profileOf, submitJob, upload,
-  type Dataset, type DiscoveryResult, type EngineSpec, type Experiment, type JobStatus, type Profile,
+  CANDIDATE_LABEL, U, cancelJob, saveCandidate, simulateCandidate, engines, experiment, jobStatus, listDatasets, profileOf, submitJob, upload,
+  type CandidateModel, type Dataset, type DiscoveryResult, type Simulation, type EngineSpec, type Experiment, type JobStatus, type Profile,
 } from "../usde";
 
 const DONE = ["succeeded", "failed", "cancelled"];
@@ -26,6 +28,8 @@ export function Discover() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
+  const [sim, setSim] = useState<{ model: CandidateModel; x: string; xs: number[]; run: Simulation } | null>(null);
+  const [simBusy, setSimBusy] = useState<string | null>(null);
 
   const refresh = () => listDatasets().then(setDatasets).catch((e) => setError((e as Error).message));
   useEffect(() => {
@@ -100,6 +104,28 @@ export function Discover() {
       setJob({ id: r.id, status: r.status, progress: { fraction: 0, message: "queued" }, error: null });
     } catch (e) {
       setError((e as Error).message);
+    }
+  };
+
+  /** Store a candidate from this experiment and evaluate it across the range of its first input. */
+  const simulate = async (candidateId: string) => {
+    if (!done || !profile) return;
+    setError("");
+    setSimBusy(candidateId);
+    try {
+      const model = await saveCandidate(done.experiment.id, candidateId);
+      const cols = Object.fromEntries(profile.columns.map((c) => [c.name, c]));
+      const x = model.inputs[0];
+      if (!x) throw new Error("this equation has no input to vary");
+      const lo = cols[x]?.min ?? 0, hi = cols[x]?.max ?? 1;
+      const xs = Array.from({ length: 101 }, (_, i) => lo + (hi - lo) * i / 100);
+      const inputs: Record<string, number[]> = { [x]: xs };
+      for (const other of model.inputs.slice(1)) inputs[other] = xs.map(() => cols[other]?.median ?? 0);
+      setSim({ model, x, xs, run: await simulateCandidate(model.id, { inputs }) });
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setSimBusy(null);
     }
   };
 
@@ -204,7 +230,7 @@ export function Discover() {
           <div className="table-wrap">
             <table className="plain">
               <caption className="sr-only">Candidate equations, Pareto front first</caption>
-              <thead><tr><th scope="col">Equation</th><th scope="col">Complexity</th><th scope="col">Validation RMSE</th><th scope="col">Test RMSE</th><th scope="col">Method</th><th scope="col">Status</th></tr></thead>
+              <thead><tr><th scope="col">Equation</th><th scope="col">Complexity</th><th scope="col">Validation RMSE</th><th scope="col">Test RMSE</th><th scope="col">Method</th><th scope="col">Status</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
               <tbody>
                 {[...result.candidates].filter((c) => c.on_pareto_front).sort((a, b) => a.complexity - b.complexity).map((c) => (
                   <tr key={c.id} className={c.recommended ? "recommended" : undefined}>
@@ -214,12 +240,27 @@ export function Discover() {
                     <td>{fmt(c.metrics.rmse_test)}</td>
                     <td>{c.backend}</td>
                     <td><span className="badge warn">{CANDIDATE_LABEL}</span></td>
+                    <td><Button className="btn small" isDisabled={simBusy !== null} onPress={() => simulate(c.id)} aria-label={`Simulate ${c.lhs ?? target} = ${c.infix}`}>{simBusy === c.id ? "Working…" : "Simulate"}</Button></td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
           <p><a href={`${U}/experiments/${done.experiment.id}/report?format=html`} target="_blank" rel="noreferrer">Open the full report</a> · <a href={`${U}/experiments/${done.experiment.id}/report?format=md`} target="_blank" rel="noreferrer">Markdown</a></p>
+        </section>
+      )}
+      {sim && (
+        <section className="card" aria-labelledby="discover-sim">
+          <h3 id="discover-sim">Simulated candidate</h3>
+          <p><code>{Object.entries(sim.model.equations_text).map(([k, v]) => `${k} = ${v}`).join("; ")}</code> <span className="badge warn">{sim.model.label}</span></p>
+          {sim.model.inputs.length > 1 && <p className="small muted">Other inputs held at their medians: {sim.model.inputs.slice(1).join(", ")}.</p>}
+          <Chart deps={[sim.model.id]} label={`${sim.model.states[0]} against ${sim.x} from the candidate equation`}
+            build={() => ({ ...baseOption(), tooltip: { ...(baseOption().tooltip as object) },
+              xAxis: { ...(baseOption().xAxis as object), type: "value", name: sim.x },
+              yAxis: { ...(baseOption().yAxis as object), type: "value", name: sim.model.states[0] },
+              series: [{ type: "line", showSymbol: false, lineStyle: { width: 2, color: cssVar("--accent") }, data: sim.xs.map((x, i) => [x, sim.run.series[sim.model.states[0]!]![i]]) }] })}
+            table={{ head: [sim.x, sim.model.states[0]!], rows: sim.xs.map((x, i) => [fmt(x), fmt(sim.run.series[sim.model.states[0]!]![i] ?? NaN)]) }} />
+          <p className="small muted">Stored as <code>{sim.model.id}</code>. Simulating a candidate does not make it a UNDE model; see the candidate-models document for the manual promotion process.</p>
         </section>
       )}
     </div>

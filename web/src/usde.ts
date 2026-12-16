@@ -9,7 +9,8 @@ export interface DatasetVersion { version: string; created: string; filename: st
 export interface Dataset { id: string; name: string; description: string; created: string; versions: DatasetVersion[] }
 export interface Finding { code: string; severity: string; message: string; columns: string[] }
 export interface Recommendation { text: string; engine_id: string | null; available: boolean }
-export interface Profile { findings: Finding[]; recommendations: Recommendation[]; cannot_assess: string[]; not_run: string[]; markdown: string }
+export interface ColumnProfile { name: string; min: number | null; max: number | null; median: number | null }
+export interface Profile { columns: ColumnProfile[]; findings: Finding[]; recommendations: Recommendation[]; cannot_assess: string[]; not_run: string[]; markdown: string }
 export interface EngineSpec { id: string; name: string; package: string; status: string; summary: string; data_kinds: string[]; backends: string[]; status_reason: string }
 export interface Metrics { rmse_validation: number | null; rmse_test: number | null; r2_validation: number | null }
 export interface Candidate { id: string; infix: string; latex: string; lhs: string | null; complexity: number; metrics: Metrics; backend: string; on_pareto_front: boolean; recommended: boolean; selection_rate: number | null; evidence_status: string }
@@ -45,3 +46,8 @@ export const submitJob = (configuration: Configuration, name = "") => post<{ id:
 export const jobStatus = (id: string) => get<JobStatus>(`${U}/discovery/jobs/${id}`);
 export const cancelJob = (id: string) => post<JobStatus>(`${U}/discovery/jobs/${id}/cancel`, {});
 export const experiment = (id: string) => get<{ experiment: Experiment; result: DiscoveryResult | null }>(`${U}/experiments/${id}`);
+
+export interface CandidateModel { id: string; name: string; kind: string; states: string[]; inputs: string[]; label: string; equations_text: Record<string, string> }
+export interface Simulation { candidate: string; label: string; kind: string; t: number[]; series: Record<string, (number | null)[]>; success: boolean; message: string }
+export const saveCandidate = (experiment_id: string, candidate_id: string) => post<CandidateModel>(`${U}/candidates`, { experiment_id, candidate_id });
+export const simulateCandidate = (id: string, body: Record<string, unknown>) => post<Simulation>(`${U}/candidates/${id}/simulate`, body);

@@ -49,6 +49,15 @@ const check = (ok, what) => { if (!ok) throw new Error('check failed: ' + what);
   check(report.ok() && !(await report.text()).toLowerCase().includes('<script'), 'HTML report is served without scripts');
   await shot(page, 'discover-2-results.png');
 
+  // candidate simulation (WP2): store the recommended equation and evaluate it
+  await page.locator('tr.recommended').getByRole('button', { name: /^Simulate/ }).click();
+  await page.waitForSelector('text=Simulated candidate', { timeout: 60000 });
+  check(await page.locator('section', { hasText: 'Simulated candidate' }).getByText('candidate (not a verified UNDE model)').count() >= 1,
+    'simulated candidate carries the candidate label');
+  const cands = await (await page.request.get(BASE + '/api/usde/candidates')).json();
+  check(cands.length >= 1 && cands.every(c => c.evidence_status === 'candidate'), 'candidate stored with status candidate');
+  await shot(page, 'discover-3-simulated.png');
+
   check(errors.length === 0, 'no console errors' + (errors.length ? ': ' + errors.join(' | ') : ''));
   await browser.close();
   console.log('flow-discover: all checks passed');

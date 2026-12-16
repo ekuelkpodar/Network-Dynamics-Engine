@@ -22,6 +22,9 @@ app.add_typer(experiments_app, name="experiments")
 synthetic_app = typer.Typer(help="Synthetic datasets with known answers (ground truth kept apart).",
                             no_args_is_help=True)
 app.add_typer(synthetic_app, name="synthetic")
+candidates_app = typer.Typer(help="Candidate models (not verified UNDE models): list, show, add, simulate.",
+                             no_args_is_help=True)
+app.add_typer(candidates_app, name="candidates")
 
 DataDir = Annotated[Path | None, typer.Option("--data-dir", help="USDE data root. Default: $USDE_DATA_DIR, "
                                                                    "else $UNDE_DATA_DIR/usde, else ~/.unde/usde")]
@@ -339,6 +342,104 @@ def synthetic_generate(
     if man.graph_dataset:
         typer.echo(f"graph stored as dataset {man.graph_dataset}")
     typer.echo("ground truth kept in a separate manifest (not read by discovery engines)")
+
+
+# --------------------------------------------------------------- candidates
+def _kv(items: list[str] | None) -> dict[str, float]:
+    out: dict[str, float] = {}
+    for it in items or []:
+        k, sep, v = it.partition("=")
+        if not sep:
+            _fail(f"expected NAME=VALUE, got {it!r}")
+        try:
+            out[k.strip()] = float(v)
+        except ValueError:
+            _fail(f"{it!r}: value must be a number")
+    return out
+
+
+@candidates_app.command("list")
+def candidates_list(data_dir: DataDir = None) -> None:
+    """List stored candidates, newest first."""
+    from .candidates import CANDIDATE_LABEL, CandidateStore
+
+    for c in CandidateStore(_root(data_dir)).list():
+        typer.echo(f"{c.id}  {c.kind:12s} {c.name}  [{CANDIDATE_LABEL}]")
+
+
+@candidates_app.command("show")
+def candidates_show(cand_id: str, data_dir: DataDir = None) -> None:
+    """Show a candidate: its equations, parameters and source."""
+    from .candidates import CandidateNotFound, CandidateStore
+
+    try:
+        c = CandidateStore(_root(data_dir)).get(cand_id)
+    except (CandidateNotFound, ValueError) as e:
+        _fail(f"no candidate {e}")
+    typer.echo(f"{c.id}: {c.name}\nstatus: {c.label}\nkind: {c.kind}")
+    for k, v in c.describe().items():
+        typer.echo(f"  {k} = {v}")
+    for p in c.parameters:
+        typer.echo(f"  parameter {p.name} = {p.value}" + (f" [{p.low}, {p.high}]" if p.low is not None else ""))
+    if c.source_experiment:
+        typer.echo(f"source: experiment {c.source_experiment}")
+
+
+@candidates_app.command("add")
+def candidates_add(experiment_id: str, candidate: Annotated[str | None, typer.Option()] = None,
+                   name: Annotated[str, typer.Option()] = "", data_dir: DataDir = None) -> None:
+    """Store a candidate from an experiment (default: its recommended equation)."""
+    from .candidates import CandidateNotFound, CandidateStore
+    from .experiments import ExperimentNotFound, ExperimentStore
+
+    root = _root(data_dir)
+    try:
+        c = CandidateStore(root).from_experiment(ExperimentStore(root), experiment_id, candidate, name)
+    except (CandidateNotFound, ExperimentNotFound, ValueError) as e:
+        _fail(str(e))
+    typer.echo(f"{c.id}: {c.name} [{c.label}]")
+
+
+@candidates_app.command("simulate")
+def candidates_simulate(cand_id: str, t_end: Annotated[float, typer.Option()] = 10.0,
+                        n_points: Annotated[int, typer.Option()] = 201,
+                        y0: Annotated[list[str] | None, typer.Option("--y0", help="STATE=VALUE")] = None,
+                        param: Annotated[list[str] | None, typer.Option("--param", help="NAME=VALUE")] = None,
+                        graph_dataset: Annotated[str | None, typer.Option()] = None,
+                        output: Annotated[Path | None, typer.Option("--output", "-o", help="CSV file")] = None,
+                        data_dir: DataDir = None) -> None:
+    """Simulate an ode or network-ode candidate (the right-hand side is evaluated as a tree, never as code)."""
+    import numpy as np
+
+    from .candidates import CandidateNotFound, CandidateStore
+    from .datasets import DatasetStore
+    from .simulation.candidate import simulate_candidate
+    from .synthetic.generator import to_csv
+
+    root = _root(data_dir)
+    try:
+        c = CandidateStore(root).get(cand_id)
+        graph = DatasetStore(root / "datasets").load(graph_dataset).graph if graph_dataset else None
+        if c.kind == "algebraic":
+            _fail("an algebraic candidate is evaluated, not simulated: use the API or the Discover page")
+        tr = simulate_candidate(c, np.linspace(0.0, t_end, n_points), y0=_kv(y0), params=_kv(param), graph=graph)
+    except (CandidateNotFound, ValueError, KeyError) as e:
+        _fail(str(e))
+    cols: dict[str, np.ndarray] = {}
+    for k, v in tr.series.items():
+        if v.ndim == 1:
+            cols[k] = v
+        else:
+            for j in range(v.shape[1]):
+                cols[f"{k}_{j}"] = v[:, j]
+    data = to_csv(tr.t, cols)
+    if output is None:
+        typer.echo(data.decode(), nl=False)
+    else:
+        from .storage import atomic_write_bytes
+
+        atomic_write_bytes(output, data)
+        typer.echo(f"wrote {output} ({'ok' if tr.success else 'integration failed: ' + tr.message})")
 
 
 if __name__ == "__main__":  # pragma: no cover
