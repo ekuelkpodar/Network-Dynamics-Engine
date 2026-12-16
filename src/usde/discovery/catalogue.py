@@ -78,6 +78,9 @@ _STATUS: dict[str, tuple[EngineStatus, str]] = {
                            "ND2 foundation-model backend is an interface only (unavailable)."),
     "D15": ("implemented", "per-node sequential thresholding with survival scores, tested on graph diffusion "
                            "(several runs) and Kuramoto (Erdos-Renyi)."),
+    "D21": ("implemented", "four written rules over registry rows, ModelSpecs and the data profile; tested."),
+    "D22": ("implemented", "deterministic and stochastic calibration tested on synthetic epidemics (known network, "
+                           "mean-field, early-epidemic identifiability)."),
 }
 
 #: engine factories: capability id -> "module:attribute" of a zero-argument constructor
@@ -86,6 +89,8 @@ _FACTORIES: dict[str, str] = {
     "D12": "usde.discovery.dynamics.engine:SystemIdentificationEngine",
     "D14": "usde.discovery.network.dynamics:NetworkDynamicsEngine",
     "D15": "usde.discovery.network.reconstruction:NetworkReconstructionEngine",
+    "D21": "usde.inference.compatibility:CompatibilityEngine",
+    "D22": "usde.inference.calibration.engine:CalibrationEngine",
 }
 
 
