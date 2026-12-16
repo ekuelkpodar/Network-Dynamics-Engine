@@ -390,11 +390,12 @@ function DynamicsResults({ result, experimentId, busy, onSimulate }: { result: D
       {result.warnings.map((w, i) => <div key={i} className={`note ${w.severity === "error" ? "bad" : "warn"}`}><strong>{w.code}</strong>: {w.message}</div>)}
       <div className="table-wrap">
         <table className="plain">
-          <caption className="sr-only">Candidate equations; the recommended system first</caption>
-          <thead><tr><th scope="col">Equation</th><th scope="col">Terms</th><th scope="col">Validation error</th><th scope="col">Test error</th><th scope="col">Status</th></tr></thead>
+          <caption className="sr-only">Candidate equations, one row per state of each candidate system on the Pareto front; the recommended system first</caption>
+          <thead><tr><th scope="col">System</th><th scope="col">Equation</th><th scope="col">Terms (system)</th><th scope="col">Validation error</th><th scope="col">Test error</th><th scope="col">Status</th></tr></thead>
           <tbody>
             {[...rec, ...others].map((c) => (
               <tr key={c.id} className={c.recommended ? "recommended" : undefined}>
+                <td>{c.id.replace(/-[^-]+$/, "")}</td>
                 <td><code>{c.lhs ?? ""} = {c.infix}</code>{c.recommended && <span className="badge good">recommended</span>}</td>
                 <td>{c.complexity}</td>
                 <td>{fmt(c.metrics.rmse_validation)}</td>

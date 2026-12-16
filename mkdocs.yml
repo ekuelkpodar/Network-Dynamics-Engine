@@ -55,6 +55,7 @@ nav:
       - Architecture: USDE_ARCHITECTURE.md
       - Decisions: USDE_DECISIONS.md
       - Symbolic regression: SYMBOLIC_REGRESSION.md
+      - System identification: SYSTEM_IDENTIFICATION.md
       - Data ingestion: DATA_INGESTION.md
       - Data schemas: SCIENTIFIC_DATA_SCHEMAS.md
       - Scientific validation: SCIENTIFIC_VALIDATION.md

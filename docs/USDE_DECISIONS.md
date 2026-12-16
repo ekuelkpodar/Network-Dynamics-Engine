@@ -128,3 +128,31 @@ When the recommendation's validation RMSE is at most 1e-9 × sd(target), the
 autocorrelation and heteroscedasticity warnings are not raised (found in the browser
 test: noise-free quadratic data produced a heteroscedasticity warning about residuals
 of order 1e-15).
+
+## D-12 D12: support refinement next to thresholded least squares
+
+For each state D12 adds best-subset supports (exhaustive while a subset size has at
+most 3000 subsets, greedy beyond) to the supports from the STLSQ threshold path, and
+ranks all of them together by forward simulation of the validation block. Both
+backends use a ridge of 1e-6.
+
+* Alternatives: STLSQ alone with a validated threshold; PySINDy's default ridge 0.05.
+* Reason: SIR has S + I + R = 1, so a polynomial library with a constant is exactly
+  collinear and single-threshold STLSQ kept wrong terms; the default ridge 0.05 lost
+  Lotka–Volterra terms in testing.
+
+## D-13 The recommendation rule has an absolute slack
+
+D12 recommends the Pareto-front system with the fewest active terms whose validation
+error is at most (1 + 0.1) × best + 0.005.
+
+* Alternatives: relative tolerance only (as D11).
+* Reason: on noise-free Lorenz-63 the best error is near zero, and a relative
+  tolerance alone then picked an over-fitted system.
+
+## D-14 Benchmark data windows are stated, not tuned silently
+
+The dynamics benchmark runs every system over its reference window with the default
+D12 configuration. Any other setting (degree 3 for Van der Pol, the epidemic phase
+t_end 60 for SIR) is a separate row with the setting in its `config` column, so the
+default-configuration results stay visible, failures included.

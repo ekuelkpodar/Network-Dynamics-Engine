@@ -29,7 +29,12 @@ built), **blocked** (needs something unavailable).
 | UNDE-backed reference trajectories (`reference/unde_systems.py`) | implemented | `test_usde_reference.py` (Gompertz, Lorenz-96, SIR reproducible with seeds) |
 | synthetic data factory (`synthetic/`, `usde synthetic generate`) | implemented | `test_usde_synthetic.py` (degradations, determinism, graph stored separately, engines never open manifests) |
 | candidate models (`candidates.py`, `simulation/candidate.py`, `usde candidates`, `/api/usde/candidates`, Simulate on the Discover page) | implemented | `test_usde_candidates.py`; `web/e2e/flow-discover.cjs` (simulate step) |
-| capability catalogue D01–D40 | implemented as a list | only D11 has status `implemented`; all others are `proposed` |
+| derivative estimation (`derivatives/`: fd, Savitzky–Golay, smoothing spline, total variation) | implemented | `test_usde_derivatives.py` |
+| D12 system identification (`discovery/dynamics/`; backends `sindy` (PySINDy 2.1, MIT) and `builtin-stlsq`) | implemented | `test_usde_dynamics_recovery.py` (exact term sets of Lotka–Volterra and SIR at 1 % noise, seeds 0–2, default configuration, both backends; noise-free Lorenz-63), `test_usde_dynamics_engine.py` (warnings, refusals, determinism, cancellation, no access to manifests); `web/e2e/flow-dynamics.cjs`; benchmark in [BENCHMARKS_DISCOVERY.md](BENCHMARKS_DISCOVERY.md) |
+| D12 weak-form option | experimental | sindy backend, polynomial library and uniform grid only; tested on Lotka–Volterra only; no ensemble or support refinement |
+| D12 delay embedding (Takens) | implemented | `test_usde_dynamics_engine.py` |
+| `usde discover dynamics`, `usde bench --dynamics`, Dynamics mode on the Discover page | implemented | browser flow above; the benchmark file was produced by `usde bench --dynamics` |
+| capability catalogue D01–D40 | implemented as a list | D11 and D12 have status `implemented`; all others are `proposed` |
 
 ## Benchmarks
 
@@ -40,6 +45,12 @@ Failures are listed there with the rest.
 
 * The names of capability IDs other than those given in the task were assigned in
   this work (USDE decision D-3) and await confirmation.
+* D12 on Kermack–McKendrick SIR over the reference window (t_end 120): the validation
+  block lies in the settled tail, where a constant fits within the noise; D12 raises
+  `uninformative-validation` and does not recover the structure. On the epidemic phase
+  (t_end 60) it does; both are rows of the benchmark.
+* D12 at 1 % noise does not recover Lorenz-63 or Lorenz-96 exactly, and Van der Pol needs
+  degree 3 (not the default 2); see the benchmark.
 * Phases 1–2 were rebuilt from the written specification because the original patch
   was not available (USDE decision D-1).
 
@@ -51,3 +62,4 @@ Failures are listed there with the rest.
 | WP0 (Phases 1–2) | 145 passed | 886 passed, 487 deselected |
 | WP1 (reference systems, synthetic data) | 164 passed | 886 passed, 487 deselected |
 | WP2 (candidate models) | 172 passed | 886 passed, 487 deselected |
+| WP3 (derivatives, D12) | 216 passed | 886 passed, 487 deselected |

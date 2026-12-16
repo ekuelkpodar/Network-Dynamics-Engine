@@ -13,7 +13,10 @@ Grid (the full run):
   regular sampling, all states observed;
 * at 1 % noise, seeds 0, 1, 2: irregular sampling (random times), and one hidden state
   (the last state of the system left out of the data);
-* extra rows with a stated non-default setting (Van der Pol needs cubic terms: degree 3).
+* extra rows with a stated non-default setting (Van der Pol needs cubic terms: degree 3);
+* extra rows for SIR on the epidemic phase only (data window t_end 60 instead of the reference
+  120; the engine configuration is the default): over 120 the validation block lies in the
+  settled tail, where even dI/dt = 0 fits within the noise.
 
 Scores, per row:
 
@@ -72,10 +75,15 @@ class DynCase:
     irregular: bool = False
     hidden: bool = False
     options: dict[str, Any] = field(default_factory=dict)
+    #: a data window other than the reference system's own ``t_end`` (a property of the data, not of D12)
+    t_end: float | None = None
 
     @property
     def config(self) -> str:
-        return "default" if not self.options else ", ".join(f"{k}={v}" for k, v in sorted(self.options.items()))
+        parts = [f"{k}={v}" for k, v in sorted(self.options.items())]
+        if self.t_end is not None:
+            parts.append(f"data t_end={self.t_end:g}")
+        return ", ".join(parts) or "default"
 
     @property
     def sampling(self) -> str:
@@ -85,12 +93,15 @@ class DynCase:
 def cases(quick: bool = False) -> list[DynCase]:
     """The benchmark grid (module docstring). ``quick``: 1 % noise, seed 0, regular, full observation."""
     if quick:
-        return [DynCase(s, 0.01, 0) for s in SYSTEMS]
+        return [DynCase(s, 0.01, 0) for s in SYSTEMS] + [DynCase("km-sir", 0.01, 0, t_end=60.0)]
     out = [DynCase(s, nz, sd) for s in SYSTEMS for nz in NOISE_LEVELS for sd in SEEDS]
     # Lorenz-96 is produced on UNDE's regular grid only (the factory refuses irregular sampling)
     out += [DynCase(s, 0.01, sd, irregular=True) for s in SYSTEMS if s != "unde-lorenz96" for sd in SEEDS]
     out += [DynCase(s, 0.01, sd, hidden=True) for s in SYSTEMS if s != "logistic" for sd in SEEDS]
     out += [DynCase("van-der-pol", nz, sd, options={"degree": 3}) for nz in (0.0, 0.01) for sd in SEEDS]
+    # SIR over its reference window (t_end 120) spends the validation block in the settled tail; the same
+    # default engine configuration on the epidemic phase only (t_end 60):
+    out += [DynCase("km-sir", nz, sd, t_end=60.0) for nz in NOISE_LEVELS for sd in SEEDS]
     return out
 
 
@@ -156,10 +167,11 @@ def run_case(case: DynCase, root: Path, progress: Callable[[str], None] = lambda
     states, rhs, params = _states_and_truth(case)
     observe = states[:-1] if case.hidden else None
     spec = SyntheticSpec(system=case.system, n_samples=N_SAMPLES, noise=case.noise, irregular=case.irregular,
-                         observe=observe, seed=case.seed)
+                         observe=observe, seed=case.seed, t_end=case.t_end)
     ds_id = (f"bench-{case.system}-n{round(case.noise * 100)}-s{case.seed}-{case.sampling[:3]}"
              f"{'-hid' if case.hidden else ''}"
-             + "".join(f"-{k}{v}" for k, v in sorted(case.options.items())))
+             + "".join(f"-{k}{v}" for k, v in sorted(case.options.items()))
+             + (f"-t{case.t_end:g}" if case.t_end is not None else ""))
     store = DatasetStore(root / "datasets")
     generate(spec, dataset_id=ds_id, store=store)
     manifest = read_manifest(ds_id, root)  # ground truth: read by the benchmark only
@@ -225,7 +237,7 @@ def run_case(case: DynCase, root: Path, progress: Callable[[str], None] = lambda
         clean = us.lorenz96(8, 8.0, 10.0, N_SAMPLES, seed=case.seed)
     else:
         sysm = ref.get(case.system)
-        clean = ref.simulate(case.system, np.linspace(0.0, sysm.t_end, N_SAMPLES))
+        clean = ref.simulate(case.system, np.linspace(0.0, case.t_end or sysm.t_end, N_SAMPLES))
     y0 = {s: float(clean.series[s][0]) for s in observed}
     try:
         sim = simulate_candidate(model, clean.t, y0=y0)
