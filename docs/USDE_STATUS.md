@@ -34,8 +34,11 @@ built), **blocked** (needs something unavailable).
 | D12 system identification (`discovery/dynamics/`; backends `sindy` (PySINDy 2.1, MIT) and `builtin-stlsq`) | implemented | `test_usde_dynamics_recovery.py` (exact term sets of Lotka–Volterra and SIR at 1 % noise, seeds 0–2, default configuration, both backends; noise-free Lorenz-63), `test_usde_dynamics_engine.py` (warnings, refusals, determinism, cancellation, no access to manifests); `web/e2e/flow-dynamics.cjs`; benchmark in [BENCHMARKS_DISCOVERY.md](BENCHMARKS_DISCOVERY.md) |
 | D12 weak-form option | experimental | sindy backend, polynomial library and uniform grid only; tested on Lotka–Volterra only; no ensemble or support refinement |
 | D12 delay embedding (Takens) | implemented | `test_usde_dynamics_engine.py` |
+| D14 network dynamics discovery (`discovery/network/dynamics.py`; known network, unknown f and g) | implemented | `test_usde_network_d14.py` (graph diffusion: only `x_j - x_i`, coefficient within 2 %; Kuramoto: only `sin(theta_j - theta_i)`, K within 2 %, per-node constants within 0.02; refusals, determinism, cancellation); benchmark in [BENCHMARKS_DISCOVERY.md](BENCHMARKS_DISCOVERY.md) |
+| D15 network reconstruction (`discovery/network/reconstruction.py`; known dynamics form, unknown network) | implemented | `test_usde_network_d15.py` (diffusion: recall 1, precision ≥ 0.9; Kuramoto: PR-AUC ≥ 0.9; inferred edges carry evidence status `inferred` and never touch the observed graph dataset; a single linear trajectory is flagged `non-identifiable`) |
+| ND2 adapter (`discovery/network/nd2.py`) | proposed (interface only) | reports `unavailable` without a checkpoint (`USDE_ND2_CHECKPOINT`); no checkpoint was downloaded (needs the owner's approval); test checks it never downloads |
 | `usde discover dynamics`, `usde bench --dynamics`, Dynamics mode on the Discover page | implemented | browser flow above; the benchmark file was produced by `usde bench --dynamics` |
-| capability catalogue D01–D40 | implemented as a list | D11 and D12 have status `implemented`; all others are `proposed` |
+| capability catalogue D01–D40 | implemented as a list | D11, D12, D14, D15 have status `implemented`; all others are `proposed` |
 
 ## Benchmarks
 
@@ -52,6 +55,11 @@ Failures are listed there with the rest.
   (t_end 60) it does; both are rows of the benchmark.
 * D12 at 1 % noise does not recover Lorenz-63 or Lorenz-96 exactly, and Van der Pol needs
   degree 3 (not the default 2); see the benchmark.
+* Network reconstruction from one trajectory of a linear network (diffusion) is not
+  identifiable; D15 warns `non-identifiable`, and the benchmark uses several runs from
+  independent starts (see [NETWORK_DISCOVERY.md](NETWORK_DISCOVERY.md)).
+* D14 with per-node constants assumes the node order of the time series; simulating
+  such a candidate through the API with a graph dataset in UNDE's order can mismatch them.
 * Phases 1–2 were rebuilt from the written specification because the original patch
   was not available (USDE decision D-1).
 
@@ -64,3 +72,5 @@ Failures are listed there with the rest.
 | WP1 (reference systems, synthetic data) | 164 passed | 886 passed, 487 deselected |
 | WP2 (candidate models) | 172 passed | 886 passed, 487 deselected |
 | WP3 (derivatives, D12) | 216 passed | 886 passed, 487 deselected |
+| WP5 (PySR) | 216 passed, 2 skipped (marker `pysr`); `-m pysr`: 2 passed | not re-run (no UNDE change) |
+| WP6 (D14, D15) | 242 passed, 2 skipped (`pysr`) | 886 passed, 487 deselected |

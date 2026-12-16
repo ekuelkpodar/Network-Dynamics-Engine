@@ -178,3 +178,14 @@ started; each go/no-go decision will be a new entry here.
 * Alternatives: build them as work packages now.
 * Reason: none has evidence yet that it beats a simpler baseline, and two need
   downloads or compute that require the owner's approval.
+
+## D-17 Network discovery uses several trajectories; inferred edges are a separate record
+
+D14 and D15 accept several stacked runs (option `trajectory_column`), and the network
+benchmark uses several runs from independent starts on the same graph. Inferred edges
+are `InferredEdge` records with evidence status `inferred` (a literal type), method,
+score and assumptions, kept in the result and never written into a graph dataset.
+
+* Alternatives: one long trajectory; writing inferred edges into a graph dataset.
+* Reason: on one trajectory of graph diffusion the coupling columns were singular even
+  with exact derivatives; and an inferred edge must never be mistaken for an observed one.
