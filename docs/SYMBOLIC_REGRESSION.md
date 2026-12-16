@@ -215,6 +215,41 @@ Results are printed as a Markdown table; none are copied into this document by h
 
 ## Enabling PySR
 
-Set the environment variable `USDE_ENABLE_PYSR=1` (and install PySR and Julia).
-Until then the `pysr` backend reports status `unavailable` with the reason.
-<!-- A later step fills in installation and verification details. -->
+PySR searches in Julia. It is an optional extra (`unde[pysr]`) and stays off until
+`USDE_ENABLE_PYSR=1` is set; until then the `pysr` backend reports status
+`unavailable` with the reason, and nothing imports `pysr` (its first import installs
+Julia packages).
+
+### In a container
+
+`Dockerfile.usde` builds an image with Python 3.13, uv, Julia (installed with juliaup,
+version pinned by the build argument `JULIA_VERSION`) and `unde[usde,pysr]`. The build
+runs `python -c "import pysr"`, so PySR's Julia packages are inside the image:
+
+```sh
+docker build -f Dockerfile.usde -t unde-usde .
+docker run --rm unde-usde uv run pytest tests/usde -m pysr -o addopts=""
+```
+
+The workflow `.github/workflows/usde-pysr.yml` does the same on GitHub Actions, by hand
+(`workflow_dispatch`) and weekly.
+
+### On your own machine
+
+```sh
+curl -fsSL https://install.julialang.org | sh      # juliaup
+juliaup add release                                # or a pinned version, e.g. juliaup add 1.11.9
+uv sync --extra usde --extra pysr
+export PYTHON_JULIAPKG_EXE="$(which julia)"        # use this Julia, do not download another
+uv run python -c "import pysr"                     # first import: installs SymbolicRegression.jl
+export USDE_ENABLE_PYSR=1
+uv run pytest tests/usde -m pysr -o addopts=""     # the integration test
+```
+
+### The integration test
+
+`tests/usde/test_usde_pysr_integration.py` (marker `pysr`, excluded from the default run
+by `tests/usde/conftest.py`) runs D11 with the PySR backend alone on `y = 2.5 x² − 1`
+and requires the recommended equation to have that structure, with values within 1 %.
+Whether it has been run, and with which versions, is recorded in
+[USDE_STATUS.md](USDE_STATUS.md); the backend is `implemented` only if it passed.

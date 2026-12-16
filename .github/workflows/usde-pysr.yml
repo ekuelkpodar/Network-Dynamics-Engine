@@ -1,0 +1,24 @@
+# USDE PySR integration test: builds Dockerfile.usde (Julia + PySR) and runs the tests
+# marked `pysr`, which the default test run skips. Manual, and weekly on Monday.
+name: usde-pysr
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 4 * * 1"
+
+permissions:
+  contents: read
+
+jobs:
+  pysr:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the USDE image (Julia, PySR)
+        run: docker build -f Dockerfile.usde -t unde-usde .
+      - name: PySR is importable
+        run: docker run --rm unde-usde uv run python -c "import pysr; print(pysr.__version__)"
+      - name: PySR integration tests
+        run: docker run --rm unde-usde uv run pytest tests/usde -m pysr -o addopts="" -v
