@@ -76,6 +76,11 @@ def test_usde_calibration_engine_through_an_experiment(tmp_path: Path) -> None:
     assert [c.lhs for c in res.candidates] == ["S", "I", "R"]
     assert res.recommended_id == "cal-001" and all(c.evidence_status == "candidate" for c in res.candidates)
     assert res.candidates[0].parameters and res.candidates[0].metrics.n_test > 0
+    # residuals on the fitting block (MVP item 14)
+    r = res.candidates[0].residuals
+    assert r is not None and r.lag1_autocorrelation is not None and r.shapiro_p is not None
+    assert any("fitting block" in n for n in r.notes)
+    assert "residuals_fit" in res.details["forecast"]["columns"]["cases"]
 
 
 def test_usde_calibration_engine_compatibility(tmp_path: Path) -> None:

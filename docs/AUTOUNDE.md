@@ -198,6 +198,13 @@ Options: `model`, `network`, `graph_args`, `n_nodes`, `mean_degree`, `observed`,
 root is the experiment store's own; an option `data_root` that names another directory
 is refused (USDE decision D-18).
 
+## Residuals
+
+Every D22 result carries residual diagnostics (observed minus expected value) on the
+fitting block: Shapiro–Wilk p, lag-1 autocorrelation and the Spearman correlation of
+|residual| with the expected value. With Poisson or negative-binomial noise the spread
+grows with the expected value by design, so that correlation is expected there.
+
 ## Demos (tests with known answers)
 
 `usde.inference.demos` generates synthetic data with a known truth, stores it like an

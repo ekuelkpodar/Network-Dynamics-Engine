@@ -33,6 +33,7 @@ from ...schemas import (
     DiscoveryResult,
     DiscoveryWarning,
     Metrics,
+    ResidualDiagnostics,
     ResourceEstimate,
 )
 from ..compatibility import data_root_option
@@ -342,8 +343,15 @@ class CalibrationEngine:
                           extra={"nll_train": result.objective_value,
                                  "predictive_coverage_held_out": result.predictive.get("coverage"),
                                  "relative_rmse_test": fe.get("relative_rmse")})
+        res_fit = result.forecast.get("residuals_fit")
+        residuals = ResidualDiagnostics.model_validate(res_fit) if res_fit else None
+        if residuals is not None:
+            residuals.notes.append(
+                "observed minus expected value on the fitting block of the first observed column; with Poisson or "
+                "negative-binomial noise the spread grows with the expected value by design")
         for c in cand:
             c.metrics = metrics
+            c.residuals = residuals
         return DiscoveryResult(
             engine_id=ENGINE_ID, configuration=config, candidates=cand,
             recommended_id=cand[0].id if cand else None, ranking_rule=RANKING_RULE,

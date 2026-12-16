@@ -59,6 +59,7 @@ from ...observation import (
     with_values,
 )
 from ...schemas import Num, ParameterEstimate, Record
+from ...validation.residuals import residual_diagnostics
 from .models import CalibrationModel
 
 FloatArray = NDArray[np.float64]
@@ -738,8 +739,10 @@ def _finish(obj: _Objective, model: CalibrationModel, series: Sequence[ObservedS
             denom = float(np.mean(np.abs(yt[ok])))
             err.update(rmse=rmse, mae=float(np.mean(np.abs(yt[ok] - mt[ok]))),
                        relative_rmse=rmse / denom if denom > 0 else None)
+        diag = residual_diagnostics(s.y[~mask] - mu_all[~mask], mu_all[~mask], ordered=True)
         fc_cols[s.column] = {"t": s.t[mask].tolist(), "observed": _list(yt), "predicted": _list(mt), "error": err,
-                             "fitted": _list(mu_all[~mask])}
+                             "fitted": _list(mu_all[~mask]),
+                             "residuals_fit": diag.model_dump(mode="json")}
     first = series[0].column
     forecast = {**fc_cols[first], "column": first, "columns": fc_cols, "t_split": t_split,
                 "policy": "blocked split: fitted on observations up to t_split, the rest predicted with the "
