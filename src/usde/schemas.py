@@ -149,7 +149,8 @@ class ResourceEstimate(Record):
     notes: list[str] = Field(default_factory=list)
 
 
-Task = Literal["symbolic-regression", "dynamics", "calibration", "model-selection", "network"]
+Task = Literal["symbolic-regression", "dynamics", "calibration", "model-selection", "network",
+               "network-reconstruction", "network-dynamics"]
 SplitKind = Literal["random", "blocked", "extrapolate"]
 
 
@@ -291,3 +292,30 @@ class Experiment(Record):
     error: str | None = None
     provenance: ExperimentProvenance | None = None
     rerun_of: str | None = None
+
+
+# ------------------------------------------------------------ network inference
+
+EdgeEvidenceStatus = Literal["inferred"]
+
+
+class InferredEdge(Record):
+    """A link inferred from node time series (D15), kept apart from observed edges.
+
+    An inferred edge is a *statement about data under assumptions*, never an observed
+    link: ``evidence_status`` is always ``"inferred"`` and ``assumptions`` lists what the
+    inference took for granted (the dynamics form, full observation, additive pairwise
+    coupling, ...). ``source`` influences ``target``: the edge is the coefficient of
+    ``g(x_target, x_source)`` in the equation of ``target``.
+    """
+
+    source: str
+    target: str
+    #: ranking statistic (higher means stronger evidence); see the engine's docs for its definition
+    score: Num = None
+    #: estimated coupling weight (the regression coefficient of the coupling column)
+    weight: Num = None
+    directed: bool = True
+    evidence_status: EdgeEvidenceStatus = "inferred"
+    method: str
+    assumptions: list[str] = Field(default_factory=list)

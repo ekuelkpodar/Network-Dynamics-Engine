@@ -74,12 +74,18 @@ _STATUS: dict[str, tuple[EngineStatus, str]] = {
     "D11": ("implemented", "templates, sparse and gplearn backends tested; PySR backend tested by the pysr integration test (needs Julia)."),
     "D12": ("implemented", "PySINDy and built-in STLSQ backends tested on Lotka-Volterra, SIR and Lorenz-63; "
                            "weak form experimental."),
+    "D14": ("implemented", "built-in STLSQ on a known graph, tested on graph diffusion and Kuramoto (Erdos-Renyi); "
+                           "ND2 foundation-model backend is an interface only (unavailable)."),
+    "D15": ("implemented", "per-node sequential thresholding with survival scores, tested on graph diffusion "
+                           "(several runs) and Kuramoto (Erdos-Renyi)."),
 }
 
 #: engine factories: capability id -> "module:attribute" of a zero-argument constructor
 _FACTORIES: dict[str, str] = {
     "D11": "usde.discovery.symbolic.engine:SymbolicRegressionEngine",
     "D12": "usde.discovery.dynamics.engine:SystemIdentificationEngine",
+    "D14": "usde.discovery.network.dynamics:NetworkDynamicsEngine",
+    "D15": "usde.discovery.network.reconstruction:NetworkReconstructionEngine",
 }
 
 
