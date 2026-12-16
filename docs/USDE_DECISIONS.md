@@ -294,10 +294,14 @@ tested patterns, not a model: nothing is added to UNDE's registry, and capabilit
   into a distance of 3e7 (seen in development).
 * **Determinism.** Every random step takes `seed`. Integers are equal and floats agree to
   relative 1e-9 across runs and across 1 and 4 BLAS threads (tested in subprocesses).
-* **Time.** With defaults and one BLAS thread, about 1e5 edges take 75 s (BA, 20,000
-  nodes, m = 5: heat trace 52 s, nulls 12 s, 4-node graphlets over budget) and 138 s (ER,
-  mean degree 10: nulls with graphlets 70 s, heat trace 63 s). The stated limit, checked
-  by a `slow` test, is **300 s for 1e5 edges**.
+* **Time.** With defaults and one BLAS thread, graphs with about 1e5 edges took the following
+  in the benchmark (seeds 0–2, [BENCHMARKS_DISCOVERY.md](BENCHMARKS_DISCOVERY.md)):
+  * BA with 20,000 nodes and m = 5: 71–86 s, mostly the heat trace (49–61 s); the 4-node
+    graphlets are over budget.
+  * ER with mean degree 10: 120–141 s, of which the nulls with graphlets take 63–71 s and the
+    heat trace 53–62 s.
+
+  The stated limit, checked by a `slow` test, is **300 s for 1e5 edges**.
 * **Cache.** `GET /api/usde/datasets/{id}/fingerprint` and `usde dataset fingerprint` store
   results under `<data root>/fingerprints/<dataset version>-<settings hash>.json`. The hash
   includes `FINGERPRINT_VERSION`. A file that does not validate is recomputed.

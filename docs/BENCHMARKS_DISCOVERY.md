@@ -426,3 +426,50 @@ Scores:
 | D14 | unde-kuramoto | barabasi_albert | 30 | 0.01 | 1 | 6 | n/a | n/a | n/a | n/a | n/a | n/a | n/a | yes | - | sin(theta_j - theta_i) | 0.000363 | 0.0112 | 0.00349 |  | 0.64 | n/a |
 | D15 | unde-kuramoto | barabasi_albert | 30 | 0.01 | 2 | 6 | 1 | 1 | 1 | 1 | 114 | 114 | 0.318 | n/a | n/a | n/a | n/a | n/a | n/a | inferred-not-observed, partial-observation | 1.59 | n/a |
 | D14 | unde-kuramoto | barabasi_albert | 30 | 0.01 | 2 | 6 | n/a | n/a | n/a | n/a | n/a | n/a | n/a | yes | - | sin(theta_j - theta_i) | 0.000919 | 0.0259 | 0.00421 |  | 0.67 | n/a |
+
+## Structure fingerprint (WP-S1)
+
+This section was generated separately, by `usde bench --fingerprint --no-symbolic` on 2026-12-16 (git commit `242160942abf`, Python 3.13.18, Linux-6.18.44-fc-v2641-x86_64-with-glibc2.39). Every number below comes from that run; nothing is typed by hand.
+
+Two parts. First, the fingerprint of graphs whose patterns have closed forms (ring,
+periodic square lattice, complete graph, star) is compared with those forms: spectral
+radius, algebraic connectivity, clustering, diameter, mean shortest path, maximum core,
+triangle counts and the NetLSD heat trace. A check passes when the value agrees to a
+relative 1e-9 (absolute 1e-9 near zero). Second, the fingerprint is computed with default
+settings (20 rewired nulls, 100 bootstrap samples, NetLSD with 150 eigenvalues from each
+end above 2,000 nodes) on seeded Erdős–Rényi (mean degree 10) and Barabási–Albert
+(``m = 5``) graphs with about 1e3, 1e4 and 1e5 edges, seeds 0–2, and the time of each part
+is reported, with the degree-tail verdict and any part that was not run. Times are wall
+clock on one machine with ``OPENBLAS_NUM_THREADS`` as set by the caller.
+
+### Closed-form checks
+
+| graph | nodes | edges | checks passed | failed |
+|---|---|---|---|---|
+| ring | 50 | 50 | 12/12 | — |
+| lattice | 100 | 200 | 11/11 | — |
+| complete | 20 | 190 | 14/14 | — |
+| star | 30 | 29 | 12/12 | — |
+
+### Timings (seconds, default settings)
+
+| graph | seed | nodes | edges | degree | spectral | heat_trace | local | paths | communities | nulls | total | degree-tail verdict (alpha) | not run |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Erdős–Rényi <k>=10 | 0 | 200 | 1000 | 0.65 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.55 | 1.22 | power law not ruled out; not distinguishable from: lognormal, exponential, truncated_power_law (7.12) | — |
+| Erdős–Rényi <k>=10 | 1 | 200 | 1000 | 0.70 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.53 | 1.24 | power law not ruled out; not distinguishable from: lognormal, exponential, truncated_power_law (9.51) | — |
+| Erdős–Rényi <k>=10 | 2 | 200 | 1000 | 0.47 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.59 | 1.07 | ruled out (p < 0.1) (6.24) | — |
+| Barabási–Albert m=5 | 0 | 200 | 985 | 0.84 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 1.11 | 1.96 | alternative preferred: truncated_power_law (2.69) | — |
+| Barabási–Albert m=5 | 1 | 200 | 985 | 1.06 | 0.01 | 0.00 | 0.00 | 0.00 | 0.00 | 1.13 | 2.21 | alternative preferred: truncated_power_law (2.65) | — |
+| Barabási–Albert m=5 | 2 | 200 | 985 | 0.73 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 1.00 | 1.75 | alternative preferred: truncated_power_law (2.67) | — |
+| Erdős–Rényi <k>=10 | 0 | 2000 | 10000 | 0.69 | 0.07 | 0.74 | 0.00 | 0.09 | 0.03 | 5.52 | 7.14 | power law not ruled out; not distinguishable from: lognormal, exponential, truncated_power_law (12.60) | — |
+| Erdős–Rényi <k>=10 | 1 | 2000 | 10000 | 0.70 | 0.07 | 0.81 | 0.00 | 0.11 | 0.04 | 5.50 | 7.23 | power law not ruled out; not distinguishable from: lognormal, exponential, truncated_power_law (14.65) | — |
+| Erdős–Rényi <k>=10 | 2 | 2000 | 10000 | 0.78 | 0.10 | 0.77 | 0.00 | 0.09 | 0.06 | 5.40 | 7.20 | power law not ruled out; not distinguishable from: lognormal, exponential, truncated_power_law (17.71) | — |
+| Barabási–Albert m=5 | 0 | 2000 | 9985 | 1.72 | 0.22 | 0.75 | 0.00 | 0.10 | 0.10 | 36.00 | 38.90 | power law not ruled out; not distinguishable from: lognormal, truncated_power_law (3.07) | — |
+| Barabási–Albert m=5 | 1 | 2000 | 9985 | 2.28 | 0.26 | 0.77 | 0.00 | 0.09 | 0.05 | 39.90 | 43.36 | alternative preferred: truncated_power_law (2.80) | — |
+| Barabási–Albert m=5 | 2 | 2000 | 9985 | 2.60 | 0.26 | 0.79 | 0.00 | 0.09 | 0.04 | 40.41 | 44.19 | alternative preferred: truncated_power_law (2.78) | — |
+| Erdős–Rényi <k>=10 | 0 | 20000 | 100000 | 1.53 | 1.12 | 60.71 | 0.05 | 1.33 | 1.51 | 65.16 | 131.50 | alternative preferred: lognormal (30.00) | — |
+| Erdős–Rényi <k>=10 | 1 | 20000 | 100000 | 1.10 | 0.61 | 52.77 | 0.03 | 1.22 | 1.53 | 62.78 | 120.10 | power law not ruled out; not distinguishable from: lognormal, exponential, truncated_power_law (14.65) | — |
+| Erdős–Rényi <k>=10 | 2 | 20000 | 100000 | 1.12 | 1.50 | 62.26 | 0.04 | 1.55 | 2.99 | 71.05 | 140.57 | alternative preferred: truncated_power_law (13.27) | — |
+| Barabási–Albert m=5 | 0 | 20000 | 99985 | 8.65 | 2.90 | 61.30 | 0.02 | 1.18 | 0.76 | 11.25 | 86.12 | alternative preferred: truncated_power_law (2.92) | 4-node graphlets |
+| Barabási–Albert m=5 | 1 | 20000 | 99985 | 4.76 | 2.83 | 54.12 | 0.02 | 1.20 | 1.69 | 11.23 | 75.90 | power law not ruled out; not distinguishable from: lognormal, truncated_power_law (3.08) | 4-node graphlets |
+| Barabási–Albert m=5 | 2 | 20000 | 99985 | 5.07 | 1.97 | 49.45 | 0.03 | 1.22 | 1.80 | 11.05 | 70.63 | power law not ruled out; not distinguishable from: lognormal, truncated_power_law (3.03) | 4-node graphlets |

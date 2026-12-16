@@ -185,6 +185,26 @@ D15 lists full observation among every edge's assumptions, because an unobserved
 node's influence is attributed to observed nodes that correlate with it (spurious
 edges).
 
+## Structure fingerprint (WP-S1)
+
+Before any structure model is proposed, a graph's structure is summarised as a set of
+tested patterns: `usde.structure.compute_fingerprint` (USDE decision D-21). It covers:
+
+* a degree-tail test: the power law against lognormal, exponential and truncated power
+  law, with a stated verdict rule;
+* triad and graphlet significance profiles against seeded degree-preserving nulls;
+* the NetLSD heat trace;
+* the spectral radius, spectral gap and algebraic connectivity;
+* the clustering spectrum C(k), assortativity, k-cores and the normalised rich club;
+* sampled shortest paths;
+* Louvain modularity.
+
+`fingerprint_distance` compares two fingerprints, with each pattern scaled by the spread
+of an ensemble. Nothing here proposes a model: structure model selection (D16) is
+WP-S3, and D16 stays `proposed`. Use it from the command line with
+`usde dataset fingerprint ID`, or over HTTP with
+`GET /api/usde/datasets/{id}/fingerprint`.
+
 ## Evidence statuses
 
 - D14: candidate models and equations have `evidence_status = "candidate"` (as D11 and

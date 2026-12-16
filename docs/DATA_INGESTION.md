@@ -142,3 +142,12 @@ measure; for networks density, components, degrees, clustering, assortativity an
 communities (igraph `community_multilevel`, vertex order seeded from `seed`). Recommendations
 name the engine that would act on them and are marked available only when that engine's
 catalogue status is `implemented`. `DataProfile.to_markdown()` renders a report.
+
+For network datasets `usde dataset profile` also prints the **structure fingerprint**
+(`usde.structure`, USDE decision D-21): degree-tail tests, triad and graphlet significance
+profiles against degree-preserving nulls, the NetLSD heat trace, spectral, clustering,
+k-core, rich-club, path and community patterns. `--no-fingerprint` skips it and `--n-null N`
+sets the number of nulls. `usde dataset fingerprint ID [--json]` and
+`GET /api/usde/datasets/{id}/fingerprint?version=&seed=&n_null=` return the record alone.
+Results are cached per dataset version and settings under `<data root>/fingerprints/`.
+Table data get 422 or an error: a fingerprint needs a graph.
