@@ -25,6 +25,9 @@ built), **blocked** (needs something unavailable).
 | HTTP API (`api.py`, mounted at `/api/usde`) | implemented | `test_usde_api.py`, which also checks `/api/meta` still reports 323 models |
 | command line (`usde`) | implemented | `usde engines list`, `usde bench` were run to produce the benchmark file |
 | web: Discover section | implemented | `web/e2e/flow-discover.cjs` run in Chromium against `unde serve` |
+| USDE reference systems (`reference/`) | implemented | `test_usde_reference.py` (exact properties; agreement with UNDE's Kuramoto) |
+| UNDE-backed reference trajectories (`reference/unde_systems.py`) | implemented | `test_usde_reference.py` (Gompertz, Lorenz-96, SIR reproducible with seeds) |
+| synthetic data factory (`synthetic/`, `usde synthetic generate`) | implemented | `test_usde_synthetic.py` (degradations, determinism, graph stored separately, engines never open manifests) |
 | capability catalogue D01–D40 | implemented as a list | only D11 has status `implemented`; all others are `proposed` |
 
 ## Benchmarks
@@ -45,3 +48,4 @@ Failures are listed there with the rest.
 |---|---|---|
 | before USDE | no `tests/usde` | 886 passed, 487 deselected |
 | WP0 (Phases 1–2) | 145 passed | 886 passed, 487 deselected |
+| WP1 (reference systems, synthetic data) | 164 passed | 886 passed, 487 deselected |

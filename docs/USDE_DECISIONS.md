@@ -76,3 +76,36 @@ stored under their SHA-256 and re-hashed on load.
 
 * Alternatives: trust files on disk.
 * Reason: reports must not silently present results that were edited after the run.
+
+## D-7 Logistic growth is a USDE reference system, not UNDE's Bass model with p = 0
+
+The task suggested reusing UNDE's Bass model (PM-024) with p = 0 for logistic growth
+if its bounds allow. They do (p ≥ 0), but UNDE starts Bass at F(0) = 0 with no way to
+set another start, and with p = 0 the solution stays at 0.
+
+* Alternatives: change UNDE's Bass model to accept a start (changes a verified model).
+* Reason: UNDE models are not changed by USDE; the logistic system is written as a
+  USDE reference system and tested against its closed form.
+
+## D-8 Full trajectories of UNDE models that record only summaries
+
+UNDE's Lorenz-96 (PM-275) records site summaries, and its Kuramoto model (PM-058)
+records phases only at the end of a run. Discovery needs every state over time.
+Lorenz-96 is integrated with UNDE's own tendency function; Kuramoto is run as
+consecutive UNDE runs, each starting from the previous end state, with the natural
+frequencies given explicitly.
+
+* Alternatives: add per-step recording to UNDE (changes UNDE); write the equations
+  again in USDE only (no longer tests against UNDE's code).
+* Reason: reuses UNDE's code unchanged. The Kuramoto construction is checked against
+  an independent USDE network-ode integration (agreement better than 1e-6).
+
+## D-9 Synthetic ground truth lives outside the dataset store
+
+The manifest with the true equations and parameters is written to
+`<data root>/synthetic/manifests/`, not to the dataset's metadata, so that nothing
+that loads a dataset can see it. Network graphs are stored as a separate, visible
+dataset because they are an input in the known-network tasks.
+
+* Alternatives: a hidden field in the dataset record.
+* Reason: a separate directory makes "engines never read it" checkable by a test.

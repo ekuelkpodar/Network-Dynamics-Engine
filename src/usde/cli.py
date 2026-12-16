@@ -19,6 +19,9 @@ app.add_typer(dataset_app, name="dataset")
 app.add_typer(engines_app, name="engines")
 app.add_typer(discover_app, name="discover")
 app.add_typer(experiments_app, name="experiments")
+synthetic_app = typer.Typer(help="Synthetic datasets with known answers (ground truth kept apart).",
+                            no_args_is_help=True)
+app.add_typer(synthetic_app, name="synthetic")
 
 DataDir = Annotated[Path | None, typer.Option("--data-dir", help="USDE data root. Default: $USDE_DATA_DIR, "
                                                                    "else $UNDE_DATA_DIR/usde, else ~/.unde/usde")]
@@ -275,6 +278,67 @@ def bench(quick: Annotated[bool, typer.Option(help="Fewer cases and smaller sear
         typer.echo(f"wrote {output}")
     else:
         typer.echo(md)
+
+
+# ---------------------------------------------------------------- synthetic
+@synthetic_app.command("systems")
+def synthetic_systems() -> None:
+    """List the systems the factory can simulate."""
+    from .reference import SYSTEMS
+    from .synthetic.generator import UNDE_SYSTEMS
+
+    for s in SYSTEMS.values():
+        typer.echo(f"{s.id:18s} USDE reference system ({s.kind}): {s.name}")
+    for k in UNDE_SYSTEMS:
+        typer.echo(f"{k:18s} simulated by UNDE")
+
+
+@synthetic_app.command("generate")
+def synthetic_generate(
+        system: Annotated[str, typer.Option(help="see `usde synthetic systems`")],
+        dataset_id: Annotated[str, typer.Option("--id", help="id of the new dataset")],
+        param: Annotated[list[str] | None, typer.Option("--param", help="NAME=VALUE, repeatable")] = None,
+        n_samples: Annotated[int, typer.Option()] = 201,
+        t_end: Annotated[float | None, typer.Option()] = None,
+        noise: Annotated[float, typer.Option(help="noise sd as a fraction of each column's sd")] = 0.0,
+        noise_kind: Annotated[str, typer.Option(help="additive or multiplicative")] = "additive",
+        irregular: Annotated[bool, typer.Option(help="sample at random times")] = False,
+        missing: Annotated[float, typer.Option(help="fraction of values removed")] = 0.0,
+        observe: Annotated[list[str] | None, typer.Option("--observe", help="keep only these states")] = None,
+        graph: Annotated[str | None, typer.Option(help="UNDE generator: ring, complete, erdos_renyi, "
+                                                       "barabasi_albert, watts_strogatz, random_regular")] = None,
+        nodes: Annotated[int, typer.Option()] = 30,
+        graph_arg: Annotated[list[str] | None, typer.Option("--graph-arg", help="NAME=VALUE, repeatable")] = None,
+        seed: Annotated[int, typer.Option()] = 0,
+        data_dir: DataDir = None) -> None:
+    """Simulate a system, degrade it as asked, store it as a dataset; the ground truth goes to a manifest."""
+    from .synthetic import GraphRecipe, SyntheticSpec, generate
+
+    def pairs(items: list[str] | None) -> dict[str, float]:
+        out: dict[str, float] = {}
+        for it in items or []:
+            k, sep, v = it.partition("=")
+            if not sep:
+                _fail(f"expected NAME=VALUE, got {it!r}")
+            try:
+                out[k.strip()] = float(v)
+            except ValueError:
+                _fail(f"{it!r}: value must be a number")
+        return out
+
+    try:
+        spec = SyntheticSpec(system=system, params=pairs(param), n_samples=n_samples, t_end=t_end, noise=noise,
+                             noise_kind=noise_kind, irregular=irregular, missing=missing,
+                             observe=list(observe) if observe else None, seed=seed,
+                             graph=GraphRecipe(generator=graph, n=nodes, args=pairs(graph_arg), seed=seed)
+                             if graph else None)
+        ds, man = generate(spec, dataset_id=dataset_id, root=_root(data_dir))
+    except (ValueError, KeyError, RuntimeError) as e:
+        _fail(str(e))
+    typer.echo(f"{ds.id} version {man.dataset_version[:12]}: columns t, {', '.join(man.observed)}")
+    if man.graph_dataset:
+        typer.echo(f"graph stored as dataset {man.graph_dataset}")
+    typer.echo("ground truth kept in a separate manifest (not read by discovery engines)")
 
 
 if __name__ == "__main__":  # pragma: no cover
