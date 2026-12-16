@@ -240,7 +240,8 @@ The workflow `.github/workflows/usde-pysr.yml` does the same on GitHub Actions, 
 curl -fsSL https://install.julialang.org | sh      # juliaup
 juliaup add release                                # or a pinned version, e.g. juliaup add 1.11.9
 uv sync --extra usde --extra pysr
-export PYTHON_JULIAPKG_EXE="$(which julia)"        # use this Julia, do not download another
+# use this Julia, do not download another; give the real binary, not juliaup's launcher
+export PYTHON_JULIAPKG_EXE="$(julia -e 'print(joinpath(Sys.BINDIR, "julia"))')"
 uv run python -c "import pysr"                     # first import: installs SymbolicRegression.jl
 export USDE_ENABLE_PYSR=1
 uv run pytest tests/usde -m pysr -o addopts=""     # the integration test

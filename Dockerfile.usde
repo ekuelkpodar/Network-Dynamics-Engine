@@ -14,8 +14,10 @@ ENV DEBIAN_FRONTEND=noninteractive \
     PATH=/root/.juliaup/bin:/root/.local/bin:$PATH \
     UV_LINK_MODE=copy \
     USDE_ENABLE_PYSR=1 \
-    # use the juliaup Julia instead of letting juliapkg download its own
-    PYTHON_JULIAPKG_EXE=/root/.juliaup/bin/julia \
+    # use the pinned Julia instead of letting juliapkg download its own. This must be the
+    # real binary (linked below), not juliaup's launcher in ~/.juliaup/bin, from which
+    # juliapkg cannot find libjulia.
+    PYTHON_JULIAPKG_EXE=/usr/local/bin/julia-pinned \
     PYTHON_JULIACALL_HANDLE_SIGNALS=yes \
     OPENBLAS_NUM_THREADS=1
 
@@ -24,7 +26,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends curl ca-certifi
 
 # Julia: juliaup, then one pinned version as the default channel
 RUN curl -fsSL https://install.julialang.org | sh -s -- --yes --default-channel ${JULIA_VERSION} \
-    && julia --version
+    && ln -s "$(julia -e 'print(joinpath(Sys.BINDIR, "julia"))')" /usr/local/bin/julia-pinned \
+    && julia-pinned --version
 
 # uv (pinned)
 RUN curl -LsSf https://astral.sh/uv/${UV_VERSION}/install.sh | sh && uv --version
