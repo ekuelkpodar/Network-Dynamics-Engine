@@ -12,18 +12,20 @@ their observation models (:mod:`usde.observation`), summed over the observed col
 
 Uncertainty:
 
-* **Profile likelihood** per free parameter over its whole search range (``n_profile``
-  grid points in transformed coordinates; the other parameters re-optimised at each
-  point, warm-started from the neighbour). A profile is ``flat`` when it rises by less
-  than 1.92 NLL units (half the 95 % chi-square quantile with one degree of freedom)
-  over the whole search range on at least one side of the estimate.
+* **Profile likelihood** per free parameter: from the estimate, each side is walked
+  outward in transformed coordinates (first step 1.96 approximate standard errors from
+  the Hessian, steps tripling, the last point the search bound) with the other
+  parameters re-optimised at each point (warm-started by extrapolating along the
+  valley). A profile is ``flat`` when it rises by less than 1.92 NLL units (half the
+  95 % chi-square quantile with one degree of freedom) over the whole search range on
+  at least one side of the estimate.
 * **95 % intervals**: the set where the profile is within 1.92 of its minimum. Each
-  end is located by bisection between grid points (deterministic models) or by linear
-  interpolation between grid points (stochastic models, whose CRN objective is not
+  end is located by Brent's method between the bracketing points (deterministic
+  models) or by linear interpolation (stochastic models, whose CRN objective is not
   smooth). An interval that reaches a search bound says so (``low_at_bound`` /
   ``high_at_bound``): the data do not bound the parameter on that side.
 * **Derived growth rate** (SIR-type models): its own profile, obtained by solving for
-  ``gamma`` at each fixed growth rate and re-optimising the remaining parameters.
+  the transmission parameter at each fixed growth rate and re-optimising the rest.
 * **Covariance**: inverse of a central-difference Hessian of the NLL at the estimate in
   transformed coordinates (used for correlations and the predictive draws); when it is
   not positive definite, independent normals with the profile-interval widths.
