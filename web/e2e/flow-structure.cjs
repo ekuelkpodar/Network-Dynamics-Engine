@@ -1,0 +1,70 @@
+// Browser test of Discover's network-structure mode (USDE D16). Needs Playwright with Chromium
+// and a running service with a built front end:
+//   uv run unde serve --port 8011 --data-dir /some/empty/dir
+//   node web/e2e/flow-structure.cjs
+// UNDE_URL overrides the address; UNDE_SHOTS is a directory for screenshots (default: none).
+// The run uses the "Quick look" settings and takes about two minutes on four cores.
+const { chromium } = require('playwright');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const BASE = process.env.UNDE_URL || 'http://localhost:8011';
+const out = process.env.UNDE_SHOTS ? process.env.UNDE_SHOTS.replace(/\/?$/, '/') : null;
+const check = (ok, what) => { if (!ok) throw new Error('check failed: ' + what); console.log('ok:', what); };
+
+// a seeded preferential-attachment network: 400 nodes, each new node links to 3 existing ones
+function barabasiAlbert(n, m, seed) {
+  let s = seed >>> 0;
+  const rand = () => { s = (s + 0x6d2b79f5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  const edges = [];
+  const ends = [];
+  for (let v = m; v < n; v++) {
+    const targets = new Set();
+    while (targets.size < m) targets.add(v === m ? targets.size : ends[Math.floor(rand() * ends.length)]);
+    for (const t of targets) { edges.push([v, t]); ends.push(v, t); }
+  }
+  return edges;
+}
+
+(async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'usde-e2e-'));
+  const file = path.join(dir, 'collaboration-network.edgelist');
+  fs.writeFileSync(file, barabasiAlbert(400, 3, 7).map(([a, b]) => `${a} ${b}`).join('\n') + '\n');
+
+  const browser = await chromium.launch();
+  const page = await browser.newPage({ viewport: { width: 1366, height: 900 }, deviceScaleFactor: out ? 2 : 1 });
+  const errors = [];
+  page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
+  page.on('pageerror', e => errors.push('PAGEERROR ' + e.message));
+  await page.goto(BASE + '/');
+  await page.getByRole('tab', { name: /Discover/ }).click();
+  await page.waitForSelector('text=What Discover can do');
+  check(await page.getByText('Network structure').count() >= 1, 'the start screen lists the network-structure mode');
+  if (out) await page.screenshot({ path: out + 'discover-start.png' });
+
+  await page.getByLabel('Upload a data file').setInputFiles(file);
+  await page.waitForSelector('text=The network at a glance', { timeout: 60000 });
+  await page.waitForSelector('.discover .stat', { timeout: 60000 });
+  check(await page.getByText('Find the process behind the network').count() === 1, 'a network dataset opens the structure setup');
+  check(await page.getByText('Search for an equation').count() === 0, 'the equation setup is not offered for a network');
+  if (out) {
+    await page.setViewportSize({ width: 1366, height: 1700 });
+    await page.screenshot({ path: out + 'discover-network-setup.png' });
+  }
+
+  await page.getByRole('button', { name: 'Find the generator' }).click();
+  await page.waitForSelector('text=/Finished: /', { timeout: 600000 });
+  check(await page.getByText('Finished: succeeded').count() === 1, 'structure job succeeded');
+  await page.waitForSelector('text=Which process could have built this network?');
+  check(await page.locator('table.structure tbody tr').count() >= 4, 'every compared generator has a row');
+  check(await page.getByText('ABC random forest').count() >= 1, 'the forest second opinion is shown');
+  check(await page.locator('section', { hasText: 'Which process could have built' }).getByText('candidate (not a verified UNDE model)').count() >= 1,
+    'the result carries the candidate label');
+  if (out) {
+    const card = page.locator('section', { hasText: 'Which process could have built this network?' });
+    await card.evaluate((el) => el.scrollIntoView({ block: 'start' }));
+    await card.screenshot({ path: out + 'discover-structure.png' });
+  }
+  check(errors.length === 0, 'no console errors: ' + errors.join(' | '));
+  await browser.close();
+})().catch((e) => { console.error(e); process.exit(1); });
