@@ -11,6 +11,10 @@ for it.
 
 ![Live run: an epidemic spreading over a random network](docs/screenshots/live-run.png)
 
+New in the Discover step: upload a network and ask which process could have built it.
+
+![Discover, Network structure: the recommended generator, the random forest's second opinion and how every generator did](docs/screenshots/discover-structure.png)
+
 ## Contents
 
 - [The idea](#the-idea)
@@ -149,9 +153,10 @@ only difference is the infection rate, above and near the epidemic threshold.
 
 ### 7. Discover
 
-Upload a table (CSV, TSV, JSON or Parquet). The page first assesses it, with
-findings such as gaps, outliers or a periodic component and the engines worth
-trying next, then offers three modes. Everything Discover finds is labelled
+Upload a table (CSV, TSV, JSON or Parquet) or a network (an edge list,
+GraphML, GEXF or GML). The page first assesses it, with findings such as gaps,
+outliers or a periodic component and the engines worth trying next, then
+offers three modes for tables and one for networks. Everything Discover finds is labelled
 **candidate (not a verified UNDE model)** and never enters the catalogue; each
 run is stored with its provenance and links to a full report.
 
@@ -182,6 +187,28 @@ reported as a tie, and the page reminds you that one held-out block of one
 dataset does not prove a model correct:
 
 ![Discover, Arena mode: four models ranked by held-out error](docs/screenshots/discover-arena.png)
+
+**Network structure** asks which process could have built a network (D16).
+Upload a list of links and the page first summarises the network: size,
+degrees, clustering, path length, communities and whether the degrees follow a
+power law. Then pick the generators to compare (random links, preferential
+attachment, small world, power-law degrees, communities, random regular) and
+how hard to look:
+
+![Discover, Network structure: the network at a glance and the generators to compare](docs/screenshots/discover-network.png)
+
+Each generator is fitted to the network and used to simulate look-alike
+networks. A generator is **accepted** when the network's patterns fall inside
+the range its simulations produce, and the simplest accepted one is
+recommended. An ABC random forest, trained on simulated networks, gives a
+second opinion next to it; it compares the shape of the network only (the raw
+mean degree is left out, see decision D-23) and never overrides the
+recommendation. When the two disagree the page says so. In the screenshot at
+the top of this page the network was built by preferential attachment: the
+forest names it, while the pattern check accepts only the power-law
+configuration model, which shares its degree distribution. The table shows
+where each generator falls short, and the fitted parameters and missed
+patterns are listed for the recommendation.
 
 ### Guides
 
@@ -357,7 +384,7 @@ uv run unde status --write docs/STATUS.md
 uv run unde bench
 cd web && npm run build      # type-checks and builds the front end
 uv run pytest tests/usde   # USDE tests
-node web/e2e/flow-mouse.cjs  # browser tests (scripts in web/e2e); need Playwright and a running service
+node web/e2e/flow-mouse.cjs  # browser tests (flow-structure.cjs covers network structure) (scripts in web/e2e); need Playwright and a running service
 uv run --group docs mkdocs serve   # the documentation site
 ```
 
