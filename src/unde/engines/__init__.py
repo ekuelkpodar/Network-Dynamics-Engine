@@ -356,6 +356,10 @@ from .e1_searchwalk import SearchWalkEngine  # noqa: E402
 
 RULE_ENGINES[("E1", "search-walk")] = SearchWalkEngine()
 
+from .e1_matching import DeferredAcceptanceEngine  # noqa: E402
+
+RULE_ENGINES[("E1", "deferred-acceptance")] = DeferredAcceptanceEngine()
+
 def engine_for(code: str, rule: object) -> Engine:
     """The implementation of engine ``code`` that executes ``rule``."""
     return RULE_ENGINES.get((code, getattr(rule, "kind", "")), ENGINES[code])

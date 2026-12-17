@@ -3908,6 +3908,22 @@ class SearchWalkRule(_Frozen):
     scan: Literal["second", "first"] = "second"
 
 
+class DeferredAcceptanceRule(_Frozen):
+    """Gale and Shapley's deferred-acceptance procedure (1962; engine E1,
+    no network).  Applicants and colleges rank each other; at every stage
+    each side's free proposers propose to their next choices and every
+    receiver keeps its best offers up to its quota, rejecting the rest.
+    ``preferences`` picks random complete rankings or one of the source's
+    worked examples."""
+
+    kind: Literal["deferred-acceptance"] = "deferred-acceptance"
+    applicants_param: str
+    colleges_param: str
+    quota_param: str
+    proposers: Literal["applicants", "colleges"] = "applicants"
+    preferences: Literal["random", "example-1", "ten-stage-example"] = "random"
+
+
 class HerdingClusterRule(_Frozen):
     """Agents that join information clusters by random links and trade as a
     whole cluster, after which the cluster breaks up (engine E1; no given
@@ -3995,7 +4011,8 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | VegetationFacilitationRule
            | TokenRingRule
            | DiffusingComputationRule
-           | SearchWalkRule)
+           | SearchWalkRule
+           | DeferredAcceptanceRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 

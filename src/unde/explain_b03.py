@@ -9,6 +9,7 @@ from __future__ import annotations
 from typing import Any
 
 from .spec import (
+    DeferredAcceptanceRule,
     DiffusingComputationRule,
     ModelSpec,
     SearchWalkRule,
@@ -74,6 +75,24 @@ def how(spec: ModelSpec, rule: Any) -> list[str] | None:
             move,
             "The search ends once every node that can be reached has been found.",
         ]
+    if isinstance(rule, DeferredAcceptanceRule):
+        n, m, q = (_sym(spec, x) for x in (rule.applicants_param, rule.colleges_param, rule.quota_param))
+        who = (f"{n} applicants and {m} colleges, each college with {q} places; everyone ranks everyone on "
+               "the other side at random." if rule.preferences == "random" else
+               "The men and women of a worked example from Gale and Shapley's paper, with their printed "
+               "rankings.")
+        if rule.proposers == "applicants":
+            steps = ["At each stage, every applicant without a place on a waiting list applies to the next "
+                     "college on their list.",
+                     "Each college keeps its best applicants, up to its quota, on its waiting list and "
+                     "rejects the rest (including anyone it held before who is now outranked)."]
+        else:
+            steps = ["At each stage, every college with places to fill bids for its next choices of "
+                     "applicant.",
+                     "Each applicant keeps only the best bid so far and turns the others down."]
+        return [who, *steps,
+                "When nobody is left to propose, everyone on a waiting list is admitted. The result is "
+                "stable: no applicant and college would both rather be together."]
     return None
 
 
@@ -105,6 +124,13 @@ def watch(spec: ModelSpec, rule: Any) -> list[str] | None:
             "The scalars give the average step at which a node is found (the search time), the step "
             "at which half the network had been found, and how many visits went to new (white), "
             "half-explored (gray) and fully explored (black) nodes.",
+        ]
+    if isinstance(rule, DeferredAcceptanceRule):
+        return [
+            "proposals and rejections this stage: they die away as the matching settles.",
+            "applicants held: how many are on a waiting list (or holding a bid) so far.",
+            "The scalars give the number of stages, the number of unstable pairs (always 0), and the "
+            "average rank each side got (1 = first choice); the proposing side does better.",
         ]
     return None
 

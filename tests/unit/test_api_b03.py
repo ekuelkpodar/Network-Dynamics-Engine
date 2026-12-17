@@ -47,11 +47,13 @@ CASES: list[tuple[str, str, dict[str, Any], dict[str, Any], str]] = [
     ("PM-372", "erdos_renyi", {"n": 40, "mean_degree": 4}, {"variant": "bag", "params": {"cap": 100}}, "absorbed"),
     ("PM-391", "barabasi_albert", {"n": 200, "m": 2}, {}, "absorbed"),
     ("PM-391", "barabasi_albert", {"n": 200, "m": 2}, {"variant": "random"}, "absorbed"),
+    ("PM-405", "none", {}, {}, "absorbed"),
+    ("PM-405", "none", {}, {"variant": "colleges-propose", "params": {"n": 30, "m": 5, "q": 4}}, "absorbed"),
 ]
 # the time axis of each model's engine
-TIME: dict[str, str] = {"PM-371": "Move", "PM-372": "Action", "PM-391": "Step"}
+TIME: dict[str, str] = {"PM-371": "Move", "PM-372": "Action", "PM-391": "Step", "PM-405": "Stage"}
 # each model's rule kind
-KINDS: dict[str, str] = {"PM-371": "token-ring", "PM-372": "diffusing-computation", "PM-391": "search-walk"}
+KINDS: dict[str, str] = {"PM-371": "token-ring", "PM-372": "diffusing-computation", "PM-391": "search-walk", "PM-405": "deferred-acceptance"}
 
 
 @pytest.mark.parametrize(("model", "gen", "args", "fields", "why"), CASES,

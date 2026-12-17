@@ -16439,3 +16439,18 @@ kept by the authors or for university courses; each spec names the copy.
   neighbours are visited, which is where the difference comes from. The
   average search time at N = 10,000 is about 400 steps, against 217 in
   the source.
+
+### 28.B.4 PM-405 Deferred acceptance
+
+- Read from a JSTOR download of the published pages (Amer. Math. Monthly
+  69, 9-15), all pages.
+- Chosen: random preferences are complete, independent uniform orders and
+  every college has the same quota (the source allows incomplete lists and
+  different quotas). Example 2 of the source is left out because its
+  ranking matrix is not legible in the read copy. With colleges proposing,
+  each college bids for as many next choices as it has places left.
+- Reproduced exactly: Example 1 (three stable marriages; men-optimal and
+  women-optimal results as printed), the ten-iteration example (10 stages,
+  equal to the n^2 - 2n + 2 bound), stability with quotas and unequal
+  numbers from both sides, and Theorem 2 (proposers get their best stable
+  partner, the other side its worst) against brute-force enumeration.
