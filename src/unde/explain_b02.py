@@ -16,6 +16,7 @@ from .spec import (
     HerdingClusterRule,
     ModelSpec,
     OperatorSpreadingRule,
+    SchumpeterRule,
     SpinMarketRule,
     TriadicPercolationRule,
 )
@@ -144,6 +145,22 @@ def how(spec: ModelSpec, rule: Any) -> list[str] | None:
             "Because the links decide the giant component and the giant component decides the links, "
             "its size R can settle, blink between two values, or change chaotically.",
         ]
+    if isinstance(rule, SchumpeterRule):
+        n, rp, rn, p, d0 = (_sym(spec, rule.goods_param), _sym(spec, rule.production_param),
+                            _sym(spec, rule.destruction_param), _sym(spec, rule.innovation_param),
+                            _sym(spec, rule.initial_param))
+        return [
+            f"There is no given network: there are {n} possible goods, and a share {d0} of them exist "
+            "at the start.",
+            f"Fixed random rule tables give each good on average {rp} pairs of goods that can produce "
+            f"it and {rn} pairs that can drive it out of the market.",
+            "At every step each good is looked at once, in random order: if more of its productive "
+            "pairs than destructive pairs are fully present, it exists; if fewer, it disappears; if "
+            "as many, it stays as it is.",
+            f"Then, with probability {p}, its state flips: a spontaneous invention or loss.",
+            "Diversity, the share of goods that exist, shows long calm plateaus broken by bursts of "
+            "restructuring.",
+        ]
     return None
 
 
@@ -210,6 +227,13 @@ def watch(spec: ModelSpec, rule: Any) -> list[str] | None:
             "active links: the share of links that are on after the regulation.",
             "The scalars give the smallest and largest R in the second half of the run: equal for a "
             "steady state, apart for blinking or chaos.",
+        ]
+    if isinstance(rule, SchumpeterRule):
+        return [
+            "diversity: the share of goods that exist (Thurner et al., Fig. 5).",
+            "active productions and destructions: rules whose pair and target all exist; the "
+            "productions are the model's stand-in for GDP.",
+            "goods changed: how many goods appeared or disappeared in the step.",
         ]
     return None
 

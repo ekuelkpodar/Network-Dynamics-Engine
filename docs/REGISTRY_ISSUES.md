@@ -16269,3 +16269,24 @@ lists the others.
   steady state of Fig. 6 with positive regulators only.
 - Not built: the time-delay models, node percolation, and real-network
   runs of Fig. 5. Chaos is not tested.
+
+### 27.B.8 PM-571 Schumpeterian creative-destruction model
+
+- Read from the authors' arXiv version (0909.3482v1), whose title differs
+  slightly from the published one ('... a quantifiable minimum model of
+  evolution').
+- Random rule tables as in Sec. 2.6: each of the C(N, 2) pairs of distinct
+  goods is a productive (destructive) pair for a given good with
+  probability r+ / C(N, 2) (r- / C(N, 2)). The source does not say whether
+  a pair may contain the good it acts on; here it may. The spontaneous flip
+  is applied right after the good's rule update.
+- Defaults are the Fig. 4 settings (N = 100, r+ = 10, r- = 15, p = 2e-4,
+  20 starting goods).
+- Reproduced: the three regimes of Fig. 6 (never settling at p = 0.01,
+  plateaus at 1e-4, frozen at 1e-6); the kurtosis of the diversity
+  increments, about 3.7 at p = 0.01 (Table 1: 3.77) and about 13 averaged
+  over 5 runs at 1e-4 (Table 1: 9.63; single runs range from 7 to 21);
+  low and high diversity when destruction or production dominates. With
+  production rules only the run ends in the exact closure of the start.
+- Not built: the variants of Sec. 4 and the active production network
+  analysis of Sec. 5.

@@ -3057,6 +3057,7 @@ from .analytic_protocols import *  # noqa: E402, F403  (results for PM-294, PM-2
 from .analytic_queues import *  # noqa: E402, F403  (results for PM-223)
 from .analytic_roadflow import *  # noqa: E402, F403  (results for PM-280)
 from .analytic_rumours import *  # noqa: E402, F403  (results for PM-100)
+from .analytic_schumpeter import *  # noqa: E402, F403  (results for PM-571)
 from .analytic_social2 import *  # noqa: E402, F403  (exact results for PM-270)
 from .analytic_spatial import *  # noqa: E402, F403  (results for PM-159 and PM-311)
 from .analytic_spatialgames import *  # noqa: E402, F403  (results for PM-115)

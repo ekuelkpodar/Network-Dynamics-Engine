@@ -4596,3 +4596,7 @@ SPECS = (*SPECS, *OPERATOR_SPECS)
 from .catalogue_triadic import TRIADIC_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *TRIADIC_SPECS)
+
+from .catalogue_schumpeter import SCHUMPETER_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *SCHUMPETER_SPECS)

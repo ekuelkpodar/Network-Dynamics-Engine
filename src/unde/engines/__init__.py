@@ -331,6 +331,10 @@ from .e1_triadic import TriadicPercolationEngine  # noqa: E402
 
 RULE_ENGINES[("E1", "triadic-percolation")] = TriadicPercolationEngine()
 
+from .e1_schumpeter import SchumpeterEngine  # noqa: E402
+
+RULE_ENGINES[("E1", "schumpeter")] = SchumpeterEngine()
+
 
 def engine_for(code: str, rule: object) -> Engine:
     """The implementation of engine ``code`` that executes ``rule``."""

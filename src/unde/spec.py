@@ -3826,6 +3826,15 @@ class TriadicPercolationRule(_Frozen):
     initial_param: str
 
 
+class SchumpeterRule(_Frozen):
+    kind: Literal["schumpeter"] = "schumpeter"
+    goods_param: str
+    production_param: str
+    destruction_param: str
+    innovation_param: str
+    initial_param: str
+
+
 class HerdingClusterRule(_Frozen):
     """Agents that join information clusters by random links and trade as a
     whole cluster, after which the cluster breaks up (engine E1; no given
@@ -3907,7 +3916,8 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | BackgammonRule
            | DependencyAgeingRule
            | OperatorSpreadingRule
-           | TriadicPercolationRule)
+           | TriadicPercolationRule
+           | SchumpeterRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 
