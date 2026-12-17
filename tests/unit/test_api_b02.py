@@ -44,9 +44,12 @@ CASES: list[tuple[str, str, dict[str, Any], dict[str, Any], str]] = [
     ("PM-339", "none", {}, {"params": {"N": 200, "a": 0.1}, "max_steps": 40}, "step-limit"),
     ("PM-379", "none", {}, {"max_steps": 50}, "step-limit"),
     ("PM-379", "none", {}, {"variant": "gaussian", "params": {"M": 2}, "max_steps": 50}, "step-limit"),
+    ("PM-451", "lattice", {"shape": [16, 16], "periodic": True}, {"max_steps": 30}, "step-limit"),
+    ("PM-451", "lattice", {"shape": [16, 16], "periodic": True}, {"variant": "instant", "max_steps": 30},
+     "step-limit"),
 ]
 # the time axis of each model's engine
-TIME = {"PM-339": "Iteration", "PM-379": "Step"}
+TIME = {"PM-339": "Iteration", "PM-379": "Step", "PM-451": "Sweep"}
 
 
 @pytest.mark.parametrize(("model", "gen", "args", "fields", "why"), CASES,
@@ -102,7 +105,7 @@ def test_the_service_reports_what_the_models_cannot_run(client: TestClient) -> N
 
 
 def test_rules_are_dispatched_to_their_engines() -> None:
-    for model, kind in (("PM-339", "herding-clusters"), ("PM-379", "coherent-noise")):
+    for model, kind in (("PM-339", "herding-clusters"), ("PM-379", "coherent-noise"), ("PM-451", "spin-market")):
         spec = unde.models.get(model)
         assert engine_for("E1", spec.rule) is RULE_ENGINES["E1", kind]
         assert spec.verification and all(hasattr(unde.analytic, name) for name in spec.analytic)

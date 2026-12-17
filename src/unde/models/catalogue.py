@@ -4576,3 +4576,7 @@ SPECS = (*SPECS, *HERDING_SPECS)
 from .catalogue_coherent import COHERENT_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *COHERENT_SPECS)
+
+from .catalogue_spinmarket import SPIN_MARKET_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *SPIN_MARKET_SPECS)

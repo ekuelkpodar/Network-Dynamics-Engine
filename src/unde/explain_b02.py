@@ -9,7 +9,7 @@ from __future__ import annotations
 import math
 from typing import Any
 
-from .spec import CoherentNoiseRule, HerdingClusterRule, ModelSpec
+from .spec import CoherentNoiseRule, HerdingClusterRule, ModelSpec, SpinMarketRule
 
 
 def _sym(spec: ModelSpec, name: str) -> str:
@@ -49,6 +49,29 @@ def how(spec: ModelSpec, rule: Any) -> list[str] | None:
             "thresholds renewed. The number that give way together is the avalanche size.",
             "The agents never interact: an avalanche is many agents hit by the same stress at once.",
         ]
+    if isinstance(rule, SpinMarketRule):
+        j, al, t = (_sym(spec, rule.coupling_param), _sym(spec, rule.global_param),
+                    _sym(spec, rule.temperature_param))
+        out = [
+            "Every node is a trader who buys (+1) or sells (-1). The market magnetisation M is the "
+            "average of all of them.",
+            "Traders are updated one at a time in random order; one step is a sweep of as many "
+            "updates as there are traders.",
+            f"A trader feels the field h = {j} (sum of its neighbours' choices) minus {al} times its "
+            "strategy times M, and buys with probability 1 / (1 + exp(-2 h / "
+            f"{t})).",
+        ]
+        if rule.strategy == "instant":
+            out.append("Here the strategy is the trader's own choice and M enters as |M| (the "
+                       "source's Eq. 4): a trader in the majority is pushed to leave it, one in the "
+                       "minority to join it.")
+        else:
+            out.append("After each update the trader picks its strategy: fundamentalist (+1) if it "
+                       "is now in the majority, which pushes it towards the minority, or chartist "
+                       "(-1) if it is in the minority, which pushes it to follow the majority.")
+        out.append("Copying neighbours builds ordered 'bubble' phases; the global term breaks them "
+                   "up again in turbulent bursts.")
+        return out
     return None
 
 
@@ -73,6 +96,14 @@ def watch(spec: ModelSpec, rule: Any) -> list[str] | None:
             "a power law with exponent near 2 (Newman, Sneppen 1996, Fig. 1); large avalanches are "
             "followed by aftershocks.",
         ]
+    if isinstance(rule, SpinMarketRule):
+        return [
+            "magnetization: the average choice M, read as a price level.",
+            "return: ln|M| now minus ln|M| one sweep earlier; calm phases alternate with bursts of "
+            "large returns (Bornholdt 2001, Fig. 2).",
+            "chartist fraction: the share of traders in the minority; it rises in the bursts "
+            "(Fig. 5).",
+        ]
     return None
 
 
@@ -94,6 +125,9 @@ def hints(spec: ModelSpec, graph: Any, params: dict[str, Any]) -> list[str]:
             out.append("f N rounds to 0 agents: no thresholds are renewed by ageing.")
         if sigma > 0 and f < math.exp(-1.0 / sigma):
             out.append("With f below e^(-1/sigma) the source finds that the power law breaks down.")
+    if isinstance(rule, SpinMarketRule) and float(params[rule.global_param]) == 0.0:
+        out.append("With alpha = 0 this is the Ising model with heat-bath updates; on a square "
+                   "lattice it orders below T = 2.269.")
     return out
 
 

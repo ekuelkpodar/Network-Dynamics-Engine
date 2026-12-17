@@ -3786,6 +3786,14 @@ class CoherentNoiseRule(_Frozen):
     stress: Literal["exponential", "gaussian"] = "exponential"
 
 
+class SpinMarketRule(_Frozen):
+    kind: Literal["spin-market"] = "spin-market"
+    coupling_param: str
+    global_param: str
+    temperature_param: str
+    strategy: Literal["tracked", "instant"] = "tracked"
+
+
 class HerdingClusterRule(_Frozen):
     """Agents that join information clusters by random links and trade as a
     whole cluster, after which the cluster breaks up (engine E1; no given
@@ -3862,7 +3870,8 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | TargetGossipRule | SynergyRule | FalseEnforcementRule
            | GroupSplittingRule
            | HerdingClusterRule
-           | CoherentNoiseRule)
+           | CoherentNoiseRule
+           | SpinMarketRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 

@@ -16167,3 +16167,21 @@ lists the others.
   M = 1 it is shallower for M = 4 (about 1.4), and only at larger sizes is
   it steeper (about 2.4 against 2.2). The test checks the exact
   independent-stress law instead.
+
+### 27.B.3 PM-451 Spin model of markets
+
+- Read from the author's arXiv version (cond-mat/0105224v2). The main rule
+  tracks the strategy spins (Eqs. 2 and 3); the variant 'instant' is
+  Eq. (4). The text layer of the PDF drops the bars of |M| in Eq. (4); they
+  are visible on the page, and with them Eq. (4) and the tracked rule give
+  the same dynamics (tested).
+- The source uses a 32 x 32 square lattice; any network without link
+  weights can be given. Starting spins and strategies are not stated; here
+  both are random.
+- The return ln M(t) - ln M(t-1) is taken of |M|, since M can be negative,
+  and set to 0 when M is 0 at either end.
+- Reproduced: the Ising limit (alpha = 0, Onsager's magnetisation at
+  T = 1.5), fat-tailed returns with clustered volatility at the source's
+  parameters (Figs. 2 to 4), and more chartists in volatile phases
+  (Fig. 5). The power-law slope of Fig. 3 is not given as a number in the
+  source and is not tested.

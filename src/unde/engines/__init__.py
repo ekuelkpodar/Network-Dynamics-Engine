@@ -311,6 +311,10 @@ from .e1_coherent import CoherentNoiseEngine  # noqa: E402
 
 RULE_ENGINES[("E1", "coherent-noise")] = CoherentNoiseEngine()
 
+from .e1_spinmarket import SpinMarketEngine  # noqa: E402
+
+RULE_ENGINES[("E1", "spin-market")] = SpinMarketEngine()
+
 
 def engine_for(code: str, rule: object) -> Engine:
     """The implementation of engine ``code`` that executes ``rule``."""
