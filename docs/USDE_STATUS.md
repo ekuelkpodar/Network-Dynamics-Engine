@@ -193,6 +193,8 @@ WP-S1 full suite, at commit 19b01d3 (`uv run pytest`, slow tests included, OpenB
 
 WP-S2 full suite, at commit cc5d704 (`uv run pytest`, slow tests included, OpenBLAS one thread): **3885 passed, 2 skipped (PySR), 0 failed** in 1 h 52 min.
 
+WP-S6 full suite, at commit 224ee0f (`uv run pytest`, slow tests included, OpenBLAS one thread): **3992 passed, 5 skipped, 0 failed** in 1 h 29 min. The skips are the 2 PySR tests and the three opt-in benchmark-gate tests. The Task 4 check was run as `usde bench --task4` at commit 04b420c (passed). The e2e gate (`flow-documents.cjs`, `flow-structure.cjs`) passed; the other browser flows passed too, `flow-results.cjs` and `flow-catalogue.cjs` against an empty data folder as their headers require.
+
 WP-S5 full suite, at commit deb7e96 (`uv run pytest`, slow tests included, OpenBLAS one thread): **3973 passed, 5 skipped, 0 failed** in 1 h 21 min. The skips are the 2 PySR tests and the three opt-in benchmark-gate tests (markers `structure_gate`, `sbi_gate` and `growth_gate`). The growth-rule gate was checked by `usde bench --growth` at commit a765c27 (the growth code is unchanged since, apart from the `growth-gate-failed` warning): ER 5 of 5, BA 3 of 5, gate failed.
 
 WP-S4 full suite, at commit b9453a8 (`uv run pytest`, slow tests included, OpenBLAS one thread): **3951 passed, 4 skipped, 0 failed** in 1 h 28 min. The skips are the 2 PySR tests and the two opt-in benchmark-gate tests (markers `structure_gate` and `sbi_gate`). The D24 gate was checked by `usde bench --sbi` at commit 0697c3b (the D24 code is unchanged since, apart from the NPE warning text): ABC rejection passed, NPE failed for beta.
