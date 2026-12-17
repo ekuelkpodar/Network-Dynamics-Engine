@@ -4675,3 +4675,7 @@ SPECS = (*SPECS, *LUBY_SPECS)
 from .catalogue_link_reversal import LINK_REVERSAL_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *LINK_REVERSAL_SPECS)
+
+from .catalogue_quantum_repeater import QUANTUM_REPEATER_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *QUANTUM_REPEATER_SPECS)

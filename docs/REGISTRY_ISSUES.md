@@ -16696,3 +16696,24 @@ kept by the authors or for university courses; each spec names the copy.
   result; at mean degree 8 single link failures trigger reversals far less
   often, and involve fewer nodes, than at mean degree 2.5 (Section III).
 - Not reproduced: the examples of Figs. 1-2 (not legible in the read copy).
+
+### 28.B.17 PM-557 Briegel-Dür-Cirac-Zoller quantum repeater
+
+- Read from the authors' arXiv preprint of the PRL article
+  (quant-ph/9803056v1, all pages); the catalogue links that copy.
+- Chosen: only the Bennett et al. purification scheme (Eq. 6) is
+  implemented, not the Deutsch et al. scheme or variant C; the number of
+  copies per level is M = prod 2/p_succ, with failed steps repeated. The
+  printed denominator of Eq. 6 is the success probability for perfect
+  CNOTs; a density-matrix check shows the success probability with noisy
+  CNOTs is p2^2 times it, which is what the engine uses. A sampled count
+  of pairs consumed is recorded when a level needs at most 100,000 pairs.
+- Reproduced: Eq. 5 for L = 2 and Eq. 6 against density matrices of the
+  swap and purification circuits with imperfect gates (p1, p2) and
+  measurements (eta); the purification interval (F_min, F_max) of Fig. 2
+  (1/2 and 1 for perfect operations); exponential decay of the fidelity
+  without purification; the nested protocol holding F >= F1 over 128
+  segments with R = N^(log_L M + 1) (Eq. 1) and a steady exponent; a
+  largest L beyond which purification is impossible.
+- Gap: Fig. 3(a) (an optimum working fidelity near 0.94 with M about 15)
+  is not reproduced; this model gives M about 19-24 at F1 = 0.96-0.97.

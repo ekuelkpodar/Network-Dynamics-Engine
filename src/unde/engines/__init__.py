@@ -408,6 +408,10 @@ from .e1_link_reversal import LinkReversalEngine  # noqa: E402
 
 RULE_ENGINES[("E1", "link-reversal")] = LinkReversalEngine()
 
+from .e1_quantum_repeater import QuantumRepeaterEngine  # noqa: E402
+
+RULE_ENGINES[("E1", "quantum-repeater")] = QuantumRepeaterEngine()
+
 def engine_for(code: str, rule: object) -> Engine:
     """The implementation of engine ``code`` that executes ``rule``."""
     return RULE_ENGINES.get((code, getattr(rule, "kind", "")), ENGINES[code])

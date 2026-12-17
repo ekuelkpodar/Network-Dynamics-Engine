@@ -4154,6 +4154,28 @@ class LinkReversalRule(_Frozen):
     order: Literal["synchronous", "asynchronous"] = "synchronous"
 
 
+class QuantumRepeaterRule(_Frozen):
+    """Briegel, Dür, Cirac and Zoller's quantum repeater with nested
+    purification (Phys. Rev. Lett. 81, 5932 (1998); engine E1, no given
+    network).  A chain of N = L^n elementary entangled pairs (Werner
+    states of fidelity ``fidelity_param``) is built level by level: at
+    each level ``segments_param`` L pairs are connected by entanglement
+    swapping (Eq. 5) and the result is purified by the recurrence method of
+    Bennett et al. with imperfect operations (Eq. 6) until its fidelity is
+    back to the elementary one.  Operations have reliabilities
+    ``p1_param`` and ``p2_param`` and measurements ``eta_param``.
+    ``purify=False`` connects all N pairs at once."""
+
+    kind: Literal["quantum-repeater"] = "quantum-repeater"
+    segments_param: str
+    levels_param: str
+    fidelity_param: str
+    p1_param: str
+    p2_param: str
+    eta_param: str
+    purify: bool = True
+
+
 class HerdingClusterRule(_Frozen):
     """Agents that join information clusters by random links and trade as a
     whole cluster, after which the cluster breaks up (engine E1; no given
@@ -4254,7 +4276,8 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | LamportClockRule
            | SnapshotRule
            | LubyMISRule
-           | LinkReversalRule)
+           | LinkReversalRule
+           | QuantumRepeaterRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 

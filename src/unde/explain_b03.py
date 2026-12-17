@@ -21,6 +21,7 @@ from .spec import (
     LubyMISRule,
     ModelSpec,
     PeerSamplingRule,
+    QuantumRepeaterRule,
     ResilientConsensusRule,
     SearchWalkRule,
     SnapshotRule,
@@ -315,6 +316,22 @@ def how(spec: ModelSpec, rule: Any) -> list[str] | None:
             f"A node (not next to the destination) with no link leading onward {act}; {when}.",
             "This repeats until every node has a route to the destination.",
         ]
+    if isinstance(rule, QuantumRepeaterRule):
+        L, n, f1 = _sym(spec, rule.segments_param), _sym(spec, rule.levels_param), _sym(spec, rule.fidelity_param)
+        if not rule.purify:
+            return [
+                f"A channel is split into {L}^{n} segments, each holding an entangled pair of fidelity {f1}.",
+                "All pairs are joined at once by entanglement swapping, with imperfect gates and measurements.",
+                "Without purification the fidelity of the joined pair falls towards 1/4 exponentially.",
+            ]
+        return [
+            f"A channel is split into {L}^{n} segments, each holding an entangled pair of fidelity {f1}.",
+            f"At each level, {L} neighbouring pairs are joined by entanglement swapping, which lowers the fidelity.",
+            f"Pairs are then purified two at a time (one is sacrificed) until the fidelity is back to {f1}; "
+            "a failed purification is repeated with fresh pairs.",
+            f"After {n} levels one pair spans the whole channel; the number of elementary pairs used grows "
+            "only polynomially with the distance.",
+        ]
     return None
 
 
@@ -443,6 +460,12 @@ def watch(spec: ModelSpec, rule: Any) -> list[str] | None:
         return [
             "nodes without a route falls to zero; nodes with no outgoing link are the ones about to act.",
             "The scalars count the reversals and confirm that nodes which kept a route never took part.",
+        ]
+    if isinstance(rule, QuantumRepeaterRule):
+        return [
+            "the fidelity after each connection, and how many purification steps bring it back.",
+            "The scalars give the final fidelity and the log10 of the elementary pairs used; the events give "
+            "the copies needed per level, with a sampled count.",
         ]
     return None
 
