@@ -87,6 +87,14 @@ def hints(spec: ModelSpec, graph: Any, params: dict[str, Any]) -> list[str]:
                        "(mean squared displacement about t^(4p-2)).")
         out.append("The displacement is counted on the unrolled line: on a ring the steps are the "
                    "source's walk for any number of steps, and only the node wraps round.")
+    if spec.id == "PM-534":
+        from .analytic_chase import escape_lambda_c
+
+        lam = float(params.get("lambda", 0.0))
+        out.append("On an infinite tree whose nodes all have d + 1 neighbours, type 1 can survive "
+                   "only if λ is below λc = (2d - 1) + sqrt((2d - 1)^2 - 1) (Kordzakhia 2005, "
+                   f"Theorem 1): λc = {escape_lambda_c(2):.2f} for d = 2 and "
+                   f"{escape_lambda_c(3):.2f} for d = 3; here λ = {lam:g}.")
     return out
 
 

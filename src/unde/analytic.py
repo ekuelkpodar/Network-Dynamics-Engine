@@ -3057,3 +3057,4 @@ from .analytic_walks2 import *  # noqa: E402, F403  (results for PM-204, PM-033 
 from .analytic_walks3 import *  # noqa: E402, F403  (results for PM-148, PM-167 and PM-321)
 from .analytic_wireless import *  # noqa: E402, F403  (results for PM-157, PM-281 and PM-289)
 from .analytic_memorywalk import *  # noqa: E402, F403  (results for PM-389 and PM-390)
+from .analytic_chase import *  # noqa: E402, F403  (results for PM-534)

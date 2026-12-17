@@ -4548,3 +4548,6 @@ BLOCKED.update(BLOCKED_AGENTS)
 from .catalogue_memorywalk import MEMORYWALK_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *MEMORYWALK_SPECS)
+from .catalogue_chase import CHASE_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *CHASE_SPECS)

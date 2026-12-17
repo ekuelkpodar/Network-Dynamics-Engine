@@ -48,6 +48,8 @@ CASES: list[tuple[str, str, dict[str, Any], dict[str, Any], str]] = [
     ("PM-390", "ring", {"n": 101}, {"initial": _ONE, "max_steps": 60}, "step-limit"),
     ("PM-390", "path", {"n": 9}, {"initial": _ONE, "params": {"p": 1, "q": 1}, "max_steps": 60},
      "absorbed"),
+    ("PM-534", "barabasi_albert", {"n": 120, "m": 2}, {"initial": {"mode": "nodes", "nodes": [4, 5]}},
+     "absorbed"),
 ]
 
 
@@ -58,7 +60,7 @@ def test_model_through_the_service(client: TestClient, model: str, gen: str, arg
     detail = client.get(f"/api/models/{model}")
     assert detail.status_code == 200, detail.text
     spec = detail.json()["spec"]
-    assert spec["rule"]["time_label"] == "Step"
+    assert spec["rule"]["time_label"] == ("Time" if model == "PM-534" else "Step")
     assert spec["source"]["implemented_from"] and spec["source"]["read"] == "full"
     assert not spec["source"]["substitute"] and spec["substrates"] == ["static"]
     assert spec["verification"] and all(v["file"].startswith("tests/verification/")
@@ -76,7 +78,7 @@ def test_model_through_the_service(client: TestClient, model: str, gen: str, arg
     started = client.post("/api/runs", json=body)
     assert started.status_code == 200, started.text
     job = started.json()
-    assert job["series_labels"] and job["time_label"] == "Step"
+    assert job["series_labels"] and job["time_label"] == spec["rule"]["time_label"]
     init, n_frames, done = _play(client, job["id"])
     assert init["type"] == "init" and n_frames > 0
     assert done["stop_reason"] == why and done["scalars"] and done["result_id"]
@@ -103,6 +105,7 @@ def test_the_service_reports_what_the_models_cannot_run(client: TestClient) -> N
 
 
 def test_rules_are_dispatched_to_their_engines() -> None:
+    assert unde.models.get("PM-534").rule.kind == "compartmental"
     for model, kind in (("PM-389", "second-order-walk"), ("PM-390", "elephant-walk")):
         spec = unde.models.get(model)
         assert engine_for("E1", spec.rule) is RULE_ENGINES["E1", kind]

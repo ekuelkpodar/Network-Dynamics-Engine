@@ -15987,3 +15987,18 @@ the others.
 - The source gives no parameter values. p = 3/4 (its critical value) and
   q = 1/2 (its unbiased start) are chosen defaults.
 - Its d-dimensional generalisation is only sketched and is not built.
+
+### 26.B.3 PM-534 Chase-escape
+
+- Read from the author's arXiv version (math/0412392v1) of the paper the
+  registry cites. The registry's title "Chase-escape" is the later name;
+  the source calls it the Escape model.
+- Built with the existing compartmental rule of engine E1 (three states,
+  three contact transitions). The first initial node holds type 1 and the
+  second type 2; with one initial node it is the source's Richardson model.
+- The source's results are limits on the infinite homogeneous tree. The
+  tests check the rule against the exact Markov chain on a small tree, the
+  Richardson level counts of Sec. 3 exactly, and the change at lambda_c on
+  trees cut at depth 12. The registry also lists a temporal substrate; the
+  source has a fixed tree only.
+- The source gives no value of lambda; lambda = 2 is a chosen default.
