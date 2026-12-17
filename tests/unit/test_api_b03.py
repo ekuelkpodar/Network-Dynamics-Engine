@@ -52,11 +52,13 @@ CASES: list[tuple[str, str, dict[str, Any], dict[str, Any], str]] = [
     ("PM-427", "erdos_renyi", {"n": 60, "mean_degree": 6}, {"max_steps": 30}, "step-limit"),
     ("PM-427", "erdos_renyi", {"n": 60, "mean_degree": 6}, {"variant": "omniscient-multicast", "max_steps": 30},
      "step-limit"),
+    ("PM-429", "none", {}, {}, "absorbed"),
+    ("PM-429", "none", {}, {"params": {"z": 5}, "max_steps": 20}, "step-limit"),
 ]
 # the time axis of each model's engine
-TIME: dict[str, str] = {"PM-371": "Move", "PM-372": "Action", "PM-391": "Step", "PM-405": "Stage", "PM-427": "Round"}
+TIME: dict[str, str] = {"PM-371": "Move", "PM-372": "Action", "PM-391": "Step", "PM-405": "Stage", "PM-427": "Round", "PM-429": "Parallel time"}
 # each model's rule kind
-KINDS: dict[str, str] = {"PM-371": "token-ring", "PM-372": "diffusing-computation", "PM-391": "search-walk", "PM-405": "deferred-acceptance", "PM-427": "directed-diffusion"}
+KINDS: dict[str, str] = {"PM-371": "token-ring", "PM-372": "diffusing-computation", "PM-391": "search-walk", "PM-405": "deferred-acceptance", "PM-427": "directed-diffusion", "PM-429": "approximate-majority"}
 
 
 @pytest.mark.parametrize(("model", "gen", "args", "fields", "why"), CASES,

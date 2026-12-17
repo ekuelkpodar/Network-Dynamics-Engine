@@ -16484,3 +16484,19 @@ kept by the authors or for university courses; each spec names the copy.
   ns-2 energy, has diffusion below). With distinct events the data cost is
   1.0 to 2.0 times that of omniscient multicast, because reinforced
   gradients are not tied to a source.
+
+### 28.B.6 PM-429 Approximate majority
+
+- Read from the authors' manuscript of the journal article (all pages).
+- Well-mixed population tracked by counts. Byzantine agents always act as
+  y initiators (the source allows any behaviour). With Byzantine agents the
+  source relaxes convergence to reaching the x or y corner; the corner is
+  taken here as at least n - sqrt(n) ordinary agents sharing a value
+  (chosen), checked once per unit of parallel time.
+- Reproduced: Fig. 2, parallel time about 3.03 ln n from half x and half y
+  (measured 3.05 to 3.36 for n = 100 to 100,000) and 2.55 ln n from one x
+  and one y (2.40 to 2.65), the mean-field limit of the transition table,
+  Theorem 2 (a lead of 3 sqrt(n) ln n always wins), and Section 7 (ten
+  Byzantine agents do not stop an x majority; n/2 do).
+- The source's "log" in the Fig. 2 fits is read as the natural logarithm;
+  the measurements match that reading.

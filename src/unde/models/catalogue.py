@@ -4631,3 +4631,7 @@ SPECS = (*SPECS, *MATCHING_SPECS)
 from .catalogue_directed_diffusion import DIRECTED_DIFFUSION_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *DIRECTED_DIFFUSION_SPECS)
+
+from .catalogue_majority import MAJORITY_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *MAJORITY_SPECS)

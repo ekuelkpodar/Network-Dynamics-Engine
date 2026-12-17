@@ -9,6 +9,7 @@ from __future__ import annotations
 from typing import Any
 
 from .spec import (
+    ApproximateMajorityRule,
     DeferredAcceptanceRule,
     DiffusingComputationRule,
     DirectedDiffusionRule,
@@ -115,6 +116,18 @@ def how(spec: ModelSpec, rule: Any) -> list[str] | None:
                if rule.identical_events else "Each source reports something different.")
         return [f"{n} sources report one event each round to {m} sinks. {where}", *core, dup,
                 "Each transmission costs one unit and each reception one unit."]
+    if isinstance(rule, ApproximateMajorityRule):
+        n, x0, y0, z = (_sym(spec, p) for p in (rule.agents_param, rule.x_param, rule.y_param,
+                                                  rule.byzantine_param))
+        return [
+            f"{n} agents: {x0} prefer x, {y0} prefer y and the rest are undecided (blank); {z} extra "
+            "Byzantine agents always push y.",
+            "At each interaction a random agent (the initiator) meets another (the responder); only the "
+            "responder can change.",
+            "An x initiator turns an undecided responder to x and a y responder to undecided; a y "
+            "initiator does the same the other way round. Undecided initiators change nothing.",
+            "The run stops once all ordinary agents agree.",
+        ]
     return None
 
 
@@ -163,6 +176,14 @@ def watch(spec: ModelSpec, rule: Any) -> list[str] | None:
             "reinforced links: the size of the routes in use.",
             "The scalars split the cost into data, interest, exploratory and reinforcement parts, and "
             "give the delivery ratio and the mean delay.",
+        ]
+    if isinstance(rule, ApproximateMajorityRule):
+        return [
+            "x, blank and y: the counts of each kind; time is in units of n interactions (parallel "
+            "time).",
+            "Undecided agents appear quickly where x and y clash, then get absorbed by the larger camp.",
+            "The scalars give the time to consensus (about 3 ln n from an even split), the winner, and "
+            "whether the initial majority won.",
         ]
     return None
 

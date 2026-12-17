@@ -3947,6 +3947,20 @@ class DirectedDiffusionRule(_Frozen):
     identical_events: bool = True
 
 
+class ApproximateMajorityRule(_Frozen):
+    """Angluin, Aspnes and Eisenstat's 3-state approximate majority
+    population protocol (2008; engine E1, well-mixed population).  At each
+    interaction a random initiator meets a random responder: x turns a
+    blank responder to x and a y responder to blank, and y likewise; the
+    initiator never changes.  ``byzantine_param`` agents always act as y."""
+
+    kind: Literal["approximate-majority"] = "approximate-majority"
+    agents_param: str
+    x_param: str
+    y_param: str
+    byzantine_param: str
+
+
 class HerdingClusterRule(_Frozen):
     """Agents that join information clusters by random links and trade as a
     whole cluster, after which the cluster breaks up (engine E1; no given
@@ -4036,7 +4050,8 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | DiffusingComputationRule
            | SearchWalkRule
            | DeferredAcceptanceRule
-           | DirectedDiffusionRule)
+           | DirectedDiffusionRule
+           | ApproximateMajorityRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 

@@ -364,6 +364,10 @@ from .e1_directed_diffusion import DirectedDiffusionEngine  # noqa: E402
 
 RULE_ENGINES[("E1", "directed-diffusion")] = DirectedDiffusionEngine()
 
+from .e1_majority import ApproximateMajorityEngine  # noqa: E402
+
+RULE_ENGINES[("E1", "approximate-majority")] = ApproximateMajorityEngine()
+
 def engine_for(code: str, rule: object) -> Engine:
     """The implementation of engine ``code`` that executes ``rule``."""
     return RULE_ENGINES.get((code, getattr(rule, "kind", "")), ENGINES[code])
