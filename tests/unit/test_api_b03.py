@@ -43,11 +43,13 @@ def _play(client: TestClient, run_id: str) -> tuple[dict[str, Any], int, dict[st
 CASES: list[tuple[str, str, dict[str, Any], dict[str, Any], str]] = [
     ("PM-371", "none", {}, {"max_steps": 200}, "step-limit"),
     ("PM-371", "none", {}, {"variant": "four-state", "max_steps": 200}, "step-limit"),
+    ("PM-372", "erdos_renyi", {"n": 40, "mean_degree": 4}, {"params": {"cap": 100}}, "absorbed"),
+    ("PM-372", "erdos_renyi", {"n": 40, "mean_degree": 4}, {"variant": "bag", "params": {"cap": 100}}, "absorbed"),
 ]
 # the time axis of each model's engine
-TIME: dict[str, str] = {"PM-371": "Move"}
+TIME: dict[str, str] = {"PM-371": "Move", "PM-372": "Action"}
 # each model's rule kind
-KINDS: dict[str, str] = {"PM-371": "token-ring"}
+KINDS: dict[str, str] = {"PM-371": "token-ring", "PM-372": "diffusing-computation"}
 
 
 @pytest.mark.parametrize(("model", "gen", "args", "fields", "why"), CASES,

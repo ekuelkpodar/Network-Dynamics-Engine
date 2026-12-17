@@ -16395,3 +16395,21 @@ kept by the authors or for university courses; each spec names the copy.
   daemon choice (exhaustive, up to 7 machines); K = N is enough for the
   K-state solution (Note 1) while K = N - 1 can fail; in the legitimate
   regime exactly one privilege stays and travels round the whole ring.
+
+### 28.B.2 PM-372 Diffusing computation
+
+- Read from EWD 687a, the manuscript the publisher licenses the Dijkstra
+  Archive to reproduce as the Inf. Process. Lett. article (scan read page
+  by page).
+- The source deliberately leaves the computation proper open. Chosen
+  here: the environment sends one message to each successor; each message
+  received gives its receiver Poisson(mu) messages to send to random
+  successors, with a cap on the total so the computation is finite.
+  Delivery is immediate and actions are picked at random. An undirected
+  link is an edge each way; edges into the environment are dropped.
+- Reproduced on random, small-world and directed random graphs: Theorem 1
+  (after termination the environment returns to neutral and C = D at every
+  node), Theorem 2 and invariant P4 with cornets (never neutral while the
+  computation runs; the oldest-predecessor links always form a tree), and
+  the need for cornets: with plain bags the environment turns neutral
+  early in most runs, and the ultimate state can keep cycles with C = D = 1.

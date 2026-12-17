@@ -9,6 +9,7 @@ from __future__ import annotations
 from typing import Any
 
 from .spec import (
+    DiffusingComputationRule,
     ModelSpec,
     TokenRingRule,
 )
@@ -41,6 +42,23 @@ def how(spec: ModelSpec, rule: Any) -> list[str] | None:
             "Whatever the starting state, the ring ends up with exactly one privilege, which then "
             "travels round for ever: the system stabilizes itself.",
         ]
+    if isinstance(rule, DiffusingComputationRule):
+        env, mu, cap = (_sym(spec, x) for x in (rule.environment_param, rule.offspring_param, rule.cap_param))
+        last = ("Each node remembers which predecessor sent its oldest unanswered message (its 'cornet') "
+                "and signals that one last, only when it has nothing left outstanding (C = 1 and D = 0)."
+                if rule.bookkeeping == "cornet" else
+                "Each node may signal any predecessor it still owes a signal (a plain 'bag'); this can "
+                "let the environment look finished too early.")
+        return [
+            f"Node {env} is the environment: it starts the computation by sending one message to each "
+            "neighbour, and receives no messages itself.",
+            f"Every message received makes its receiver send on average {mu} more messages to random "
+            f"neighbours, up to {cap} messages in all.",
+            "Every message must later be answered by a signal sent back along the same edge. A node "
+            "may signal when it owes more than one signal, or owes one and is owed none (guard G).",
+            last,
+            "When the environment is owed nothing more, the whole computation has ended.",
+        ]
     return None
 
 
@@ -54,6 +72,15 @@ def watch(spec: ModelSpec, rule: Any) -> list[str] | None:
             "the ring.",
             "The scalars give the number of moves until the state became legitimate (exactly one "
             "privilege) for good.",
+        ]
+    if isinstance(rule, DiffusingComputationRule):
+        return [
+            "engaged nodes: nodes that owe or are owed a signal (the tree of the computation).",
+            "messages and signals: how many have been sent so far; at the end they are equal.",
+            "environment D: the signals the environment is still owed; it returns to 0 only once the "
+            "computation has ended (Theorems 1 and 2 of Dijkstra and Scholten).",
+            "The scalars say when the computation ended, when the environment became neutral, and "
+            "whether it was ever neutral while the computation went on (never, with cornets).",
         ]
     return None
 

@@ -3880,6 +3880,20 @@ class TokenRingRule(_Frozen):
     machine: Literal["k-state", "three-state", "four-state"] = "k-state"
 
 
+class DiffusingComputationRule(_Frozen):
+    """Dijkstra-Scholten termination detection for diffusing computations
+    (1980; engine E1, static network).  A random diffusing computation
+    spreads from the environment node; signals return along incoming edges
+    under the guard C > 1 or (C = 1 and D = 0); with ``cornet`` the oldest
+    predecessor is signalled last."""
+
+    kind: Literal["diffusing-computation"] = "diffusing-computation"
+    environment_param: str
+    offspring_param: str
+    cap_param: str
+    bookkeeping: Literal["cornet", "bag"] = "cornet"
+
+
 class HerdingClusterRule(_Frozen):
     """Agents that join information clusters by random links and trade as a
     whole cluster, after which the cluster breaks up (engine E1; no given
@@ -3965,7 +3979,8 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | SchumpeterRule
            | DragonKingRule
            | VegetationFacilitationRule
-           | TokenRingRule)
+           | TokenRingRule
+           | DiffusingComputationRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 

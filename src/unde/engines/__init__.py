@@ -348,6 +348,10 @@ from .e1_tokenring import TokenRingEngine  # noqa: E402
 
 RULE_ENGINES[("E1", "token-ring")] = TokenRingEngine()
 
+from .e1_diffusing import DiffusingComputationEngine  # noqa: E402
+
+RULE_ENGINES[("E1", "diffusing-computation")] = DiffusingComputationEngine()
+
 def engine_for(code: str, rule: object) -> Engine:
     """The implementation of engine ``code`` that executes ``rule``."""
     return RULE_ENGINES.get((code, getattr(rule, "kind", "")), ENGINES[code])

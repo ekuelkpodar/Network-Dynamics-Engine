@@ -4615,3 +4615,7 @@ SPECS = (*SPECS, *VEGETATION_SPECS)
 from .catalogue_tokenring import TOKEN_RING_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *TOKEN_RING_SPECS)
+
+from .catalogue_diffusing import DIFFUSING_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *DIFFUSING_SPECS)
