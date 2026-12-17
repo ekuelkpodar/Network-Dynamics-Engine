@@ -3014,6 +3014,7 @@ from .analytic_cascades3 import *  # noqa: E402, F403  (results for PM-129 and P
 from .analytic_cfi import *  # noqa: E402, F403  (results for PM-496)
 from .analytic_chase import *  # noqa: E402, F403  (results for PM-534)
 from .analytic_circuits import *  # noqa: E402, F403  (results for PM-068 and PM-240)
+from .analytic_clocks import *  # noqa: E402, F403  (results for PM-530)
 from .analytic_coherent import *  # noqa: E402, F403  (results for PM-379)
 from .analytic_consensus import *  # noqa: E402, F403  (results for PM-235, PM-290 and PM-268)
 from .analytic_control import *  # noqa: E402, F403  (results for PM-300)

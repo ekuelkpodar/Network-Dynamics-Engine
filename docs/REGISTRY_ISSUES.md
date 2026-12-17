@@ -16619,3 +16619,22 @@ kept by the authors or for university courses; each spec names the copy.
   method needs n^2 passes; the suppression variant needs n passes when only
   the highest starts; voluntary start-up elects the highest participant.
 - Not included: node failure (concluding comments).
+
+### 28.B.13 PM-530 Lamport clocks
+
+- Read from the copy of the CACM article on the author's web site (all
+  pages). The catalogue links the registry DOI.
+- Chosen: event rates, message delays and hold times (the source gives
+  none); physical clocks drift at constant rates within kappa = 0.001 and
+  start up to one time unit apart; a message every tau = 1 over every arc
+  with mu = xi = 0.01. Mutual exclusion treats all processes as fully
+  connected, with FIFO channels as the source assumes, and always sends
+  acknowledgments.
+- Reproduced: C1, C2 and the Clock Condition on random directed networks
+  (checked against vector times of the logged events), and that the
+  converse fails; the (C, process) order is total and extends happened
+  before; conditions I-III of the mutual exclusion algorithm; the Theorem's
+  bound d (2 kappa tau + xi) after t0 + tau d on rings and preferential
+  attachment networks; free-running clocks drift apart; the inequality
+  epsilon / (1 - kappa) <= mu for anomaly-free behaviour.
+- Not included: the general state machine method and failures.

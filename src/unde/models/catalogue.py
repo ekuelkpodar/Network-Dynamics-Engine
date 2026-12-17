@@ -4659,3 +4659,7 @@ SPECS = (*SPECS, *SPANNING_TREE_SPECS)
 from .catalogue_chang_roberts import CHANG_ROBERTS_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *CHANG_ROBERTS_SPECS)
+
+from .catalogue_lamport import LAMPORT_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *LAMPORT_SPECS)

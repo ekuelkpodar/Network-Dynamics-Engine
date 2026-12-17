@@ -16,6 +16,7 @@ from .spec import (
     DeferredAcceptanceRule,
     DiffusingComputationRule,
     DirectedDiffusionRule,
+    LamportClockRule,
     ModelSpec,
     PeerSamplingRule,
     ResilientConsensusRule,
@@ -235,6 +236,35 @@ def how(spec: ModelSpec, rule: Any) -> list[str] | None:
         if rule.variant == "voluntary":
             steps.append("A process reached before it started stays out and passes every message on.")
         return steps
+    if isinstance(rule, LamportClockRule):
+        if rule.mode == "logical":
+            return [
+                f"Each process has events at rate {_sym(spec, rule.rate_param)}: half are internal, half send a "
+                "message to a random neighbour, which arrives after a random delay.",
+                "A process adds one to its clock before every event (IR1).",
+                "A message carries the sender's clock; the receiver first moves its clock past that "
+                "timestamp (IR2), so anything that could have caused an event has a smaller clock value.",
+            ]
+        if rule.mode == "mutex":
+            return [
+                "All processes share one resource, first held by process 0; messages between two "
+                "processes arrive in the order sent.",
+                "To ask for it a process stamps a request with its logical clock, queues it and sends it "
+                "to everyone, who queue it and acknowledge.",
+                "A process gets the resource when its request is first in its queue by (timestamp, "
+                "process number) and it has heard from everyone with a later timestamp.",
+                "Releasing removes the request everywhere.",
+            ]
+        steps = [
+            f"Every clock runs a little fast or slow (by less than {_sym(spec, rule.drift_param)}) and "
+            "starts at a different reading.",
+            f"Every {_sym(spec, rule.period_param)} time units each link carries a message stamped with the "
+            "sender's clock; it arrives after the known minimum delay plus a small unknown part.",
+        ]
+        steps.append("The receiver sets its clock forward to the timestamp plus the minimum delay if it is "
+                     "behind; clocks are never set back (IR2')." if rule.synchronise else
+                     "Messages do not change the clocks (no synchronisation).")
+        return steps
     return None
 
 
@@ -337,6 +367,15 @@ def watch(spec: ModelSpec, rule: Any) -> list[str] | None:
             "The scalar passes counts every send; for a random ring it is about n times the n-th harmonic "
             "number.",
         ]
+    if isinstance(rule, LamportClockRule):
+        if rule.mode == "physical":
+            return [
+                "clock skew: the gap between the fastest and slowest clock; it should drop below the skew "
+                "bound d (2 kappa tau + xi) within tau d and stay there.",
+            ]
+        if rule.mode == "logical":
+            return ["events and messages in transit grow; the event log holds every clock value."]
+        return ["waiting requests and holders: never more than one holder at a time."]
     return None
 
 

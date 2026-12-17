@@ -4074,6 +4074,28 @@ class ChangRobertsRule(_Frozen):
     starters: Literal["random", "after-highest", "highest"] = "random"
 
 
+class LamportClockRule(_Frozen):
+    """Lamport's clocks (CACM 21(7), 1978; engine E1, static network,
+    directed or not).  ``mode='logical'``: processes have internal, send
+    and receive events and keep logical clocks by rules IR1 and IR2.
+    ``mode='mutex'``: the mutual exclusion algorithm of rules 1-5 among all
+    processes (fully connected, FIFO channels).  ``mode='physical'``:
+    drifting physical clocks synchronised by rules IR1' and IR2', a message
+    every ``period_param`` over every arc."""
+
+    kind: Literal["lamport-clocks"] = "lamport-clocks"
+    rate_param: str
+    delay_param: str
+    jitter_param: str
+    period_param: str
+    drift_param: str
+    offset_param: str
+    hold_param: str
+    requests_param: str
+    mode: Literal["logical", "mutex", "physical"] = "physical"
+    synchronise: bool = True
+
+
 class HerdingClusterRule(_Frozen):
     """Agents that join information clusters by random links and trade as a
     whole cluster, after which the cluster breaks up (engine E1; no given
@@ -4170,7 +4192,8 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | ResilientConsensusRule
            | ColourRefinementRule
            | SpanningTreeRule
-           | ChangRobertsRule)
+           | ChangRobertsRule
+           | LamportClockRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 

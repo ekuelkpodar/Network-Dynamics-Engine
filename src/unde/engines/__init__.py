@@ -392,6 +392,10 @@ from .e1_chang_roberts import ChangRobertsEngine  # noqa: E402
 
 RULE_ENGINES[("E1", "chang-roberts")] = ChangRobertsEngine()
 
+from .e1_lamport import LamportClockEngine  # noqa: E402
+
+RULE_ENGINES[("E1", "lamport-clocks")] = LamportClockEngine()
+
 def engine_for(code: str, rule: object) -> Engine:
     """The implementation of engine ``code`` that executes ``rule``."""
     return RULE_ENGINES.get((code, getattr(rule, "kind", "")), ENGINES[code])
