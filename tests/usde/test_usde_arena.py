@@ -103,3 +103,46 @@ def test_usde_arena_needs_held_out_points(tmp_path: Path) -> None:
     ds.import_bytes(("t,I\n" + rows).encode(), "s.csv", dataset_id="arena-sir")
     comp = ModelArenaEngine().check_compatibility(ds.load("arena-sir"), _cfg({}))
     assert not comp.compatible and any("held-out" in r for r in comp.reasons)
+
+
+SBI = {"n_simulations": 300, "accept_fraction": 0.1, "n_predictive": 20,
+       "prior": {"beta": {"low": 0.05, "high": 2.0}, "gamma": {"low": 0.02, "high": 1.0},
+                 "i0": {"dist": "log-uniform", "low": 1e-4, "high": 0.1}}}
+
+
+def test_usde_arena_sbi_contestant_and_pattern_scores(arena: dict[str, Any]) -> None:
+    cal = {k: v for k, v in CAL.items() if k != "network"}
+    store = arena["store"]
+    exp = store.create(_cfg({"calibration": cal, "network": "mean-field", "sbi": SBI,
+                             "contestants": ["reference:km-sir", "sbi:reference:km-sir", "unde:PM-003"]}))
+    exp = store.execute(exp.id)
+    assert exp.status == "succeeded", exp.error
+    a = store.result(exp.id).details["arena"]
+    rows = {r["contestant"]: r for r in a["rows"]}
+    sbi_row = rows["sbi:reference:km-sir"]
+    assert sbi_row["status"] == "ok", sbi_row.get("error")
+    assert sbi_row["model"].startswith("sbi:reference:km-sir: posterior median") and "rank" in sbi_row
+    assert rows["unde:PM-003"]["note"] == "mean-field"  # the arena's network option reached D22
+    ps = a["pattern_scores"]
+    assert ps["patterns"] == ["peak_time", "peak_value", "final_size", "growth_rate"]
+    assert set(ps["ranks"]) == set(ps["patterns"]) and "never combined" in ps["rule"]
+    for k in ps["patterns"]:
+        assert set(ps["ranks"][k]) <= set(rows)
+    pats = sbi_row["patterns"]
+    assert {"predicted", "error", "abs_error", "inside_band", "band"} <= set(pats["peak_value"])
+    d22_pats = rows["reference:km-sir"]["patterns"]
+    assert "inside_band" not in d22_pats["peak_value"]  # bands only for D24 contestants
+    assert all("pattern_bands" not in r for r in a["rows"])
+    assert all("score" not in k for r in a["rows"] for k in r)
+
+
+@pytest.mark.parametrize("options,needle", [
+    ({"network": "mean-field", "calibration": {"network": "mean-field"}}, "network once"),
+    ({"sbi": {"model": "unde:PM-003"}}, "set by the arena"),
+    ({"sbi": []}, "option 'sbi'"),
+    ({"contestants": ["sbi:magic"]}, "unknown contestant"),
+])
+def test_usde_arena_sbi_refusals(arena: dict[str, Any], options: dict[str, Any], needle: str) -> None:
+    data = arena["store"].datasets.load("arena-sir")
+    comp = ModelArenaEngine().check_compatibility(data, _cfg(options))
+    assert not comp.compatible and any(needle in r for r in comp.reasons), comp.reasons

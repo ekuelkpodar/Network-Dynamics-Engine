@@ -69,10 +69,10 @@ from the code, not edited by hand.
 
 | id | capability | status | data kinds | note |
 |---|---|---|---|---|
-| D21 | AutoUNDE model compatibility | implemented | table, time-series | four written rules over registry rows, ModelSpecs and the data profile; tested. |
+| D21 | AutoUNDE model compatibility | implemented | table, time-series | four written rules over registry rows, ModelSpecs and the data profile; a D16 fitted graph can stand in for an observed one; tested. |
 | D22 | Model calibration | implemented | time-series | deterministic and stochastic calibration tested on synthetic epidemics (known network, mean-field, early-epidemic identifiability). |
 | D23 | Bayesian inference | proposed | time-series | not built yet |
-| D24 | Simulation-based inference | proposed | time-series | not built yet |
+| D24 | Simulation-based inference | implemented | time-series | ABC rejection, ABC-SMC and NPE (optional `sbi` extra) for the D22 models; ABC rejection passes simulation-based calibration on SIR on a BA graph (100 datasets); NPE failed it for β and carries the warning `npe-coverage-failed`. |
 | D25 | Identifiability analysis | proposed | time-series | not built yet |
 | D26 | Data assimilation | proposed | time-series | not built yet |
 
@@ -80,7 +80,7 @@ from the code, not edited by hand.
 
 | id | capability | status | data kinds | note |
 |---|---|---|---|---|
-| D27 | Model arena | implemented | time-series | tested on a synthetic network epidemic with all four default contestants. |
+| D27 | Model arena | implemented | time-series | tested on a synthetic network epidemic with all four default contestants and a D24 contestant; per-pattern held-out scores. |
 | D28 | Information criteria and cross-validation | proposed | table, time-series | not built yet |
 
 ### `extremes`

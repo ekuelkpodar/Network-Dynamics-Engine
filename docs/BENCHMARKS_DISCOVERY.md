@@ -664,3 +664,48 @@ With 5% of edges moved (not gated): 15 of 30 correct.
 | SBM | 3 | 5% | SBM | SBM | SBM (1.00) | 0.82 | biased-estimator, nested-sbm-unavailable, not-exact | 164 |
 | SBM | 4 | 5% | SBM | SBM | SBM (1.00) | 0.46 | biased-estimator, bootstrap-failures, member-failed, nested-sbm-unavailable, not-exact | 155 |
 | DR | 0 | 0% | DR | DR | — | 0.76 | nested-sbm-unavailable | 7 |
+
+## Simulation-based inference coverage (WP-S4, D24)
+
+This section was generated separately, by `usde bench --sbi --no-symbolic --jobs 4` on 2026-12-17 (git commit `0697c3bd6056`, Python 3.13.18, Linux-6.18.44-fc-v2771-x86_64-with-glibc2.39). Every number below comes from that run; nothing is typed by hand. NPE failed the gate for beta; it was not re-tuned and re-run (USDE decision D-24).
+
+Setting (fixed before any coverage run): one Barabasi-Albert graph (n = 500, m = 3,
+seed 0) used as a known network; UNDE PM-003 (SIR) from 5 infectious nodes; prevalence
+counts of I at t = 0, 1, ..., 40 with Poisson noise; prior beta ~ U(0.04, 0.2), gamma ~
+U(0.1, 0.5). The prior planned at first, beta ~ U(0.01, 0.1), gave an outbreak that grows
+to four times its start in only 43 % of draws, so beta's range was changed before any
+coverage run (D-24). For each of 100 datasets the true parameters are drawn from the
+prior (``SeedSequence([0, 404])``) and one dataset is simulated from them; each method
+then gives a posterior from the dataset's pattern summaries, and the rank of the truth
+among 99 posterior draws and the coverage of central intervals are recorded
+(Talts et al. 2018).
+
+* ABC rejection: one reference table of 20,000 simulations, the nearest 0.5 % accepted
+  (100 draws; 99 of them, chosen at random, give the rank).
+* NPE: SNPE-C with a masked autoregressive flow (sbi), trained once on the same table;
+  1,000 draws per dataset (the first 99 give the rank).
+* Pass, per method and per parameter: the 90 % coverage count lies inside the central
+  99 % region of Binomial(100, 0.9), and the chi-square test of the 20-bin rank
+  histogram has p >= 0.01.
+* Reported, not gated: 50/80/95 % coverage, the 95 % width relative to the prior's,
+  ABC-SMC on the first 20 datasets (1,000 particles), and the coverage of D22's 95 %
+  profile-likelihood intervals (mean of 20 realisations) on all 100 datasets.
+
+Datasets: 100 (85 grow to 4x the initial count); reference table 20000 simulations (0 failed); acceptance 0.5%.
+
+Gate region for the 90 % coverage count: 82 to 97 of 100 (central 99 % of Binomial(100, 0.9)); rank-histogram chi-square p >= 0.01.
+
+| method | parameter | 50 % | 80 % | 90 % | 95 % | chi-square p | mean 95 % width / prior | gate |
+|---|---|---|---|---|---|---|---|---|
+| ABC rejection | beta | 48 of 100 | 83 of 100 | 87 of 100 | 93 of 100 | 0.930 | 0.60 | pass |
+| ABC rejection | gamma | 60 of 100 | 89 of 100 | 96 of 100 | 100 of 100 | 0.603 | 0.42 | pass |
+| NPE (SNPE-C, MAF) | beta | 32 of 100 | 65 of 100 | 81 of 100 | 86 of 100 | 0.052 | 0.91 | **fail** |
+| NPE (SNPE-C, MAF) | gamma | 44 of 100 | 74 of 100 | 82 of 100 | 88 of 100 | 0.181 | 0.37 | pass |
+| ABC-SMC (not gated) | beta | 7 of 20 | 15 of 20 | 19 of 20 | 19 of 20 | 0.522 | 0.57 |  |
+| ABC-SMC (not gated) | gamma | 13 of 20 | 18 of 20 | 20 of 20 | 20 of 20 | 0.395 | 0.39 |  |
+
+D22 profile-likelihood 95 % intervals (mean of 20 realisations, not gated) on 100 datasets: beta covered in 10 of 100 (mean width / prior 0.04; open intervals 0), gamma covered in 15 of 100 (mean width / prior 0.04; open intervals 0).
+
+Run time: reference_table 36 s, abc_rejection 2 s, abc_smc 6014 s, d22 197 s, npe 63 s.
+
+**Gate: failed.**

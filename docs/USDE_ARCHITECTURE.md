@@ -47,8 +47,12 @@ src/usde/
     compatibility.py  D21: which UNDE models the data could be compared with
     calibration/    D22: model adapters, fitting, profiles and identifiability, engine
     demos.py        calibration demos with known answers
-    sbi.py          simulation-based inference: interface only (proposed)
-  arena.py          D27 model arena: one blocked split, ranking by held-out RMSE
+    sbi.py          Simulator (model -> observation -> summary) and pattern summaries
+    patterns.py     epidemic patterns (peak, final size, growth rate, half-peak time)
+    likelihood_free/  D24 (WP-S4, D-24): priors.py, abc.py (reference table, cache,
+                    rejection, regression adjustment), smc.py (PMC-ABC), npe.py (sbi
+                    extra), sbc.py (coverage and rank checks), problem.py, engine.py
+  arena.py          D27 model arena: one blocked split, ranking by held-out RMSE, pattern scores
   validation/       splits, Pareto front, residual diagnostics
   experiments.py    ExperimentStore: create, execute, hash-checked results, rerun
   jobs.py           JobManager: one spawned process per job, limits, cancellation
@@ -56,7 +60,7 @@ src/usde/
   api.py            FastAPI router mounted at /api/usde
   cli.py            the `usde` command
   benchmarks/       recovery benchmarks with known answers (symbolic, dynamics, network,
-                    structure fingerprint)
+                    structure fingerprint, generators, D16, D24 coverage)
 ```
 
 ## Data flow

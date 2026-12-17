@@ -88,10 +88,11 @@ _STATUS: dict[str, tuple[EngineStatus, str]] = {
     "D22": ("implemented", "deterministic and stochastic calibration tested on synthetic epidemics (known network, "
                            "mean-field, early-epidemic identifiability)."),
     "D24": ("implemented", "ABC rejection, ABC-SMC and NPE (optional sbi extra) for reference systems, ODE candidates "
-                           "and UNDE PM-003/PM-005; ABC rejection and NPE pass simulation-based calibration on SIR "
-                           "on a Barabasi-Albert graph (100 datasets)."),
-    "D27": ("implemented", "D11, D12 and D22 contestants on one blocked split, ranked by held-out RMSE; tested on a "
-                           "synthetic network epidemic."),
+                           "and UNDE PM-003/PM-005; ABC rejection passes simulation-based calibration on SIR on a "
+                           "Barabasi-Albert graph (100 datasets); NPE failed it for beta (81 of 100 at 90 %) and "
+                           "carries a warning; ABC-SMC was checked on 20 datasets only."),
+    "D27": ("implemented", "D11, D12, D22 and D24 contestants on one blocked split, ranked by held-out RMSE, with "
+                           "per-pattern held-out scores; tested on a synthetic network epidemic."),
 }
 
 #: engine factories: capability id -> "module:attribute" of a zero-argument constructor

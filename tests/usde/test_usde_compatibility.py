@@ -143,3 +143,40 @@ def test_usde_compatibility_engine(tmp_path: Path) -> None:
     assert not eng.check_compatibility(data, bad).compatible
     with pytest.raises(ValueError):
         eng.run(data, bad, RunContext())
+
+
+def test_usde_compatibility_fitted_graph_stands_in_for_an_observed_graph(tmp_path: Path) -> None:
+    rep = _report(_sir_counts(), fitted_graph="cand-fitted")
+    pm3 = rep.entry("PM-003")
+    assert pm3.compatible
+    assert any("fitted graph from candidate cand-fitted (a generator fit, not the observed network)" in r
+               for r in pm3.reasons)
+    assert any("network fitted:cand-fitted" in n for n in pm3.notes)
+    assert not any("no graph dataset given" in n for n in pm3.notes)
+    assert any("D24 gives a posterior" in n for n in pm3.notes)
+    assert rep.data.fitted_graph == "cand-fitted" and not rep.data.graph_available
+    # an observed graph wins over a fitted one
+    both = _report(_sir_counts(), graph_available=True, fitted_graph="cand-fitted").entry("PM-003")
+    assert any("a graph dataset is available" in r for r in both.reasons)
+    # the engine option
+    store = DatasetStore(tmp_path / "datasets")
+    buf = io.StringIO()
+    _sir_counts().to_csv(buf, index=False)
+    store.import_bytes(buf.getvalue().encode(), "sir.csv", dataset_id="sir-counts", reader=ReaderConfig(time_column="t"))
+    cs = CandidateStore(tmp_path)
+    cs.save(CandidateModel(id="cand-fitted", kind="graph-generator", states=[],
+                           generator_spec={"generator": "barabasi_albert", "args": {"n": 200, "m": 3}, "seed": 1}))
+    cs.save(CandidateModel(id="cand-ode-y", kind="ode", states=["x"],
+                           equations={"x": to_dict(parse("-k*x", variables={"x", "k"}))},
+                           parameters=[CandidateParameter(name="k", value=1.0)]))
+    cfg = DiscoveryConfiguration(engine_id="D21", dataset=DatasetRef(dataset_id="sir-counts"),
+                                 objective=DiscoveryObjective(task="compatibility"),
+                                 options={"data_root": str(tmp_path), "graph_candidate": "cand-fitted"})
+    res = CompatibilityEngine().run(store.load("sir-counts"), cfg, RunContext())
+    assert "fitted-graph" in {w.code for w in res.warnings}
+    pm3_d = next(e for e in res.details["report"]["entries"] if e["id"] == "PM-003")
+    assert any("fitted graph from candidate cand-fitted" in r for r in pm3_d["reasons"])
+    with pytest.raises(ValueError, match="graph-generator"):
+        CompatibilityEngine().run(store.load("sir-counts"),
+                                  cfg.model_copy(update={"options": {"data_root": str(tmp_path),
+                                                                     "graph_candidate": "cand-ode-y"}}), RunContext())

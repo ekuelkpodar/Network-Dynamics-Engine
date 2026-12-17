@@ -166,7 +166,7 @@ def test_usde_calibration_sbi_simulator_interface() -> None:
     with pytest.raises(ValueError):
         sim([0.5])
     doc = (Path(__file__).resolve().parents[2] / "docs" / "SIMULATION_BASED_INFERENCE.md").read_text()
-    assert "PROPOSED" in doc and "not implemented" in doc
+    assert "(D24): implemented" in doc and "(D23): proposed" in doc and "not built" in doc
 
 
 def test_usde_calibration_engines_never_import_the_synthetic_factory() -> None:

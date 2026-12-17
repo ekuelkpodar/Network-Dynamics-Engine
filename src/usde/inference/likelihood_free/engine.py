@@ -83,7 +83,8 @@ LIMITATIONS = [
     "none of them is inferred.",
     "ABC is approximate: with a tolerance above zero and summaries that are not sufficient the posterior is wider "
     "than the exact one (and can be biased); coverage is checked by SBC in the benchmark, not per run.",
-    "NPE needs the optional sbi extra (torch); its network is retrained every run (nothing is saved).",
+    "NPE needs the optional sbi extra (torch); its network is retrained every run (nothing is saved). It failed "
+    "the coverage check for beta (intervals too narrow), so prefer ABC rejection where coverage matters.",
     "Observation parameters (rho, dispersion, sd) are held at their given values; they are not inferred.",
     "With a graph family or a fitted generator the graphs are drawn once per run (n_realisations of them), not per "
     "simulation.",
@@ -108,8 +109,9 @@ class SbiEngine:
             backends=["numpy (ABC rejection, ABC-SMC)", "unde.ensemble",
                       "sbi + torch (NPE, optional extra)" + ("" if ok else f" — unavailable: {why}")],
             options=dict(OPTIONS), limitations=list(LIMITATIONS),
-            status_reason="ABC rejection and NPE pass simulation-based calibration on SIR on a Barabasi-Albert "
-                          "graph over 100 datasets (usde bench --sbi; docs/BENCHMARKS_DISCOVERY.md).")
+            status_reason="ABC rejection passes simulation-based calibration on SIR on a Barabasi-Albert graph "
+                          "over 100 datasets; NPE failed it for beta (81 of 100 at 90 %) and its results carry the "
+                          "warning npe-coverage-failed (usde bench --sbi; docs/BENCHMARKS_DISCOVERY.md).")
 
     # ----------------------------------------------------------- compatibility
     def check_compatibility(self, data: LoadedData, config: DiscoveryConfiguration) -> Compatibility:
@@ -234,6 +236,10 @@ class SbiEngine:
             npe_fit = npe_mod.train(table, seed=seed, max_epochs=opt_int(o, "npe_max_epochs", 500, 10, 5000),
                                     ctx=ctx)
             backend = f"{npe_fit.info['package']} (SNPE-C, MAF)"
+            warnings.append(DiscoveryWarning(code="npe-coverage-failed", severity="serious", message=(
+                "NPE failed the WP-S4 coverage check (SIR on a Barabasi-Albert graph, 100 datasets): its central "
+                "90 % interval covered beta in 81 of 100 datasets, below the 82-97 acceptance region, so its "
+                "intervals may be too narrow; ABC rejection passed the same check (docs/BENCHMARKS_DISCOVERY.md)")))
         ctx.report(0.7, f"posterior ({method})")
         post = infer(problem, method, s_obs, table=table, npe_fit=npe_fit,
                      accept_fraction=opt_float(o, "accept_fraction", 0.005, 0.0005, 0.5),

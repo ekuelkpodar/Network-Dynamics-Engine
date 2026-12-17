@@ -1,5 +1,8 @@
 # AutoUNDE: model compatibility (D21) and model calibration (D22)
 
+Simulation-based inference (D24), which gives a posterior for the same models, is in
+[SIMULATION_BASED_INFERENCE.md](SIMULATION_BASED_INFERENCE.md).
+
 USDE asks two questions of a time series that looks like a dynamical process on a
 population or network:
 
@@ -53,7 +56,14 @@ a count-like state, real-valued data with a continuous state) before a mismatch;
 (3) kind (UNDE, reference, candidate); (4) id.
 
 D21 options: `graph_dataset` (a stored graph that goes with the data),
+`graph_candidate` (a D16 `graph-generator` candidate that stands in for a graph),
 `include_candidates` (default true), `data_root`.
+
+With `graph_candidate` and no graph dataset, static-network models pass R4 with the
+reason "fitted graph from candidate X (a generator fit, not the observed network)", the
+note that D22 and D24 can run on `network = fitted:X`, and the warning `fitted-graph`. A
+candidate of any other kind is refused. Stochastic models that D22 can calibrate also get
+the note that D24 gives a posterior from single seeded realisations.
 
 ## D22 — Model calibration
 
@@ -83,6 +93,7 @@ noise. The number of initially infectious nodes is the option `initial`.
 | `known:<graph dataset id>` | the network model on the given graph | the parameters are conditional on that graph; the graph was given, not inferred |
 | `mean-field` (default for UNDE models) | the well-mixed ODE (`km-sir`/`km-seir`) with `beta_mf = beta x mean degree`; the stochastic network model is not simulated | the network is not identified; per-edge `beta` is not reported unless `mean_degree` is given (then as `beta_per_edge_implied`, conditional on the well-mixed assumption) |
 | `graph-family:<generator>` (`erdos_renyi`, `barabasi_albert`, `watts_strogatz`, `random_regular`) with `graph_args` ranges | realisation `r` runs on its own graph drawn (seeded) from the family, arguments drawn uniformly from the ranges | nuisance sampling: the parameters are conditional on the family; the network is not identified |
+| `fitted:<candidate id>` (a D16 `graph-generator` candidate; any undirected WP-S2 generator) | realisation `r` runs on a graph rebuilt from the candidate's fitted spec with seed `SeedSequence([seed, r])` | the parameters are conditional on the fitted generator (warning `network-assumed`); the network is not identified |
 
 **Policy: a network is never reported as identified.** `details["network_approach"]`
 always names the approach and what it assumes, and the identifiability report repeats
@@ -233,12 +244,24 @@ mode on the Discover page) runs several contestants on one dataset:
 * `d12` — system identification on the fitting block, simulated forward from the first
   observed state;
 * `reference:km-sir`, `reference:km-seir`, `unde:PM-003`, `unde:PM-005`,
-  `candidate:<id>` — calibrated by D22 with the options given in `calibration`.
+  `candidate:<id>` — calibrated by D22 with the options given in `calibration`;
+* `sbi:<any of those models>` — a D24 posterior on the fitting block (options in `sbi`),
+  predicted by the posterior-predictive median.
+
+Option `network` (for example `fitted:<D16 candidate>`) is passed to every D22 and D24
+contestant; giving it in `calibration` as well is refused, and `sbi` may not set `model`,
+`network` or `forecast_times`.
 
 Every contestant is fitted on the same blocked split (the first `split` share of the
 distinct times, default 0.75) and ranked by the RMSE of the target on the held-out
 block. There is no composite score (USDE decision D-19). Contestants within 5 % of the
 best are marked tied; failed contestants are listed with their error and not ranked.
+
+Pattern scores (`details.arena.pattern_scores`): each contestant also gets the held-out
+block's peak time, peak value, final size and growth rate, observed against predicted,
+with the error. D24 contestants also say whether the observed pattern lies inside their
+2.5–97.5 % posterior-predictive band. Each pattern is ranked on its own by absolute
+error; the patterns are never combined, and the RMSE ranking is unchanged.
 The report has an Arena section with the table and the ranking rule.
 
 ## Limitations
@@ -262,5 +285,7 @@ The report has an Arena section with the table and the ranking rule.
 * The arena compares contestants on one dataset and one split; a win is not evidence
   that the model is the mechanism.
 * Only km-sir, km-seir, ode candidates and UNDE PM-003/PM-005 can be calibrated.
-* Bayesian and simulation-based inference are proposed, not implemented
+* Simulation-based inference (D24) gives posteriors whose coverage was checked on one
+  setting (SIR on a known BA graph); Bayesian inference with a likelihood (D23) is
+  proposed, not implemented
   ([SIMULATION_BASED_INFERENCE.md](SIMULATION_BASED_INFERENCE.md)).
