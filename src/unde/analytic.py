@@ -3011,6 +3011,7 @@ from .analytic_boxes import *  # noqa: E402, F403  (results for PM-275 and PM-29
 from .analytic_broadcast import *  # noqa: E402, F403  (results for PM-456)
 from .analytic_bursts import *  # noqa: E402, F403  (results for PM-121 and PM-165)
 from .analytic_cascades3 import *  # noqa: E402, F403  (results for PM-129 and PM-016)
+from .analytic_cfi import *  # noqa: E402, F403  (results for PM-496)
 from .analytic_chase import *  # noqa: E402, F403  (results for PM-534)
 from .analytic_circuits import *  # noqa: E402, F403  (results for PM-068 and PM-240)
 from .analytic_coherent import *  # noqa: E402, F403  (results for PM-379)

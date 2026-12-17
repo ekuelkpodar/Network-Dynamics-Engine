@@ -4018,6 +4018,20 @@ class ResilientConsensusRule(_Frozen):
     placement: Literal["top-degree", "random"] = "top-degree"
 
 
+class ColourRefinementRule(_Frozen):
+    """The Weisfeiler-Lehman method as stated by Cai, Fürer and Immerman
+    (1992; engine E1, static network).  ``dimension=1``: colour refinement,
+    a vertex's new colour is its old colour with the numbers of neighbours
+    of each colour.  ``dimension=2``: ordered pairs (u, v) are coloured and
+    refined by the colours of (u, g) and (g, v) over all vertices g.  With
+    ``split_param`` > 0 the network is read as two graphs (vertices below
+    and from that number) and the run reports whether they are told apart."""
+
+    kind: Literal["colour-refinement"] = "colour-refinement"
+    split_param: str
+    dimension: Literal[1, 2] = 1
+
+
 class HerdingClusterRule(_Frozen):
     """Agents that join information clusters by random links and trade as a
     whole cluster, after which the cluster breaks up (engine E1; no given
@@ -4111,7 +4125,8 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | ApproximateMajorityRule
            | BroadcastStormRule
            | PeerSamplingRule
-           | ResilientConsensusRule)
+           | ResilientConsensusRule
+           | ColourRefinementRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 

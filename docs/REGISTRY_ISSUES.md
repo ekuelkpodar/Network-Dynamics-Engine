@@ -16562,3 +16562,25 @@ kept by the authors or for university courses; each spec names the copy.
   Fig. 8(b) (consensus, only slower).
 - The f-fraction local model and Byzantine (two-faced) adversaries are not
   included.
+
+### 28.B.10 PM-496 Colour refinement (Weisfeiler-Leman)
+
+- Read from the copy of the Combinatorica article on N. Immerman's home page
+  (all pages). The catalogue links the registry DOI.
+- Built: the 1-dim method (colour refinement) and the 2-dim method of
+  Section 5, on a vertex-coloured network; two graphs are compared by
+  refining their disjoint union. Dimension 2 keeps a colour for every
+  ordered pair and is limited to 400 vertices. Higher dimensions are not
+  included. The source's graphs X_k, X(T) and X~(T) are built by
+  `unde.analytic_cfi`.
+- Reproduced: two triangles against a hexagon (1-dim fails, 2-dim
+  succeeds); Lemma 6.1 (2^(k-1) colour-preserving automorphisms of X_k,
+  k = 2..5); Lemma 6.2 on K4 (even twists give X, odd give X~, the two are
+  not isomorphic); Theorem 6.4 with Theorem 5.2: K5 (smallest separator 3)
+  gives a pair that 1-dim W-L cannot tell apart, the Petersen graph
+  (smallest separator 4) gives one that 2-dim W-L cannot; 1-dim W-L
+  identifies every vertex in 20 of 20 G(50, 1/2) samples (the cited
+  Babai-Erdős-Selkow result); stabilisation within n rounds to an
+  equitable colouring.
+- Not asserted: the source gives no upper bound in Section 6, so the tests do
+  not claim that 2-dim W-L separates X(K4) from X~(K4) (here it does not).

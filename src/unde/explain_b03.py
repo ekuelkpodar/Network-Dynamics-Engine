@@ -11,6 +11,7 @@ from typing import Any
 from .spec import (
     ApproximateMajorityRule,
     BroadcastStormRule,
+    ColourRefinementRule,
     DeferredAcceptanceRule,
     DiffusingComputationRule,
     DirectedDiffusionRule,
@@ -184,6 +185,20 @@ def how(spec: ModelSpec, rule: Any) -> list[str] | None:
             f"{k} malicious nodes ({who}) send the same value to all neighbours and {act}.",
             upd,
         ]
+    if isinstance(rule, ColourRefinementRule):
+        s = _sym(spec, rule.split_param)
+        steps = ["Every vertex starts with its given colour (or all the same colour)."]
+        if rule.dimension == 1:
+            steps.append("In each round a vertex's new colour is its old colour together with how many "
+                         "neighbours it has of each colour.")
+        else:
+            steps.append("Every ordered pair of vertices starts with a colour saying whether they are equal "
+                         "or joined and what colours they have. In each round a pair (u, v) takes a new "
+                         "colour from its old one and, over every vertex g, the colours of (u, g) and (g, v).")
+        steps += ["The run stops when a round splits no colour class: the stable colouring.",
+                  f"If {s} > 0, vertices before {s} form one graph and the rest another; the two graphs "
+                  "are told apart when their colour counts differ."]
+        return steps
     return None
 
 
@@ -263,6 +278,13 @@ def watch(spec: ModelSpec, rule: Any) -> list[str] | None:
             "adversary mean: what the malicious nodes are pushing.",
             "The scalars report the final spread and how many steps the honest values spent outside "
             "their starting range (zero for W-MSR on a robust network).",
+        ]
+    if isinstance(rule, ColourRefinementRule):
+        return [
+            "colour classes: the number of colours in use; it grows every round until it stops.",
+            "vertex colour classes: how many different vertex colours there are; when it equals the "
+            "number of vertices every vertex is identified.",
+            "The scalar 'distinguished' says whether two graphs given side by side were told apart.",
         ]
     return None
 

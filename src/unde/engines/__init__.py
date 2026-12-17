@@ -380,6 +380,10 @@ from .e1_resilient import ResilientConsensusEngine  # noqa: E402
 
 RULE_ENGINES[("E1", "resilient-consensus")] = ResilientConsensusEngine()
 
+from .e1_colour_refinement import ColourRefinementEngine  # noqa: E402
+
+RULE_ENGINES[("E1", "colour-refinement")] = ColourRefinementEngine()
+
 def engine_for(code: str, rule: object) -> Engine:
     """The implementation of engine ``code`` that executes ``rule``."""
     return RULE_ENGINES.get((code, getattr(rule, "kind", "")), ENGINES[code])

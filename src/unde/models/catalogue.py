@@ -4647,3 +4647,7 @@ SPECS = (*SPECS, *PEER_SAMPLING_SPECS)
 from .catalogue_resilient import RESILIENT_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *RESILIENT_SPECS)
+
+from .catalogue_colour_refinement import COLOUR_REFINEMENT_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *COLOUR_REFINEMENT_SPECS)
