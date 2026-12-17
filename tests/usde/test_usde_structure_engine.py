@@ -328,3 +328,12 @@ def test_usde_structure_engines_never_import_the_synthetic_factory() -> None:
                 continue
             for mod in mods:
                 assert "synthetic" not in mod and "manifest" not in mod, f"{path} imports {mod}"
+
+
+@pytest.mark.slow
+@pytest.mark.structure_gate
+def test_usde_structure_benchmark_gate(tmp_path: Path) -> None:
+    """The WP-S3 gate: at least 27 of the 30 noise-free n = 500 cases correct (run with -m structure_gate)."""
+    rows = bench.run(jobs=4, cache_root=tmp_path)
+    s = bench.summary(rows)
+    assert s["clean_total"] == 30 and s["clean_correct"] >= bench.GATE, bench.to_markdown(rows)

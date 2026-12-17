@@ -421,7 +421,14 @@ UNDE. Choices:
   * The reference table holds 200 graphs per contesting generator. Their arguments come
     from stated priors centred on the observed graph: node count rounded to 20 above 200
     nodes, and mean degree rounded to 0.5, so tables are reused.
-  * Each graph is summarised by the 19 fingerprint patterns that need no null model.
+  * Each graph is summarised by the 18 fingerprint patterns that need no null model, without
+    the raw mean degree. The first benchmark run (commit 9cd2643) included it, and the forest
+    chose Watts–Strogatz for all five Erdős–Rényi graphs. The priors put the mean degree on
+    a few exact values for Barabási–Albert (2m) and Watts–Strogatz (k), and spread it for
+    Erdős–Rényi. A graph with mean degree exactly 6 therefore looked like Watts–Strogatz:
+    the forest had learned the priors' shape, not the mechanism. The mean degree was
+    removed and the benchmark re-run. This was a change made after seeing results; it does
+    not touch the recommendation, which never uses the forest.
   * A seeded random forest (500 trees, one thread) gives the choice and the share of
     trees voting for each generator. A regression forest on the out-of-bag
     misclassification gives the posterior probability of the choice (Pudlo et al.,
@@ -434,8 +441,11 @@ UNDE. Choices:
   * The forest never overrides the recommendation. A different choice raises the warning
     `methods-disagree`.
   * The priors overlap by design: Watts–Strogatz with p near 1 resembles Erdős–Rényi, and
-    a power law with a large exponent resembles Barabási–Albert. The forest can therefore
-    disagree on such graphs, and its posterior probability shows that.
+    a power law with a large exponent resembles Barabási–Albert. A connected Erdős–Rényi
+    graph is still often called Watts–Strogatz. Most reference Erdős–Rényi graphs at these
+    degrees have a few isolated nodes, while Watts–Strogatz graphs are connected. The
+    forest's posterior probability for that wrong choice can be close to 1, so it is
+    overconfident in this region. This is recorded, not tuned away.
 * **graph-tool nested SBM.** graph-tool is distributed through conda-forge, not PyPI, and
   is not installed. `usde.structure.graph_tool_nsbm` reports `unavailable`, with the
   install route. When graph-tool imports, it reports the description length and the

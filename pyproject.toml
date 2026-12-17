@@ -78,6 +78,7 @@ testpaths = ["tests"]
 markers = [
     "slow: long-running verification or benchmark",
     "pysr: needs PySR and a working Julia (excluded by default)",
+    "structure_gate: the D16 structure-selection benchmark gate, about 2 h (excluded by default)",
 ]
 addopts = "-q"
 
