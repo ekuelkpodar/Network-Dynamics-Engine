@@ -91,7 +91,7 @@ def test_usde_candidate_store_round_trip_and_never_in_unde(tmp_path: Path) -> No
     assert c.id not in spec_ids
     assert len(unde.models.catalogue.SPECS) + len(unde.models.catalogue.BLOCKED) >= 221
     reg = unde.load_registry()
-    assert len(reg.models) == 323 and c.id not in {m.id for m in reg.models}
+    assert len(reg.models) >= 323 and c.id not in {m.id for m in reg.models}
     path = store.root / f"{c.id}.json"
     path.write_text(path.read_text().replace('"op": "mul"', '"op": "system"', 1))
     with pytest.raises((ValidationError, ExpressionError)):

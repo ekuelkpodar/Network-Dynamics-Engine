@@ -281,6 +281,29 @@ from .e5_marked import MarkedHawkesEngine  # noqa: E402
 RULE_ENGINES.update({("E5", "marked-hawkes"): MarkedHawkesEngine(),
                      ("E5", "log-gaussian-cox"): LogGaussianCoxEngine()})
 
+from .e1_memorywalk import ElephantWalkEngine, SecondOrderWalkEngine  # noqa: E402
+
+RULE_ENGINES.update({("E1", "second-order-walk"): SecondOrderWalkEngine(),
+                     ("E1", "elephant-walk"): ElephantWalkEngine()})
+from .e1_imitation_limited import LimitedImitationEngine  # noqa: E402
+
+RULE_ENGINES[("E1", "limited-imitation")] = LimitedImitationEngine()
+from .e1_balance import TriadBalanceEngine  # noqa: E402
+
+RULE_ENGINES[("E1", "triad-balance")] = TriadBalanceEngine()
+from .e1_gossip import TargetGossipEngine  # noqa: E402
+
+RULE_ENGINES[("E1", "target-gossip")] = TargetGossipEngine()
+from .e1_synergy import SynergyEngine  # noqa: E402
+
+RULE_ENGINES[("E1", "synergy-sir")] = SynergyEngine()
+from .e1_enforcement import FalseEnforcementEngine  # noqa: E402
+
+RULE_ENGINES[("E1", "false-enforcement")] = FalseEnforcementEngine()
+from .e1_multilevel import GroupSplittingEngine  # noqa: E402
+
+RULE_ENGINES[("E1", "group-splitting")] = GroupSplittingEngine()
+
 
 def engine_for(code: str, rule: object) -> Engine:
     """The implementation of engine ``code`` that executes ``rule``."""

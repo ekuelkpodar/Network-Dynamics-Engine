@@ -15920,3 +15920,203 @@ The package adds no model: both of its sources could not be read.
   rows as blocked with their reasons and refuses to run them). No engine,
   rule, explanation or analytic text was added, and no existing test was
   changed.
+
+## 25. Registry expanded to 579 rows (2026-12-17)
+
+The owner supplied an expanded workbook with 256 new rows, PM-324 to
+PM-579, in the same 26 families and 13 engines. Rows PM-001 to PM-323 are
+unchanged apart from Priority score, which the workbook recomputes when
+rows are added. None of the 102 blocked rows gained a new source.
+
+### 25.1 Static graph corrected on 27 rows
+
+Static graph was Yes on every new row, including models that have no
+network. With the owner's approval it was set to No in the workbook on 27
+rows that describe a whole population, one market or one system:
+PM-332, PM-343, PM-359, PM-362, PM-378, PM-397, PM-401, PM-402, PM-414,
+PM-421, PM-422, PM-426, PM-442, PM-444, PM-452, PM-463, PM-474, PM-481,
+PM-504, PM-515, PM-519, PM-524, PM-525, PM-542, PM-550, PM-553, PM-573.
+Borderline rows (for example the turbulence shell model, the hypercycle
+and iterated learning, which run on a chain or ring) were left as Yes. Each
+row's substrate is checked again against its source when it is built.
+
+### 25.2 Known gaps in the new rows
+
+- Absorbs, Known library, Draft priority rank, Interaction order, Scale
+  coupling and Causal measure are empty on all 256 new rows.
+- Description check is "Not checked" on all 256 new rows.
+- 53 new rows have Low substrate confidence.
+- Some rows are algorithms more than spreading processes (PM-405, PM-494,
+  PM-495, PM-496, PM-526, PM-560). They are kept.
+- The Reclassified tab still sends "Belief Propagation" (#145) to the
+  inference layer, while PM-289 is a registry row (older than this
+  expansion).
+
+### 25.3 Source access for the new rows
+
+Open-access status of the 256 new DOIs was looked up through the OpenAlex
+connector on 2026-12-17 and added to `source_access.json`. All 256 were
+found; 126 list an open copy and 130 do not. The connector gives open or
+not and a link, but not the open-access type or version, so those fields
+are empty for the new rows.
+
+## 26. Batch B01: engine E1 models PM-338 to PM-543
+
+Batch B01 holds the twenty new rows of the first build wave on engine E1.
+Nine sources could be read and their models are built; section 26.A lists
+the others.
+
+### 26.B.1 PM-389 Second-order biased walk (node2vec)
+
+- Read from the authors' arXiv version (1607.00653v1). Only the walk is
+  built; the feature learning is not a spreading process.
+- The source defines the bias through the step just made, so the first
+  step has none. It is drawn in proportion to the link weights, the
+  source's own first-order case (Sec. 3.2.2).
+- The source's walks have length l = 80; here the length is the run's step
+  limit.
+
+### 26.B.2 PM-390 Elephant random walk
+
+- Read from the authors' arXiv version (cond-mat/0406593v2).
+- The registry lists a static network with Low confidence. The source's
+  walk is on the infinite line, so the model runs on a ring or a path whose
+  node i is linked to i - 1 and i + 1. The steps never depend on the
+  network; on a ring the walk is the source's for any length, and on a path
+  the run stops when the next step would leave it.
+- The source gives no parameter values. p = 3/4 (its critical value) and
+  q = 1/2 (its unbiased start) are chosen defaults.
+- Its d-dimensional generalisation is only sketched and is not built.
+
+### 26.B.3 PM-534 Chase-escape
+
+- Read from the author's arXiv version (math/0412392v1) of the paper the
+  registry cites. The registry's title "Chase-escape" is the later name;
+  the source calls it the Escape model.
+- Built with the existing compartmental rule of engine E1 (three states,
+  three contact transitions). The first initial node holds type 1 and the
+  second type 2; with one initial node it is the source's Richardson model.
+- The source's results are limits on the infinite homogeneous tree. The
+  tests check the rule against the exact Markov chain on a small tree, the
+  Richardson level counts of Sec. 3 exactly, and the change at lambda_c on
+  trees cut at depth 12. The registry also lists a temporal substrate; the
+  source has a fixed tree only.
+- The source gives no value of lambda; lambda = 2 is a chosen default.
+
+### 26.B.4 PM-386 Limited imitation contagion
+
+- Read from the authors' arXiv version (1208.0255v2). The main rule is the
+  source's D-F class (deterministic on-off thresholds, fixed network), which
+  the registry row describes; the P-F class (tent map) is the variant
+  'probabilistic'.
+- Not built: the rewiring classes P-R and D-R, because the source does not
+  say whether a node can sample itself or the same node twice.
+- Not stated in the source: what a node without neighbours does. Here it
+  keeps its state.
+- Not reproduced: in Fig. 3 the source reports that 7515 of 10^4 seeds
+  give lasting spreading on its one network (N = 10^4, k_avg = 30). On
+  networks built the same way, with fresh thresholds per run, about 83% of
+  seeds do here. Almost all failures happen at the first update, and their
+  rate matches the exact first-step probability that follows from the rule
+  (tested). The source's network and thresholds are not available, so the
+  gap cannot be traced further.
+
+### 26.B.5 PM-352 Social balance dynamics
+
+- Read from the authors' arXiv version (cond-mat/0506476v1). The main rule
+  is local triad dynamics; constrained triad dynamics is the variant
+  'constrained'.
+- Read from Fig. 1 and the remark on p = 1/3, not stated in words: which
+  link of an imbalanced triad flips. A type-1 triad going to type 2 picks
+  each of its two friendly links with equal chance; a type-3 triad picks
+  each of its three links with equal chance.
+- The source studies complete graphs. Here any network without weights can
+  be given, and its triangles are the triads. A network without triangles
+  is refused.
+- The registry lists higher-order and adaptive substrates. The network is
+  fixed here; only the link signs change.
+
+### 26.B.6 PM-415 Target-centred gossip
+
+- Read from the authors' arXiv version (0705.3224v1). The main rule spreads
+  among the victim's first neighbours with certain spreading (Sec. II).
+  Variants: 'second-neighbours' (Sec. III, first regime) and
+  'single-attempt' (Sec. IV, second way); q applies to all three, and the
+  main rule with q < 1 is Sec. IV's first way (repeated attempts).
+- Sec. IV calls q 'a probability that a node has to spread the gossip' and
+  does not say whether it applies per node or per link. Here a node that
+  succeeds tells all its uninformed neighbours in the neighbourhood at once.
+- For the second-neighbour regime the source does not restate the
+  denominator of f. Here f = n_f / (nodes within two links of the victim).
+- The source's whole-network regime (Sec. III, F_N) is not offered: it is
+  plain spreading from one node.
+- Apollonian network: the source gives degree 2^(n+1) for the three first
+  nodes. Built as the source describes (Fig. 4a), they have 2^(n+1) + 1,
+  and the source's node and link counts N_n, L_n still hold. Fitting
+  tau = A + B ln k on n = 8 with one random originator per node gives
+  A = -0.29, B = 1.23 (the source: -0.28 and 1.1).
+
+### 26.B.7 PM-384 Synergistic contagion
+
+- Read from the authors' arXiv version (1106.0848v1) with its appendices.
+  Recipient synergy is the main rule, donor synergy the variant 'donor'.
+- Donor synergy: the main text calls n_d the number of infected neighbours
+  connected to the donor, Fig. 1(b) shows the connection as an edge, and
+  Appendix F counts these connections as transmission bonds. Here n_d counts
+  infected hosts joined to the donor by a transmission (its infector and
+  the hosts it infected). Counting every infected neighbour instead gave
+  invasion probability 0.015 for Fig. 3(b) d-synergy (source: 0.5).
+- The source's simulation algorithm (an extended n-fold way) is not given
+  in detail. Here the rates are constant between events and the run is
+  exact (next infection drawn from the total rate, racing the next removal).
+- Fig. 3 gives four (alpha, beta) pairs with invasion probability 0.5 on a
+  31 x 31 lattice (invasion: the outbreak reaches all four edges, Appendix
+  B). Here, from 300 runs each: d-synergy beta = 5, alpha = 0.18: 0.51
+  (agrees); r-synergy beta = 5, alpha = 0.47: 0.40; r-synergy beta = -5,
+  alpha = 0.81: 0.15; d-synergy beta = -5, alpha = 5.22: 0.19. The gap for
+  the three was not traced; the exact checks (beta = 0 against bond
+  percolation, fixed neighbourhoods, the self-avoiding-walk regime, the
+  pure-birth master equation for a donor star) all agree.
+- Invasion is defined for the lattice only and is not reported by the
+  engine; the number of hosts ever infected is.
+
+### 26.B.8 PM-417 Emperor's dilemma
+
+- Read from the published article (University of Pennsylvania repository
+  copy). Eq. 1 to 3 with asynchronous updating in random order; the
+  synchronous variant is the source's robustness check (n. 7).
+- True believers are the run's initial nodes, so 'random' and 'nodes'
+  give the source's dispersed and clustered believers.
+- Not offered: conversion of false enforcers (Eq. 4, 5), the stochastic
+  logistic decisions (slope not given) and the 'diehard' disbelievers.
+- Fig. 1 on the 40 x 25 Moore torus, reproduced here: five random
+  believers leave the population deviant in about 89 of 100 runs; in the
+  other 11 two or more land close enough together to start a cascade (the
+  source's dark line, averaged over 100 runs, shows no cascade at five). A
+  3 x 3 block of believers cascades in 38 of 40 runs; 50 random believers
+  cascade; a fully connected population gives the U shape (about 1% of
+  disbelievers comply with 5 believers, all with 333, fewer with 600). The
+  1% at 5 global believers are the disbelievers with conviction below
+  5/999; the source says none are compelled.
+
+### 26.B.9 PM-516 Multilevel selection (group splitting)
+
+- Read from the main article (Harvard DASH copy). The Supporting Text,
+  which holds the derivations, was not read.
+- Read from the formulas, not stated in words: the payoff (a cooperator
+  gets b (i - 1) / (k - 1) - c, a defector b i / (k - 1), in a group of k
+  with i cooperators) with fitness 1 - w + w * payoff, and that a group
+  holds n between events and splits or loses a member when an offspring
+  takes it to n + 1. With these, the exact one-group fixation probability
+  has the source's phi_C as its weak-selection limit, phi_C is 1/n at
+  neutrality, and the population stays between m and mn as the source
+  says. Reading 'reaches n' as splitting at n instead gives 1/(n - 1).
+- Daughter groups: each member goes to either at random, redrawn until
+  both are non-empty (the source says only 'randomly distributed').
+- Migration follows Fig. 3's caption (the offspring moves); the main text
+  says a random individual moves.
+- The source's Fig. 2 and 3 thresholds come from very many runs at weak
+  selection and were not rerun; the tests check the exact one-group chain,
+  the group-level Moran limit and the analytic conditions instead.
+- The registry lists this as a static-graph model; it has no network and
+  runs on the 'none' substrate.

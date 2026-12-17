@@ -3609,6 +3609,172 @@ class AdaptiveWalkRule(_Frozen):
     start: str
 
 
+
+# ------------------------------------------ E1 rules: walks with memory (batch B01)
+class SecondOrderWalkRule(_Frozen):
+    """A walker whose next step depends on the node it came from (engine E1;
+    undirected graph, link weights allowed).  One engine step is one move.
+
+    A walker that came from t and is on v moves to a neighbour x of v with
+    probability proportional to alpha(t, x) w_vx, where alpha is 1/p if x = t,
+    1 if x is a neighbour of t and 1/q otherwise (``return_param`` names p,
+    ``inout_param`` names q).  The first step, which has no t, is proportional
+    to w_vx.
+    """
+
+    kind: Literal["second-order-walk"] = "second-order-walk"
+    return_param: str
+    inout_param: str
+
+
+class ElephantWalkRule(_Frozen):
+    """A walker on a line of nodes that remembers all its steps (engine E1;
+    a ring or a path whose node i is linked to i - 1 and i + 1).  One engine
+    step is one move, one node to the right (+1) or the left (-1).
+
+    The first step goes right with probability ``first_param`` (q).  Every
+    later step picks one of the walker's earlier steps, all equally likely,
+    and repeats it with probability ``memory_param`` (p) or reverses it.
+    """
+
+    kind: Literal["elephant-walk"] = "elephant-walk"
+    memory_param: str
+    first_param: str
+
+
+# ---------------------------------------- E1 rule: limited imitation (batch B01)
+class LimitedImitationRule(_Frozen):
+    """Binary states updated all at once, adopting when a moderate share of
+    neighbours has adopted (engine E1; undirected graph without weights).
+    One engine step is one synchronous update of every node.
+
+    phi is the share of a node's neighbours in state S1.  ``deterministic``:
+    each node has an 'on' threshold drawn uniformly on [0, 1/2] and an 'off'
+    threshold drawn uniformly on [1/2, 1], once per run, and is in S1 after
+    the update exactly when on <= phi < off.  ``probabilistic``: a node is in
+    S1 after the update with probability T2(phi), the tent map (2 phi below
+    1/2, 2 (1 - phi) above).  A node without neighbours keeps its state.
+    """
+
+    kind: Literal["limited-imitation"] = "limited-imitation"
+    states: tuple[str, str]
+    response: Literal["deterministic", "probabilistic"]
+
+
+# ------------------------------------------ E1 rule: social balance (batch B01)
+class TriadBalanceRule(_Frozen):
+    """Friendly (+1) and hostile (-1) links that change sign to remove
+    imbalanced triangles (engine E1; undirected graph without weights).
+    A triangle is imbalanced when it has one or three hostile links.  Every
+    link starts friendly with probability ``initial_param`` (rho0).  One
+    engine step is one unit of time, L update events (L links).
+
+    ``local``: an event picks a triangle at random; if it has one hostile
+    link, that link turns friendly with probability ``friendly_param`` (p),
+    otherwise one of its two friendly links, picked at random, turns
+    hostile; if it has three, one of them, picked at random, turns friendly.
+
+    ``constrained``: an event picks a link at random and changes its sign if
+    that lowers the number of imbalanced triangles, with probability 1/2 if
+    it leaves it unchanged, and never if it raises it.
+
+    A run ends when no imbalanced triangle is left, or (constrained) when
+    none can be removed and no change keeps their number (a jammed state).
+    """
+
+    kind: Literal["triad-balance"] = "triad-balance"
+    dynamics: Literal["local", "constrained"]
+    friendly_param: str
+    initial_param: str
+
+
+# ------------------------------------------ E1 rule: target-centred gossip (batch B01)
+class TargetGossipRule(_Frozen):
+    """Gossip about one node (the victim) that spreads only among the nodes
+    around it (engine E1; undirected graph without weights).
+
+    The victim is the run's first initial node (or a node with at least one
+    link, picked at random); the originator is the second initial node or a
+    neighbour of the victim picked at random, and knows the gossip at t = 0.
+    The gossip moves only along links between nodes of the victim's
+    neighbourhood: the nodes 1 link from the victim (``reach`` 1) or 1 or 2
+    links (``reach`` 2); the victim itself is not part of it.
+
+    At every step each spreading node, with probability ``spread_param`` (q),
+    tells all its neighbours in the neighbourhood that do not know yet.
+    ``repeated``: every node that knows keeps trying at every step.
+    ``once``: a node tries only at the step after it heard the gossip.
+    """
+
+    kind: Literal["target-gossip"] = "target-gossip"
+    reach: Literal[1, 2]
+    attempts: Literal["repeated", "once"]
+    spread_param: str
+
+
+# ------------------------------------------ E1 rule: synergistic SIR (batch B01)
+class SynergyRule(_Frozen):
+    """SIR epidemic whose transmission rates depend on how many infected hosts
+    surround a donor-recipient pair (engine E1; undirected graph without
+    weights).  States S, I, R; an infected host is removed exactly
+    ``period_param`` (tau) after its infection.
+
+    An infected donor d infects a susceptible neighbour r at rate
+    max(0, alpha + beta_dr), alpha = ``rate_param``, beta = ``synergy_param``:
+    ``recipient`` synergy, beta_dr = beta (n_r - 1) with n_r the infected
+    neighbours of r; ``donor`` synergy, beta_dr = beta n_d with n_d the
+    infected hosts joined to d by a transmission (its infector and the hosts
+    it infected, while infected).  The rates change at every infection and
+    removal.
+    """
+
+    kind: Literal["synergy-sir"] = "synergy-sir"
+    synergy: Literal["recipient", "donor"]
+    rate_param: str
+    synergy_param: str
+    period_param: str
+
+
+# ------------------------------------------ E1 rule: Emperor's Dilemma (batch B01)
+class FalseEnforcementRule(_Frozen):
+    """Compliance with and enforcement of a norm under social pressure, with
+    true believers and disbelievers (engine E1; undirected graph without
+    weights).  The initial nodes are the true believers (conviction 1);
+    disbelievers draw their conviction uniformly on (0, ``conviction_param``].
+
+    Each agent complies against its belief when the share of neighbours
+    enforcing against its belief, net of those enforcing for it, exceeds its
+    conviction S; enforces falsely when it complies against its belief and
+    that pressure exceeds S + K (K = ``cost_param``); enforces truly when it
+    acts on its belief and S times the share of neighbours acting against its
+    belief exceeds K.  ``asynchronous``: agents update one at a time in random
+    order; ``synchronous``: all at once.
+    """
+
+    kind: Literal["false-enforcement"] = "false-enforcement"
+    updating: Literal["asynchronous", "synchronous"]
+    cost_param: str
+    conviction_param: str
+
+
+# ------------------------------------------ E1 rule: multilevel selection (batch B01)
+class GroupSplittingRule(_Frozen):
+    """Cooperators and defectors in m groups of at most n; individuals
+    reproduce in proportion to fitness 1 - w + w * payoff, and a group that
+    outgrows n splits (probability q) and replaces another group, or loses a
+    random member (engine E1; no network).  Each field names a parameter.
+    """
+
+    kind: Literal["group-splitting"] = "group-splitting"
+    group_size: str
+    groups: str
+    split: str
+    benefit: str
+    cost: str
+    selection: str
+    migration: str
+    initial_cooperators: str
+
 AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProcessRule
            | BranchingRule | LoadRule | StructuralRule
            | TemporalOdeRule | GroupUpdateRule | AgentRule | AssignmentRule | NetworkSolveRule
@@ -3665,7 +3831,11 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | BackpressureRule | RandomAccessRule | BeliefPropagationRule
            | RoadRiemannRule
            | ProportionalGrowthRule
-           | OrderUpToRule | AdaptiveWalkRule)
+           | OrderUpToRule | AdaptiveWalkRule
+           | SecondOrderWalkRule | ElephantWalkRule
+           | LimitedImitationRule | TriadBalanceRule
+           | TargetGossipRule | SynergyRule | FalseEnforcementRule
+           | GroupSplittingRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 

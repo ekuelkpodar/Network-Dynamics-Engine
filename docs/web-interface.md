@@ -8,7 +8,7 @@ uv run unde serve            # then open http://127.0.0.1:8000
 
 Six steps run across the top:
 
-1. **Models**: all 323 registry models, searchable and filterable by family,
+1. **Models**: all 579 registry models, searchable and filterable by family,
    engine and state. Each shows its registry row, its source, and whether it
    is verified, blocked or not started, with the reason.
 2. **Network**: generate a network from a standard recipe or upload a list of

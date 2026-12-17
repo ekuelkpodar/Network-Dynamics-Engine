@@ -4545,3 +4545,27 @@ BLOCKED.update(BLOCKED_PARTNERS)
 from .catalogue_agents import BLOCKED_AGENTS  # noqa: E402
 
 BLOCKED.update(BLOCKED_AGENTS)
+from .catalogue_memorywalk import MEMORYWALK_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *MEMORYWALK_SPECS)
+from .catalogue_chase import CHASE_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *CHASE_SPECS)
+from .catalogue_imitation_limited import IMITATION_LIMITED_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *IMITATION_LIMITED_SPECS)
+from .catalogue_balance import BALANCE_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *BALANCE_SPECS)
+from .catalogue_gossip import GOSSIP_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *GOSSIP_SPECS)
+from .catalogue_synergy import SYNERGY_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *SYNERGY_SPECS)
+from .catalogue_enforcement import ENFORCEMENT_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *ENFORCEMENT_SPECS)
+from .catalogue_multilevel import MULTILEVEL_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *MULTILEVEL_SPECS)
