@@ -36,6 +36,8 @@ class _SimulateRequest(BaseModel):
     inputs: dict[str, list[float]] | None = None
     #: network-ode candidates: a dataset holding the graph
     graph_dataset: str | None = None
+    #: graph-generator candidates: the seed of the generated graph
+    seed: int = Field(0, ge=0, le=2**32 - 1)
 
 
 class _FromExperiment(BaseModel):
@@ -286,6 +288,13 @@ def create_router(root: Path | None = None) -> APIRouter:
             c = candidates.get(cand_id)
         except (CandidateNotFound, ValueError) as e:
             raise _404(f"candidate {cand_id!r}") from e
+        if c.kind == "graph-generator":
+            from .simulation.candidate import simulate_generator
+
+            try:
+                return simulate_generator(c, seed=req.seed)
+            except ValueError as e:
+                raise HTTPException(422, str(e)) from e
         try:
             graph = None
             if c.kind == "network-ode":

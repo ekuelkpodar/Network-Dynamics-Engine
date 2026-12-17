@@ -107,6 +107,77 @@ def build_from_spec(spec: dict[str, Any]) -> StaticGraph:
     return g
 
 
+#: the arguments of each generator's spec (giant_only is optional)
+SPEC_ARGS: dict[str, tuple[str, ...]] = {
+    "erdos_renyi": ("n", "mean_degree"), "barabasi_albert": ("n", "m"), "watts_strogatz": ("n", "k", "p"),
+    "random_regular": ("n", "k"), "power_law_configuration_es": ("n", "gamma", "k_min"),
+    "stochastic_block_model": ("sizes", "p"), "directed_random": ("n", "mean_degree")}
+MAX_SPEC_NODES = 1_000_000
+
+
+def check_spec(spec: Any) -> None:
+    """Check a generator spec without building the graph; raises ``ValueError`` with the reason."""
+    if not isinstance(spec, dict) or set(spec) - {"generator", "args", "seed"}:
+        raise ValueError("a generator spec is {'generator', 'args', 'seed'}")
+    name = spec.get("generator")
+    if name not in SPEC_ARGS:
+        raise ValueError(f"unknown generator {name!r}; choose from {list(GENERATORS)}")
+    args = spec.get("args")
+    if not isinstance(args, dict):
+        raise ValueError("the spec's args must be a mapping")
+    seed = spec.get("seed")
+    if seed is not None and (isinstance(seed, bool) or not isinstance(seed, int)):
+        raise ValueError("the spec's seed must be an integer or null")
+    need = set(SPEC_ARGS[name])
+    allowed = need | ({"giant_only"} if name == "power_law_configuration_es" else set())
+    if need - set(args) or set(args) - allowed:
+        raise ValueError(f"{name} takes the arguments {sorted(allowed)}; got {sorted(args)}")
+
+    def num(key: str, lo: float, hi: float, integer: bool = False) -> float:
+        v = args[key]
+        if isinstance(v, bool) or not isinstance(v, int | float) or not math.isfinite(float(v)):
+            raise ValueError(f"{name}: {key} must be a number")
+        if integer and float(v) != int(v):
+            raise ValueError(f"{name}: {key} must be an integer")
+        if not lo <= float(v) <= hi:
+            raise ValueError(f"{name}: {key} must be between {lo:g} and {hi:g}")
+        return float(v)
+
+    if name == "stochastic_block_model":
+        sizes, p = args["sizes"], args["p"]
+        if (not isinstance(sizes, list) or not sizes
+                or not all(isinstance(x, int) and not isinstance(x, bool) and x >= 1 for x in sizes)):
+            raise ValueError("stochastic_block_model: sizes must be a list of positive integers")
+        if sum(sizes) > MAX_SPEC_NODES:
+            raise ValueError(f"stochastic_block_model: at most {MAX_SPEC_NODES} nodes")
+        k = len(sizes)
+        if (not isinstance(p, list) or len(p) != k
+                or not all(isinstance(r, list) and len(r) == k for r in p)
+                or not all(isinstance(x, int | float) and not isinstance(x, bool) and 0.0 <= x <= 1.0
+                           for r in p for x in r)):
+            raise ValueError("stochastic_block_model: p must be a K x K matrix of probabilities")
+        if any(p[i][j] != p[j][i] for i in range(k) for j in range(k)):
+            raise ValueError("stochastic_block_model: p must be symmetric")
+        return
+    n = num("n", 3, MAX_SPEC_NODES, integer=True)
+    if name in ("erdos_renyi", "directed_random"):
+        num("mean_degree", 0, n - 1)
+    elif name == "barabasi_albert":
+        num("m", 1, n - 1, integer=True)
+    elif name == "watts_strogatz":
+        num("k", 2, n - 1, integer=True)
+        num("p", 0, 1)
+    elif name == "random_regular":
+        kk = num("k", 1, n - 1, integer=True)
+        if (n * kk) % 2:
+            raise ValueError("random_regular: n k must be even")
+    else:
+        num("gamma", 1 + 1e-9, 100)
+        num("k_min", 1, n - 1, integer=True)
+        if "giant_only" in args and not isinstance(args["giant_only"], bool):
+            raise ValueError("power_law_configuration_es: giant_only must be true or false")
+
+
 # ------------------------------------------------------------------ point estimates
 @dataclass
 class Estimate:
