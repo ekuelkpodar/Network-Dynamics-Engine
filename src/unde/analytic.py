@@ -3008,6 +3008,7 @@ from .analytic_banking import *  # noqa: E402, F403  (results for PM-254 and PM-
 from .analytic_biology2 import *  # noqa: E402, F403  (results for PM-221 and PM-323)
 from .analytic_bistable import *  # noqa: E402, F403  (results for PM-316, PM-278 and PM-291)
 from .analytic_boxes import *  # noqa: E402, F403  (results for PM-275 and PM-292)
+from .analytic_broadcast import *  # noqa: E402, F403  (results for PM-456)
 from .analytic_bursts import *  # noqa: E402, F403  (results for PM-121 and PM-165)
 from .analytic_cascades3 import *  # noqa: E402, F403  (results for PM-129 and PM-016)
 from .analytic_chase import *  # noqa: E402, F403  (results for PM-534)

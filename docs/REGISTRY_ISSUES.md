@@ -16500,3 +16500,26 @@ kept by the authors or for university courses; each spec names the copy.
   Byzantine agents do not stop an x majority; n/2 do).
 - The source's "log" in the Fig. 2 fits is read as the natural logarithm;
   the measurements match that reading.
+
+### 28.B.7 PM-456 Broadcast storm
+
+- Read from a copy of the MobiCom '99 proceedings pages (all pages).
+- Chosen: the MAC layer is reduced to carrier sense (a host does not start
+  while a neighbour transmits, and backs off again afterwards) with no
+  collisions; hosts are placed afresh for every broadcast instead of
+  moving; the random wait is up to 0.3 transmission times (about a 31-slot
+  802.11 window against a 280-byte packet at 1 Mbit/s). The cluster-based
+  scheme is not included: the source does not specify its cluster
+  formation.
+- Reproduced: EAC(1) = 0.41, EAC(2) about 0.19-0.20, EAC(k) under 5% for
+  k > 4, D = 147 m for EAC(2) = 0.187, contention of two receivers about
+  59% and over 0.8 for six or more (Figs. 2-4); about 2.4 neighbours per
+  host in the 11 x 11 map; SRB of about 1 - P; counter scheme with C = 3
+  reaching nearly everyone with large savings in dense maps, smaller in
+  sparse ones; the distance scheme saving less than the counter scheme;
+  the location scheme keeping reachability high.
+- Gaps: without collisions the savings differ in size from the source's
+  802.11 runs: C = 3 saves 59% to 97% in maps up to 5 x 5 (source 27% to
+  67%) and 15% to 37% in sparse maps (source 8% to 20%), and reachability
+  of the counter scheme in sparse maps is 0.90 to 0.96 rather than at
+  flooding's level.

@@ -3961,6 +3961,26 @@ class ApproximateMajorityRule(_Frozen):
     byzantine_param: str
 
 
+class BroadcastStormRule(_Frozen):
+    """Broadcasting in a mobile ad hoc network (Ni, Tseng, Chen, Sheu 1999;
+    engine E1, hosts placed at random in a square map).  A source
+    broadcasts and every host that hears the message for the first time
+    may rebroadcast it after a random wait; ``scheme`` decides who
+    rebroadcasts: everyone (flooding), with probability P, unless heard C
+    times (counter), unless a sender was nearer than D (distance), or
+    unless the additional coverage is below A (location)."""
+
+    kind: Literal["broadcast-storm"] = "broadcast-storm"
+    hosts_param: str
+    map_param: str
+    wait_param: str
+    probability_param: str
+    counter_param: str
+    distance_param: str
+    coverage_param: str
+    scheme: Literal["flooding", "probabilistic", "counter", "distance", "location"] = "counter"
+
+
 class HerdingClusterRule(_Frozen):
     """Agents that join information clusters by random links and trade as a
     whole cluster, after which the cluster breaks up (engine E1; no given
@@ -4051,7 +4071,8 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | SearchWalkRule
            | DeferredAcceptanceRule
            | DirectedDiffusionRule
-           | ApproximateMajorityRule)
+           | ApproximateMajorityRule
+           | BroadcastStormRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 

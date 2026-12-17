@@ -10,6 +10,7 @@ from typing import Any
 
 from .spec import (
     ApproximateMajorityRule,
+    BroadcastStormRule,
     DeferredAcceptanceRule,
     DiffusingComputationRule,
     DirectedDiffusionRule,
@@ -128,6 +129,26 @@ def how(spec: ModelSpec, rule: Any) -> list[str] | None:
             "initiator does the same the other way round. Undecided initiators change nothing.",
             "The run stops once all ordinary agents agree.",
         ]
+    if isinstance(rule, BroadcastStormRule):
+        n, size, w = (_sym(spec, p) for p in (rule.hosts_param, rule.map_param, rule.wait_param))
+        p, c, dd, a = (_sym(spec, x) for x in (rule.probability_param, rule.counter_param,
+                                               rule.distance_param, rule.coverage_param))
+        decide = {
+            "flooding": "Every host repeats the message (flooding).",
+            "probabilistic": f"A host repeats the message with probability {p}.",
+            "counter": f"A host gives up repeating once it has heard the message {c} times.",
+            "distance": f"A host gives up once it has heard the message from a host closer than {dd} radii.",
+            "location": f"A host gives up once the senders it has heard cover all but less than {a} of "
+                        "its range.",
+        }[rule.scheme]
+        return [
+            f"{n} hosts are scattered over a {size} x {size} map, measured in radio ranges; hosts within "
+            "one range hear each other. They are scattered afresh for every broadcast.",
+            "A random host broadcasts. A host hearing the message for the first time waits a random time "
+            f"(up to {w} transmission times, and longer while a neighbour is transmitting) before "
+            "repeating it.",
+            decide,
+        ]
     return None
 
 
@@ -184,6 +205,13 @@ def watch(spec: ModelSpec, rule: Any) -> list[str] | None:
             "Undecided agents appear quickly where x and y clash, then get absorbed by the larger camp.",
             "The scalars give the time to consensus (about 3 ln n from an even split), the winner, and "
             "whether the initial majority won.",
+        ]
+    if isinstance(rule, BroadcastStormRule):
+        return [
+            "reachability: the share of reachable hosts that got the broadcast.",
+            "saved rebroadcast: the share of hosts that got it without repeating it.",
+            "latency: when the last repeat ended, in transmission times.",
+            "Dense maps waste the most repeats under flooding; the schemes save most there.",
         ]
     return None
 
