@@ -87,6 +87,9 @@ _STATUS: dict[str, tuple[EngineStatus, str]] = {
     "D21": ("implemented", "four written rules over registry rows, ModelSpecs and the data profile; tested."),
     "D22": ("implemented", "deterministic and stochastic calibration tested on synthetic epidemics (known network, "
                            "mean-field, early-epidemic identifiability)."),
+    "D24": ("implemented", "ABC rejection, ABC-SMC and NPE (optional sbi extra) for reference systems, ODE candidates "
+                           "and UNDE PM-003/PM-005; ABC rejection and NPE pass simulation-based calibration on SIR "
+                           "on a Barabasi-Albert graph (100 datasets)."),
     "D27": ("implemented", "D11, D12 and D22 contestants on one blocked split, ranked by held-out RMSE; tested on a "
                            "synthetic network epidemic."),
 }
@@ -100,6 +103,7 @@ _FACTORIES: dict[str, str] = {
     "D16": "usde.discovery.structure.engine:StructureSelectionEngine",
     "D21": "usde.inference.compatibility:CompatibilityEngine",
     "D22": "usde.inference.calibration.engine:CalibrationEngine",
+    "D24": "usde.inference.likelihood_free.engine:SbiEngine",
     "D27": "usde.arena:ModelArenaEngine",
 }
 

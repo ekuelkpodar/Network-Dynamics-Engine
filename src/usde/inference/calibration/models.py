@@ -383,7 +383,46 @@ class GraphFamily:
                            "The network itself is not identified."}
 
 
-Network = KnownNetwork | MeanField | GraphFamily
+@dataclass
+class FittedGenerator:
+    """Nuisance sampling from a FITTED generator: realisation ``r`` runs on a graph rebuilt from ``spec``
+    (a D16 ``graph-generator`` candidate's ``{"generator", "args", "seed"}``) with the seed of
+    ``SeedSequence([seed, r])``. Covers every generator D16 fits; the network is drawn, never identified.
+    """
+
+    spec: dict[str, Any]
+    seed: int = 0
+    source: str = "fitted generator"
+    n: int = field(init=False)
+
+    def __post_init__(self) -> None:
+        from ...structure.generators import check_spec
+
+        check_spec(self.spec)
+        args = self.spec["args"]
+        self.n = int(sum(args["sizes"])) if "sizes" in args else int(args["n"])
+        if self.spec["generator"] == "directed_random":
+            raise ValueError("a directed generator cannot carry an undirected epidemic model")
+
+    def draw(self, r: int) -> tuple[Any, dict[str, float]]:
+        """Graph ``r`` and the arguments it was built with (deterministic in ``seed`` and ``r``)."""
+        from ...structure.generators import build_from_spec
+
+        s = int(np.random.SeedSequence([int(self.seed), int(r)]).generate_state(1)[0])
+        g = build_from_spec({"generator": self.spec["generator"], "args": dict(self.spec["args"]), "seed": s})
+        return g, {"seed": float(s)}
+
+    def describe(self) -> dict[str, Any]:
+        return {"approach": "fitted generator (nuisance sampling)", "source": self.source,
+                "generator": self.spec["generator"], "args": dict(self.spec["args"]), "n_nodes": self.n,
+                "seed": self.seed,
+                "assumes": "the contact network is a typical draw from a generator FITTED to an observed graph "
+                           "(a D16 candidate); each realisation runs on its own seeded draw, so the parameters "
+                           "are conditional on the fitted generator. The fitted generator is a candidate, and the "
+                           "network itself is not identified."}
+
+
+Network = KnownNetwork | MeanField | GraphFamily | FittedGenerator
 
 
 def _degrees(graph: Any) -> FloatArray:
@@ -564,12 +603,13 @@ class UndeStochastic(_Base):
                        growth_rate=("r = beta (<k^2>/<k> - 2) - gamma (pair approximation for a locally tree-like "
                                     "network)") if "E" not in self.states else
                        "not computed: no network growth-rate formula is used for SEIR")
-            if isinstance(self.network, GraphFamily):
+            if isinstance(self.network, GraphFamily | FittedGenerator):
                 out["graph_args"] = [a for _, a in self._graphs]
         return out
 
 
 __all__ = [
-    "DEFAULT_RATE_BOUNDS", "GRAPH_FAMILIES", "UNDE_MODELS", "CalibrationModel", "CandidateODE", "GraphFamily",
+    "DEFAULT_RATE_BOUNDS", "GRAPH_FAMILIES", "UNDE_MODELS", "CalibrationModel", "CandidateODE", "FittedGenerator",
+    "GraphFamily",
     "KnownNetwork", "MeanField", "Network", "ReferenceODE", "UndeStochastic", "kappa", "rate_bounds_from_times",
 ]

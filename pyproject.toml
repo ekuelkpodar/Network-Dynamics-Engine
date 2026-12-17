@@ -43,6 +43,12 @@ dynamics = [
 structure = [
     "netlsd>=1.0",
 ]
+# sbi (Apache-2.0) and PyTorch (BSD-3-Clause): neural posterior estimation for D24. Heavy, so it is not
+# part of the usde extra; torch comes from PyTorch's CPU wheel index (see [tool.uv.sources])
+sbi = [
+    "sbi>=0.25",
+    "torch>=2.5",
+]
 usde = [
     "unde[api,symbolic,io,dynamics,structure]",
 ]
@@ -66,6 +72,14 @@ docs = [
     "mkdocstrings[python]>=0.30",
 ]
 
+[tool.uv.sources]
+torch = { index = "pytorch-cpu" }
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"
@@ -79,6 +93,7 @@ markers = [
     "slow: long-running verification or benchmark",
     "pysr: needs PySR and a working Julia (excluded by default)",
     "structure_gate: the D16 structure-selection benchmark gate, about 2 h (excluded by default)",
+    "sbi_gate: the D24 simulation-based-inference coverage gate, about 2 h (excluded by default)",
 ]
 addopts = "-q"
 
@@ -98,5 +113,5 @@ disallow_untyped_decorators = false
 warn_unused_ignores = true
 
 [[tool.mypy.overrides]]
-module = ["numba.*", "igraph.*", "networkx.*", "gplearn.*", "sklearn.*", "pysr.*", "pyarrow.*", "sympy.*", "pysindy.*", "optuna.*", "netlsd.*", "graph_tool.*"]
+module = ["numba.*", "igraph.*", "networkx.*", "gplearn.*", "sklearn.*", "pysr.*", "pyarrow.*", "sympy.*", "pysindy.*", "optuna.*", "netlsd.*", "graph_tool.*", "torch.*", "sbi.*"]
 ignore_missing_imports = true

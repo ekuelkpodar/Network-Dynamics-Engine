@@ -39,14 +39,15 @@ def chi_square_p(observed: np.ndarray, expected_prob: np.ndarray, min_expected: 
 
 def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item]) -> None:
     """Skip tests marked ``pysr`` (USDE; they need PySR and Julia) unless ``-m pysr`` selects them,
-    and likewise ``structure_gate`` (the 2-hour D16 benchmark gate).
+    and likewise ``structure_gate`` (the 2-hour D16 benchmark gate) and ``sbi_gate`` (the D24 coverage gate).
 
     This hook lives here, not in ``tests/usde/conftest.py``: a second ``conftest`` module
     would shadow this one for the UNDE tests that ``from conftest import ...``.
     """
     selected = config.getoption("-m") or ""
     for marker, reason in (("pysr", "needs PySR and Julia; run with -m pysr"),
-                           ("structure_gate", "the D16 benchmark gate takes about 2 h; run with -m structure_gate")):
+                           ("structure_gate", "the D16 benchmark gate takes about 2 h; run with -m structure_gate"),
+                           ("sbi_gate", "the D24 coverage gate takes about 2 h; run with -m sbi_gate")):
         if marker in selected and f"not {marker}" not in selected:
             continue
         skip = pytest.mark.skip(reason=reason)

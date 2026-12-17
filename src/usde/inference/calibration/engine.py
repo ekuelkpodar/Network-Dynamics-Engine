@@ -12,6 +12,7 @@ the :class:`~usde.discovery.base.RunContext` carries no data root. See
 from __future__ import annotations
 
 from collections.abc import Mapping
+from pathlib import Path
 from typing import Any
 
 import numpy as np
@@ -43,9 +44,11 @@ from .models import (
     GRAPH_FAMILIES,
     CalibrationModel,
     CandidateODE,
+    FittedGenerator,
     GraphFamily,
     KnownNetwork,
     MeanField,
+    Network,
     ReferenceODE,
     UndeStochastic,
     rate_bounds_from_times,
@@ -64,8 +67,8 @@ MIN_ROWS = 8
 
 OPTIONS: dict[str, str] = {
     "model": "reference:km-sir (default), reference:km-seir, candidate:<candidate id>, unde:PM-003 or unde:PM-005",
-    "network": "for unde models: known:<graph dataset id>, mean-field (default) or graph-family:<generator> "
-               f"({', '.join(GRAPH_FAMILIES)})",
+    "network": "for unde models: known:<graph dataset id>, fitted:<graph-generator candidate id from D16>, "
+               f"mean-field (default) or graph-family:<generator> ({', '.join(GRAPH_FAMILIES)})",
     "graph_args": "graph-family: {argument: [low, high]} drawn per realisation (erdos_renyi: mean_degree; "
                   "barabasi_albert: m; watts_strogatz: k, p; random_regular: k)",
     "n_nodes": "mean-field / graph-family: number of nodes (default: population)",
@@ -177,6 +180,86 @@ def observed_columns(data: LoadedData, config: DiscoveryConfiguration) -> tuple[
     return tcol, mapping, reasons
 
 
+def build_model(o: dict[str, Any], root: Path, seed: int, rb: tuple[tuple[float, float], str],
+                population: float | None) -> tuple[CalibrationModel, dict[str, Any], float | None,
+                                                    list[DiscoveryWarning]]:
+    """The calibration model named by the options ``model`` and ``network`` (shared by D22 and D24).
+
+    Returns the model, its network description (empty without a network), the population
+    size (the number of nodes of a known network) and the warnings about assumed networks.
+    """
+    model_opt = opt_str(o, "model", "reference:km-sir")
+    net_opt = opt_str(o, "network", "mean-field")
+    fixed = _opt_num_map(o, "fixed")
+    bounds = _opt_range_map(o, "bounds")
+    warnings: list[DiscoveryWarning] = []
+    if model_opt.startswith("reference:"):
+        return (ReferenceODE(model_opt.split(":", 1)[1], fixed=fixed, bounds=bounds, rate_bounds=rb), {},
+                population, warnings)
+    if model_opt.startswith("candidate:"):
+        stored = CandidateStore(root).get(model_opt.split(":", 1)[1])
+        y0 = _opt_num_map(o, "initial_values") or None
+        return CandidateODE(stored, y0=y0, fixed=fixed, bounds=bounds), {}, population, warnings
+    pm = model_opt.split(":", 1)[1]
+    n_real = opt_int(o, "n_realisations", 20, 1, 500)
+    initial = opt_int(o, "initial", 10, 1)
+    network: Network
+    if net_opt.startswith("known:"):
+        gid = net_opt.split(":", 1)[1]
+        g = DatasetStore(root / "datasets").load(gid)
+        if g.kind != "network" or g.graph is None:
+            raise ValueError(f"dataset {gid!r} is not a graph")
+        network = KnownNetwork(g.graph, source=f"graph dataset {gid}")
+        n_nodes = int(g.graph.n_nodes)
+        if population is not None and abs(population - n_nodes) > 0.5:
+            raise ValueError(f"population {population:g} differs from the {n_nodes} nodes of the known "
+                             "network; the latent states are fractions of its nodes")
+        population = float(n_nodes)
+    elif net_opt.startswith("fitted:"):
+        cid = net_opt.split(":", 1)[1]
+        cand = CandidateStore(root).get(cid)
+        if cand.kind != "graph-generator":
+            raise ValueError(f"candidate {cid} is {cand.kind}; network fitted:<id> needs a graph-generator "
+                             "candidate (from D16)")
+        network = FittedGenerator(dict(cand.generator_spec), seed=seed, source=f"graph-generator candidate {cid}")
+        if population is not None and abs(population - network.n) > 0.5:
+            raise ValueError(f"population {population:g} differs from the {network.n} nodes of the fitted "
+                             "generator")
+        population = float(network.n)
+        warnings.append(DiscoveryWarning(code="network-assumed", message=(
+            f"no observed network: realisations run on seeded draws from the generator fitted in candidate {cid} "
+            f"({cand.generator_spec.get('generator')}); the parameters are conditional on that fit, a candidate, "
+            "and the network is not identified")))
+    else:
+        n_nodes = opt_int(o, "n_nodes", int(population or 0), 0)
+        if n_nodes < 2:
+            raise ValueError("give n_nodes (or population) for a mean-field or graph-family fit")
+        population = population or float(n_nodes)
+        if net_opt == "mean-field":
+            md = o.get("mean_degree")
+            if md is not None and (isinstance(md, bool) or not isinstance(md, int | float) or md <= 0):
+                raise ValueError("option 'mean_degree' must be a positive number")
+            network = MeanField(n_nodes, float(md) if md is not None else None)
+            warnings.append(DiscoveryWarning(code="network-assumed", message=(
+                "no network given: the well-mixed (mean-field) ODE was fitted instead of the network model; "
+                "the network is not identified and per-edge beta is not determined")))
+        else:
+            gen = net_opt.split(":", 1)[1]
+            network = GraphFamily(gen, n_nodes, _opt_range_map(o, "graph_args"), seed=seed)
+            warnings.append(DiscoveryWarning(code="network-assumed", message=(
+                f"no network given: realisations run on seeded draws from the {gen} family; the parameters "
+                "are conditional on that family and the network is not identified")))
+    cal_model = UndeStochastic(pm, network, n_realisations=n_real, initial=initial, fixed=fixed,
+                               bounds=bounds, rate_bounds=rb)
+    return cal_model, network.describe(), population, warnings
+
+
+def network_option_ok(net: str) -> bool:
+    """Whether the option ``network`` has one of the accepted forms."""
+    return net == "mean-field" or any(net.startswith(p) and len(net) > len(p)
+                                      for p in ("known:", "graph-family:", "fitted:"))
+
+
 class CalibrationEngine:
     """D22: calibrate one model (reference system, stored candidate or UNDE PM-003/PM-005) to a time series."""
 
@@ -215,8 +298,9 @@ class CalibrationEngine:
             if model not in MODELS and not model.startswith("candidate:"):
                 reasons.append(f"option 'model' must be one of {list(MODELS)} or candidate:<id>")
             net = opt_str(config.options, "network", "mean-field")
-            if not (net == "mean-field" or net.startswith("known:") or net.startswith("graph-family:")):
-                reasons.append("option 'network' must be known:<id>, mean-field or graph-family:<generator>")
+            if not network_option_ok(net):
+                reasons.append("option 'network' must be known:<id>, fitted:<candidate id>, mean-field or "
+                               "graph-family:<generator>")
             if model.startswith("unde:") and net == "mean-field":
                 warnings.append("no network given: the well-mixed (mean-field) ODE is fitted, not the network model")
         except ValueError as e:
@@ -254,60 +338,10 @@ class CalibrationEngine:
             raise ValueError("the time column has repeated values")
         seed = opt_int(o, "seed", config.seed, 0)
         step = opt_float(o, "step", float(np.median(np.diff(t))), 1e-12)
-        model_opt = opt_str(o, "model", "reference:km-sir")
-        net_opt = opt_str(o, "network", "mean-field")
-        fixed = _opt_num_map(o, "fixed")
-        bounds = _opt_range_map(o, "bounds")
         rb = rate_bounds_from_times(t)
         population: float | None = opt_float(o, "population", 0.0, 0.0) or None
-        warnings: list[DiscoveryWarning] = []
-        cal_model: CalibrationModel
-        net_info: dict[str, Any] = {}
         ctx.report(0.01, "building the model")
-        if model_opt.startswith("reference:"):
-            cal_model = ReferenceODE(model_opt.split(":", 1)[1], fixed=fixed, bounds=bounds, rate_bounds=rb)
-        elif model_opt.startswith("candidate:"):
-            stored = CandidateStore(root).get(model_opt.split(":", 1)[1])
-            y0 = _opt_num_map(o, "initial_values") or None
-            cal_model = CandidateODE(stored, y0=y0, fixed=fixed, bounds=bounds)
-        else:
-            pm = model_opt.split(":", 1)[1]
-            n_real = opt_int(o, "n_realisations", 20, 1, 500)
-            initial = opt_int(o, "initial", 10, 1)
-            network: KnownNetwork | MeanField | GraphFamily
-            if net_opt.startswith("known:"):
-                gid = net_opt.split(":", 1)[1]
-                g = DatasetStore(root / "datasets").load(gid)
-                if g.kind != "network" or g.graph is None:
-                    raise ValueError(f"dataset {gid!r} is not a graph")
-                network = KnownNetwork(g.graph, source=f"graph dataset {gid}")
-                n_nodes = int(g.graph.n_nodes)
-                if population is not None and abs(population - n_nodes) > 0.5:
-                    raise ValueError(f"population {population:g} differs from the {n_nodes} nodes of the known "
-                                     "network; the latent states are fractions of its nodes")
-                population = float(n_nodes)
-            else:
-                n_nodes = opt_int(o, "n_nodes", int(population or 0), 0)
-                if n_nodes < 2:
-                    raise ValueError("give n_nodes (or population) for a mean-field or graph-family fit")
-                population = population or float(n_nodes)
-                if net_opt == "mean-field":
-                    md = o.get("mean_degree")
-                    if md is not None and (isinstance(md, bool) or not isinstance(md, int | float) or md <= 0):
-                        raise ValueError("option 'mean_degree' must be a positive number")
-                    network = MeanField(n_nodes, float(md) if md is not None else None)
-                    warnings.append(DiscoveryWarning(code="network-assumed", message=(
-                        "no network given: the well-mixed (mean-field) ODE was fitted instead of the network model; "
-                        "the network is not identified and per-edge beta is not determined")))
-                else:
-                    gen = net_opt.split(":", 1)[1]
-                    network = GraphFamily(gen, n_nodes, _opt_range_map(o, "graph_args"), seed=seed)
-                    warnings.append(DiscoveryWarning(code="network-assumed", message=(
-                        f"no network given: realisations run on seeded draws from the {gen} family; the parameters "
-                        "are conditional on that family and the network is not identified")))
-            cal_model = UndeStochastic(pm, network, n_realisations=n_real, initial=initial, fixed=fixed,
-                                       bounds=bounds, rate_bounds=rb)
-            net_info = network.describe()
+        cal_model, net_info, population, warnings = build_model(o, root, seed, rb, population)
         series = self._series(frame, keep, order, t, mapping, o, population, step)
         t0 = o.get("t0")
         if t0 is not None and (isinstance(t0, bool) or not isinstance(t0, int | float)):
@@ -410,4 +444,5 @@ class CalibrationEngine:
         return out
 
 
-__all__ = ["ENGINE_ID", "MODELS", "OPTIONS", "CalibrationEngine", "observed_columns"]
+__all__ = ["ENGINE_ID", "MODELS", "OPTIONS", "CalibrationEngine", "build_model", "network_option_ok",
+           "observed_columns"]

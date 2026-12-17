@@ -153,7 +153,7 @@ def test_usde_calibration_unde_bounds_record_their_origin() -> None:
 
 
 def test_usde_calibration_sbi_simulator_interface() -> None:
-    assert STATUS == "proposed"
+    assert STATUS == "implemented"
     grid = np.linspace(0.0, 40.0, 41)
     om = ObservationModel(quantity="incidence", population=1e4, noise="poisson")
     sim = Simulator(ReferenceODE("km-sir", fixed={"i0": 1e-3}), {"cases": (om, grid[1:])}, grid)

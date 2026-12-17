@@ -21,9 +21,11 @@ Rules, applied in order; the first that fails is the reason a model is not compa
   any real value.
 * **R4 substrate** — a model whose ``ModelSpec.substrates`` include ``none`` runs
   without a network; one that includes ``static`` runs on a static graph (if no graph
-  dataset is given, only a mean-field or graph-family assumption is possible); a model
-  that needs only multilayer, temporal, adaptive or higher-order substrates is not
-  compatible (USDE reads static graphs only). A network-ode candidate needs a graph.
+  dataset is given, a graph generator fitted by D16 (option ``graph_candidate``) can stand
+  in for it, stated as "a generator fit, not the observed network"; otherwise only a
+  mean-field or graph-family assumption is possible); a model that needs only
+  multilayer, temporal, adaptive or higher-order substrates is not compatible (USDE
+  reads static graphs only). A network-ode candidate needs a graph dataset.
 
 Only UNDE models that are implemented and verified — those with a ``ModelSpec`` in
 ``unde.models.catalogue.SPECS`` — are considered.
@@ -74,7 +76,8 @@ RULES: list[str] = [
     "fractions of nodes or events, so every series must be non-negative; Continuous, Position and Mixed states may "
     "take any real value.",
     "R4 substrate: ModelSpec.substrates containing 'none' run without a network; 'static' runs on a static graph "
-    "(without a graph dataset only a mean-field or graph-family assumption is possible); models needing only "
+    "(without a graph dataset, a D16 fitted generator given as graph_candidate stands in for it, else only a "
+    "mean-field or graph-family assumption is possible); models needing only "
     "multilayer, temporal, adaptive or higher-order substrates are not compatible (USDE reads static graphs only); "
     "a network-ode candidate needs a graph.",
 ]
@@ -98,6 +101,8 @@ class DataFeatures(Record):
     integer_valued: bool = False
     fractions: bool = False
     graph_available: bool = False
+    #: a D16 graph-generator candidate standing in for an observed graph
+    fitted_graph: str | None = None
 
 
 class CompatibilityEntry(Record):
@@ -134,7 +139,8 @@ class CompatibilityReport(Record):
         raise KeyError(entry_id)
 
 
-def data_features(profile: DataProfile, schema: DataSchema, *, graph_available: bool = False) -> DataFeatures:
+def data_features(profile: DataProfile, schema: DataSchema, *, graph_available: bool = False,
+                  fitted_graph: str | None = None) -> DataFeatures:
     """The data properties the rules use (from the profile and schema only)."""
     tcol = schema.time_column or (profile.time.column if profile.time is not None else None)
     ids = {v.name for v in schema.variables if v.role == "id"}
@@ -154,7 +160,7 @@ def data_features(profile: DataProfile, schema: DataSchema, *, graph_available: 
             fractions = False
     return DataFeatures(kind=profile.kind, time_column=tcol, series=series, negative=negative,
                         integer_valued=bool(series) and integer, fractions=bool(series) and fractions,
-                        graph_available=graph_available or profile.kind == "network")
+                        graph_available=graph_available or profile.kind == "network", fitted_graph=fitted_graph)
 
 
 def _r1(time_kind: str, d: DataFeatures) -> tuple[bool, str]:
@@ -188,6 +194,11 @@ def _r4(substrates: Sequence[str], d: DataFeatures) -> tuple[bool, str, list[str
     if "static" in subs:
         if d.graph_available:
             return True, "R4 substrate: runs on a static graph; a graph dataset is available", []
+        if d.fitted_graph:
+            return True, (f"R4 substrate: runs on a static graph; fitted graph from candidate {d.fitted_graph} "
+                          "(a generator fit, not the observed network)"), [
+                f"D22 and D24 can run it on draws from the fitted generator (network fitted:{d.fitted_graph}); the "
+                "parameters are then conditional on that fit, and the network is not identified"]
         return True, "R4 substrate: runs on a static graph", [
             "no graph dataset given: D22 can only assume a network (mean-field or a graph family); the network "
             "would not be identified"]
@@ -200,7 +211,7 @@ def _matches(state_type: str, d: DataFeatures) -> bool:
 
 
 def compatibility(profile: DataProfile, schema: DataSchema, registry: Any = None, specs: Sequence[Any] | None = None,
-                  *, graph_available: bool = False,
+                  *, graph_available: bool = False, fitted_graph: str | None = None,
                   candidates: Sequence[CandidateModel] = ()) -> CompatibilityReport:
     """Decide, for every verified UNDE model, reference system and stored candidate, whether it is compatible.
 
@@ -215,7 +226,7 @@ def compatibility(profile: DataProfile, schema: DataSchema, registry: Any = None
         from unde.models.catalogue import SPECS
 
         specs = SPECS
-    d = data_features(profile, schema, graph_available=graph_available)
+    d = data_features(profile, schema, graph_available=graph_available, fitted_graph=fitted_graph)
     rows = {r.id: r for r in registry.models}
     entries: list[CompatibilityEntry] = []
     match: dict[str, bool] = {}
@@ -245,6 +256,8 @@ def compatibility(profile: DataProfile, schema: DataSchema, registry: Any = None
         calib = spec.id in CALIBRATABLE_UNDE
         if row.randomness == "Stochastic":
             notes.append("stochastic model: D22 compares the data with the mean of seeded realisations")
+            if calib:
+                notes.append("D24 gives a posterior from single seeded realisations (simulation-based inference)")
         notes.append("D22 can calibrate it" if calib else "D22 cannot calibrate it yet")
         match[spec.id] = _matches(row.state_type, d)
         entries.append(CompatibilityEntry(kind="unde", id=spec.id, name=spec.name, compatible=not failed,
@@ -320,6 +333,8 @@ def report_markdown(rep: CompatibilityReport, max_rows: int = 40) -> str:
 ENGINE_ID = "D21"
 OPTIONS: dict[str, str] = {
     "graph_dataset": "id of a stored graph dataset that goes with these data (makes R4 'graph available')",
+    "graph_candidate": "id of a stored graph-generator candidate (from D16) standing in for an observed graph: "
+                       "static-network models pass R4 with the reason 'fitted graph from candidate X'",
     "include_candidates": "true (default) to include the stored candidates of the data root",
     "data_root": "the USDE data root holding datasets/ and candidates/ (set by the caller; default: "
                  "$USDE_DATA_DIR, else $UNDE_DATA_DIR/usde, else ~/.unde/usde)",
@@ -398,6 +413,18 @@ class CompatibilityEngine:
             if g.kind != "network" or g.graph is None:
                 raise ValueError(f"dataset {gid!r} is not a graph")
             graph_ok = True
+        fitted: str | None = None
+        gc = opts.get("graph_candidate")
+        if gc is not None:
+            if not isinstance(gc, str):
+                raise ValueError("option 'graph_candidate' must be a candidate id")
+            cm = CandidateStore(root).get(gc)
+            if cm.kind != "graph-generator":
+                raise ValueError(f"candidate {gc} is {cm.kind}; graph_candidate needs a graph-generator candidate")
+            fitted = gc
+            warnings.append(DiscoveryWarning(code="fitted-graph", message=(
+                f"no observed graph: candidate {gc} (a fitted {cm.generator_spec.get('generator')} generator) stands "
+                "in for it; models judged compatible through it run on draws from that fit")))
         cands: list[CandidateModel] = []
         inc = opts.get("include_candidates", True)
         if not isinstance(inc, bool):
@@ -405,7 +432,7 @@ class CompatibilityEngine:
         if inc:
             cands = CandidateStore(root).list()
         ctx.report(0.5, "applying the rules")
-        rep = compatibility(prof, data.schema, graph_available=graph_ok, candidates=cands)
+        rep = compatibility(prof, data.schema, graph_available=graph_ok, fitted_graph=fitted, candidates=cands)
         out: list[CandidateEquation] = []
         for e in rep.compatible():
             name = "".join(ch if ch.isalnum() else "_" for ch in e.id)

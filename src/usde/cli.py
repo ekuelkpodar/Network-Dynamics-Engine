@@ -414,17 +414,54 @@ def discover_calibrate(dataset_id: str,
     _run_config(cfg, name, data_dir, as_json)
 
 
+@discover_app.command("sbi")
+def discover_sbi(dataset_id: str,
+                 model: Annotated[str, typer.Option(help="unde:PM-003, unde:PM-005, reference:km-sir, "
+                                                         "reference:km-seir or candidate:<id>")] = "unde:PM-003",
+                 network: Annotated[str | None, typer.Option(help="known:<graph dataset>, fitted:<D16 candidate>, "
+                                                                  "graph-family:<generator> or mean-field")] = None,
+                 method: Annotated[str, typer.Option(help="abc-rejection, abc-smc or npe (needs the sbi "
+                                                          "extra)")] = "abc-rejection",
+                 n_simulations: Annotated[int, typer.Option(help="reference-table size (abc-rejection, npe)")] = 20000,
+                 time_column: Annotated[str | None, typer.Option()] = None,
+                 option: Annotated[list[str] | None, typer.Option(
+                     "--option", help='NAME=VALUE, e.g. prior=\'{"beta": {"low": 0.01, "high": 0.5}}\' initial=5')] = None,
+                 version: Annotated[str | None, typer.Option()] = None,
+                 seed: Annotated[int, typer.Option()] = 0,
+                 time_limit: Annotated[float, typer.Option()] = 3600.0,
+                 name: Annotated[str, typer.Option()] = "",
+                 as_json: Annotated[bool, typer.Option("--json")] = False,
+                 data_dir: DataDir = None) -> None:
+    """Simulation-based inference (D24): a posterior for a model's parameters by ABC or NPE."""
+    from .schemas import DatasetRef, DiscoveryConfiguration, DiscoveryObjective
+
+    opts: dict[str, object] = {**_parse_options(option), "model": model, "method": method}
+    if method != "abc-smc":
+        opts["n_simulations"] = n_simulations
+    if network is not None:
+        opts["network"] = network
+    cfg = DiscoveryConfiguration(
+        engine_id="D24", dataset=DatasetRef(dataset_id=dataset_id, version=version or ""),
+        objective=DiscoveryObjective(task="simulation-based-inference", time_column=time_column),
+        seed=seed, time_limit_s=time_limit, options=opts)
+    _run_config(cfg, name, data_dir, as_json)
+
+
 @app.command("arena")
 def arena(dataset_id: str,
           target: Annotated[str, typer.Option(help="the observed column every contestant predicts")],
           time_column: Annotated[str | None, typer.Option()] = None,
           contestant: Annotated[list[str] | None, typer.Option(
               "--contestant", help="repeatable: d11, d12, reference:km-sir, reference:km-seir, unde:PM-003, "
-                                   "unde:PM-005, candidate:<id> (default: d11, d12, reference:km-sir, "
+                                   "unde:PM-005, candidate:<id>, sbi:<model> (default: d11, d12, reference:km-sir, "
                                    "unde:PM-003)")] = None,
           split: Annotated[float, typer.Option(help="fraction of observation times in the fitting block")] = 0.75,
           calibration: Annotated[str, typer.Option(help="JSON object of D22 options for the calibrated "
                                                         "contestants")] = "{}",
+          network: Annotated[str | None, typer.Option(help="network for every D22/D24 contestant: known:<id>, "
+                                                           "fitted:<D16 candidate>, graph-family:<g>, "
+                                                           "mean-field")] = None,
+          sbi: Annotated[str, typer.Option(help="JSON object of D24 options for the sbi: contestants")] = "{}",
           version: Annotated[str | None, typer.Option()] = None,
           seed: Annotated[int, typer.Option()] = 0,
           time_limit: Annotated[float, typer.Option()] = 1800.0,
@@ -438,7 +475,15 @@ def arena(dataset_id: str,
         cal = json.loads(calibration)
     except json.JSONDecodeError as e:
         _fail(f"--calibration is not JSON: {e}")
+    try:
+        sbi_opts = json.loads(sbi)
+    except json.JSONDecodeError as e:
+        _fail(f"--sbi is not JSON: {e}")
     opts: dict[str, object] = {"split": split, "calibration": cal}
+    if network is not None:
+        opts["network"] = network
+    if sbi_opts:
+        opts["sbi"] = sbi_opts
     if contestant:
         opts["contestants"] = list(contestant)
     cfg = DiscoveryConfiguration(
@@ -552,7 +597,10 @@ def bench(quick: Annotated[bool, typer.Option(help="Fewer cases and smaller sear
                                                                         "benchmark (WP-S2).")] = False,
           structure: Annotated[bool, typer.Option("--structure", help="Run the D16 structure model-selection "
                                                                       "benchmark (WP-S3).")] = False,
-          jobs: Annotated[int, typer.Option(help="Cases run at once by the --structure benchmark.")] = 1,
+          sbi: Annotated[bool, typer.Option("--sbi", help="Run the D24 simulation-based inference coverage "
+                                                          "gate (WP-S4).")] = False,
+          jobs: Annotated[int, typer.Option(help="Worker processes for the --structure and --sbi "
+                                                 "benchmarks.")] = 1,
           output: Annotated[Path | None, typer.Option("--output", "-o",
                                                       help="Write the Markdown tables here.")] = None) -> None:
     """Benchmark the discovery engines on problems with known answers."""
@@ -564,7 +612,7 @@ def bench(quick: Annotated[bool, typer.Option(help="Fewer cases and smaller sear
     prov = provenance()
     flags = " ".join(f for f, on in (("--quick", quick), ("--dynamics", dynamics), ("--network", network),
                                      ("--fingerprint", fingerprint), ("--generators", generators),
-                                     ("--structure", structure),
+                                     ("--structure", structure), ("--sbi", sbi),
                                      ("--no-symbolic", not symbolic)) if on)
     md = ("# Discovery benchmarks\n\n"
           f"Generated by `usde bench{' ' + flags if flags else ''}` on {prov.created[:10]} "
@@ -610,6 +658,13 @@ def bench(quick: Annotated[bool, typer.Option(help="Fewer cases and smaller sear
         md += ("\n## Structure model selection (WP-S3, D16)\n\n"
                + (structure_bench.__doc__ or "").split("\n\n", 1)[1].split("Run ``python")[0]
                + structure_bench.to_markdown(srows))
+    if sbi:
+        from .benchmarks import sbi as sbi_bench
+
+        sres = sbi_bench.run(quick=quick, jobs=jobs, progress=say)
+        md += ("\n## Simulation-based inference coverage (WP-S4, D24)\n\n"
+               + (sbi_bench.__doc__ or "").split("\n\n", 1)[1].split("Run ``python")[0]
+               + sbi_bench.to_markdown(sres))
     if output is not None:
         from .storage import atomic_write_bytes
 

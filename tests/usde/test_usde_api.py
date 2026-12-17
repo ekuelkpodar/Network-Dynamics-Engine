@@ -29,7 +29,7 @@ def test_usde_api_meta_still_served_and_usde_mounted(client: TestClient) -> None
     assert meta.status_code == 200 and meta.json()["n_models"] == 323
     engines = client.get("/api/usde/discovery/engines").json()
     assert len(engines) == 40
-    assert [e["id"] for e in engines if e["status"] == "implemented"] == ["D11", "D12", "D14", "D15", "D16", "D21", "D22", "D27"]
+    assert [e["id"] for e in engines if e["status"] == "implemented"] == ["D11", "D12", "D14", "D15", "D16", "D21", "D22", "D24", "D27"]
 
 
 def test_usde_api_dataset_round_trip(client: TestClient) -> None:

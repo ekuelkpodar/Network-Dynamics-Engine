@@ -13,6 +13,7 @@ from .fit import (
 from .models import (
     CalibrationModel,
     CandidateODE,
+    FittedGenerator,
     GraphFamily,
     KnownNetwork,
     MeanField,
@@ -22,7 +23,7 @@ from .models import (
 )
 
 __all__ = [
-    "CHI2_HALF", "CalibrationModel", "CalibrationResult", "CandidateODE", "GraphFamily", "KnownNetwork",
+    "CHI2_HALF", "CalibrationModel", "CalibrationResult", "CandidateODE", "FittedGenerator", "GraphFamily", "KnownNetwork",
     "MeanField", "ObservedSeries", "ParameterBound", "ParameterCorrelation", "ProfileLikelihood", "ReferenceODE",
     "UndeStochastic", "calibrate", "make_grid", "rate_bounds_from_times",
 ]
