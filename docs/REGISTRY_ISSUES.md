@@ -16127,6 +16127,31 @@ Batch B02 holds the twenty-five new rows of the second build wave on engine
 E1. Ten sources could be read and their models are built; section 27.A
 lists the others.
 
+### 27.A Sources that could not be read
+
+Ekue chose, for batch B01, to record models with unreadable sources as
+blocked rather than build them from other texts; the same rule is applied
+here. Fetched on 2026-12-17 without sign-in. Nothing was implemented for
+these fifteen models; each reason is in `unde.models.catalogue_b02`.
+
+| ID | Model | Source (DOI) | What happened |
+|---|---|---|---|
+| PM-341 | Driven lattice gas (Katz-Lebowitz-Spohn) | 10.1007/BF01018556 | no text without sign-in; no open copy |
+| PM-345 | Life-like cellular automata | 10.1038/scientificamerican1070-120 | no text without sign-in; no open copy |
+| PM-360 | Infectious defaults | 10.1080/713665832 | no text without sign-in; no open copy |
+| PM-381 | Hierarchical gravity diffusion | 10.1017/S0047404500004358 | no text without sign-in; no open copy |
+| PM-408 | Probabilistic Boolean network | 10.1093/bioinformatics/18.2.261 | listed open, but a browser-check page came back |
+| PM-412 | Cellular Potts model | 10.1103/PhysRevLett.69.2013 | no text without sign-in; no open copy |
+| PM-424 | Search model of money | 10.1086/261634 | no text without sign-in; no open copy |
+| PM-439 | Incidence function metapopulation | 10.2307/5591 | no text without sign-in; no open copy |
+| PM-443 | Firing squad synchronization | 10.1016/0304-3975(87)90124-1 | listed open, but an HTML page came back |
+| PM-458 | Nucleosome modification spreading | 10.1016/j.cell.2007.02.053 | listed open, but a browser-check page came back |
+| PM-470 | Three-phase traffic model | 10.1088/0305-4470/35/3/102 | no text without sign-in; no open copy |
+| PM-488 | Lattice-gas automaton | 10.1103/PhysRevLett.56.1505 | listed open, but a browser-check page came back |
+| PM-553 | Edgeworth price cycle | 10.2307/1911701 | no text without sign-in; no open copy |
+| PM-570 | Sole-Manrubia extinction model | 10.1103/PhysRevE.54.R42 | no text without sign-in; no open copy |
+| PM-578 | Lottery model (storage effect) | 10.1086/283778 | no text without sign-in; no open copy |
+
 ### 27.B.1 PM-339 Coalescence-fragmentation herding
 
 - Read from the authors' arXiv version (cond-mat/9908069v4).
