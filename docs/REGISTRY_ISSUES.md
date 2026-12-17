@@ -16203,3 +16203,25 @@ lists the others.
   rate Eq. (10) gives, but it is about 6 times longer than Eq. (10); the
   equation is an approximation with no fitted prefactor. The aging scaling
   of Fig. 3 and the Vogel-Fulcher fit of Fig. 2 are not tested.
+
+### 27.B.5 PM-485 Interdependency model of ageing
+
+- Read from the authors' arXiv version (1301.6375v3, titled 'Increased
+  network interdependency leads to aging'), with its supplement.
+- The registry lists a dependency graph as a parameter. In the source every
+  organism grows its own network (step 1), so the model runs on the 'none'
+  substrate and grows a network at the start of each run: uniform choice
+  (main rule, the source's neutral scheme) or choice in proportion to the
+  total degree (variant 'preferential'; the source does not say whether
+  "degree" counts in- and out-links, here both).
+- "Majority" is read as strictly more than half of a part's providers.
+  The run stops at death (vitality at most eta = 1%) instead of when every
+  part is broken.
+- Reproduced: P(1) = 0.50 and <a> = 1.75 for the neutral networks; the
+  first-step decay <a> gamma0; collapse near phi_c = P(1); lifetimes of
+  about 40 to 85 steps at the Fig. 1 parameters; sharper lifetimes for
+  larger N; death even with gamma1 = gamma0.
+- Close but not exact: for the preferential networks P(1) is about 0.64
+  and <a> about 1.83 against the source's 0.6 and 1.80 (tests allow 0.04).
+- Not tested: the fits to mortality data (Fig. 2) and the event-size
+  distribution (Fig. 4c).

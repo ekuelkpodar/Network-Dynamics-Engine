@@ -3801,6 +3801,16 @@ class BackgammonRule(_Frozen):
     start: Literal["random", "ground"] = "random"
 
 
+class DependencyAgeingRule(_Frozen):
+    kind: Literal["dependency-ageing"] = "dependency-ageing"
+    nodes_param: str
+    failure_param: str
+    repair_param: str
+    damage_param: str
+    death_param: str
+    growth: Literal["neutral", "preferential"] = "neutral"
+
+
 class HerdingClusterRule(_Frozen):
     """Agents that join information clusters by random links and trade as a
     whole cluster, after which the cluster breaks up (engine E1; no given
@@ -3879,7 +3889,8 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | HerdingClusterRule
            | CoherentNoiseRule
            | SpinMarketRule
-           | BackgammonRule)
+           | BackgammonRule
+           | DependencyAgeingRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 

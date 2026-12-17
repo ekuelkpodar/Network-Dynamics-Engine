@@ -9,7 +9,14 @@ from __future__ import annotations
 import math
 from typing import Any
 
-from .spec import BackgammonRule, CoherentNoiseRule, HerdingClusterRule, ModelSpec, SpinMarketRule
+from .spec import (
+    BackgammonRule,
+    CoherentNoiseRule,
+    DependencyAgeingRule,
+    HerdingClusterRule,
+    ModelSpec,
+    SpinMarketRule,
+)
 
 
 def _sym(spec: ModelSpec, name: str) -> str:
@@ -87,6 +94,23 @@ def how(spec: ModelSpec, rule: Any) -> list[str] | None:
             "its last particle happens to leave, which gets rarer and rarer: relaxation becomes very "
             "slow without any energy barrier.",
         ]
+    if isinstance(rule, DependencyAgeingRule):
+        n, g0, g1, d, eta = (_sym(spec, rule.nodes_param), _sym(spec, rule.failure_param),
+                             _sym(spec, rule.repair_param), _sym(spec, rule.damage_param),
+                             _sym(spec, rule.death_param))
+        how_grown = ("in proportion to its number of links" if rule.growth == "preferential"
+                     else "uniformly at random")
+        return [
+            f"There is no given network: each run first grows an organism of {n} parts. Every new "
+            "part depends on one existing part and one existing part depends on it; the existing "
+            f"parts are chosen {how_grown}.",
+            f"At the start a share {d} of the parts is broken.",
+            f"At every step each working part breaks with probability {g0} and each broken part is "
+            f"repaired with probability {g1}.",
+            "Then every working part whose providers (the parts it depends on) are broken in strict "
+            "majority breaks too, and this is repeated until no more parts break.",
+            f"The organism dies when the share of working parts falls to {eta} or below.",
+        ]
     return None
 
 
@@ -127,6 +151,15 @@ def watch(spec: ModelSpec, rule: Any) -> list[str] | None:
             "occupied boxes and largest box: how crowded the particles are.",
             "At T = 0 the run ends in the ground state, all particles in one box, after a time that "
             "grows like exp(0.67 N).",
+        ]
+    if isinstance(rule, DependencyAgeingRule):
+        return [
+            "vitality: the share of working parts; it falls slowly at first, by about 1.75 gamma0 per "
+            "step, then collapses suddenly near the share of parts with a single provider "
+            "(Vural et al., Fig. 1 and Eqs. 6 and 7).",
+            "broken in this step: how many parts were lost at once.",
+            "Over many runs the share of organisms still alive at each step gives the mortality "
+            "curve; the scalars give the lifetime and the network's P(1) and P(1, 1).",
         ]
     return None
 

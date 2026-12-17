@@ -4584,3 +4584,7 @@ SPECS = (*SPECS, *SPIN_MARKET_SPECS)
 from .catalogue_backgammon import BACKGAMMON_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *BACKGAMMON_SPECS)
+
+from .catalogue_ageing import AGEING_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *AGEING_SPECS)

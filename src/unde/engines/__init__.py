@@ -319,6 +319,10 @@ from .e1_backgammon import BackgammonEngine  # noqa: E402
 
 RULE_ENGINES[("E1", "backgammon")] = BackgammonEngine()
 
+from .e1_ageing import DependencyAgeingEngine  # noqa: E402
+
+RULE_ENGINES[("E1", "dependency-ageing")] = DependencyAgeingEngine()
+
 
 def engine_for(code: str, rule: object) -> Engine:
     """The implementation of engine ``code`` that executes ``rule``."""
