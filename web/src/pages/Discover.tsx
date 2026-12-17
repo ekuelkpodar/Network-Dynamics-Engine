@@ -6,13 +6,15 @@ import { cssVar, SLOT_VARS } from "../state";
 import { Check, Num, Pick, Segmented } from "../components/ui";
 import {
   CANDIDATE_LABEL, U, cancelJob, previewOf, submitArena, saveCandidate, simulateCandidate, engines, experiment, jobStatus, listDatasets, profileOf, submitJob, upload,
-  type Arena, type CandidateModel, type Dataset, type DiscoveryResult, type Simulation, type EngineSpec, type Experiment, type JobStatus, type Profile,
+  type Arena, type CandidateModel, type Configuration, type Dataset, type DiscoveryResult, type Simulation, type EngineSpec, type Experiment, type JobStatus, type Profile,
 } from "../usde";
+import { NetworkGlance, StructureResults, StructureSetup } from "./DiscoverStructure";
 
 const DONE = ["succeeded", "failed", "cancelled"];
 
-/** Discover: upload a table, read its assessment, and search for candidate equations (USDE D11)
- *  or candidate differential equations of a time series (USDE D12, "Dynamics" mode). */
+/** Discover: upload a table or a network, read its assessment, and search for candidate equations (USDE D11),
+ *  differential equations of a time series (D12, "Dynamics"), the best of several fitted models (D27, "Arena"),
+ *  or the graph generator that could have produced a network (D16, structure model selection). */
 export function Discover() {
   const [datasets, setDatasets] = useState<Dataset[]>([]);
   const [datasetId, setDatasetId] = useState<string | null>(null);
@@ -56,6 +58,8 @@ export function Discover() {
   const d12 = specs.find((s) => s.id === "D12");
   const d12Ready = d12 !== undefined && d12.status !== "proposed";
   const d27Ready = specs.some((s) => s.id === "D27" && s.status !== "proposed");
+  const isNetwork = latest?.data_schema.kind === "network";
+  const d16Ready = specs.some((s) => s.id === "D16" && s.status !== "proposed");
   const graphs = datasets.filter((d) => ["graph", "network"].includes(d.versions[d.versions.length - 1]!.data_schema.kind));
 
   useEffect(() => {
@@ -165,6 +169,17 @@ export function Discover() {
     }
   };
 
+  const submitStructure = async (configuration: Configuration, name: string) => {
+    setError("");
+    setDone(null);
+    try {
+      const r = await submitJob(configuration, name);
+      setJob({ id: r.id, status: r.status, progress: { fraction: 0, message: "queued" }, error: null });
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  };
+
   /** Store a candidate from this experiment and evaluate it across the range of its first input. */
   const simulate = async (candidateId: string) => {
     if (!done || !profile) return;
@@ -214,11 +229,21 @@ export function Discover() {
 
   const running = !!job && !DONE.includes(job.status);
   const result = done?.result ?? null;
+  const jobLine = job && (
+    <div className="job" role="status" aria-live="polite">
+      {running ? (
+        <>
+          <div className="progress" aria-hidden="true"><div style={{ width: `${Math.max(2, Math.round(100 * (job.progress?.fraction ?? 0)))}%` }} /></div>
+          <p className="small">Running: {Math.round(100 * (job.progress?.fraction ?? 0))} % · {job.progress?.message ?? ""}</p>
+        </>
+      ) : <p className="small">{`Finished: ${job.status}${job.error ? ` (${job.error})` : ""}`}</p>}
+    </div>
+  );
   return (
     <div className="page discover">
       <div className="page-head">
         <h2>Discover</h2>
-        <p className="muted">Upload a table and search for equations that describe it. Every equation found here is a <strong>{CANDIDATE_LABEL}</strong>: a hypothesis to test further, not part of the verified catalogue.</p>
+        <p className="muted">Start from your own data: upload a table to search for equations, or a network to find the process that could have built it. Everything found here is a <strong>{CANDIDATE_LABEL}</strong>: a hypothesis to test further, not part of the verified catalogue.</p>
       </div>
 
       <section className="card" aria-labelledby="discover-data">
@@ -226,23 +251,42 @@ export function Discover() {
         <div className="row">
           <label className="btn primary file-btn">
             {busy ? "Uploading…" : "Upload a file"}
-            <input ref={fileRef} type="file" aria-label="Upload a data file" accept=".csv,.tsv,.json,.jsonl,.parquet,.xlsx,.npy,.npz" onChange={(e) => onFile(e.target.files?.[0])} style={{ position: "absolute", opacity: 0, width: 1, height: 1 }} />
+            <input ref={fileRef} type="file" aria-label="Upload a data file" accept=".csv,.tsv,.json,.jsonl,.parquet,.xlsx,.npy,.npz,.edgelist,.edges,.el,.graphml,.gexf,.gml" onChange={(e) => onFile(e.target.files?.[0])} style={{ position: "absolute", opacity: 0, width: 1, height: 1 }} />
           </label>
           {datasets.length > 0 && (
             <Pick label="Dataset" value={datasetId} onChange={setDatasetId} placeholder="Choose a dataset"
               options={datasets.map((d) => ({ id: d.id, label: d.name, hint: `${d.versions[d.versions.length - 1]!.data_schema.kind} · ${d.id}` }))} />
           )}
         </div>
-        {latest && (
+        {latest ? (
           <p className="small muted">
-            {latest.filename} · {latest.data_schema.kind} · {latest.data_schema.n_rows ?? latest.data_schema.n_nodes} {latest.data_schema.n_rows ? "rows" : "nodes"} · version <code>{latest.version.slice(0, 12)}</code>
+            {latest.filename} · {isNetwork
+              ? `network · ${fmt(latest.data_schema.n_nodes)} nodes · ${fmt(latest.data_schema.n_edges)} links`
+              : `${latest.data_schema.kind} · ${fmt(latest.data_schema.n_rows)} rows`} · version <code>{latest.version.slice(0, 12)}</code>
           </p>
+        ) : (
+          <p className="small muted">Tables: CSV, TSV, JSON, Parquet or Excel. Networks: an edge list (<code>.edgelist</code>, one link per line), GraphML, GEXF or GML.</p>
         )}
       </section>
+
+      {!ds && (
+        <section className="card" aria-labelledby="discover-modes">
+          <h3 id="discover-modes">What Discover can do</h3>
+          <div className="mode-grid">
+            {[["Equation", "A table of measurements", "A formula y = f(x), ranked on rows it was not fitted on."],
+              ["Dynamics", "A time series", "Differential equations dx/dt = f(x), checked by simulating them forward."],
+              ["Arena", "An epidemic curve", "Several fitted models ranked by their error on the later part of the series."],
+              ["Network structure", "A network (list of links)", "The generator that could have built it: random links, hubs, small world, communities and more."]].map(([t, needs, gives]) => (
+              <div key={t} className="mode"><b>{t}</b><span className="small muted">You bring: {needs}</span><span className="small">{gives}</span></div>
+            ))}
+          </div>
+        </section>
+      )}
 
       {profile && (
         <section className="card" aria-labelledby="discover-assess">
           <h3 id="discover-assess">2. Assessment</h3>
+          {isNetwork && datasetId && <NetworkGlance datasetId={datasetId} />}
           {profile.findings.length === 0 ? <p className="muted">No data-quality findings.</p> : (
             <ul className="findings">
               {profile.findings.map((f, i) => (
@@ -259,7 +303,17 @@ export function Discover() {
         </section>
       )}
 
-      {ds && numeric.length > 1 && (
+      {ds && latest && isNetwork && (
+        <section className="card" aria-labelledby="discover-structure-setup">
+          <h3 id="discover-structure-setup">3. Find the process behind the network</h3>
+          <StructureSetup key={ds.id} datasetId={ds.id} version={latest.version} name={ds.name} directed={!!latest.data_schema.directed}
+            ready={d16Ready} running={running} onSubmit={submitStructure} />
+          {running && <div className="row"><Button className="btn" onPress={() => cancelJob(job!.id).catch(() => undefined)}>Cancel</Button></div>}
+          {jobLine}
+        </section>
+      )}
+
+      {ds && !isNetwork && numeric.length > 1 && (
         <section className="card" aria-labelledby="discover-setup">
           <h3 id="discover-setup">3. {mode === "arena" ? "Compare models" : mode === "dynamics" ? "Search for differential equations" : "Search for an equation"}</h3>
           <Segmented label="What to do" value={mode} onChange={(m) => setMode(m as "equation" | "dynamics" | "arena")} options={[
@@ -348,13 +402,7 @@ export function Discover() {
               : mode === "dynamics" ? !d12Ready || !timeCol || states.length === 0 : !target || inputs.length === 0 || backends.length === 0)} onPress={run}>{mode === "arena" ? "Run the arena" : "Run discovery"}</Button>
             {running && <Button className="btn" onPress={() => cancelJob(job!.id).catch(() => undefined)}>Cancel</Button>}
           </div>
-          {job && (
-            <p className="small" role="status" aria-live="polite">
-              {job.status === "queued" || job.status === "running" || job.status === "created"
-                ? `Running: ${Math.round(100 * (job.progress?.fraction ?? 0))} % · ${job.progress?.message ?? ""}`
-                : `Finished: ${job.status}${job.error ? ` (${job.error})` : ""}`}
-            </p>
-          )}
+          {jobLine}
         </section>
       )}
 
@@ -388,7 +436,9 @@ export function Discover() {
         </section>
       )}
 
-      {result && done && !["D12", "D27"].includes(result.engine_id) && (
+      {result && done && result.engine_id === "D16" && <StructureResults result={result} experimentId={done.experiment.id} />}
+
+      {result && done && !["D12", "D16", "D27"].includes(result.engine_id) && (
         <section className="card" aria-labelledby="discover-results">
           <h3 id="discover-results">Candidate equations</h3>
           <p className="small muted">Ranking: {result.ranking_rule}</p>
