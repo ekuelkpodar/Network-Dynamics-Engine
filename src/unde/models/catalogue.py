@@ -4554,3 +4554,6 @@ SPECS = (*SPECS, *CHASE_SPECS)
 from .catalogue_imitation_limited import IMITATION_LIMITED_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *IMITATION_LIMITED_SPECS)
+from .catalogue_balance import BALANCE_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *BALANCE_SPECS)

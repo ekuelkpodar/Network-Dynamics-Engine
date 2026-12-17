@@ -51,6 +51,8 @@ CASES: list[tuple[str, str, dict[str, Any], dict[str, Any], str]] = [
     ("PM-386", "erdos_renyi", {"n": 300, "mean_degree": 6}, {"max_steps": 50}, ""),
     ("PM-386", "erdos_renyi", {"n": 300, "mean_degree": 6}, {"variant": "probabilistic", "max_steps": 50},
      ""),
+    ("PM-352", "complete", {"n": 20}, {"max_steps": 30}, ""),
+    ("PM-352", "complete", {"n": 20}, {"variant": "constrained", "params": {"rho0": 0.8}}, "absorbed"),
     ("PM-534", "barabasi_albert", {"n": 120, "m": 2}, {"initial": {"mode": "nodes", "nodes": [4, 5]}},
      "absorbed"),
 ]
@@ -63,7 +65,7 @@ def test_model_through_the_service(client: TestClient, model: str, gen: str, arg
     detail = client.get(f"/api/models/{model}")
     assert detail.status_code == 200, detail.text
     spec = detail.json()["spec"]
-    assert spec["rule"]["time_label"] == ("Time" if model == "PM-534" else "Step")
+    assert spec["rule"]["time_label"] == ("Time" if model in ("PM-534", "PM-352") else "Step")
     assert spec["source"]["implemented_from"] and spec["source"]["read"] == "full"
     assert not spec["source"]["substitute"] and spec["substrates"] == ["static"]
     assert spec["verification"] and all(v["file"].startswith("tests/verification/")
@@ -104,6 +106,9 @@ def test_the_service_reports_what_the_models_cannot_run(client: TestClient) -> N
     net = _network(client, "barabasi_albert", {"n": 30, "m": 2})
     out = client.post("/api/experiments/check", json={"model": "PM-390", "network_id": net}).json()
     assert not out["ok"] and "line of nodes" in " ".join(out["errors"])
+    ring_net = _network(client, "ring", {"n": 12})
+    out = client.post("/api/experiments/check", json={"model": "PM-352", "network_id": ring_net}).json()
+    assert not out["ok"] and "triangles" in " ".join(out["errors"])
     out = client.post("/api/experiments/check",
                       json={"model": "PM-389", "network_id": net, "params": {"p": 0}}).json()
     assert not out["ok"]
@@ -111,6 +116,7 @@ def test_the_service_reports_what_the_models_cannot_run(client: TestClient) -> N
 
 def test_rules_are_dispatched_to_their_engines() -> None:
     assert unde.models.get("PM-534").rule.kind == "compartmental"
+    assert engine_for("E1", unde.models.get("PM-352").rule) is RULE_ENGINES["E1", "triad-balance"]
     assert engine_for("E1", unde.models.get("PM-386").rule) is RULE_ENGINES["E1", "limited-imitation"]
     for model, kind in (("PM-389", "second-order-walk"), ("PM-390", "elephant-walk")):
         spec = unde.models.get(model)

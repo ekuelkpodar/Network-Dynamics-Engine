@@ -16020,3 +16020,18 @@ the others.
   rate matches the exact first-step probability that follows from the rule
   (tested). The source's network and thresholds are not available, so the
   gap cannot be traced further.
+
+### 26.B.5 PM-352 Social balance dynamics
+
+- Read from the authors' arXiv version (cond-mat/0506476v1). The main rule
+  is local triad dynamics; constrained triad dynamics is the variant
+  'constrained'.
+- Read from Fig. 1 and the remark on p = 1/3, not stated in words: which
+  link of an imbalanced triad flips. A type-1 triad going to type 2 picks
+  each of its two friendly links with equal chance; a type-3 triad picks
+  each of its three links with equal chance.
+- The source studies complete graphs. Here any network without weights can
+  be given, and its triangles are the triads. A network without triangles
+  is refused.
+- The registry lists higher-order and adaptive substrates. The network is
+  fixed here; only the link signs change.

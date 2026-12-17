@@ -288,6 +288,9 @@ RULE_ENGINES.update({("E1", "second-order-walk"): SecondOrderWalkEngine(),
 from .e1_imitation_limited import LimitedImitationEngine  # noqa: E402
 
 RULE_ENGINES[("E1", "limited-imitation")] = LimitedImitationEngine()
+from .e1_balance import TriadBalanceEngine  # noqa: E402
+
+RULE_ENGINES[("E1", "triad-balance")] = TriadBalanceEngine()
 
 
 def engine_for(code: str, rule: object) -> Engine:

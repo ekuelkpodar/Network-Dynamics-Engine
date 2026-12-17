@@ -3660,6 +3660,33 @@ class LimitedImitationRule(_Frozen):
     states: tuple[str, str]
     response: Literal["deterministic", "probabilistic"]
 
+
+# ------------------------------------------ E1 rule: social balance (batch B01)
+class TriadBalanceRule(_Frozen):
+    """Friendly (+1) and hostile (-1) links that change sign to remove
+    imbalanced triangles (engine E1; undirected graph without weights).
+    A triangle is imbalanced when it has one or three hostile links.  Every
+    link starts friendly with probability ``initial_param`` (rho0).  One
+    engine step is one unit of time, L update events (L links).
+
+    ``local``: an event picks a triangle at random; if it has one hostile
+    link, that link turns friendly with probability ``friendly_param`` (p),
+    otherwise one of its two friendly links, picked at random, turns
+    hostile; if it has three, one of them, picked at random, turns friendly.
+
+    ``constrained``: an event picks a link at random and changes its sign if
+    that lowers the number of imbalanced triangles, with probability 1/2 if
+    it leaves it unchanged, and never if it raises it.
+
+    A run ends when no imbalanced triangle is left, or (constrained) when
+    none can be removed and no change keeps their number (a jammed state).
+    """
+
+    kind: Literal["triad-balance"] = "triad-balance"
+    dynamics: Literal["local", "constrained"]
+    friendly_param: str
+    initial_param: str
+
 AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProcessRule
            | BranchingRule | LoadRule | StructuralRule
            | TemporalOdeRule | GroupUpdateRule | AgentRule | AssignmentRule | NetworkSolveRule
@@ -3718,7 +3745,7 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | ProportionalGrowthRule
            | OrderUpToRule | AdaptiveWalkRule
            | SecondOrderWalkRule | ElephantWalkRule
-           | LimitedImitationRule)
+           | LimitedImitationRule | TriadBalanceRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 

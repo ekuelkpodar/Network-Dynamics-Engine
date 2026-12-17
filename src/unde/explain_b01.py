@@ -9,7 +9,15 @@ from __future__ import annotations
 
 from typing import Any
 
-from .spec import ElephantWalkRule, LimitedImitationRule, ModelSpec, SecondOrderWalkRule
+import numpy as np
+
+from .spec import (
+    ElephantWalkRule,
+    LimitedImitationRule,
+    ModelSpec,
+    SecondOrderWalkRule,
+    TriadBalanceRule,
+)
 
 
 def _sym(spec: ModelSpec, name: str) -> str:
@@ -74,6 +82,34 @@ def how(spec: ModelSpec, rule: Any) -> list[str] | None:
             "step limit.",
         ]
         return common
+    if isinstance(rule, TriadBalanceRule):
+        p, r0 = _sym(spec, rule.friendly_param), _sym(spec, rule.initial_param)
+        out = [
+            f"Every link is friendly or hostile; each starts friendly with probability {r0}.",
+            "A triangle of three linked nodes is balanced when it has no hostile link or two "
+            "(the enemy of my enemy is my friend), and imbalanced when it has one or three.",
+        ]
+        if rule.dynamics == "local":
+            out += [
+                "At each event a triangle is picked at random. If it is balanced nothing happens.",
+                f"If it has one hostile link, that link becomes friendly with probability {p}; "
+                "otherwise one of its two friendly links, picked at random, becomes hostile.",
+                "If it has three hostile links, one of them, picked at random, becomes friendly.",
+            ]
+        else:
+            out += [
+                "At each event a link is picked at random. It changes sign if that lowers the number "
+                "of imbalanced triangles in the whole network, with probability 1/2 if the number "
+                "stays the same, and never if it would rise.",
+            ]
+        out += [
+            "One unit of time is as many events as there are links. The run ends when no "
+            "imbalanced triangle is left: then everyone is friends, or the nodes form two camps, "
+            "friendly inside and hostile between."
+            + (" It also ends if the state is jammed: imbalanced triangles remain, but every "
+               "change would make more." if rule.dynamics == "constrained" else ""),
+        ]
+        return out
     return None
 
 
@@ -102,6 +138,14 @@ def watch(spec: ModelSpec, rule: Any) -> list[str] | None:
             "nodes that changed: how many nodes switched at that update.",
             "The node data gives each node's thresholds and its first and last state.",
         ]
+    if isinstance(rule, TriadBalanceRule):
+        return [
+            "friendly link density: the share of links that are friendly.",
+            "type k triangles: the share of triangles with k hostile links (types 1 and 3 are "
+            "imbalanced); imbalanced triangles: how many are left.",
+            "At the end, the node data gives the camp of every node when the network is balanced, "
+            "and the events list every link with its first and last sign.",
+        ]
     return None
 
 
@@ -122,6 +166,17 @@ def hints(spec: ModelSpec, graph: Any, params: dict[str, Any]) -> list[str]:
                        "(mean squared displacement about t^(4p-2)).")
         out.append("The displacement is counted on the unrolled line: on a ring the steps are the "
                    "source's walk for any number of steps, and only the node wraps round.")
+    if isinstance(rule, TriadBalanceRule) and rule.dynamics == "local":
+        from .analytic_balance import balance_stationary_density
+
+        p = float(params[rule.friendly_param])
+        if p < 0.5:
+            out.append("On a large complete graph the friendly density settles near "
+                       f"{balance_stationary_density(p):.3f} (Antal et al. 2005, Eq. 8); a small "
+                       "network eventually splits into two camps.")
+        else:
+            out.append("With p at least 1/2 a complete graph ends with everyone friends (Antal et al. "
+                       "2005, Sec. III).")
     if spec.id == "PM-534":
         from .analytic_chase import escape_lambda_c
 
@@ -146,6 +201,16 @@ def blocking(spec: ModelSpec, rule: Any, graph: Any, params: dict[str, Any],
             out.append(str(exc).capitalize() + ".")
         if graph.weights is not None:
             out.append(f"{spec.name} is defined for networks without link weights.")
+    if isinstance(rule, TriadBalanceRule) and getattr(graph, "kind", "") == "static":
+        if graph.weights is not None:
+            out.append(f"{spec.name} is defined for networks without link weights.")
+        else:
+            a = graph.to_scipy()
+            a = ((a + a.T) > 0).astype(np.float64)
+            a.setdiag(0)
+            if float((a @ a).multiply(a).sum()) == 0.0:
+                out.append(f"{spec.name} needs a network with triangles: they are the triads it "
+                           "balances.")
     if (isinstance(rule, SecondOrderWalkRule) and getattr(graph, "kind", "") == "static"
             and graph.weights is not None and graph.weights.min(initial=1.0) <= 0):
         out.append(f"{spec.name} needs positive link weights.")

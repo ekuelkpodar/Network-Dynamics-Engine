@@ -3059,3 +3059,4 @@ from .analytic_wireless import *  # noqa: E402, F403  (results for PM-157, PM-28
 from .analytic_memorywalk import *  # noqa: E402, F403  (results for PM-389 and PM-390)
 from .analytic_chase import *  # noqa: E402, F403  (results for PM-534)
 from .analytic_imitation_limited import *  # noqa: E402, F403  (results for PM-386)
+from .analytic_balance import *  # noqa: E402, F403  (results for PM-352)
