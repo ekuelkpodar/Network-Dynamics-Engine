@@ -59,9 +59,12 @@ CASES: list[tuple[str, str, dict[str, Any], dict[str, Any], str]] = [
     ("PM-571", "none", {}, {"max_steps": 60}, "step-limit"),
     ("PM-579", "random_regular", {"n": 400, "k": 3}, {"max_steps": 5}, "step-limit"),
     ("PM-579", "random_regular", {"n": 400, "k": 3}, {"variant": "inoculation", "max_steps": 5}, "step-limit"),
+    ("PM-377", "lattice", {"shape": [20, 20], "periodic": True}, {"max_steps": 30}, "step-limit"),
+    ("PM-377", "lattice", {"shape": [20, 20], "periodic": True}, {"params": {"m": 2.0}, "max_steps": 400},
+     "absorbed"),
 ]
 # the time axis of each model's engine
-TIME = {"PM-339": "Iteration", "PM-379": "Step", "PM-451": "Sweep", "PM-473": "Sweep", "PM-485": "Step", "PM-489": "Layer", "PM-567": "Step", "PM-571": "Step", "PM-579": "Sweep"}
+TIME = {"PM-339": "Iteration", "PM-379": "Step", "PM-451": "Sweep", "PM-473": "Sweep", "PM-485": "Step", "PM-489": "Layer", "PM-567": "Step", "PM-571": "Step", "PM-579": "Sweep", "PM-377": "Step"}
 
 
 @pytest.mark.parametrize(("model", "gen", "args", "fields", "why"), CASES,
@@ -123,7 +126,8 @@ def test_rules_are_dispatched_to_their_engines() -> None:
                         ("PM-489", "operator-spreading"),
                         ("PM-567", "triadic-percolation"),
                         ("PM-571", "schumpeter"),
-                        ("PM-579", "dragon-king")):
+                        ("PM-579", "dragon-king"),
+                        ("PM-377", "vegetation-facilitation")):
         spec = unde.models.get(model)
         assert engine_for("E1", spec.rule) is RULE_ENGINES["E1", kind]
         assert spec.verification and all(hasattr(unde.analytic, name) for name in spec.analytic)

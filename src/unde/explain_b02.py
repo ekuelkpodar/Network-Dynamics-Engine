@@ -20,6 +20,7 @@ from .spec import (
     SchumpeterRule,
     SpinMarketRule,
     TriadicPercolationRule,
+    VegetationFacilitationRule,
 )
 
 
@@ -178,6 +179,22 @@ def how(spec: ModelSpec, rule: Any) -> list[str] | None:
             + (", plus failures of nearly the whole network: dragon kings." if rule.contagion == "complex"
                else "."),
         ]
+    if isinstance(rule, VegetationFacilitationRule):
+        m, b, dl, c, d, r, f = (_sym(spec, x) for x in (
+            rule.mortality_param, rule.establishment_param, rule.global_param, rule.competition_param,
+            rule.degradation_param, rule.regeneration_param, rule.facilitation_param))
+        return [
+            "Each node of the network is a cell of land: vegetated, empty, or degraded. At the start "
+            "a share of the cells is vegetated at random.",
+            f"An empty cell is colonised at rate ({dl} times the vegetation cover plus (1 - {dl}) times "
+            f"the share of its vegetated neighbours) times ({b} - {c} times the cover): seeds land "
+            "nearby or anywhere, and more cover means more competition.",
+            f"A vegetated cell dies at rate {m} (grazing raises it); an empty cell degrades at rate {d}.",
+            f"A degraded cell recovers at rate {r} + {f} times the share of its vegetated neighbours: "
+            "plants help the soil next to them recover (local facilitation).",
+            "Cells are updated one at a time in random order; one step of the run is one unit of time.",
+            "Patches are groups of vegetated cells joined through links.",
+        ]
     return None
 
 
@@ -264,6 +281,15 @@ def watch(spec: ModelSpec, rule: Any) -> list[str] | None:
             "quarter of the run, and give the shares of strong nodes with two and three weak "
             "neighbours that the birthday-problem estimate of Eqs. S4 to S6 needs.",
         ]
+    if isinstance(rule, VegetationFacilitationRule):
+        return [
+            "vegetation cover, empty and degraded: the shares of the three kinds of cell.",
+            "largest patch: the size of the biggest group of joined vegetated cells.",
+            "The events give the patch-size distribution summed over the second half of the run. With "
+            "strong facilitation it is a power law (Kéfi et al., Fig. 2a, d); with weak facilitation or "
+            "heavy grazing large patches are missing, a warning that the desert is near (Figs. 2 and 3).",
+            "A run that loses all vegetation stops: the desert cannot recover by itself.",
+        ]
     return None
 
 
@@ -301,6 +327,10 @@ def hints(spec: ModelSpec, graph: Any, params: dict[str, Any]) -> list[str]:
         if t == 0.0 and float(params[rule.particles_param]) > 30:
             out.append("At T = 0 reaching the ground state takes about 0.39 exp(0.67 N) sweeps: "
                        "for this N the run will stop at the step limit first.")
+    if isinstance(rule, VegetationFacilitationRule) and float(params[rule.global_param]) == 1.0 \
+            and float(params[rule.facilitation_param]) == 0.0:
+        out.append("With delta = 1 and f = 0 nothing depends on neighbours: the shares follow the "
+                   "well-mixed rate equations (vegetation_well_mixed_equilibrium).")
     if isinstance(rule, SpinMarketRule) and float(params[rule.global_param]) == 0.0:
         out.append("With alpha = 0 this is the Ising model with heat-bath updates; on a square "
                    "lattice it orders below T = 2.269.")

@@ -3070,6 +3070,7 @@ from .analytic_swarms import *  # noqa: E402, F403  (results for PM-118 and PM-2
 from .analytic_synergy import *  # noqa: E402, F403  (results for PM-384)
 from .analytic_transport2 import *  # noqa: E402, F403  (results for PM-034)
 from .analytic_triadic import *  # noqa: E402, F403  (results for PM-567)
+from .analytic_vegetation import *  # noqa: E402, F403  (results for PM-377)
 from .analytic_walks2 import *  # noqa: E402, F403  (results for PM-204, PM-033 and PM-168)
 from .analytic_walks3 import *  # noqa: E402, F403  (results for PM-148, PM-167 and PM-321)
 from .analytic_wireless import *  # noqa: E402, F403  (results for PM-157, PM-281 and PM-289)

@@ -16322,3 +16322,30 @@ lists the others.
   theory and simulation match well; its Fig. S8 could not be checked
   numerically). `dragon_effective_days` takes q2 as an optional argument,
   0 by default, which gives the printed Eq. S5.
+
+### 27.B.10 PM-377 Arid vegetation with local facilitation
+
+- Read from the authors' copy in the Utrecht repository (all pages with
+  the Methods); the online supplement was not read. Equation symbols were
+  checked on the page image, since the text extract garbles them.
+- The source lists c without defining it; from G(rho+) = epsilon - g rho+
+  and b = beta epsilon it is beta g. The Fig. 3 parameter list gives
+  'r = 0.9' and 'r = 0.0001'; the first is read as f = 0.9.
+- Not stated in the source and chosen here: the grid boundary (any
+  network can be given; the tests use a periodic 100 x 100 grid), the
+  starting state (cover0 vegetated, a share degraded0 of the rest
+  degraded), and the asynchronous scheme (k rounds of N random picks per
+  time unit, each change with probability rate / k).
+- Reproduced: the well-mixed limit (delta = 1, f = 0) settles at the
+  equilibrium of the rate equations derived from the source's rates; the
+  power laws of Fig. 2a and 2d (exponents about 1.85 and 1.76; source
+  1.77 and 1.75); truncation with weaker facilitation (Fig. 2c) and with
+  more grazing (Figs. 2e, f); the switch from power law to truncated power
+  law just before the desert, at b = 0.34 for m = 0.05 (source 0.34) and
+  between b = 0.50 and 0.52 for m = 0.1 (source 0.50).
+- Not reproduced: the bistability of Fig. 3b. The source draws it from a
+  correlation (pair) approximation; in the stochastic simulation with
+  m = 0.1 the vegetation regrows from 2% cover on fully degraded soil at
+  every b where it survives from 90% cover. Also, well above the switch
+  (b above about 0.6 for m = 0.1) a spanning patch forms and the other
+  patches fall off faster than a power law, which Fig. 3 does not show.

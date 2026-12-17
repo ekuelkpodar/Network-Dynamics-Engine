@@ -4604,3 +4604,7 @@ SPECS = (*SPECS, *SCHUMPETER_SPECS)
 from .catalogue_dragonking import DRAGON_KING_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *DRAGON_KING_SPECS)
+
+from .catalogue_vegetation import VEGETATION_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *VEGETATION_SPECS)

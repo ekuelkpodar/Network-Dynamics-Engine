@@ -3849,6 +3849,25 @@ class DragonKingRule(_Frozen):
     contagion: Literal["complex", "inoculation"] = "complex"
 
 
+class VegetationFacilitationRule(_Frozen):
+    """Stochastic cellular automaton of arid vegetation (Kéfi et al. 2007;
+    engine E1, static network).  Cells are vegetated (+), empty (0) or
+    degraded (-).  Rates: colonisation of a 0-cell
+    (delta rho+ + (1 - delta) q+|0)(b - c rho+), death m, degradation d,
+    regeneration of a degraded cell r + f q+|-; asynchronous updates."""
+
+    kind: Literal["vegetation-facilitation"] = "vegetation-facilitation"
+    mortality_param: str
+    establishment_param: str
+    global_param: str
+    competition_param: str
+    degradation_param: str
+    regeneration_param: str
+    facilitation_param: str
+    initial_param: str
+    degraded_param: str
+
+
 class HerdingClusterRule(_Frozen):
     """Agents that join information clusters by random links and trade as a
     whole cluster, after which the cluster breaks up (engine E1; no given
@@ -3932,7 +3951,8 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | OperatorSpreadingRule
            | TriadicPercolationRule
            | SchumpeterRule
-           | DragonKingRule)
+           | DragonKingRule
+           | VegetationFacilitationRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 

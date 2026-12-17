@@ -339,6 +339,10 @@ from .e1_dragonking import DragonKingEngine  # noqa: E402
 
 RULE_ENGINES[("E1", "dragon-king")] = DragonKingEngine()
 
+from .e1_vegetation import VegetationEngine  # noqa: E402
+
+RULE_ENGINES[("E1", "vegetation-facilitation")] = VegetationEngine()
+
 
 def engine_for(code: str, rule: object) -> Engine:
     """The implementation of engine ``code`` that executes ``rule``."""
