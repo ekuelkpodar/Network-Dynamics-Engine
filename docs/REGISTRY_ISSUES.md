@@ -16413,3 +16413,29 @@ kept by the authors or for university courses; each spec names the copy.
   computation runs; the oldest-predecessor links always form a tree), and
   the need for cornets: with plain bags the environment turns neutral
   early in most runs, and the ultimate state can keep cycles with C = D = 1.
+
+### 28.B.3 PM-391 Degree-seeking search
+
+- Read from arXiv cs/0103016v1, the preprint of the Phys. Rev. E article
+  (all pages).
+- Chosen where the source is silent: when every neighbour has already been
+  visited, the degree-seeking walk takes the random walk's move (random
+  neighbour, not the one it just left); ties in degree are broken at
+  random. A node is found when it is first scanned; the search time is the
+  step of that scan, averaged over all nodes but the start.
+- Test networks are built as in the source: p_k ~ k^-2.1 for 1 <= k <= m
+  with m ~ N^(1/tau), wired at random (simple graph), giant component.
+- Reproduced: Eq. 4 and Eq. 8 (mean degree, and second neighbours within
+  15%, overlaps under 10%); the degree strategy finds half the network in
+  about 8 to 18 steps for N = 500 to 16,000 (the source: about 10 on
+  N = 10,000); scaling of the average search time N^0.64 (degree) and
+  N^0.77 (random), source 0.70 and 0.79; time to find half the network
+  N^0.27 and N^0.43, source 0.24 and 0.37; the white-then-gray-and-black
+  pattern of Fig. 7.
+- Gap: the source reports full cover about 13 times faster with the degree
+  strategy on N = 1000 (Figs. 7 and 8); here it is about 2 to 3 times
+  faster (other fallbacks tried, such as least-visited neighbour, give
+  about 3). The source does not say how its walk behaves once all
+  neighbours are visited, which is where the difference comes from. The
+  average search time at N = 10,000 is about 400 steps, against 217 in
+  the source.

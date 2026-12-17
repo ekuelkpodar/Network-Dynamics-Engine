@@ -352,6 +352,10 @@ from .e1_diffusing import DiffusingComputationEngine  # noqa: E402
 
 RULE_ENGINES[("E1", "diffusing-computation")] = DiffusingComputationEngine()
 
+from .e1_searchwalk import SearchWalkEngine  # noqa: E402
+
+RULE_ENGINES[("E1", "search-walk")] = SearchWalkEngine()
+
 def engine_for(code: str, rule: object) -> Engine:
     """The implementation of engine ``code`` that executes ``rule``."""
     return RULE_ENGINES.get((code, getattr(rule, "kind", "")), ENGINES[code])

@@ -3894,6 +3894,20 @@ class DiffusingComputationRule(_Frozen):
     bookkeeping: Literal["cornet", "bag"] = "cornet"
 
 
+class SearchWalkRule(_Frozen):
+    """Search by a walk in a power-law network (Adamic, Lukose, Puniyani,
+    Huberman 2001; engine E1, static network).  One walker starts at a
+    node; at each step it scans its first (and second) neighbours and moves
+    on: at random without retracing its last step ('random'), or to its
+    highest-degree neighbour not yet visited ('degree').  A node counts as
+    found once it has been scanned."""
+
+    kind: Literal["search-walk"] = "search-walk"
+    start_param: str
+    strategy: Literal["degree", "random"] = "degree"
+    scan: Literal["second", "first"] = "second"
+
+
 class HerdingClusterRule(_Frozen):
     """Agents that join information clusters by random links and trade as a
     whole cluster, after which the cluster breaks up (engine E1; no given
@@ -3980,7 +3994,8 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | DragonKingRule
            | VegetationFacilitationRule
            | TokenRingRule
-           | DiffusingComputationRule)
+           | DiffusingComputationRule
+           | SearchWalkRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 

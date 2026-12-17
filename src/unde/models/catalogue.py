@@ -4619,3 +4619,7 @@ SPECS = (*SPECS, *TOKEN_RING_SPECS)
 from .catalogue_diffusing import DIFFUSING_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *DIFFUSING_SPECS)
+
+from .catalogue_searchwalk import SEARCH_WALK_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *SEARCH_WALK_SPECS)

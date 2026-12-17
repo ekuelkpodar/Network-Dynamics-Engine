@@ -11,6 +11,7 @@ from typing import Any
 from .spec import (
     DiffusingComputationRule,
     ModelSpec,
+    SearchWalkRule,
     TokenRingRule,
 )
 
@@ -59,6 +60,20 @@ def how(spec: ModelSpec, rule: Any) -> list[str] | None:
             last,
             "When the environment is owed nothing more, the whole computation has ended.",
         ]
+    if isinstance(rule, SearchWalkRule):
+        start = _sym(spec, rule.start_param)
+        reach = ("its neighbours and their neighbours" if rule.scan == "second" else "its neighbours")
+        move = ("It then moves to its best-connected neighbour that it has not visited yet; when every "
+                "neighbour has been visited it moves to a random one, avoiding the node it just left."
+                if rule.strategy == "degree" else
+                "It then moves to a random neighbour, but not straight back to the node it just left "
+                "unless there is no other choice.")
+        return [
+            f"A single query starts at node {start}.",
+            f"At every node it reaches, it looks at {reach}; every node seen this way counts as found.",
+            move,
+            "The search ends once every node that can be reached has been found.",
+        ]
     return None
 
 
@@ -81,6 +96,15 @@ def watch(spec: ModelSpec, rule: Any) -> list[str] | None:
             "computation has ended (Theorems 1 and 2 of Dijkstra and Scholten).",
             "The scalars say when the computation ended, when the environment became neutral, and "
             "whether it was ever neutral while the computation went on (never, with cornets).",
+        ]
+    if isinstance(rule, SearchWalkRule):
+        return [
+            "found nodes: how many nodes have been seen so far; on a power-law network it climbs very "
+            "fast at first and then crawls (the last few nodes are hard to find).",
+            "visited nodes: how many different nodes the query has stood on.",
+            "The scalars give the average step at which a node is found (the search time), the step "
+            "at which half the network had been found, and how many visits went to new (white), "
+            "half-explored (gray) and fully explored (black) nodes.",
         ]
     return None
 
