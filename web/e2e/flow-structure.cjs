@@ -65,6 +65,27 @@ function barabasiAlbert(n, m, seed) {
     await card.evaluate((el) => el.scrollIntoView({ block: 'start' }));
     await card.screenshot({ path: out + 'discover-structure.png' });
   }
+
+  // growth-rule discovery on the same network (WP-S5 engine, WP-S6 screen), with the quick settings
+  const growthChoice = page.locator('label', { hasText: 'Which growth rule?' });
+  await growthChoice.scrollIntoViewIfNeeded();
+  await growthChoice.click();
+  check(await page.getByText('Growing network').count() >= 1, 'the growth-rule setup lists the processes');
+  await page.getByRole('button', { name: 'Find the growth rule' }).click();
+  await page.waitForSelector('text=Which growth rule could have built this network?', { timeout: 900000 });
+  check(await page.getByText('Finished: succeeded').count() === 1, 'growth-rule job succeeded');
+  const growth = page.locator('section', { hasText: 'Which growth rule could have built this network?' });
+  check(await growth.locator('table.structure tbody tr').count() === 2, 'both processes have a row');
+  check(await growth.locator('td code').count() >= 2, 'each best rule is shown as a formula');
+  check(await growth.getByText('Benchmark caution.').count() === 1, 'the failed benchmark gate is shown (growth-gate-failed)');
+  check(await growth.getByText('candidate (not a verified UNDE model)').count() >= 1, 'the growth result carries the candidate label');
+  await growth.getByRole('button', { name: 'Build one network' }).first().click();
+  await growth.locator('text=/[\\d,]+ nodes, [\\d,]+ links/').first().waitFor({ timeout: 120000 });
+  check(await growth.getByText(/400 nodes, [\d,]+ links/).count() === 1, 'a network built from the rule has the observed size');
+  if (out) {
+    await growth.evaluate((el) => el.scrollIntoView({ block: 'start' }));
+    await growth.screenshot({ path: out + 'discover-growth.png' });
+  }
   check(errors.length === 0, 'no console errors: ' + errors.join(' | '));
   await browser.close();
 })().catch((e) => { console.error(e); process.exit(1); });

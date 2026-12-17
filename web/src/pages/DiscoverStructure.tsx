@@ -3,8 +3,9 @@ import { Button } from "react-aria-components";
 import { fmt } from "../api";
 import { Check, Num, Segmented } from "../components/ui";
 import {
-  CANDIDATE_LABEL, U, fingerprintOf,
-  type AcceptanceRow, type Configuration, type DiscoveryResult, type Fingerprint, type FittedParam, type StructureDetails,
+  CANDIDATE_LABEL, U, fingerprintOf, saveCandidate, simulateCandidate,
+  type AcceptanceRow, type Configuration, type DiscoveryResult, type Fingerprint, type FittedParam, type GraphSimulation,
+  type GrowthDetails, type GrowthRow, type StructureDetails,
 } from "../usde";
 
 /** The seven graph generators D16 compares, in plain language. `alias` is the short name the engine accepts. */
@@ -70,8 +71,72 @@ export function NetworkGlance({ datasetId }: { datasetId: string }) {
   );
 }
 
+const GROWTH_PRESETS: Record<string, { population: number; generations: number; patience: number; n_members: number; realisations: number; label: string; help: string }> = {
+  quick: { population: 40, generations: 6, patience: 3, n_members: 10, realisations: 1, label: "Quick look", help: "40 rules per generation for at most 6 generations; 10 simulated networks per pattern check. A first, rough answer." },
+  standard: { population: 150, generations: 30, patience: 8, n_members: 30, realisations: 2, label: "Standard", help: "The settings of the growth-rule benchmark: 150 rules per generation for up to 30 generations. Several minutes at 500 nodes." },
+};
+const PROCESSES = [
+  { id: "growth", name: "Growing network", what: "Nodes arrive one at a time and link to existing nodes chosen by the rule" },
+  { id: "edge", name: "Fixed set of nodes", what: "Links are added one at a time between existing nodes chosen by the rule" },
+];
+
+/** Which question to ask about a network: the generator (structure selection) or the growth rule. */
+export function StructureSetup(props: {
+  datasetId: string; version: string; name: string; directed: boolean; ready: boolean; running: boolean;
+  onSubmit: (configuration: Configuration, name: string) => void;
+}) {
+  const [question, setQuestion] = useState("generator");
+  return (
+    <>
+      <Segmented label="Question" value={question} onChange={setQuestion} options={[
+        { id: "generator", label: "Which generator?" }, { id: "growth", label: "Which growth rule?" }]} />
+      {question === "generator" ? <GeneratorSetup {...props} /> : <GrowthSetup {...props} />}
+    </>
+  );
+}
+
+/** Settings for D16 growth-rule discovery: a rule for how links are chosen, searched by genetic programming. */
+function GrowthSetup({ datasetId, version, name, directed, ready, running, onSubmit }: {
+  datasetId: string; version: string; name: string; directed: boolean; ready: boolean; running: boolean;
+  onSubmit: (configuration: Configuration, name: string) => void;
+}) {
+  const [processes, setProcesses] = useState<string[]>(PROCESSES.map((p) => p.id));
+  const [preset, setPreset] = useState("quick");
+  const [seed, setSeed] = useState<number | null>(0);
+  const p = GROWTH_PRESETS[preset]!;
+  const run = () => onSubmit({
+    engine_id: "D16", dataset: { dataset_id: datasetId, version },
+    objective: { task: "growth-rule-discovery" }, backends: [], split: "random", seed: seed ?? 0, time_limit_s: 3600,
+    options: { processes, population: p.population, generations: p.generations, patience: p.patience, n_members: p.n_members, realisations: p.realisations },
+  }, `${name}: growth rule`);
+  return (
+    <>
+      {directed && <div className="note warn">Growth rules are searched for undirected networks only.</div>}
+      <p className="muted">A growth rule says how likely a node is to receive the next link, from its degree, its age or its distance. Rules are written as formulas and searched by genetic programming; each best rule is then checked like a generator: its simulated networks must reproduce your network's patterns.</p>
+      <fieldset className="field">
+        <legend>Processes to search</legend>
+        <div className="gen-grid">
+          {PROCESSES.map((g) => (
+            <Check key={g.id} checked={processes.includes(g.id)} onChange={(on) => setProcesses(on ? [...processes, g.id] : processes.filter((x) => x !== g.id))}>
+              <span className="gen-label"><b>{g.name}</b><span className="small muted">{g.what}</span></span>
+            </Check>
+          ))}
+        </div>
+      </fieldset>
+      <div className="row">
+        <Segmented label="How hard to look" value={preset} onChange={setPreset} options={Object.entries(GROWTH_PRESETS).map(([id, x]) => ({ id, label: x.label }))} />
+        <Num label="Seed" value={seed} onChange={setSeed} integer min={0} />
+      </div>
+      <p className="small muted">{p.help}</p>
+      <div className="row">
+        <Button className="btn primary" isDisabled={!ready || running || directed || processes.length === 0} onPress={run}>Find the growth rule</Button>
+      </div>
+    </>
+  );
+}
+
 /** Settings for D16 structure model selection: which generators compete, how hard to look, and the ABC second opinion. */
-export function StructureSetup({ datasetId, version, name, directed, ready, running, onSubmit }: {
+function GeneratorSetup({ datasetId, version, name, directed, ready, running, onSubmit }: {
   datasetId: string; version: string; name: string; directed: boolean; ready: boolean; running: boolean;
   onSubmit: (configuration: Configuration, name: string) => void;
 }) {
@@ -242,6 +307,86 @@ export function StructureResults({ result, experimentId }: { result: DiscoveryRe
         </div>
       </details>
       <p><a href={`${U}/experiments/${experimentId}/report?format=html`} target="_blank" rel="noreferrer">Open the full report</a> · <a href={`${U}/experiments/${experimentId}/report?format=md`} target="_blank" rel="noreferrer">Markdown</a></p>
+    </section>
+  );
+}
+
+const PROC_NAME: Record<string, string> = Object.fromEntries(PROCESSES.map((p) => [p.id, p.name]));
+const FORM_NAME: Record<string, string> = {
+  "linear preferential attachment": "Linear preferential attachment: well-connected nodes get links in proportion to their degree",
+  "power preferential attachment": "Preferential attachment with a power of the degree",
+  constant: "No preference: every node is equally likely",
+};
+
+/** Results of D16 growth-rule discovery: the best rule of each process, what it behaves like, and its pattern check. */
+export function GrowthResults({ result, experimentId }: { result: DiscoveryResult; experimentId: string }) {
+  const d = result.details as unknown as GrowthDetails;
+  const rec = result.recommended_id;
+  const rows = [...d.acceptance].sort((a, b) => (a.process === rec ? -1 : b.process === rec ? 1 : (a.distance ?? 1e9) - (b.distance ?? 1e9)));
+  const [sim, setSim] = useState<Record<string, GraphSimulation | string>>({});
+  const simulate = async (row: GrowthRow) => {
+    setSim((s) => ({ ...s, [row.process]: "…" }));
+    try {
+      const model = await saveCandidate(experimentId, row.process);
+      const run = (await simulateCandidate(model.id, { seed: 0 })) as unknown as GraphSimulation;
+      setSim((s) => ({ ...s, [row.process]: run }));
+    } catch (e) {
+      setSim((s) => ({ ...s, [row.process]: (e as Error).message }));
+    }
+  };
+  const gate = result.warnings.find((w) => w.code === "growth-gate-failed");
+  const notes = result.warnings.filter((w) => w.code !== "growth-gate-failed");
+  return (
+    <section className="card" aria-labelledby="discover-growth">
+      <h3 id="discover-growth">Which growth rule could have built this network?</h3>
+      <div className="verdict">
+        <div className="verdict-main">
+          <h4>{rec ? "Recommended" : "No rule reproduces this network"}</h4>
+          {rec ? (
+            <>
+              <p className="verdict-name">{PROC_NAME[rec] ?? rec}: <code>w = {d.processes[rec]?.best.rule}</code></p>
+              {(() => { const c = rows.find((r) => r.process === rec)?.classification; return c?.form ? <p className="muted">Behaves like {FORM_NAME[c.form] ?? c.form} ({c.form_rule}).</p> : <p className="muted">Not close to any of the known forms.</p>; })()}
+            </>
+          ) : <p className="muted">The best rule of each process fails the pattern check; they are shown below for information only.</p>}
+          <p><span className="badge warn">{CANDIDATE_LABEL}</span></p>
+        </div>
+      </div>
+      {gate && <div className="note warn"><b>Benchmark caution.</b> {gate.message}</div>}
+      <div className="table-wrap">
+        <table className="plain structure">
+          <caption className="sr-only">The best rule of each process</caption>
+          <thead><tr>
+            <th scope="col">Process</th><th scope="col">Best rule</th><th scope="col">Behaves like</th><th scope="col" className="r">Distance to w = degree</th>
+            <th scope="col" className="r">to constant</th><th scope="col">Pattern check</th><th scope="col">Simulate</th>
+          </tr></thead>
+          <tbody>{rows.map((r) => {
+            const s = sim[r.process];
+            return (
+              <tr key={r.process} className={r.process === rec ? "recommended" : undefined}>
+                <td><b>{PROC_NAME[r.process] ?? r.process}</b>{r.process === rec && <span className="badge good">recommended</span>}</td>
+                <td><code>{r.rule}</code></td>
+                <td>{r.classification.form ? `${r.classification.form} (${r.classification.form_rule})` : "none of the known forms"}</td>
+                <td className="r num">{fmt(r.classification.tv_degree, 3)}</td>
+                <td className="r num">{fmt(r.classification.tv_constant, 3)}</td>
+                <td>{r.accepted ? <span className="badge good">accepted</span> : <span className="badge bad">rejected</span>} <span className="small muted">{r.n_failed} of {r.n_patterns} missed (≤ {r.threshold})</span></td>
+                <td>{typeof s === "object" ? <span className="small" role="status">{fmt(s.n_nodes)} nodes, {fmt(s.n_edges)} links</span>
+                  : s === "…" ? <span className="small muted">Building…</span>
+                  : <><Button className="btn" onPress={() => simulate(r)}>Build one network</Button>{s && <div className="small bad">{s}</div>}</>}</td>
+              </tr>
+            );
+          })}</tbody>
+        </table>
+      </div>
+      <p className="small muted">Distances are the mean total variation between the choice probabilities of two rules on states seen while growing the network: 0 means they choose identically; up to {fmt(rows[0]?.classification.tolerance ?? 0.05, 2)} counts as the same behaviour.</p>
+      <details className="more">
+        <summary>How this was decided</summary>
+        <div className="stack tight small">
+          <p><b>Recommendation.</b> {result.ranking_rule}</p>
+          <p><b>Settings.</b> population {String(d.options.population)}, at most {String(d.options.generations)} generations, {String(d.options.n_members)} networks per pattern check; seed {result.configuration?.seed ?? 0}; {fmt(d.seconds, 3)} s.</p>
+          {notes.length > 0 && <ul>{notes.map((w, i) => <li key={i}><code>{w.code}</code>: {w.message}</li>)}</ul>}
+        </div>
+      </details>
+      <p><a href={`${U}/experiments/${experimentId}/report?format=html`} target="_blank" rel="noreferrer">Open the full report</a></p>
     </section>
   );
 }

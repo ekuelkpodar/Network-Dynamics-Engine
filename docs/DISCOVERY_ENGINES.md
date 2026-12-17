@@ -57,7 +57,7 @@ from the code, not edited by hand.
 
 | id | capability | status | data kinds | note |
 |---|---|---|---|---|
-| D14 | Network dynamics discovery | implemented | network, time-series | tested on graph diffusion and Kuramoto on Erdos-Renyi graphs (see docs/NETWORK_DISCOVERY.md) |
+| D14 | Network dynamics discovery | implemented | network, time-series | built-in STLSQ on a known graph, tested on graph diffusion and Kuramoto on Erdos-Renyi graphs; task network-and-dynamics (unknown graph too, alternating D15 and D14) passed its check on small diffusion and Kuramoto networks; backend gnn-sr (torch) recovers the diffusion coupling, not Kuramoto's (see docs/NETWORK_DISCOVERY.md) |
 | D15 | Network reconstruction | implemented | time-series | tested on graph diffusion and Kuramoto on Erdos-Renyi graphs (see docs/NETWORK_DISCOVERY.md) |
 | D16 | Community and structure inference | implemented | network | structure model selection over seven fitted generators: pattern-oriented acceptance, parsimony and an ABC random-forest second opinion; tested on six undirected generators at n = 500; graph-tool nested SBM is an interface only (unavailable); growth-rule GP (task growth-rule-discovery) recovered a constant rule on 5 of 5 ER graphs but linear preferential attachment on only 3 of 5 BA graphs: its gate failed. |
 | D17 | Temporal network inference | proposed | network, time-series | not built yet |

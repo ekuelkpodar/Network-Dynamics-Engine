@@ -8,7 +8,8 @@ import {
   CANDIDATE_LABEL, U, cancelJob, previewOf, submitArena, saveCandidate, simulateCandidate, engines, experiment, jobStatus, listDatasets, profileOf, submitJob, upload,
   type Arena, type CandidateModel, type Configuration, type Dataset, type DiscoveryResult, type Simulation, type EngineSpec, type Experiment, type JobStatus, type Profile,
 } from "../usde";
-import { NetworkGlance, StructureResults, StructureSetup } from "./DiscoverStructure";
+import { DocumentsToNetwork } from "./DiscoverDocuments";
+import { GrowthResults, NetworkGlance, StructureResults, StructureSetup } from "./DiscoverStructure";
 
 const DONE = ["succeeded", "failed", "cancelled"];
 
@@ -258,6 +259,7 @@ export function Discover() {
               options={datasets.map((d) => ({ id: d.id, label: d.name, hint: `${d.versions[d.versions.length - 1]!.data_schema.kind} · ${d.id}` }))} />
           )}
         </div>
+        <DocumentsToNetwork onBuilt={async (id) => { await refresh(); setDatasetId(id); }} />
         {latest ? (
           <p className="small muted">
             {latest.filename} · {isNetwork
@@ -276,7 +278,7 @@ export function Discover() {
             {[["Equation", "A table of measurements", "A formula y = f(x), ranked on rows it was not fitted on."],
               ["Dynamics", "A time series", "Differential equations dx/dt = f(x), checked by simulating them forward."],
               ["Arena", "An epidemic curve", "Several fitted models ranked by their error on the later part of the series."],
-              ["Network structure", "A network (list of links)", "The generator that could have built it: random links, hubs, small world, communities and more."]].map(([t, needs, gives]) => (
+              ["Network structure", "A network (list of links), or documents", "The generator or growth rule that could have built it: random links, hubs, small world, communities and more."]].map(([t, needs, gives]) => (
               <div key={t} className="mode"><b>{t}</b><span className="small muted">You bring: {needs}</span><span className="small">{gives}</span></div>
             ))}
           </div>
@@ -436,7 +438,9 @@ export function Discover() {
         </section>
       )}
 
-      {result && done && result.engine_id === "D16" && <StructureResults result={result} experimentId={done.experiment.id} />}
+      {result && done && result.engine_id === "D16" && (result.details?.task === "growth-rule-discovery"
+        ? <GrowthResults result={result} experimentId={done.experiment.id} />
+        : <StructureResults result={result} experimentId={done.experiment.id} />)}
 
       {result && done && !["D12", "D16", "D27"].includes(result.engine_id) && (
         <section className="card" aria-labelledby="discover-results">

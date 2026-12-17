@@ -25,7 +25,7 @@ built), **blocked** (needs something unavailable).
 | reports (`reports.py`) | implemented | `test_usde_reports.py` |
 | HTTP API (`api.py`, mounted at `/api/usde`) | implemented | `test_usde_api.py`, which also checks `/api/meta` still reports 323 models |
 | command line (`usde`) | implemented | `usde engines list`, `usde bench` were run to produce the benchmark file |
-| web: Discover section | implemented | `web/e2e/flow-discover.cjs` run in Chromium against `unde serve` |
+| web: Discover section | implemented | `web/e2e/flow-discover.cjs` run in Chromium against `unde serve`; network-structure mode with the growth-rule question and "Build one network" (WP-S6): `web/e2e/flow-structure.cjs`; documents builder: `web/e2e/flow-documents.cjs` |
 | USDE reference systems (`reference/`) | implemented | `test_usde_reference.py` (exact properties; agreement with UNDE's Kuramoto) |
 | UNDE-backed reference trajectories (`reference/unde_systems.py`) | implemented | `test_usde_reference.py` (Gompertz, Lorenz-96, SIR reproducible with seeds) |
 | synthetic data factory (`synthetic/`, `usde synthetic generate`) | implemented | `test_usde_synthetic.py` (degradations, determinism, graph stored separately, engines never open manifests) |
@@ -35,6 +35,9 @@ built), **blocked** (needs something unavailable).
 | D12 weak-form option | experimental | sindy backend, polynomial library and uniform grid only; tested on Lotka–Volterra only; no ensemble or support refinement |
 | D12 delay embedding (Takens) | implemented | `test_usde_dynamics_engine.py` |
 | D14 network dynamics discovery (`discovery/network/dynamics.py`; known network, unknown f and g) | implemented | `test_usde_network_d14.py` (graph diffusion: only `x_j - x_i`, coefficient within 2 %; Kuramoto: only `sin(theta_j - theta_i)`, K within 2 %, per-node constants within 0.02; refusals, determinism, cancellation); benchmark in [BENCHMARKS_DISCOVERY.md](BENCHMARKS_DISCOVERY.md) |
+| D14 backend `gnn-sr` (`discovery/network/gnn_sr.py`; extra `gnn`, torch; WP-S6, decision D-26) | implemented (optional) | `test_usde_network_gnn_sr.py` (graph diffusion: the proposed coupling correlates ≥ 0.99 with x_j − x_i and D14 recommends it; same result twice and torch state restored; `unavailable` without torch; several states refused). On Kuramoto the messages were not sparse and the fitted shape was not sin (warnings `messages-not-sparse`, `sr-poor-fit`); STLSQ kept sin |
+| Task 4: unknown network and dynamics (`discovery/network/joint.py`, D14 task `network-and-dynamics`, `usde discover network-and-dynamics`, `usde bench --task4`; WP-S6, D-26) | implemented | `test_usde_network_joint.py` (diffusion and Kuramoto recovered, history and convergence, warnings, refusals, determinism); component check in [BENCHMARKS_DISCOVERY.md](BENCHMARKS_DISCOVERY.md): diffusion 3 of 3 and Kuramoto 3 of 3 seeds with edge F1 1.000 and the exact coupling term (needed 2 of 3, F1 ≥ 0.9) |
+| documents to network (`ingestion/documents.py`, `usde dataset from-documents`, `usde dataset extraction`, `POST /api/usde/datasets/from-documents`, Discover "Build a network from documents"; extras `documents`, `documents-nlp`; WP-S6, D-26) | implemented; spaCy entities `unavailable` (no pipeline installed) | `test_usde_documents.py` (co-occurrence counts by construction and window, provenance, determinism, `.txt`/`.md`/`.pdf`/`.docx`, refusals and warnings, `unavailable` without the extra, CLI and API, no synthetic imports); `web/e2e/flow-documents.cjs` |
 | D15 network reconstruction (`discovery/network/reconstruction.py`; known dynamics form, unknown network) | implemented | `test_usde_network_d15.py` (diffusion: recall 1, precision ≥ 0.9; Kuramoto: PR-AUC ≥ 0.9; inferred edges carry evidence status `inferred` and never touch the observed graph dataset; a single linear trajectory is flagged `non-identifiable`) |
 | observation models (`observation/`: incidence, prevalence, reporting fraction, delays; Poisson, negative binomial, Gaussian) | implemented | `test_usde_observation.py` |
 | D21 compatibility (`inference/compatibility.py`; which models a dataset can be compared with; a D16 fitted graph can stand in for an observed one, option `graph_candidate`) | implemented | `test_usde_compatibility.py` |
@@ -155,6 +158,14 @@ Failures are listed there with the rest.
   connected Erdős–Rényi graphs, because Watts–Strogatz with p near 1 is a connected
   random graph, and its posterior probability is overconfident there (see D-23 and the
   benchmark). It never changes the recommendation.
+* Documents to network: edges are co-occurrences within a window of sentences, not
+  relations; entities are merged by normalised string only (no coreference); there is no
+  OCR (scanned pages give `scanned-pdf`); the `capitalised` entity source is a heuristic.
+  spaCy entities need a trained pipeline, which is not installed here.
+* Task 4 fixes the coupling constant to 1 (warning `non-identifiable`) and was checked on
+  graph diffusion and Kuramoto at n = 12–15 with several runs only.
+* `gnn-sr` recovered diffusive coupling but not Kuramoto's sin; it is a proposal for the
+  D14 library, never a result by itself, and is limited to one state per node.
 * Phases 1–2 were rebuilt from the written specification because the original patch
   was not available (USDE decision D-1).
 
@@ -176,6 +187,7 @@ Failures are listed there with the rest.
 | WP-S3 (D16 structure model selection) | 404 passed, 2 skipped (`pysr`), slow deselected; `-m slow` D16 tests: 6 passed | 886 passed, 487 deselected |
 | WP-S4 (D24 simulation-based inference, D21/D27 extensions) | 441 passed, 2 skipped (`pysr`), slow deselected; the D24 gate (marker `sbi_gate`) was run as `usde bench --sbi` | 886 passed, 487 deselected |
 | WP-S5 (D16 growth-rule discovery) | 463 passed, 2 skipped (`pysr`), slow deselected; the gate (marker `growth_gate`) was run as `usde bench --growth` | 886 passed, 487 deselected |
+| WP-S6 (documents, Task 4, gnn-sr, Discover) | 482 passed, 2 skipped (`pysr`), 39 slow deselected; e2e gate: `flow-documents.cjs` and `flow-structure.cjs` (with the growth-rule steps) passed in Chromium against `unde serve` | 886 passed, 487 deselected |
 
 WP-S1 full suite, at commit 19b01d3 (`uv run pytest`, slow tests included, OpenBLAS one thread): **3814 passed, 2 skipped (PySR), 0 failed** in 1 h 38 min.
 

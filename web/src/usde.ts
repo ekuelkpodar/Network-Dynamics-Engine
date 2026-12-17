@@ -82,3 +82,43 @@ export interface StructureDetails {
   options: Record<string, unknown>;
   seconds: number;
 }
+
+// ---- growth rules (D16 task growth-rule-discovery, WP-S5) ----
+export interface GrowthClassification { tv_constant: number; tv_degree: number; linear_offset: number; tv_linear: number; power_exponent: number; tv_power: number; form: string | null; form_rule: string | null; tolerance: number }
+export interface GrowthRow extends AcceptanceRow { process: string; rule: string; fitness: number; classification: GrowthClassification }
+export interface GrowthProcess { best: { rule: string; fitness: number; size: number }; generations: number; converged: boolean; n_simulations: number; seconds: number; alternatives: { rule: string; tv: number }[] }
+export interface GrowthDetails {
+  task: "growth-rule-discovery";
+  observed: { n_nodes: number; n_edges: number };
+  processes: Record<string, GrowthProcess>;
+  acceptance: GrowthRow[];
+  selection: { recommended: string | null; recommended_rule: string | null; ranking: string[] };
+  options: Record<string, unknown>;
+  seconds: number;
+}
+export interface GraphSimulation { candidate: string; label: string; kind: string; n_nodes: number; n_edges: number; graph_hash: string; patterns: Record<string, number> }
+
+// ---- documents to network (WP-S6) ----
+export interface ExtractedLink { source: string; target: string; weight: number; provenance: { file: string; where: string; sentences: number[]; text: string }[] }
+export interface ExtractionSummary {
+  evidence_status: "extracted"; method: string; settings: Record<string, unknown>;
+  files: { name: string; kind: string; sentences: number; pages: number | null }[];
+  warnings: Warning[]; isolated_entities: string[]; assumptions: string[];
+  n_entities: number; n_links: number; top_links: ExtractedLink[];
+}
+
+const toBase64 = (f: File) => new Promise<string>((resolve, reject) => {
+  const r = new FileReader();
+  r.onload = () => resolve(String(r.result).split(",", 2)[1] ?? "");
+  r.onerror = () => reject(r.error ?? new Error(`cannot read ${f.name}`));
+  r.readAsDataURL(f);
+});
+
+export async function fromDocuments(files: File[], opts: { method: string; terms: string[]; window: number; name: string }):
+  Promise<{ dataset: Dataset; version: DatasetVersion; extraction: ExtractionSummary }> {
+  const body = { files: await Promise.all(files.map(async (f) => ({ name: f.name, content_base64: await toBase64(f) }))), ...opts };
+  const r = await fetch(`${U}/datasets/from-documents`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const out = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(typeof out.detail === "string" ? out.detail : `${r.status} ${r.statusText}`);
+  return out;
+}

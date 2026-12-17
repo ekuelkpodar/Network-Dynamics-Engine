@@ -155,26 +155,63 @@ Calibration of the parameters of a known model on a known graph is D22 (WP4,
 `src/usde/inference/`), not part of this package. A D14 candidate model can be handed
 to it like any other `network-ode` candidate.
 
-## Task 4: unknown network and unknown dynamics (proposed)
+## Task 4: unknown network and unknown dynamics (D14 task `network-and-dynamics`, WP-S6)
 
-Two routes, neither built:
+Only node time series are given. `usde.discovery.network.joint` alternates the two
+engines above (CLI `usde discover network-and-dynamics`, job task
+`network-and-dynamics` on D14):
 
-- **ND2-style foundation model (D35).** A pretrained transformer reading node series
-  and proposing both links and symbolic terms. `nd2.py` defines the adapter
-  **interface only**: `ND2Adapter(checkpoint_path=None)`, `available() -> (bool, reason)`,
-  `status() -> BackendRun`, `load(checkpoint_path)`, `infer(t, x, states, node_ids) ->
-  ND2Output(edges: list[InferredEdge], node_terms, coupling_terms, notes)` with `x` of
-  shape `(n_times, n_states, n_nodes)`. Terms are returned as text for the safe parser,
-  never executed. The checkpoint is taken from `USDE_ND2_CHECKPOINT` or D14 option
-  `nd2_checkpoint`; **nothing is ever downloaded** (the owner must approve any
-  checkpoint download). Until an implementation is integrated, `available()` returns
-  `False` with the reason (no checkpoint configured, the file does not exist, or no
-  integrated inference code), D14 reports backend `nd2` with status `unavailable` when
-  asked for it, and asking for `nd2` alone is refused.
-- **Joint sparse regression (research track).** Alternate D15 (edges given candidate
-  terms) and D14 (terms given candidate edges), or regress on the product library of
-  candidate terms and candidate pairs. The library grows with `n^2` times the number of
-  terms, and identifiability needs several runs; not started.
+1. **Start (D15)** with a generic coupling term (option `initial_coupling`, default the
+   diffusive `s_j - s_i`) and a node term with a free coefficient per node (option
+   `initial_node_term`, default `s`; `none` for no node term), plus per-node constants
+   with `node_intercepts = per-node`.
+2. **Terms (D14)** on the edges found, with D14's libraries and its ranking by forward
+   simulation.
+3. **Edges (D15)** again, now with the D14 node term subtracted and the D14 coupling
+   term (with its fitted coefficient) as the column: a true edge has weight 1.
+4. Repeat 2-3 until step 3 returns the edge set step 2 used (both engines are
+   deterministic, so this is a fixed point), or `max_iterations` rounds (default 10).
+
+Every round is recorded in `details.history`; the edges are `inferred` and the equations
+candidates, as for D15 and D14. Warnings: `not-converged`, `non-identifiable` (always:
+edge weights and the coupling coefficient trade off, so every edge has weight 1 and the
+scale is in `g`), `no-edges`, `no-coupling`, and those of the last D14 and first D15
+round. The pair found is self-consistent, not proven unique; another starting coupling
+term can lead elsewhere. One state only.
+
+`usde bench --task4` (`usde.benchmarks.task4`) checks it on graph diffusion (n = 15) and
+Kuramoto (n = 12, started from the diffusive coupling, not the true sine) on Erdős–Rényi
+graphs, seeds 0-2, noise-free (checked) and with 1 % noise (information); see
+[BENCHMARKS_DISCOVERY.md](BENCHMARKS_DISCOVERY.md). These are small networks whose true
+coupling is in D14's default library; nothing larger or outside the library was tested.
+
+**ND2 (D35)** remains an interface only: `nd2.py` defines `ND2Adapter(checkpoint_path=None)`
+with `available()`, `status()`, `load()` and `infer()`; nothing is downloaded and
+`available()` is false until an implementation and a checkpoint the owner approved exist.
+
+## D14 backend `gnn-sr`: graph network, then symbolic regression (WP-S6)
+
+`usde.discovery.network.gnn_sr`, after Cranmer et al. (2020), with the optional extra
+`gnn` (PyTorch; `unavailable` without it). On the known graph a message-passing network
+(edge network `phi_e(s_i, s_j)` with 4 message components, node network `phi_v(s_i,
+sum_j w_ij m_ij)`, optional per-node constants; 32 hidden units, 1500 Adam steps, L1
+penalty 0.1 on the messages) is trained from scratch to predict `ds_i/dt` on at most 100
+training times. The message component with the largest variance is fitted by D11's
+templates, its sparse library over `s_i`, `s_j` and gplearn (when installed) over `s_i`,
+`s_j` and `s_j - s_i`; the simplest candidate within 0.01 of the best R² is taken. Its
+*shape* (no additive constants, no overall factor) joins D14's coupling library, where
+STLSQ fits its coefficient beside the standard terms and forward simulation ranks the
+systems: the network proposes, D14 decides (`details.gnn_sr.proposal_selected`). With
+`backends = ["gnn-sr"]` alone, the proposal is the only coupling term. Training is
+seeded, on one thread with deterministic algorithms; the result does not depend on the
+thread count before the call. Warnings `messages-not-sparse` (the largest component
+carries less than 90 % of the message variance) and `sr-poor-fit` (R² below 0.9).
+
+Tested on noise-free graph diffusion (n = 15, known graph): the proposal is `x_j - x_i`
+and D14 recommends it. On Kuramoto (n = 12, seed 0) the messages were not sparse (59 % of the variance in
+the largest component) and the fitted shape was a cubic in `theta_j - theta_i` (R² 0.74); D14 then kept the library's `sin(theta_j - theta_i)` when both were offered. The
+unwrapped phases span several periods, which a small network with 1500 steps did not
+learn as a sine. No benchmark beyond these tests.
 
 ## Task 5: hidden nodes and partial observation (proposed)
 
@@ -273,7 +310,12 @@ equally well (for example `age`-based and degree-based attachment).
 - D14: candidate models and equations have `evidence_status = "candidate"` (as D11 and
   D12); they are never added to UNDE.
 - D15: edges have `evidence_status = "inferred"`; observed edges live only in graph
-  datasets, which D15 never writes. The two are never mixed.
+  datasets, which D15 never writes. The two are never mixed. Task 4's edges are
+  `inferred` too.
+- Networks built from documents (`usde dataset from-documents`, WP-S6) are stored as
+  graph datasets with provenance `evidence_status = "extracted"`: their links are
+  co-occurrences of names in text, not observed relations; every link keeps the file,
+  paragraph or page, and sentence it was seen in (`usde dataset extraction`).
 
 ## Benchmarks
 

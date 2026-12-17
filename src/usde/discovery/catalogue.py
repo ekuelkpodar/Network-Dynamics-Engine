@@ -78,7 +78,10 @@ _STATUS: dict[str, tuple[EngineStatus, str]] = {
     "D12": ("implemented", "PySINDy and built-in STLSQ backends tested on Lotka-Volterra, SIR and Lorenz-63; "
                            "weak form experimental."),
     "D14": ("implemented", "built-in STLSQ on a known graph, tested on graph diffusion and Kuramoto (Erdos-Renyi); "
-                           "ND2 foundation-model backend is an interface only (unavailable)."),
+                           "ND2 foundation-model backend is an interface only (unavailable); task "
+                           "network-and-dynamics (unknown graph too, alternating D15 and D14) passed its check on "
+                           "small diffusion and Kuramoto networks; backend gnn-sr (torch) recovers the diffusion "
+                           "coupling, not Kuramoto's."),
     "D15": ("implemented", "per-node sequential thresholding with survival scores, tested on graph diffusion "
                            "(several runs) and Kuramoto (Erdos-Renyi)."),
     "D16": ("implemented", "structure model selection over seven fitted generators: pattern-oriented acceptance, "

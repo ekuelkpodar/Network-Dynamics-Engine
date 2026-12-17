@@ -757,3 +757,46 @@ compared with the generator that made the graph.
 BA: 3 of 5 pass; ER: 5 of 5 pass (gate: at least 4 of 5 each).
 
 **Gate: failed.**
+
+## Unknown network and dynamics (WP-S6, D14 Task 4)
+
+This section was generated separately, by `usde bench --task4 --no-symbolic` on 2026-12-17 (git commit `04b420c1c1a0`, Python 3.13.18, Linux-6.18.44-fc-v2771-x86_64-with-glibc2.39). Every number below comes from that run; nothing is typed by hand.
+
+Node time series are simulated with USDE's integrator (:mod:`usde.simulation.ode`, the
+equations of the reference system ``graph-diffusion`` and of UNDE PM-058 Kuramoto) on UNDE
+Erdős–Rényi graphs (mean degree 4), seeds 0-2, and given to D14's ``network-and-dynamics``
+task. No graph and no dynamics are given to the engine.
+
+* graph diffusion, dx_i/dt = sum_j A_ij (x_j - x_i): n = 15, six runs from random states,
+  t in [0, 1], 101 samples; default options;
+* Kuramoto, dtheta_i/dt = omega_i + sum_j A_ij sin(theta_j - theta_i), omega_i ~ N(0, 1):
+  n = 12, four runs, t in [0, 2], 101 samples; option node_intercepts per-node (natural
+  frequencies), otherwise default, so the first step uses the diffusive coupling
+  theta_j - theta_i, not the true one.
+
+* **A case passes** when the inferred undirected edges have F1 >= 0.9 against the true graph
+  AND the recommended coupling terms are exactly the true one (x_j - x_i, or
+  sin(theta_j - theta_i)).
+* **Check (fixed before the run, USDE decision D-26): at least 2 of 3 noise-free seeds pass for
+  each system.** It is a component check of WP-S6; the package gate is the browser test.
+* For information, not checked: the same cases with Gaussian noise of 1 % of each node's
+  standard deviation.
+
+| system | seed | noise | edge F1 | precision | recall | coupling found | g | f | rounds | converged | pass | warnings | seconds |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| graph-diffusion | 0 | 0 | 1.000 | 1.000 | 1.000 | `x_j - x_i` | `0.999984*(x_j - x_i)` | — | 1 | yes | **pass** |  | 2.0 |
+| graph-diffusion | 1 | 0 | 1.000 | 1.000 | 1.000 | `x_j - x_i` | `0.999986*(x_j - x_i)` | — | 1 | yes | **pass** |  | 1.0 |
+| graph-diffusion | 2 | 0 | 1.000 | 1.000 | 1.000 | `x_j - x_i` | `0.999988*(x_j - x_i)` | — | 1 | yes | **pass** |  | 1.0 |
+| kuramoto | 0 | 0 | 1.000 | 1.000 | 1.000 | `sin(theta_j - theta_i)` | `1*sin(theta_j - theta_i)` | — | 2 | yes | **pass** |  | 0.9 |
+| kuramoto | 1 | 0 | 1.000 | 1.000 | 1.000 | `sin(theta_j - theta_i)` | `0.999986*sin(theta_j - theta_i)` | — | 2 | yes | **pass** |  | 1.0 |
+| kuramoto | 2 | 0 | 1.000 | 1.000 | 1.000 | `sin(theta_j - theta_i)` | `1*sin(theta_j - theta_i)` | — | 2 | yes | **pass** |  | 1.0 |
+| graph-diffusion | 0 | 0.01 | 1.000 | 1.000 | 1.000 | `x_j - x_i` | `1.00078*(x_j - x_i)` | — | 1 | yes | (pass) |  | 1.0 |
+| graph-diffusion | 1 | 0.01 | 0.903 | 0.875 | 0.933 | `x_j - x_i` | `0.835528*(x_j - x_i)` | — | 2 | yes | (pass) |  | 1.7 |
+| graph-diffusion | 2 | 0.01 | 1.000 | 1.000 | 1.000 | `x_j - x_i` | `0.998644*(x_j - x_i)` | — | 1 | yes | (pass) |  | 1.0 |
+| kuramoto | 0 | 0.01 | 1.000 | 1.000 | 1.000 | `sin(theta_j - theta_i)` | `1.00144*sin(theta_j - theta_i)` | — | 2 | yes | (pass) |  | 0.9 |
+| kuramoto | 1 | 0.01 | 1.000 | 1.000 | 1.000 | `sin(theta_j - theta_i)` | `0.999071*sin(theta_j - theta_i)` | — | 2 | yes | (pass) |  | 0.9 |
+| kuramoto | 2 | 0.01 | 1.000 | 1.000 | 1.000 | `sin(theta_j - theta_i)` | `0.997519*sin(theta_j - theta_i)` | — | 2 | yes | (pass) |  | 1.0 |
+
+graph-diffusion: 3 of 3 pass; kuramoto: 3 of 3 pass (check: at least 2 of 3 noise-free seeds each).
+
+**Check: passed.**

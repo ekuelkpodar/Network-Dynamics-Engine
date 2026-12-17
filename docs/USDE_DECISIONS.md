@@ -703,3 +703,55 @@ added. Every rule is a candidate (`evidence_status = "candidate"`), stored as a
   * Score rules by their text: equal behaviour has many spellings (deg, 2 deg,
     deg + 0.01).
   * One process: it cannot express both BA and ER.
+
+## D-26 Documents to network, Task 4 and GNN-then-SR (WP-S6, capabilities D14 and D16)
+
+* **Documents to network** (`usde/ingestion/documents.py`; `usde dataset from-documents`,
+  `usde dataset extraction`, `POST /api/usde/datasets/from-documents`,
+  `GET /api/usde/datasets/{id}/extraction`; Discover's "Or build a network from documents").
+  * `.txt` and `.md` need nothing; `.pdf` (pypdf) and `.docx` (python-docx) need the extra
+    `documents`. Files are data only: no macros (a `vbaProject.bin` is refused), no links or
+    relationships followed, zip members checked for decompression bombs before python-docx
+    opens them, at most 200 files and 50 MB.
+  * Entities: a term list (`terms`), runs of capitalised words not starting a sentence
+    (`capitalised`, warning `heuristic-entities`), or spaCy named entities from an
+    installed pipeline (`spacy`, extra `documents-nlp`). usde never downloads a spaCy
+    pipeline; none is installed here, so `spacy` reports itself unavailable. `llm` is an
+    interface that reports itself unavailable; no language model is called.
+  * Links: two entities within `window` sentences of each other in one segment (a
+    paragraph, or a PDF page); weight = number of such sentence pairs. Every link keeps up
+    to 20 places it was seen. The network is stored as an edge-list dataset with provenance
+    `evidence_status = extracted`, and the full extraction record beside it.
+  * Warnings `scanned-pdf` (pages without a text layer; no OCR), `heuristic-entities`,
+    `few-sentences`, `isolated-entities`.
+* **Task 4** (D14 task `network-and-dynamics`, `usde/discovery/network/joint.py`): D15 with
+  a generic coupling term, then D14 on its edges and D15 with D14's terms, until the edge
+  set is a fixed point. Edge weights are fixed to 1 and the coupling scale goes into g,
+  stated as warning `non-identifiable` on every result.
+  * **Check (fixed before the run): F1 >= 0.9 and the exact true coupling term in at least
+    2 of 3 noise-free seeds, for graph diffusion (n = 15) and Kuramoto (n = 12, started from
+    the diffusive coupling).** Result (`usde bench --task4`, commit 04b420c): 3 of 3 each,
+    F1 1.000 in every noise-free case; with 1 % noise (information) all six cases also
+    met the criteria (lowest F1 0.903). **Passed.** These are small networks whose true
+    coupling is in D14's library.
+* **GNN-then-SR** (D14 backend `gnn-sr`, extra `gnn`): a message-passing network with
+  L1-sparse messages, trained from scratch and seeded on one thread; the dominant
+  message is fitted by D11's symbolic regression and its shape proposed to D14's
+  library. On graph diffusion the proposal is `x_j - x_i` and D14 recommends it; on
+  Kuramoto the messages were not sparse and the fitted shape was a cubic (R² 0.74), so the
+  warnings `messages-not-sparse` and `sr-poor-fit` were raised and, with the standard
+  library beside it, D14 kept `sin(theta_j - theta_i)`. Tuned during development on these
+  two cases (L1 0.01 to 0.1, 100 training times); no separate benchmark.
+* **Discover** (web): Structure mode asks "Which generator?" or "Which growth rule?"; the
+  growth view shows each process's best rule, its form and distances, the pattern check,
+  the `growth-gate-failed` caution and a button that builds one network from the rule.
+  Task 4 is CLI and API only.
+* **Gate (fixed before the run): an end-to-end browser test.** `web/e2e/flow-documents.cjs`
+  (three generated documents, 60 names: the counts shown must match the construction, the
+  links must show where they were seen, then D16 structure selection on the extracted
+  network) and `web/e2e/flow-structure.cjs` (structure selection, then growth-rule
+  discovery with the quick settings and one network built from a rule), both with no
+  console errors.
+* Alternatives: a multipart upload for documents (needs python-multipart; base64 in JSON
+  was enough); a joint regression over all candidate pairs and terms (grows as n² times
+  the terms); an LLM for entities (off; the owner decides).
