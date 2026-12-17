@@ -16382,6 +16382,16 @@ mostly distributed algorithms and protocols. ACM's PDF links refuse plain
 requests, so several sources were read from copies of the published text
 kept by the authors or for university courses; each spec names the copy.
 
+### 28.A Sources that could not be read
+
+- PM-428 Selfish mining (Eyal and Sirer, Communications of the ACM 61(7),
+  2018, doi 10.1145/3212998): the ACM PDF answered 403 without sign-in
+  and no copy of the CACM text was found. The authors' arXiv paper
+  1311.0243 is the earlier Financial Cryptography 2014 text, a different
+  publication, so it was not used. The model is recorded as blocked in
+  `catalogue_b03.py`; it can be built from the FC 2014 text if the
+  registry owner allows that substitute.
+
 ### 28.B.1 PM-371 Self-stabilizing token ring
 
 - Read from a scan of the published two pages (Comm. ACM 17, 643-644);
