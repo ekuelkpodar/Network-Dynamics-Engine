@@ -4032,6 +4032,26 @@ class ColourRefinementRule(_Frozen):
     dimension: Literal[1, 2] = 1
 
 
+class SpanningTreeRule(_Frozen):
+    """Perlman's spanning tree algorithm for bridges in an extended LAN
+    (SIGCOMM 1985; engine E1, static network).  With ``lans_param`` L = 0
+    every node is a bridge and every link a two-bridge LAN; with L > 0
+    nodes below L are LANs and the rest bridges, every link joining a
+    bridge to a LAN.  Bridges elect the lowest ID as Root through HELLO
+    messages (one tick per LAN crossing, period ``hello_param``, lost with
+    probability ``loss_param``, discarded past age ``max_age_param``), pick
+    a Designated Bridge per LAN, and move links through the PRE-FORWARDING
+    and PRE-BACKUP states.  ``fail_param`` > 0 fails the Root at that tick."""
+
+    kind: Literal["spanning-tree"] = "spanning-tree"
+    lans_param: str
+    hello_param: str
+    max_age_param: str
+    loss_param: str
+    fail_param: str
+    ids: Literal["index", "random"] = "index"
+
+
 class HerdingClusterRule(_Frozen):
     """Agents that join information clusters by random links and trade as a
     whole cluster, after which the cluster breaks up (engine E1; no given
@@ -4126,7 +4146,8 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | BroadcastStormRule
            | PeerSamplingRule
            | ResilientConsensusRule
-           | ColourRefinementRule)
+           | ColourRefinementRule
+           | SpanningTreeRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 

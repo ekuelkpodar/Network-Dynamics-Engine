@@ -19,6 +19,7 @@ from .spec import (
     PeerSamplingRule,
     ResilientConsensusRule,
     SearchWalkRule,
+    SpanningTreeRule,
     TokenRingRule,
 )
 
@@ -199,6 +200,21 @@ def how(spec: ModelSpec, rule: Any) -> list[str] | None:
                   f"If {s} > 0, vertices before {s} form one graph and the rest another; the two graphs "
                   "are told apart when their colour counts differ."]
         return steps
+    if isinstance(rule, SpanningTreeRule):
+        hello, age = _sym(spec, rule.hello_param), _sym(spec, rule.max_age_param)
+        return [
+            "Every bridge starts by claiming to be Root, with all its links waiting to forward "
+            "(PRE-FORWARDING).",
+            f"The Root sends a HELLO on each of its LANs every {hello} ticks; a HELLO crosses a LAN in one tick. "
+            "It names the Root, the sender's distance to it and how old the news is.",
+            "A bridge believes the lowest Root ID it hears, takes as distance one more than the best "
+            "distance offered, and passes the news on to the LANs where it is the closest bridge to the "
+            "Root (the Designated Bridge, lowest ID on ties).",
+            f"News older than {age} ticks is thrown away, so a failed Root is forgotten.",
+            "The link towards the Root and the Designated links forward data; the rest are blocked. Links "
+            "start forwarding only after a delay of 3 MAX-AGE and stop after 2 MAX-AGE, so loops do not form "
+            "while news spreads.",
+        ]
     return None
 
 
@@ -285,6 +301,14 @@ def watch(spec: ModelSpec, rule: Any) -> list[str] | None:
             "vertex colour classes: how many different vertex colours there are; when it equals the "
             "number of vertices every vertex is identified.",
             "The scalar 'distinguished' says whether two graphs given side by side were told apart.",
+        ]
+    if isinstance(rule, SpanningTreeRule):
+        return [
+            "bridges claiming root falls to one as the lowest ID becomes known.",
+            "forwarding links climbs once the start-up delay ends; links in transition shows waiting links.",
+            "loop is 1 in any tick where links carrying data form a cycle; it should stay 0.",
+            "The scalars report the Root, when the tree was computed and settled, and whether the "
+            "forwarding links form a tree over every LAN.",
         ]
     return None
 

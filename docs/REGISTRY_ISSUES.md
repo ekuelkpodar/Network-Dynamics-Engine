@@ -16584,3 +16584,23 @@ kept by the authors or for university courses; each spec names the copy.
   equitable colouring.
 - Not asserted: the source gives no upper bound in Section 6, so the tests do
   not claim that 2-dim W-L separates X(K4) from X~(K4) (here it does not).
+
+### 28.B.11 PM-527 Spanning tree protocol for bridged LANs
+
+- Read from a scan of the SIGCOMM '85 article (all pages; two-column OCR,
+  read paragraph by paragraph). The catalogue links the registry DOI.
+- Chosen: time in ticks of one LAN crossing; HELLO TIME 2 and MAX-AGE 20
+  ticks (the source gives no values, only MAX-AGE >= the propagation time);
+  PRE-BACKUP-DELAY = 2 MAX-AGE and PRE-FORWARDING-DELAY = 3 MAX-AGE (the
+  source's simplest settings). A network can be read as bridges joined by
+  two-bridge LANs (default) or as LAN and bridge nodes.
+- Reproduced: one Root (lowest ID), shortest hop distances, one Designated
+  Bridge per LAN (closest, lowest ID on ties), a tree over every LAN; no
+  transient loops without lost messages, through start-up and Root
+  failure; Root and distances computed in L/2 + 1 ticks on rings of L
+  bridges (proportional to the diameter); one HELLO per HELLO TIME per LAN
+  in steady state; after a Root failure the next ID is Root within
+  MAX-AGE + 2 x (diameter + 2) ticks; the same final tree with 20 % of
+  HELLOs lost.
+- Not included: simple bridges and the own-HELLO loop check, one-way links,
+  priorities and link costs (Extensions), the station forwarding database.

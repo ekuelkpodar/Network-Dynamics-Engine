@@ -384,6 +384,10 @@ from .e1_colour_refinement import ColourRefinementEngine  # noqa: E402
 
 RULE_ENGINES[("E1", "colour-refinement")] = ColourRefinementEngine()
 
+from .e1_spanning_tree import SpanningTreeEngine  # noqa: E402
+
+RULE_ENGINES[("E1", "spanning-tree")] = SpanningTreeEngine()
+
 def engine_for(code: str, rule: object) -> Engine:
     """The implementation of engine ``code`` that executes ``rule``."""
     return RULE_ENGINES.get((code, getattr(rule, "kind", "")), ENGINES[code])
