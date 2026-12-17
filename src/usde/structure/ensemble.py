@@ -12,6 +12,7 @@ acceptance and model selection use these numbers in WP-S3 (D16).
 from __future__ import annotations
 
 import time
+from collections.abc import Callable
 from typing import Any
 
 import numpy as np
@@ -39,6 +40,16 @@ def generator_ensemble(observed: StructureFingerprint | StaticGraph, fit: Genera
     """
     if fit.status != "fitted":
         raise ValueError(f"the {fit.generator} fit is {fit.status}: {fit.reason}")
+    return ensemble_from_builder(observed, lambda s: build_from_spec({**fit.spec, "seed": s}), spec=fit.spec,
+                                 label=fit.generator, n_members=n_members, seed=seed,
+                                 fingerprint_settings=fingerprint_settings, ctx=ctx)
+
+
+def ensemble_from_builder(observed: StructureFingerprint | StaticGraph, build: Callable[[int], StaticGraph], *,
+                          spec: dict[str, Any], label: str, n_members: int = N_MEMBERS, seed: int = 0,
+                          fingerprint_settings: dict[str, Any] | None = None,
+                          ctx: RunContext | None = None) -> GeneratorEnsemble:
+    """Like :func:`generator_ensemble`, for any seeded graph builder (``build(seed)``), e.g. a growth rule."""
     if n_members < 2:
         raise ValueError("an ensemble needs at least 2 members")
     settings = dict(FINGERPRINT_SETTINGS if fingerprint_settings is None else fingerprint_settings)
@@ -55,10 +66,10 @@ def generator_ensemble(observed: StructureFingerprint | StaticGraph, fit: Genera
     warns: list[DiscoveryWarning] = []
     for i in range(n_members):
         ctx.check()
-        ctx.report((i + 1) / (n_members + 1), f"{fit.generator}: member {i + 1} of {n_members}")
+        ctx.report((i + 1) / (n_members + 1), f"{label}: member {i + 1} of {n_members}")
         s = int(seeds[i])
         try:
-            g = build_from_spec({**fit.spec, "seed": s})
+            g = build(s)
             fps.append(compute_fingerprint(g, seed=s, **settings))
         except ValueError as e:
             warns.append(DiscoveryWarning(code="member-failed", message=f"member {i} (seed {s}): {e}"))
@@ -88,7 +99,7 @@ def generator_ensemble(observed: StructureFingerprint | StaticGraph, fit: Genera
         warns.append(DiscoveryWarning(code="patterns-not-compared", severity="info",
                                       message="patterns of the observed graph not defined in every member: "
                                               + ", ".join(missing)))
-    ctx.report(1.0, f"{fit.generator}: ensemble done")
-    return GeneratorEnsemble(fit_spec=fit.spec, n_members=len(fps), seed=seed, fingerprint_settings=settings,
+    ctx.report(1.0, f"{label}: ensemble done")
+    return GeneratorEnsemble(fit_spec=spec, n_members=len(fps), seed=seed, fingerprint_settings=settings,
                              members=members, mean=mean, spread=spread, quantiles=quant, observed_percentile=pct,
                              distance=dist, warnings=warns, seconds=time.perf_counter() - t0)

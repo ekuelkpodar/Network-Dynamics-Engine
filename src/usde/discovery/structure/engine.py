@@ -42,7 +42,7 @@ if TYPE_CHECKING:
     from ...ingestion.readers import LoadedData
 
 ENGINE_ID = "D16"
-TASKS = ("structure-selection",)
+TASKS = ("structure-selection", "growth-rule-discovery")
 FEW_NODES = 50
 LARGE_NODES = 5000
 
@@ -141,6 +141,7 @@ class StructureSelectionEngine:
 
     def metadata(self) -> DiscoveryEngineSpec:
         from ...structure import abc_rf, graph_tool_nsbm
+        from . import growth_engine as growth
 
         ok, why = (self._abc_available or abc_rf.sklearn_available)()
         gt_ok, gt_why = graph_tool_nsbm.available()
@@ -148,22 +149,29 @@ class StructureSelectionEngine:
             id=ENGINE_ID, name="Community and structure inference", package="networks", status="implemented",
             summary="Which graph generator could have produced a network: generators fitted with a bootstrap, "
                     "ensembles simulated from each fit, pattern-oriented acceptance with 2.5-97.5 % bands, the "
-                    "simplest generator within 5 % of the best distance, and an ABC random-forest second opinion.",
+                    "simplest generator within 5 % of the best distance, and an ABC random-forest second opinion. "
+                    "Task growth-rule-discovery instead searches growth rules by genetic programming.",
             data_kinds=["network"],
-            backends=["pattern-acceptance", "abc-rf (available)" if ok else f"abc-rf (unavailable: {why})",
+            backends=["pattern-acceptance", "growth-rule GP", "abc-rf (available)" if ok else f"abc-rf (unavailable: {why})",
                       "graph-tool-nsbm (available)" if gt_ok else f"graph-tool-nsbm (unavailable: {gt_why})"],
-            options=dict(OPTIONS), limitations=list(LIMITATIONS),
+            options={**OPTIONS, **{k: v for k, v in growth.OPTIONS.items() if k not in OPTIONS}},
+            limitations=list(LIMITATIONS) + [f"growth-rule-discovery: {x}" for x in growth.LIMITATIONS],
             status_reason="tested on graphs from six undirected generators at n = 500 (docs/BENCHMARKS_DISCOVERY.md, "
-                          "structure model selection)")
+                          "structure model selection); growth-rule discovery (task growth-rule-discovery) is "
+                          "benchmarked on BA and ER graphs (docs/BENCHMARKS_DISCOVERY.md, growth rules)")
 
     def check_compatibility(self, data: LoadedData, config: DiscoveryConfiguration) -> Compatibility:
+        if config.objective.task == "growth-rule-discovery":
+            from .growth_engine import GrowthRuleEngine
+
+            return GrowthRuleEngine().check_compatibility(data, config)
         reasons: list[str] = []
         warnings: list[str] = []
         if data.kind != "network" or data.graph is None:
             reasons.append(f"D16 needs a graph (edge list, GraphML, GEXF or GML), got {data.kind}")
         if config.objective.task not in TASKS:
-            reasons.append(f"D16 does structure model selection (task structure-selection), not "
-                           f"{config.objective.task}")
+            reasons.append(f"D16 does structure model selection (task structure-selection) or growth-rule "
+                           f"discovery (task growth-rule-discovery), not {config.objective.task}")
         try:
             _options(config)
         except ValueError as e:
@@ -181,6 +189,10 @@ class StructureSelectionEngine:
         return Compatibility(engine_id=ENGINE_ID, compatible=not reasons, reasons=reasons, warnings=warnings)
 
     def estimate_resources(self, data: LoadedData, config: DiscoveryConfiguration) -> ResourceEstimate:
+        if config.objective.task == "growth-rule-discovery":
+            from .growth_engine import GrowthRuleEngine
+
+            return GrowthRuleEngine().estimate_resources(data, config)
         try:
             o = _options(config)
         except ValueError:
@@ -198,6 +210,10 @@ class StructureSelectionEngine:
                                        "cached under the data root and reused"])
 
     def run(self, data: LoadedData, config: DiscoveryConfiguration, ctx: RunContext) -> DiscoveryResult:
+        if config.objective.task == "growth-rule-discovery":
+            from .growth_engine import GrowthRuleEngine
+
+            return GrowthRuleEngine().run(data, config, ctx)
         from ...structure import abc_rf, graph_tool_nsbm
         from ...structure.ensemble import generator_ensemble
         from ...structure.fingerprint import compute_fingerprint, pattern_vector

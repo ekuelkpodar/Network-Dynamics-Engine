@@ -12,7 +12,10 @@ Kinds:
   summed over the neighbours (see :mod:`usde.simulation.ode`);
 * ``graph-generator``: a fitted graph generator (from D16), stored as a generator spec
   (``{"generator", "args"}``) that :func:`usde.structure.generators.build_from_spec`
-  rebuilds; it has no equations.
+  rebuilds; it has no equations;
+* ``growth-rule``: a growth rule (from D16's growth-rule discovery), stored as a spec
+  (``{"process", "n", "m" | "n_edges", "weight", "variables"}``) whose weight is an
+  expression tree; :func:`usde.structure.growth.rule_from_spec` rebuilds it.
 
 Expressions are stored as validated tree dictionaries (:func:`usde.expressions.to_dict`)
 and re-validated every time a candidate is loaded.
@@ -31,7 +34,7 @@ from .expressions import Expr, ExpressionError, from_dict, to_infix, variables
 from .schemas import Num, Record, utcnow
 
 CANDIDATE_LABEL: Final = "candidate (not a verified UNDE model)"
-CandidateKind = Literal["algebraic", "ode", "network-ode", "graph-generator"]
+CandidateKind = Literal["algebraic", "ode", "network-ode", "graph-generator", "growth-rule"]
 
 
 class CandidateParameter(Record):
@@ -60,6 +63,8 @@ class CandidateModel(Record):
     parameters: list[CandidateParameter] = Field(default_factory=list)
     #: graph-generator: {"generator", "args", "seed"} (see usde.structure.generators.check_spec)
     generator_spec: dict[str, Any] = Field(default_factory=dict)
+    #: growth-rule: see usde.structure.growth.GrowthRule.spec
+    growth_rule: dict[str, Any] = Field(default_factory=dict)
     source_experiment: str | None = None
     source_candidate: str | None = None
     evidence_status: Literal["candidate"] = "candidate"
@@ -96,6 +101,10 @@ class CandidateModel(Record):
         if self.kind == "graph-generator":
             args = ", ".join(f"{k}={v}" for k, v in self.generator_spec.get("args", {}).items())
             out["graph"] = f"{self.generator_spec.get('generator')}({args})"
+        if self.kind == "growth-rule":
+            from .structure.growth import describe_spec
+
+            out["graph"] = describe_spec(self.growth_rule)
         for k, e in self.trees().items():
             out[f"d{k}/dt" if self.kind == "ode" else k] = to_infix(e)
         for k, e in self.node_trees().items():
@@ -117,6 +126,19 @@ def validate(model: CandidateModel) -> None:
     params = {p.name for p in model.parameters}
     if model.kind != "graph-generator" and model.generator_spec:
         raise ExpressionError("only a graph-generator candidate has a generator spec")
+    if model.kind != "growth-rule" and model.growth_rule:
+        raise ExpressionError("only a growth-rule candidate has a growth rule")
+    if model.kind == "growth-rule":
+        if (model.equations or model.node_terms or model.coupling_terms or model.inputs or model.states
+                or model.parameters):
+            raise ExpressionError("a growth-rule candidate has a growth rule only")
+        from .structure.growth import rule_from_spec
+
+        try:
+            rule_from_spec(model.growth_rule)
+        except ValueError as e:
+            raise ExpressionError(str(e)) from e
+        return
     if model.kind == "graph-generator":
         if model.equations or model.node_terms or model.coupling_terms or model.inputs or model.states:
             raise ExpressionError("a graph-generator candidate has a generator spec and parameters only")
@@ -210,12 +232,14 @@ class CandidateStore:
             want16 = candidate_id or res.recommended_id
             models = [dict(m) for m in res.details.get("candidate_models", [])]
             pick = next((m for m in models if m.get("id") == want16
-                         or m.get("generator_spec", {}).get("generator") == want16), None)
+                         or m.get("generator_spec", {}).get("generator") == want16
+                         or m.get("growth_rule", {}).get("process") == want16), None)
             if pick is None:
                 raise CandidateNotFound(f"experiment {exp_id} has no generator candidate {want16!r}"
                                         + ("" if models else " (no generator was fitted)"))
             pick.update(id=new_id(), name=name or pick.get("name", ""), source_experiment=exp_id,
-                        source_candidate=pick.get("generator_spec", {}).get("generator"), created=utcnow())
+                        source_candidate=(pick.get("generator_spec", {}).get("generator")
+                                          or pick.get("growth_rule", {}).get("process")), created=utcnow())
             return self.save(CandidateModel.model_validate(pick))
         if res.engine_id == "D12" and "candidate_model" in res.details:
             cm = dict(res.details["candidate_model"])

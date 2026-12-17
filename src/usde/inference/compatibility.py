@@ -287,6 +287,8 @@ def compatibility(profile: DataProfile, schema: DataSchema, registry: Any = None
         notes = ["candidate (not a verified UNDE model)"]
         if c.kind == "algebraic":
             failed = "R1 time: an algebraic candidate has no time evolution"
+        elif c.kind in ("graph-generator", "growth-rule"):
+            failed = f"R1 time: a {c.kind} candidate describes a static network, not a time series"
         else:
             for ok, text in (_r1("Continuous", d), _r2(d)):
                 if not ok:

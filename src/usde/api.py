@@ -288,7 +288,7 @@ def create_router(root: Path | None = None) -> APIRouter:
             c = candidates.get(cand_id)
         except (CandidateNotFound, ValueError) as e:
             raise _404(f"candidate {cand_id!r}") from e
-        if c.kind == "graph-generator":
+        if c.kind in ("graph-generator", "growth-rule"):
             from .simulation.candidate import simulate_generator
 
             try:

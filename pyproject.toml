@@ -94,6 +94,7 @@ markers = [
     "pysr: needs PySR and a working Julia (excluded by default)",
     "structure_gate: the D16 structure-selection benchmark gate, about 2 h (excluded by default)",
     "sbi_gate: the D24 simulation-based-inference coverage gate, about 2 h (excluded by default)",
+    "growth_gate: the D16 growth-rule discovery benchmark gate, about 1-3 h (excluded by default)",
 ]
 addopts = "-q"
 

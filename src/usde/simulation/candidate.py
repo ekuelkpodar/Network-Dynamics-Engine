@@ -71,7 +71,7 @@ def simulate_candidate(model: CandidateModel, t: FloatArray, *, y0: Mapping[str,
 
 
 def simulate_generator(model: CandidateModel, *, seed: int = 0, n_null: int = 0) -> dict[str, Any]:
-    """Build one seeded graph from a ``graph-generator`` candidate and summarise it.
+    """Build one seeded graph from a ``graph-generator`` or ``growth-rule`` candidate and summarise it.
 
     Returns the node and edge counts, the graph's content hash and its fingerprint pattern
     vector (``n_null`` rewirings, no tail bootstrap). Nothing is evaluated from text: the
@@ -80,11 +80,17 @@ def simulate_generator(model: CandidateModel, *, seed: int = 0, n_null: int = 0)
     from ..structure.fingerprint import compute_fingerprint, pattern_vector
     from ..structure.generators import build_from_spec, check_spec
 
-    if model.kind != "graph-generator":
-        raise ValueError(f"candidate {model.id} is a {model.kind} candidate, not a graph generator")
-    spec = {**model.generator_spec, "seed": int(seed)}
-    check_spec(spec)
-    g = build_from_spec(spec)
+    if model.kind == "growth-rule":
+        from ..structure.growth import rule_from_spec, simulate
+
+        spec = {**model.growth_rule, "seed": int(seed)}
+        g = simulate(rule_from_spec(model.growth_rule), int(seed))
+    elif model.kind != "graph-generator":
+        raise ValueError(f"candidate {model.id} is a {model.kind} candidate, not a graph generator or growth rule")
+    else:
+        spec = {**model.generator_spec, "seed": int(seed)}
+        check_spec(spec)
+        g = build_from_spec(spec)
     fp = compute_fingerprint(g, seed=int(seed), n_null=n_null, n_boot=0)
     return {"candidate": model.id, "label": model.label, "kind": model.kind, "spec": spec, "n_nodes": g.n_nodes,
             "n_edges": g.n_edges, "directed": g.directed, "graph_hash": g.fingerprint(),
