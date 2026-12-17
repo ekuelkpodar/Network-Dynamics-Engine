@@ -300,6 +300,9 @@ RULE_ENGINES[("E1", "synergy-sir")] = SynergyEngine()
 from .e1_enforcement import FalseEnforcementEngine  # noqa: E402
 
 RULE_ENGINES[("E1", "false-enforcement")] = FalseEnforcementEngine()
+from .e1_multilevel import GroupSplittingEngine  # noqa: E402
+
+RULE_ENGINES[("E1", "group-splitting")] = GroupSplittingEngine()
 
 
 def engine_for(code: str, rule: object) -> Engine:

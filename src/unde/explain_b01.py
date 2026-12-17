@@ -1,7 +1,8 @@
 """Explanations for the models of batch B01 on engine E1: the node2vec walk
 (PM-389), the elephant random walk (PM-390), limited imitation (PM-386),
 social balance (PM-352), target-centred gossip (PM-415), synergistic
-contagion (PM-384) and the Emperor's dilemma (PM-417).
+contagion (PM-384), the Emperor's dilemma (PM-417) and multilevel selection
+(PM-516).
 
 :mod:`unde.explain` asks this module first; each function returns ``None``
 (or nothing) for every other model.
@@ -16,6 +17,7 @@ import numpy as np
 from .spec import (
     ElephantWalkRule,
     FalseEnforcementRule,
+    GroupSplittingRule,
     LimitedImitationRule,
     ModelSpec,
     SecondOrderWalkRule,
@@ -176,6 +178,20 @@ def how(spec: ModelSpec, rule: Any) -> list[str] | None:
             == "asynchronous" else "All agents decide at the same time at every step",
             "The run ends when a step changes nothing.",
         ]
+    if isinstance(rule, GroupSplittingRule):
+        return [
+            "The population is split into m groups of at most n. Everyone is a cooperator or a "
+            "defector. A cooperator pays a cost c so that the other members of its group share a "
+            "benefit b; a defector pays nothing.",
+            "Fitness is 1 - w + w x payoff. At every step one individual of the whole population is "
+            "picked in proportion to fitness and has an offspring of its own type, who joins the "
+            "same group (or, with probability lambda, another group).",
+            "If the group now has more than n members it splits in two with probability q, and "
+            "another group, picked at random, disappears; otherwise a random member of the group "
+            "dies.",
+            "Inside a group defectors do better, but groups of cooperators grow faster and split "
+            "more often. The run ends when one type has taken over.",
+        ]
     return None
 
 
@@ -238,6 +254,14 @@ def watch(spec: ModelSpec, rule: Any) -> list[str] | None:
             "false enforcers: agents enforcing a norm they privately reject.",
             "The node data gives each agent's belief, conviction, choice and enforcement.",
         ]
+    if isinstance(rule, GroupSplittingRule):
+        return [
+            "cooperator fraction: the share of cooperators in the whole population.",
+            "cooperator groups / defector groups / mixed groups: how many groups are pure or "
+            "mixed; population: the total number of individuals.",
+            "Over many runs, the share that end with cooperators is their fixation probability; "
+            "compare it with 1 / (n m), the value without selection.",
+        ]
     return None
 
 
@@ -279,6 +303,17 @@ def hints(spec: ModelSpec, graph: Any, params: dict[str, Any]) -> list[str]:
         out.append("Choose the true believers as initial nodes: a few placed close together can "
                    "start a cascade on a lattice where the same number scattered at random "
                    "usually cannot.")
+    if isinstance(rule, GroupSplittingRule):
+        n, m = int(float(params[rule.group_size])), int(float(params[rule.groups]))
+        if m > 2:
+            from .analytic_multilevel import multilevel_critical_ratio
+
+            out.append(f"With weak selection and rare splitting, cooperation is favoured when b/c is "
+                       f"above 1 + n/(m - 2) = {multilevel_critical_ratio(n, m):.3g} (Traulsen, Nowak "
+                       "2006); larger q lowers that bar.")
+        else:
+            out.append("With fewer than 3 groups, rare splitting cannot favour cooperation (Traulsen, "
+                       "Nowak 2006); frequent splitting (q near 1) can.")
     if spec.id == "PM-534":
         from .analytic_chase import escape_lambda_c
 

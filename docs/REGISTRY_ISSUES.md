@@ -16098,3 +16098,25 @@ the others.
   disbelievers comply with 5 believers, all with 333, fewer with 600). The
   1% at 5 global believers are the disbelievers with conviction below
   5/999; the source says none are compelled.
+
+### 26.B.9 PM-516 Multilevel selection (group splitting)
+
+- Read from the main article (Harvard DASH copy). The Supporting Text,
+  which holds the derivations, was not read.
+- Read from the formulas, not stated in words: the payoff (a cooperator
+  gets b (i - 1) / (k - 1) - c, a defector b i / (k - 1), in a group of k
+  with i cooperators) with fitness 1 - w + w * payoff, and that a group
+  holds n between events and splits or loses a member when an offspring
+  takes it to n + 1. With these, the exact one-group fixation probability
+  has the source's phi_C as its weak-selection limit, phi_C is 1/n at
+  neutrality, and the population stays between m and mn as the source
+  says. Reading 'reaches n' as splitting at n instead gives 1/(n - 1).
+- Daughter groups: each member goes to either at random, redrawn until
+  both are non-empty (the source says only 'randomly distributed').
+- Migration follows Fig. 3's caption (the offspring moves); the main text
+  says a random individual moves.
+- The source's Fig. 2 and 3 thresholds come from very many runs at weak
+  selection and were not rerun; the tests check the exact one-group chain,
+  the group-level Moran limit and the analytic conditions instead.
+- The registry lists this as a static-graph model; it has no network and
+  runs on the 'none' substrate.

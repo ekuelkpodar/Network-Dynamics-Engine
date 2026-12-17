@@ -4566,3 +4566,6 @@ SPECS = (*SPECS, *SYNERGY_SPECS)
 from .catalogue_enforcement import ENFORCEMENT_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *ENFORCEMENT_SPECS)
+from .catalogue_multilevel import MULTILEVEL_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *MULTILEVEL_SPECS)

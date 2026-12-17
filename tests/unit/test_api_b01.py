@@ -65,6 +65,7 @@ CASES: list[tuple[str, str, dict[str, Any], dict[str, Any], str]] = [
     ("PM-417", "lattice", {"shape": [12, 12], "periodic": True}, {"initial": {"mode": "nodes", "nodes": [50, 51, 62, 63]}},
      "absorbed"),
     ("PM-417", "lattice", {"shape": [12, 12], "periodic": True}, {"variant": "synchronous", "max_steps": 40}, ""),
+    ("PM-516", "none", {}, {"params": {"n": 4, "m": 4, "q": 0.1}}, "absorbed"),
 ]
 
 
@@ -77,12 +78,15 @@ def test_model_through_the_service(client: TestClient, model: str, gen: str, arg
     spec = detail.json()["spec"]
     assert spec["rule"]["time_label"] == ("Time" if model in ("PM-534", "PM-352", "PM-384") else "Step")
     assert spec["source"]["implemented_from"] and spec["source"]["read"] == "full"
-    assert not spec["source"]["substitute"] and spec["substrates"] == ["static"]
+    assert not spec["source"]["substitute"]
+    assert spec["substrates"] == (["none"] if gen == "none" else ["static"])
     assert spec["verification"] and all(v["file"].startswith("tests/verification/")
                                         for v in spec["verification"])
     assert all(p["default"] is not None and p["default_reason"] for p in spec["params"])
 
-    body = {"model": model, "seed": 5, "network_id": _network(client, gen, args), **fields}
+    body = {"model": model, "seed": 5, **fields}
+    if gen != "none":
+        body["network_id"] = _network(client, gen, args)
     checked = client.post("/api/experiments/check", json=body).json()
     assert checked["ok"], checked
     told = client.post("/api/explain", json={k: v for k, v in body.items()
@@ -134,6 +138,7 @@ def test_rules_are_dispatched_to_their_engines() -> None:
     assert engine_for("E1", unde.models.get("PM-415").rule) is RULE_ENGINES["E1", "target-gossip"]
     assert engine_for("E1", unde.models.get("PM-384").rule) is RULE_ENGINES["E1", "synergy-sir"]
     assert engine_for("E1", unde.models.get("PM-417").rule) is RULE_ENGINES["E1", "false-enforcement"]
+    assert engine_for("E1", unde.models.get("PM-516").rule) is RULE_ENGINES["E1", "group-splitting"]
     for model, kind in (("PM-389", "second-order-walk"), ("PM-390", "elephant-walk")):
         spec = unde.models.get(model)
         assert engine_for("E1", spec.rule) is RULE_ENGINES["E1", kind]

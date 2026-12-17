@@ -3756,6 +3756,25 @@ class FalseEnforcementRule(_Frozen):
     cost_param: str
     conviction_param: str
 
+
+# ------------------------------------------ E1 rule: multilevel selection (batch B01)
+class GroupSplittingRule(_Frozen):
+    """Cooperators and defectors in m groups of at most n; individuals
+    reproduce in proportion to fitness 1 - w + w * payoff, and a group that
+    outgrows n splits (probability q) and replaces another group, or loses a
+    random member (engine E1; no network).  Each field names a parameter.
+    """
+
+    kind: Literal["group-splitting"] = "group-splitting"
+    group_size: str
+    groups: str
+    split: str
+    benefit: str
+    cost: str
+    selection: str
+    migration: str
+    initial_cooperators: str
+
 AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProcessRule
            | BranchingRule | LoadRule | StructuralRule
            | TemporalOdeRule | GroupUpdateRule | AgentRule | AssignmentRule | NetworkSolveRule
@@ -3815,7 +3834,8 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | OrderUpToRule | AdaptiveWalkRule
            | SecondOrderWalkRule | ElephantWalkRule
            | LimitedImitationRule | TriadBalanceRule
-           | TargetGossipRule | SynergyRule | FalseEnforcementRule)
+           | TargetGossipRule | SynergyRule | FalseEnforcementRule
+           | GroupSplittingRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 

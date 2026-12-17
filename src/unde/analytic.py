@@ -3042,6 +3042,7 @@ from .analytic_markets2 import *  # noqa: E402, F403  (results for PM-271, PM-31
 from .analytic_markets3 import *  # noqa: E402, F403  (results for PM-056 and PM-138)
 from .analytic_memorywalk import *  # noqa: E402, F403  (results for PM-389 and PM-390)
 from .analytic_mobility import *  # noqa: E402, F403  (results for PM-250, PM-255 and PM-211)
+from .analytic_multilevel import *  # noqa: E402, F403  (results for PM-516)
 from .analytic_navigation import *  # noqa: E402, F403  (results for PM-158, PM-279 and PM-147)
 from .analytic_organisations import *  # noqa: E402, F403  (results for PM-262)
 from .analytic_points import *  # noqa: E402, F403  (results for PM-264, PM-096 and PM-103)
