@@ -3031,6 +3031,7 @@ from .analytic_games2 import *  # noqa: E402, F403  (results for PM-301, PM-304 
 from .analytic_gossip import *  # noqa: E402, F403  (results for PM-415)
 from .analytic_grid import *  # noqa: E402, F403  (results for PM-081)
 from .analytic_growthflow import *  # noqa: E402, F403  (results for PM-245 and PM-249)
+from .analytic_herding import *  # noqa: E402, F403  (results for PM-339)
 from .analytic_imitation_limited import *  # noqa: E402, F403  (results for PM-386)
 from .analytic_influence import *  # noqa: E402, F403  (results for PM-017 and PM-018)
 from .analytic_insects import *  # noqa: E402, F403  (results for PM-237 and PM-066)

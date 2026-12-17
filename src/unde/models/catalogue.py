@@ -4569,3 +4569,6 @@ SPECS = (*SPECS, *ENFORCEMENT_SPECS)
 from .catalogue_multilevel import MULTILEVEL_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *MULTILEVEL_SPECS)
+from .catalogue_herding import HERDING_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *HERDING_SPECS)

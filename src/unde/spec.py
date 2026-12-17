@@ -3775,6 +3775,22 @@ class GroupSplittingRule(_Frozen):
     migration: str
     initial_cooperators: str
 
+
+# ------------------------------------------ E1 rule: herding clusters (batch B02)
+class HerdingClusterRule(_Frozen):
+    """Agents that join information clusters by random links and trade as a
+    whole cluster, after which the cluster breaks up (engine E1; no given
+    network).  ``agents_param`` N agents; at every iteration a random agent
+    places an order with probability ``activation_param`` (a), taking its
+    cluster along, or otherwise links to another random agent; the price
+    moves by exp(order / ``liquidity_param``).
+    """
+
+    kind: Literal["herding-clusters"] = "herding-clusters"
+    agents_param: str
+    activation_param: str
+    liquidity_param: str
+
 AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProcessRule
            | BranchingRule | LoadRule | StructuralRule
            | TemporalOdeRule | GroupUpdateRule | AgentRule | AssignmentRule | NetworkSolveRule
@@ -3835,7 +3851,8 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | SecondOrderWalkRule | ElephantWalkRule
            | LimitedImitationRule | TriadBalanceRule
            | TargetGossipRule | SynergyRule | FalseEnforcementRule
-           | GroupSplittingRule)
+           | GroupSplittingRule
+           | HerdingClusterRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 

@@ -93,6 +93,8 @@ def check(model: str, graph: Any, params: dict[str, Any], variant: str | None,
                           "from every other.")
     from .. import explain_b01  # here, so that the shared import line stays as it is
     errors.extend(explain_b01.blocking(spec, rule, graph, p, max_time))
+    from .. import explain_b02  # here, so that the shared import line stays as it is
+    errors.extend(explain_b02.blocking(spec, rule, graph, p, max_time))
     errors.extend(explain_markets.blocking(spec, rule, graph, p, max_time))
     errors.extend(explain_banking.blocking(spec, rule, graph, p, max_time))
     errors.extend(explain_fronts.blocking(spec, rule, graph, p, max_time))

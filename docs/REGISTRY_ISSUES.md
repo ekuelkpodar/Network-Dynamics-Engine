@@ -16120,3 +16120,25 @@ the others.
   the group-level Moran limit and the analytic conditions instead.
 - The registry lists this as a static-graph model; it has no network and
   runs on the 'none' substrate.
+
+## 27. Batch B02: engine E1 models PM-339 to PM-579
+
+Batch B02 holds the twenty-five new rows of the second build wave on engine
+E1. Ten sources could be read and their models are built; section 27.A
+lists the others.
+
+### 27.B.1 PM-339 Coalescence-fragmentation herding
+
+- Read from the authors' arXiv version (cond-mat/9908069v4).
+- There is no given network: the links are made and removed by the model
+  itself, so it runs on the 'none' substrate.
+- The source's "average connectivity" is read as the mean degree 2L/N; its
+  critical value c* = 1 is the random-graph percolation point. A new link
+  may join two agents that are already linked; it then adds a link but no
+  member.
+- The source gives no value of the liquidity lambda; lambda = N is a chosen
+  default (an order by every agent moves the log price by 1).
+- Reproduced: the mean connectivity at a = 0.01 is about 0.76 against the
+  source's 0.78 (Fig. 1), and at a = 0.1 the tail of the order sizes falls
+  with slope about -1.65 on a log-log histogram, near the source's 1.5
+  (Fig. 2). The exact two-agent chain is tested too.

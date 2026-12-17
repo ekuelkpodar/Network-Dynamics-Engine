@@ -303,6 +303,9 @@ RULE_ENGINES[("E1", "false-enforcement")] = FalseEnforcementEngine()
 from .e1_multilevel import GroupSplittingEngine  # noqa: E402
 
 RULE_ENGINES[("E1", "group-splitting")] = GroupSplittingEngine()
+from .e1_herding import HerdingClusterEngine  # noqa: E402
+
+RULE_ENGINES[("E1", "herding-clusters")] = HerdingClusterEngine()
 
 
 def engine_for(code: str, rule: object) -> Engine:
