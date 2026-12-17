@@ -168,10 +168,13 @@ Failures are listed there with the rest.
 | WP-S1 (structure fingerprint) | 340 passed, 2 skipped (`pysr`); `-m slow` fingerprint tests: 2 passed (1e5 edges under 300 s) | 886 passed, 487 deselected |
 | WP-S2 (generator fitting) | 381 passed, 2 skipped (`pysr`), slow deselected; the 24 n = 1000 recovery tests ran in the full suite | 886 passed, 487 deselected |
 | WP-S3 (D16 structure model selection) | 404 passed, 2 skipped (`pysr`), slow deselected; `-m slow` D16 tests: 6 passed | 886 passed, 487 deselected |
+| WP-S4 (D24 simulation-based inference, D21/D27 extensions) | 441 passed, 2 skipped (`pysr`), slow deselected; the D24 gate (marker `sbi_gate`) was run as `usde bench --sbi` | 886 passed, 487 deselected |
 
 WP-S1 full suite, at commit 19b01d3 (`uv run pytest`, slow tests included, OpenBLAS one thread): **3814 passed, 2 skipped (PySR), 0 failed** in 1 h 38 min.
 
 WP-S2 full suite, at commit cc5d704 (`uv run pytest`, slow tests included, OpenBLAS one thread): **3885 passed, 2 skipped (PySR), 0 failed** in 1 h 52 min.
+
+WP-S4 full suite, at commit b9453a8 (`uv run pytest`, slow tests included, OpenBLAS one thread): **3951 passed, 4 skipped, 0 failed** in 1 h 28 min. The skips are the 2 PySR tests and the two opt-in benchmark-gate tests (markers `structure_gate` and `sbi_gate`). The D24 gate was checked by `usde bench --sbi` at commit 0697c3b (the D24 code is unchanged since, apart from the NPE warning text): ABC rejection passed, NPE failed for beta.
 
 WP-S3 full suite, at commit 6b2b2ad (`uv run pytest`, slow tests included, OpenBLAS one thread): **3914 passed, 3 skipped, 0 failed** in 1 h 43 min. The skips are the 2 PySR tests and the D16 benchmark-gate test (marker `structure_gate`, opt-in). The gate itself was checked by `usde bench --structure` at the same commit: 28 of 30.
 
