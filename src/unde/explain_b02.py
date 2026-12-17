@@ -17,6 +17,7 @@ from .spec import (
     ModelSpec,
     OperatorSpreadingRule,
     SpinMarketRule,
+    TriadicPercolationRule,
 )
 
 
@@ -129,6 +130,20 @@ def how(spec: ModelSpec, rule: Any) -> list[str] | None:
             "the sites is occupied.",
             "The run stops when the operator reaches the edge of the system.",
         ]
+    if isinstance(rule, TriadicPercolationRule):
+        cp, cn, p, p0 = (_sym(spec, rule.positive_param), _sym(spec, rule.negative_param),
+                         _sym(spec, rule.retain_param), _sym(spec, rule.initial_param))
+        return [
+            f"Each link of the network gets on average {cp} positive and {cn} negative regulators: "
+            "nodes drawn at random that switch it on or off. At the start a share "
+            f"{p0} of the links is on.",
+            "At every step the nodes in the giant connected component of the links that are on "
+            "become active; all other nodes are inactive.",
+            "Then a link is switched off if an active node regulates it negatively, or if no active "
+            f"node regulates it positively; otherwise it is on with probability {p}.",
+            "Because the links decide the giant component and the giant component decides the links, "
+            "its size R can settle, blink between two values, or change chaotically.",
+        ]
     return None
 
 
@@ -187,6 +202,14 @@ def watch(spec: ModelSpec, rule: Any) -> list[str] | None:
             "spreads like a random walk (Nahum et al., Eqs. 5 and 6).",
             "Averaged over many runs, q^2/(q^2 - 1) times the occupation of a site is the averaged "
             "out-of-time-order correlator.",
+        ]
+    if isinstance(rule, TriadicPercolationRule):
+        return [
+            "giant component R: the share of active nodes; plotted over p at late times it traces "
+            "the orbit diagram of Sun et al. 2023 (Fig. 4).",
+            "active links: the share of links that are on after the regulation.",
+            "The scalars give the smallest and largest R in the second half of the run: equal for a "
+            "steady state, apart for blinking or chaos.",
         ]
     return None
 

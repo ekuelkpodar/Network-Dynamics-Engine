@@ -3818,6 +3818,14 @@ class OperatorSpreadingRule(_Frozen):
     dims: Literal[1, 2] = 1
 
 
+class TriadicPercolationRule(_Frozen):
+    kind: Literal["triadic-percolation"] = "triadic-percolation"
+    positive_param: str
+    negative_param: str
+    retain_param: str
+    initial_param: str
+
+
 class HerdingClusterRule(_Frozen):
     """Agents that join information clusters by random links and trade as a
     whole cluster, after which the cluster breaks up (engine E1; no given
@@ -3898,7 +3906,8 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | SpinMarketRule
            | BackgammonRule
            | DependencyAgeingRule
-           | OperatorSpreadingRule)
+           | OperatorSpreadingRule
+           | TriadicPercolationRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 

@@ -327,6 +327,10 @@ from .e1_operator import OperatorSpreadingEngine  # noqa: E402
 
 RULE_ENGINES[("E1", "operator-spreading")] = OperatorSpreadingEngine()
 
+from .e1_triadic import TriadicPercolationEngine  # noqa: E402
+
+RULE_ENGINES[("E1", "triadic-percolation")] = TriadicPercolationEngine()
+
 
 def engine_for(code: str, rule: object) -> Engine:
     """The implementation of engine ``code`` that executes ``rule``."""

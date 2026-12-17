@@ -16249,3 +16249,23 @@ lists the others.
   source's 0.33 +- 0.03 fitted up to t = 1000. The test only asks for an
   exponent between 0.1 and 0.42, below the 1D value 1/2.
 - Not built: the Clifford-circuit and entanglement parts (Secs. IV C, V).
+
+### 27.B.7 PM-567 Triadic percolation
+
+- Read from the open-access Nature Communications PDF (the supplement was
+  not read).
+- The regulatory network is drawn in each run, in the uncorrelated Poisson
+  case the source's figures use: each link gets Poisson(c+) positive and
+  Poisson(c-) negative regulators drawn uniformly from all nodes. The
+  source does not say whether a link's own end nodes may regulate it; here
+  they may. A node never regulates one link with both signs.
+- The "giant component" is the largest connected component of the active
+  links. Defaults are from Fig. 3 (c+ = 10, c- = 2.1, p = 0.8) and Fig. 5
+  (p0 = 0.1); the structural network is the one given.
+- Reproduced on a Poisson network with c = 30 (Fig. 4b, c parameters):
+  the fixed point of Eq. (2) at p = 0.85 and 0.95, extinction at p = 0.3,
+  the period-two orbit at p = 0.5 (0.94 and 0.28 against the map's 0.937 and
+  0.282), plain bond percolation when regulation is switched off, and the
+  steady state of Fig. 6 with positive regulators only.
+- Not built: the time-delay models, node percolation, and real-network
+  runs of Fig. 5. Chaos is not tested.

@@ -4592,3 +4592,7 @@ SPECS = (*SPECS, *AGEING_SPECS)
 from .catalogue_operator import OPERATOR_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *OPERATOR_SPECS)
+
+from .catalogue_triadic import TRIADIC_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *TRIADIC_SPECS)
