@@ -1,0 +1,799 @@
+"""The ``usde`` command line."""
+
+from __future__ import annotations
+
+import json
+import sys
+from pathlib import Path
+from typing import Annotated
+
+import typer
+
+app = typer.Typer(help="USDE: discovery tools on top of UNDE. Everything it finds is a candidate, "
+                       "not a verified UNDE model.", no_args_is_help=True)
+dataset_app = typer.Typer(help="Import, list and profile datasets.", no_args_is_help=True)
+engines_app = typer.Typer(help="The discovery capability catalogue.", no_args_is_help=True)
+discover_app = typer.Typer(help="Run a discovery engine on a dataset.", no_args_is_help=True)
+experiments_app = typer.Typer(help="Stored experiments.", no_args_is_help=True)
+app.add_typer(dataset_app, name="dataset")
+app.add_typer(engines_app, name="engines")
+app.add_typer(discover_app, name="discover")
+app.add_typer(experiments_app, name="experiments")
+synthetic_app = typer.Typer(help="Synthetic datasets with known answers (ground truth kept apart).",
+                            no_args_is_help=True)
+app.add_typer(synthetic_app, name="synthetic")
+candidates_app = typer.Typer(help="Candidate models (not verified UNDE models): list, show, add, simulate.",
+                             no_args_is_help=True)
+app.add_typer(candidates_app, name="candidates")
+demo_app = typer.Typer(help="Demonstrations on real data.", no_args_is_help=True)
+app.add_typer(demo_app, name="demo")
+
+DataDir = Annotated[Path | None, typer.Option("--data-dir", help="USDE data root. Default: $USDE_DATA_DIR, "
+                                                                   "else $UNDE_DATA_DIR/usde, else ~/.unde/usde")]
+
+
+def _root(data_dir: Path | None) -> Path:
+    from .storage import data_root
+
+    return data_root(data_dir)
+
+
+def _fail(msg: str) -> None:
+    typer.echo(f"error: {msg}", err=True)
+    raise typer.Exit(1)
+
+
+# ------------------------------------------------------------------ dataset
+@dataset_app.command("import")
+def dataset_import(path: Path, name: Annotated[str, typer.Option()] = "",
+                   dataset_id: Annotated[str | None, typer.Option("--id")] = None,
+                   time_column: Annotated[str | None, typer.Option()] = None,
+                   no_time_column: Annotated[bool, typer.Option()] = False,
+                   directed: Annotated[bool, typer.Option()] = False,
+                   data_dir: DataDir = None) -> None:
+    """Import a file as a new dataset or a new version of an existing one."""
+    from .datasets import DatasetStore
+    from .ingestion.readers import MAX_BYTES, IngestionError
+    from .schemas import ReaderConfig
+
+    if not path.is_file():
+        _fail(f"{path} is not a file")
+    if path.stat().st_size > MAX_BYTES:
+        _fail(f"{path} is larger than {MAX_BYTES // 1024**2} MB")
+    store = DatasetStore(_root(data_dir) / "datasets")
+    try:
+        ds, ver = store.import_bytes(path.read_bytes(), path.name, name=name or path.stem, dataset_id=dataset_id,
+                                     reader=ReaderConfig(time_column=time_column, no_time_column=no_time_column,
+                                                         directed=directed))
+    except (IngestionError, ValueError) as e:
+        _fail(str(e))
+    s = ver.data_schema
+    typer.echo(f"{ds.id} version {ver.version[:12]}: {s.kind}, {s.n_rows or s.n_nodes} "
+               f"{'rows' if s.n_rows else 'nodes'}")
+
+
+@dataset_app.command("list")
+def dataset_list(data_dir: DataDir = None) -> None:
+    """List datasets and their latest versions."""
+    from .datasets import DatasetStore
+
+    for ds in DatasetStore(_root(data_dir) / "datasets").list():
+        v = ds.versions[-1]
+        typer.echo(f"{ds.id:30s} {v.version[:12]}  {v.data_schema.kind:12s} {v.filename}  ({len(ds.versions)} "
+                   f"version{'s' if len(ds.versions) != 1 else ''})")
+
+
+@dataset_app.command("profile")
+def dataset_profile(dataset_id: str, version: Annotated[str | None, typer.Option()] = None,
+                    as_json: Annotated[bool, typer.Option("--json")] = False,
+                    fingerprint: Annotated[bool, typer.Option("--fingerprint/--no-fingerprint",
+                                                              help="Add the structure fingerprint of a "
+                                                                   "network dataset.")] = True,
+                    n_null: Annotated[int, typer.Option("--n-null", min=0, max=200,
+                                                        help="Rewired nulls for the fingerprint.")] = 20,
+                    data_dir: DataDir = None) -> None:
+    """Profile a dataset: quality findings, relations, time and network structure."""
+    from .datasets import DatasetStore
+    from .profiling import profile
+
+    root = _root(data_dir)
+    store = DatasetStore(root / "datasets")
+    try:
+        data = store.load(dataset_id, version)
+    except (KeyError, ValueError) as e:
+        _fail(str(e))
+    prof = profile(data, seed=0)
+    fp = None
+    if fingerprint and data.kind == "network":
+        from .structure.store import dataset_fingerprint
+
+        try:
+            fp, _, _ = dataset_fingerprint(store, root, dataset_id, version, seed=0, n_null=n_null)
+        except ValueError as e:
+            typer.echo(f"fingerprint not computed: {e}", err=True)
+    if as_json:
+        out = prof.model_dump(mode="json")
+        if fp is not None:
+            out["structure_fingerprint"] = fp.model_dump(mode="json")
+        typer.echo(json.dumps(out, indent=2))
+        return
+    typer.echo(prof.to_markdown())
+    if fp is not None:
+        from .structure.fingerprint import to_markdown
+
+        typer.echo(to_markdown(fp))
+
+
+@dataset_app.command("fingerprint")
+def dataset_fingerprint_cmd(dataset_id: str, version: Annotated[str | None, typer.Option()] = None,
+                            seed: Annotated[int, typer.Option(min=0)] = 0,
+                            n_null: Annotated[int, typer.Option("--n-null", min=0, max=200)] = 20,
+                            as_json: Annotated[bool, typer.Option("--json")] = False,
+                            data_dir: DataDir = None) -> None:
+    """The structure fingerprint of a network dataset (cached per version and settings)."""
+    from .datasets import DatasetStore
+    from .structure.fingerprint import to_markdown
+    from .structure.store import dataset_fingerprint
+
+    root = _root(data_dir)
+    try:
+        fp, _, _ = dataset_fingerprint(DatasetStore(root / "datasets"), root, dataset_id, version,
+                                       seed=seed, n_null=n_null)
+    except (KeyError, ValueError) as e:
+        _fail(str(e))
+    typer.echo(fp.model_dump_json(indent=2) if as_json else to_markdown(fp))
+
+
+@dataset_app.command("fit-generators")
+def dataset_fit_generators(dataset_id: str, version: Annotated[str | None, typer.Option()] = None,
+                           generators: Annotated[str | None, typer.Option(help="Comma-separated: er, ba, ws, rr, "
+                                                                               "pl, sbm, dr (default: all).")] = None,
+                           n_boot: Annotated[int, typer.Option("--n-boot", min=0, max=500)] = 30,
+                           ensemble: Annotated[int, typer.Option("--ensemble", min=0, max=500,
+                                                                 help="Also simulate N graphs from each fit and "
+                                                                      "compare the fingerprints.")] = 0,
+                           seed: Annotated[int, typer.Option(min=0)] = 0,
+                           as_json: Annotated[bool, typer.Option("--json")] = False,
+                           data_dir: DataDir = None) -> None:
+    """Fit graph generators to a network dataset (candidates, never UNDE models)."""
+    from .datasets import DatasetStore
+    from .structure.store import dataset_generator_fits
+
+    root = _root(data_dir)
+    store = DatasetStore(root / "datasets")
+    names = [x for x in (generators or "").split(",") if x.strip()] or None
+    try:
+        fits, ver, _ = dataset_generator_fits(store, root, dataset_id, version, generators=names, n_boot=n_boot,
+                                              seed=seed)
+    except (KeyError, ValueError) as e:
+        _fail(str(e))
+    ensembles = []
+    if ensemble >= 2:
+        from .structure.ensemble import FINGERPRINT_SETTINGS, generator_ensemble
+        from .structure.fingerprint import compute_fingerprint
+
+        graph = store.load(dataset_id, ver).graph
+        assert graph is not None
+        obs = compute_fingerprint(graph, seed=seed, **FINGERPRINT_SETTINGS)
+        for f in fits.fits:
+            if f.status == "fitted":
+                typer.echo(f"ensemble of {ensemble} graphs from {f.generator} ...", err=True)
+                ensembles.append(generator_ensemble(obs, f, n_members=ensemble, seed=seed))
+    if as_json:
+        out = fits.model_dump(mode="json")
+        if ensembles:
+            out["ensembles"] = [e.model_dump(mode="json") for e in ensembles]
+        typer.echo(json.dumps(out, indent=2))
+        return
+    lines = [f"## Generator fits of {dataset_id}@{ver[:12]} (candidates; bootstrap {fits.n_boot}, seed {fits.seed})",
+             "", "| generator | status | parameters (estimate, bootstrap SE, 95 % interval) | warnings |",
+             "|---|---|---|---|"]
+    for f in fits.fits:
+        if f.status != "fitted":
+            lines.append(f"| {f.generator} | not applicable | {f.reason} | |")
+            continue
+        ps = "; ".join(f"{p.name} = {p.value:.4g}" if isinstance(p.value, float) else f"{p.name} = {p.value}"
+                       for p in f.params if p.kind in ("integer", "real"))
+        unc = "; ".join(f"{p.name}: SE {p.se:.2g}, [{p.ci_low:.4g}, {p.ci_high:.4g}]" for p in f.params
+                        if p.kind == "real" and p.se is not None and p.ci_low is not None and p.ci_high is not None)
+        lines.append(f"| {f.generator} | fitted | {ps}{' (' + unc + ')' if unc else ''} | "
+                     f"{', '.join(w.code for w in f.warnings) or '—'} |")
+    if ensembles:
+        lines += ["", "| generator | ensemble members | distance to ensemble mean | patterns inside 2.5–97.5 % |",
+                  "|---|---|---|---|"]
+        for ens in ensembles:
+            inside = sum(1 for k, p in ens.observed_percentile.items()
+                         if p is not None and 0.025 <= p <= 0.975)
+            dist = "—" if ens.distance is None else f"{ens.distance:.3g}"
+            lines.append(f"| {ens.fit_spec['generator']} | {ens.n_members} | {dist} | {inside} of "
+                         f"{len(ens.observed_percentile)} |")
+    typer.echo("\n".join(lines))
+
+
+# ------------------------------------------------------------------ engines
+@engines_app.command("list")
+def engines_list(as_json: Annotated[bool, typer.Option("--json")] = False,
+                 markdown: Annotated[bool, typer.Option("--markdown", help="Markdown tables grouped by "
+                                                                          "package")] = False) -> None:
+    """List the discovery capabilities D01–D40 and their status."""
+    from .discovery.catalogue import catalogue
+
+    rows = catalogue()
+    if as_json:
+        typer.echo(json.dumps([r.model_dump(mode="json") for r in rows], indent=2))
+        return
+    if markdown:
+        packages = list(dict.fromkeys(r.package for r in rows))
+        out = []
+        for pkg in packages:
+            out.append(f"### `{pkg}`\n\n| id | capability | status | data kinds | note |\n|---|---|---|---|---|")
+            for r in rows:
+                if r.package == pkg:
+                    note = (r.status_reason or r.summary).replace("|", "\\|")
+                    out.append(f"| {r.id} | {r.name} | {r.status} | {', '.join(r.data_kinds)} | {note} |")
+            out.append("")
+        typer.echo("\n".join(out))
+        return
+    for r in rows:
+        typer.echo(f"{r.id}  {r.status:12s} {r.package:28s} {r.name}")
+
+
+# ----------------------------------------------------------------- discover
+def _run_config(config: object, name: str, data_dir: Path | None, as_json: bool) -> None:
+    from .discovery.base import RunContext
+    from .discovery.catalogue import NotImplementedEngine
+    from .experiments import ExperimentStore
+    from .reports import render_markdown
+    from .schemas import DiscoveryConfiguration
+
+    assert isinstance(config, DiscoveryConfiguration)
+    store = ExperimentStore(_root(data_dir))
+    try:
+        exp = store.create(config, name=name)
+    except (NotImplementedEngine, KeyError, ValueError) as e:
+        _fail(str(e))
+
+    def progress(f: float, m: str) -> None:
+        sys.stderr.write(f"\r{100 * f:5.1f}%  {m[:70]:70s}")
+        sys.stderr.flush()
+
+    exp = store.execute(exp.id, RunContext(progress=progress))
+    sys.stderr.write("\n")
+    result = store.result(exp.id) if exp.status == "succeeded" else None
+    if as_json:
+        from .reports import render_json
+
+        typer.echo(json.dumps(render_json(exp, result), indent=2))
+    else:
+        typer.echo(render_markdown(exp, result))
+    if exp.status != "succeeded":
+        raise typer.Exit(1)
+
+
+@discover_app.command("symbolic")
+def discover_symbolic(dataset_id: str, target: Annotated[str, typer.Option()],
+                      inputs: Annotated[list[str] | None, typer.Option("--input")] = None,
+                      backends: Annotated[list[str] | None, typer.Option("--backend")] = None,
+                      split: Annotated[str, typer.Option()] = "random",
+                      split_variable: Annotated[str | None, typer.Option()] = None,
+                      version: Annotated[str | None, typer.Option()] = None,
+                      seed: Annotated[int, typer.Option()] = 0,
+                      time_limit: Annotated[float, typer.Option()] = 300.0,
+                      name: Annotated[str, typer.Option()] = "",
+                      as_json: Annotated[bool, typer.Option("--json")] = False,
+                      data_dir: DataDir = None) -> None:
+    """Symbolic regression (D11): find candidate equations target = f(inputs)."""
+    from .schemas import DatasetRef, DiscoveryConfiguration, DiscoveryObjective
+
+    if split not in ("random", "blocked", "extrapolate"):
+        _fail("--split must be random, blocked or extrapolate")
+    cfg = DiscoveryConfiguration(
+        engine_id="D11", dataset=DatasetRef(dataset_id=dataset_id, version=version or ""),
+        objective=DiscoveryObjective(task="symbolic-regression", target=target, inputs=list(inputs or [])),
+        backends=list(backends or []), split=split, split_variable=split_variable, seed=seed,
+        time_limit_s=time_limit)
+    _run_config(cfg, name, data_dir, as_json)
+
+
+@discover_app.command("structure")
+def discover_structure(dataset_id: str,
+                       generators: Annotated[list[str] | None, typer.Option("--generator", help="repeatable; "
+                                             "default all that apply (er, ba, ws, rr, pl, sbm, dr)")] = None,
+                       members: Annotated[int, typer.Option(help="ensemble graphs per generator")] = 30,
+                       n_boot: Annotated[int, typer.Option(help="bootstrap graphs per fit")] = 10,
+                       abc: Annotated[bool, typer.Option("--abc/--no-abc", help="ABC random-forest second "
+                                                                                "opinion")] = True,
+                       abc_reference: Annotated[int, typer.Option(help="ABC reference graphs per generator")] = 200,
+                       version: Annotated[str | None, typer.Option()] = None,
+                       seed: Annotated[int, typer.Option()] = 0,
+                       time_limit: Annotated[float, typer.Option()] = 1800.0,
+                       name: Annotated[str, typer.Option()] = "",
+                       as_json: Annotated[bool, typer.Option("--json")] = False,
+                       data_dir: DataDir = None) -> None:
+    """Structure model selection (D16): which graph generator could have produced a network dataset."""
+    from .schemas import DatasetRef, DiscoveryConfiguration, DiscoveryObjective
+
+    options: dict[str, object] = {"n_members": members, "n_boot": n_boot, "abc": abc, "abc_reference": abc_reference}
+    if generators:
+        options["generators"] = list(generators)
+    cfg = DiscoveryConfiguration(
+        engine_id="D16", dataset=DatasetRef(dataset_id=dataset_id, version=version or ""),
+        objective=DiscoveryObjective(task="structure-selection"), seed=seed, time_limit_s=time_limit,
+        options=options)
+    _run_config(cfg, name, data_dir, as_json)
+
+
+@discover_app.command("dynamics")
+def discover_dynamics(dataset_id: str,
+                      time_column: Annotated[str | None, typer.Option(help="default: the dataset's time column")] = None,
+                      states: Annotated[list[str] | None, typer.Option("--state", help="repeatable; default: all "
+                                                                                       "numeric columns")] = None,
+                      backend: Annotated[str | None, typer.Option(help="sindy or builtin-stlsq")] = None,
+                      derivative: Annotated[str | None, typer.Option(help="savgol, spline, fd or tv")] = None,
+                      library: Annotated[str | None, typer.Option(help="polynomial, fourier, polynomial+fourier")] = None,
+                      degree: Annotated[int | None, typer.Option()] = None,
+                      option: Annotated[list[str] | None, typer.Option("--option", help="NAME=VALUE (JSON value), "
+                                                                                       "repeatable")] = None,
+                      version: Annotated[str | None, typer.Option()] = None,
+                      seed: Annotated[int, typer.Option()] = 0,
+                      time_limit: Annotated[float, typer.Option()] = 600.0,
+                      name: Annotated[str, typer.Option()] = "",
+                      as_json: Annotated[bool, typer.Option("--json")] = False,
+                      data_dir: DataDir = None) -> None:
+    """System identification (D12): find candidate differential equations d(state)/dt = f(states)."""
+    from .schemas import DatasetRef, DiscoveryConfiguration, DiscoveryObjective
+
+    opts = _parse_options(option)
+    for k, val in (("backend", backend), ("derivative", derivative), ("library", library), ("degree", degree)):
+        if val is not None:
+            opts[k] = val
+    cfg = DiscoveryConfiguration(
+        engine_id="D12", dataset=DatasetRef(dataset_id=dataset_id, version=version or ""),
+        objective=DiscoveryObjective(task="dynamics", time_column=time_column, states=list(states or [])),
+        split="blocked", seed=seed, time_limit_s=time_limit, options=opts)
+    _run_config(cfg, name, data_dir, as_json)
+
+
+def _parse_options(items: list[str] | None) -> dict[str, object]:
+    """``NAME=VALUE`` pairs; a VALUE that parses as JSON is used as JSON, else as text."""
+    opts: dict[str, object] = {}
+    for it in items or []:
+        k, sep, v = it.partition("=")
+        if not sep:
+            _fail(f"expected NAME=VALUE, got {it!r}")
+        try:
+            opts[k.strip()] = json.loads(v)
+        except json.JSONDecodeError:
+            opts[k.strip()] = v
+    return opts
+
+
+@discover_app.command("compatibility")
+def discover_compatibility(dataset_id: str,
+                           time_column: Annotated[str | None, typer.Option()] = None,
+                           option: Annotated[list[str] | None, typer.Option("--option", help="NAME=VALUE")] = None,
+                           version: Annotated[str | None, typer.Option()] = None,
+                           name: Annotated[str, typer.Option()] = "",
+                           as_json: Annotated[bool, typer.Option("--json")] = False,
+                           data_dir: DataDir = None) -> None:
+    """AutoUNDE compatibility (D21): which verified UNDE models could describe the data, and why not."""
+    from .schemas import DatasetRef, DiscoveryConfiguration, DiscoveryObjective
+
+    cfg = DiscoveryConfiguration(
+        engine_id="D21", dataset=DatasetRef(dataset_id=dataset_id, version=version or ""),
+        objective=DiscoveryObjective(task="compatibility", time_column=time_column),
+        options=_parse_options(option))
+    _run_config(cfg, name, data_dir, as_json)
+
+
+@discover_app.command("calibrate")
+def discover_calibrate(dataset_id: str,
+                       model: Annotated[str, typer.Option(help="reference:km-sir, reference:km-seir, unde:PM-003, "
+                                                               "unde:PM-005 or candidate:<id>")],
+                       time_column: Annotated[str | None, typer.Option()] = None,
+                       network: Annotated[str | None, typer.Option(help="known:<graph dataset>, mean-field or "
+                                                                        "graph-family:<generator>")] = None,
+                       option: Annotated[list[str] | None, typer.Option(
+                           "--option", help='NAME=VALUE, e.g. observed=\'{"cases": "incidence"}\' population=1000')] = None,
+                       version: Annotated[str | None, typer.Option()] = None,
+                       seed: Annotated[int, typer.Option()] = 0,
+                       time_limit: Annotated[float, typer.Option()] = 900.0,
+                       name: Annotated[str, typer.Option()] = "",
+                       as_json: Annotated[bool, typer.Option("--json")] = False,
+                       data_dir: DataDir = None) -> None:
+    """Calibration (D22): fit a reference system, a candidate or a UNDE epidemic model to a time series."""
+    from .schemas import DatasetRef, DiscoveryConfiguration, DiscoveryObjective
+
+    opts = {**_parse_options(option), "model": model}
+    if network is not None:
+        opts["network"] = network
+    cfg = DiscoveryConfiguration(
+        engine_id="D22", dataset=DatasetRef(dataset_id=dataset_id, version=version or ""),
+        objective=DiscoveryObjective(task="calibration", time_column=time_column),
+        seed=seed, time_limit_s=time_limit, options=opts)
+    _run_config(cfg, name, data_dir, as_json)
+
+
+@app.command("arena")
+def arena(dataset_id: str,
+          target: Annotated[str, typer.Option(help="the observed column every contestant predicts")],
+          time_column: Annotated[str | None, typer.Option()] = None,
+          contestant: Annotated[list[str] | None, typer.Option(
+              "--contestant", help="repeatable: d11, d12, reference:km-sir, reference:km-seir, unde:PM-003, "
+                                   "unde:PM-005, candidate:<id> (default: d11, d12, reference:km-sir, "
+                                   "unde:PM-003)")] = None,
+          split: Annotated[float, typer.Option(help="fraction of observation times in the fitting block")] = 0.75,
+          calibration: Annotated[str, typer.Option(help="JSON object of D22 options for the calibrated "
+                                                        "contestants")] = "{}",
+          version: Annotated[str | None, typer.Option()] = None,
+          seed: Annotated[int, typer.Option()] = 0,
+          time_limit: Annotated[float, typer.Option()] = 1800.0,
+          name: Annotated[str, typer.Option()] = "",
+          as_json: Annotated[bool, typer.Option("--json")] = False,
+          data_dir: DataDir = None) -> None:
+    """Model arena (D27): fit several models on one blocked split and rank them by held-out RMSE."""
+    from .schemas import DatasetRef, DiscoveryConfiguration, DiscoveryObjective
+
+    try:
+        cal = json.loads(calibration)
+    except json.JSONDecodeError as e:
+        _fail(f"--calibration is not JSON: {e}")
+    opts: dict[str, object] = {"split": split, "calibration": cal}
+    if contestant:
+        opts["contestants"] = list(contestant)
+    cfg = DiscoveryConfiguration(
+        engine_id="D27", dataset=DatasetRef(dataset_id=dataset_id, version=version or ""),
+        objective=DiscoveryObjective(task="model-selection", time_column=time_column, target=target),
+        seed=seed, time_limit_s=time_limit, options=opts)
+    _run_config(cfg, name, data_dir, as_json)
+
+
+# -------------------------------------------------------------- experiments
+@experiments_app.command("list")
+def experiments_list(data_dir: DataDir = None) -> None:
+    """List experiments, newest first."""
+    from .experiments import ExperimentStore
+
+    for e in ExperimentStore(_root(data_dir)).list():
+        typer.echo(f"{e.id}  {e.status:10s} {e.configuration.engine_id}  {e.configuration.dataset.dataset_id}  "
+                   f"{e.name}")
+
+
+@experiments_app.command("show")
+def experiments_show(exp_id: str, data_dir: DataDir = None) -> None:
+    """Show an experiment record and its result as JSON."""
+    from .experiments import ExperimentStore, TamperedError
+    from .reports import render_json
+
+    store = ExperimentStore(_root(data_dir))
+    try:
+        exp = store.get(exp_id)
+        result = store.result(exp_id) if exp.status == "succeeded" else None
+    except (KeyError, ValueError, TamperedError) as e:
+        _fail(str(e))
+    typer.echo(json.dumps(render_json(exp, result), indent=2))
+
+
+@experiments_app.command("rerun")
+def experiments_rerun(exp_id: str, data_dir: DataDir = None) -> None:
+    """Run an experiment's configuration again and compare the two results."""
+    from .experiments import ExperimentStore
+
+    store = ExperimentStore(_root(data_dir))
+    try:
+        new, comparison = store.rerun(exp_id)
+    except (KeyError, ValueError) as e:
+        _fail(str(e))
+    typer.echo(f"new experiment {new.id}: {new.status}")
+    typer.echo(json.dumps(comparison, indent=2, default=str))
+
+
+@experiments_app.command("export")
+def experiments_export(exp_id: str, output: Annotated[Path, typer.Option("--output", "-o")],
+                       data_dir: DataDir = None) -> None:
+    """Write an experiment and its result to a JSON file."""
+    from .experiments import ExperimentStore
+    from .reports import render_json
+    from .storage import atomic_write_json
+
+    store = ExperimentStore(_root(data_dir))
+    try:
+        exp = store.get(exp_id)
+        result = store.result(exp_id) if exp.status == "succeeded" else None
+    except (KeyError, ValueError) as e:
+        _fail(str(e))
+    digest = atomic_write_json(output, render_json(exp, result))
+    typer.echo(f"wrote {output} (sha256 {digest[:12]})")
+
+
+# ------------------------------------------------------------------- report
+@app.command("report")
+def report(exp_id: str, format: Annotated[str, typer.Option()] = "md",
+           output: Annotated[Path | None, typer.Option("--output", "-o")] = None,
+           data_dir: DataDir = None) -> None:
+    """Render an experiment report as Markdown, HTML or JSON."""
+    from .experiments import ExperimentStore, TamperedError
+    from .reports import render_html, render_json, render_markdown
+    from .storage import atomic_write_bytes
+
+    store = ExperimentStore(_root(data_dir))
+    try:
+        exp = store.get(exp_id)
+        result = store.result(exp_id) if exp.status == "succeeded" else None
+    except (KeyError, ValueError, TamperedError) as e:
+        _fail(str(e))
+    if format == "md":
+        text = render_markdown(exp, result)
+    elif format == "html":
+        text = render_html(exp, result)
+    elif format == "json":
+        text = json.dumps(render_json(exp, result), indent=2)
+    else:
+        _fail("--format must be md, html or json")
+    if output is None:
+        typer.echo(text)
+    else:
+        atomic_write_bytes(output, text.encode())
+        typer.echo(f"wrote {output}")
+
+
+# -------------------------------------------------------------------- bench
+@app.command("bench")
+def bench(quick: Annotated[bool, typer.Option(help="Fewer cases and smaller searches.")] = False,
+          dynamics: Annotated[bool, typer.Option("--dynamics", help="Run the D12 system-identification "
+                                                                    "benchmark.")] = False,
+          network: Annotated[bool, typer.Option("--network", help="Run the D14/D15 network-discovery "
+                                                                  "benchmark.")] = False,
+          symbolic: Annotated[bool, typer.Option("--symbolic/--no-symbolic", help="Run the D11 symbolic-"
+                                                                                  "regression benchmark.")] = True,
+          fingerprint: Annotated[bool, typer.Option("--fingerprint", help="Run the structure-fingerprint "
+                                                                          "benchmark (WP-S1).")] = False,
+          generators: Annotated[bool, typer.Option("--generators", help="Run the generator-fitting recovery "
+                                                                        "benchmark (WP-S2).")] = False,
+          structure: Annotated[bool, typer.Option("--structure", help="Run the D16 structure model-selection "
+                                                                      "benchmark (WP-S3).")] = False,
+          jobs: Annotated[int, typer.Option(help="Cases run at once by the --structure benchmark.")] = 1,
+          output: Annotated[Path | None, typer.Option("--output", "-o",
+                                                      help="Write the Markdown tables here.")] = None) -> None:
+    """Benchmark the discovery engines on problems with known answers."""
+    from .experiments import provenance
+
+    def say(m: str) -> None:
+        typer.echo(m, err=True)
+
+    prov = provenance()
+    flags = " ".join(f for f, on in (("--quick", quick), ("--dynamics", dynamics), ("--network", network),
+                                     ("--fingerprint", fingerprint), ("--generators", generators),
+                                     ("--structure", structure),
+                                     ("--no-symbolic", not symbolic)) if on)
+    md = ("# Discovery benchmarks\n\n"
+          f"Generated by `usde bench{' ' + flags if flags else ''}` on {prov.created[:10]} "
+          f"(git commit `{(prov.git_commit or 'unknown')[:12]}`, Python {prov.python}, {prov.platform}). "
+          "Every number below comes from that run; nothing is typed by hand. Cases that were not "
+          "recovered are listed like the others.\n\n")
+    if symbolic:
+        from .benchmarks import symbolic_recovery
+
+        md += "## Symbolic regression (D11)\n\n" + symbolic_recovery.to_markdown(symbolic_recovery.run(quick=quick))
+    if dynamics:
+        from .benchmarks import dynamics_recovery
+
+        rows = dynamics_recovery.run(quick=quick, progress=say)
+        md += ("\n## System identification (D12)\n\n"
+               + (dynamics_recovery.__doc__ or "").split("\n\n", 1)[1].split("Run ``python")[0]
+               + dynamics_recovery.to_markdown(rows))
+    if network:
+        from .benchmarks import network_recovery
+
+        nrows = network_recovery.run(quick=quick, progress=say)
+        md += ("\n## Network discovery (D14, D15)\n\n"
+               + (network_recovery.__doc__ or "").split("\n\n", 1)[1].split("Run ``python")[0]
+               + network_recovery.to_markdown(nrows))
+    if fingerprint:
+        from .benchmarks import fingerprint as fingerprint_bench
+
+        frows = fingerprint_bench.run(quick=quick, progress=say)
+        md += ("\n## Structure fingerprint (WP-S1)\n\n"
+               + (fingerprint_bench.__doc__ or "").split("\n\n", 1)[1].split("Run ``python")[0]
+               + fingerprint_bench.to_markdown(frows))
+    if generators:
+        from .benchmarks import generators as generators_bench
+
+        grows = generators_bench.run(quick=quick, progress=say)
+        md += ("\n## Generator fitting (WP-S2)\n\n"
+               + (generators_bench.__doc__ or "").split("\n\n", 1)[1].split("Run ``python")[0]
+               + generators_bench.to_markdown(grows))
+    if structure:
+        from .benchmarks import structure as structure_bench
+
+        srows = structure_bench.run(quick=quick, jobs=jobs, progress=say)
+        md += ("\n## Structure model selection (WP-S3, D16)\n\n"
+               + (structure_bench.__doc__ or "").split("\n\n", 1)[1].split("Run ``python")[0]
+               + structure_bench.to_markdown(srows))
+    if output is not None:
+        from .storage import atomic_write_bytes
+
+        atomic_write_bytes(output, md.encode())
+        typer.echo(f"wrote {output}")
+    else:
+        typer.echo(md)
+
+
+# ---------------------------------------------------------------- synthetic
+@synthetic_app.command("systems")
+def synthetic_systems() -> None:
+    """List the systems the factory can simulate."""
+    from .reference import SYSTEMS
+    from .synthetic.generator import UNDE_SYSTEMS
+
+    for s in SYSTEMS.values():
+        typer.echo(f"{s.id:18s} USDE reference system ({s.kind}): {s.name}")
+    for k in UNDE_SYSTEMS:
+        typer.echo(f"{k:18s} simulated by UNDE")
+
+
+@synthetic_app.command("generate")
+def synthetic_generate(
+        system: Annotated[str, typer.Option(help="see `usde synthetic systems`")],
+        dataset_id: Annotated[str, typer.Option("--id", help="id of the new dataset")],
+        param: Annotated[list[str] | None, typer.Option("--param", help="NAME=VALUE, repeatable")] = None,
+        n_samples: Annotated[int, typer.Option()] = 201,
+        t_end: Annotated[float | None, typer.Option()] = None,
+        noise: Annotated[float, typer.Option(help="noise sd as a fraction of each column's sd")] = 0.0,
+        noise_kind: Annotated[str, typer.Option(help="additive or multiplicative")] = "additive",
+        irregular: Annotated[bool, typer.Option(help="sample at random times")] = False,
+        missing: Annotated[float, typer.Option(help="fraction of values removed")] = 0.0,
+        observe: Annotated[list[str] | None, typer.Option("--observe", help="keep only these states")] = None,
+        graph: Annotated[str | None, typer.Option(help="UNDE generator: ring, complete, erdos_renyi, "
+                                                       "barabasi_albert, watts_strogatz, random_regular")] = None,
+        nodes: Annotated[int, typer.Option()] = 30,
+        graph_arg: Annotated[list[str] | None, typer.Option("--graph-arg", help="NAME=VALUE, repeatable")] = None,
+        seed: Annotated[int, typer.Option()] = 0,
+        data_dir: DataDir = None) -> None:
+    """Simulate a system, degrade it as asked, store it as a dataset; the ground truth goes to a manifest."""
+    from .synthetic import GraphRecipe, SyntheticSpec, generate
+
+    def pairs(items: list[str] | None) -> dict[str, float]:
+        out: dict[str, float] = {}
+        for it in items or []:
+            k, sep, v = it.partition("=")
+            if not sep:
+                _fail(f"expected NAME=VALUE, got {it!r}")
+            try:
+                out[k.strip()] = float(v)
+            except ValueError:
+                _fail(f"{it!r}: value must be a number")
+        return out
+
+    try:
+        spec = SyntheticSpec(system=system, params=pairs(param), n_samples=n_samples, t_end=t_end, noise=noise,
+                             noise_kind=noise_kind, irregular=irregular, missing=missing,
+                             observe=list(observe) if observe else None, seed=seed,
+                             graph=GraphRecipe(generator=graph, n=nodes, args=pairs(graph_arg), seed=seed)
+                             if graph else None)
+        ds, man = generate(spec, dataset_id=dataset_id, root=_root(data_dir))
+    except (ValueError, KeyError, RuntimeError) as e:
+        _fail(str(e))
+    typer.echo(f"{ds.id} version {man.dataset_version[:12]}: columns t, {', '.join(man.observed)}")
+    if man.graph_dataset:
+        typer.echo(f"graph stored as dataset {man.graph_dataset}")
+    typer.echo("ground truth kept in a separate manifest (not read by discovery engines)")
+
+
+# --------------------------------------------------------------- candidates
+def _kv(items: list[str] | None) -> dict[str, float]:
+    out: dict[str, float] = {}
+    for it in items or []:
+        k, sep, v = it.partition("=")
+        if not sep:
+            _fail(f"expected NAME=VALUE, got {it!r}")
+        try:
+            out[k.strip()] = float(v)
+        except ValueError:
+            _fail(f"{it!r}: value must be a number")
+    return out
+
+
+@candidates_app.command("list")
+def candidates_list(data_dir: DataDir = None) -> None:
+    """List stored candidates, newest first."""
+    from .candidates import CANDIDATE_LABEL, CandidateStore
+
+    for c in CandidateStore(_root(data_dir)).list():
+        typer.echo(f"{c.id}  {c.kind:12s} {c.name}  [{CANDIDATE_LABEL}]")
+
+
+@candidates_app.command("show")
+def candidates_show(cand_id: str, data_dir: DataDir = None) -> None:
+    """Show a candidate: its equations, parameters and source."""
+    from .candidates import CandidateNotFound, CandidateStore
+
+    try:
+        c = CandidateStore(_root(data_dir)).get(cand_id)
+    except (CandidateNotFound, ValueError) as e:
+        _fail(f"no candidate {e}")
+    typer.echo(f"{c.id}: {c.name}\nstatus: {c.label}\nkind: {c.kind}")
+    for k, v in c.describe().items():
+        typer.echo(f"  {k} = {v}")
+    for p in c.parameters:
+        typer.echo(f"  parameter {p.name} = {p.value}" + (f" [{p.low}, {p.high}]" if p.low is not None else ""))
+    if c.source_experiment:
+        typer.echo(f"source: experiment {c.source_experiment}")
+
+
+@candidates_app.command("add")
+def candidates_add(experiment_id: str, candidate: Annotated[str | None, typer.Option()] = None,
+                   name: Annotated[str, typer.Option()] = "", data_dir: DataDir = None) -> None:
+    """Store a candidate from an experiment (default: its recommended equation)."""
+    from .candidates import CandidateNotFound, CandidateStore
+    from .experiments import ExperimentNotFound, ExperimentStore
+
+    root = _root(data_dir)
+    try:
+        c = CandidateStore(root).from_experiment(ExperimentStore(root), experiment_id, candidate, name)
+    except (CandidateNotFound, ExperimentNotFound, ValueError) as e:
+        _fail(str(e))
+    typer.echo(f"{c.id}: {c.name} [{c.label}]")
+
+
+@candidates_app.command("simulate")
+def candidates_simulate(cand_id: str, t_end: Annotated[float, typer.Option()] = 10.0,
+                        n_points: Annotated[int, typer.Option()] = 201,
+                        y0: Annotated[list[str] | None, typer.Option("--y0", help="STATE=VALUE")] = None,
+                        param: Annotated[list[str] | None, typer.Option("--param", help="NAME=VALUE")] = None,
+                        graph_dataset: Annotated[str | None, typer.Option()] = None,
+                        seed: Annotated[int, typer.Option(help="graph-generator candidates: seed of the graph")] = 0,
+                        output: Annotated[Path | None, typer.Option("--output", "-o", help="CSV file")] = None,
+                        data_dir: DataDir = None) -> None:
+    """Simulate an ode or network-ode candidate (the right-hand side is evaluated as a tree, never as code),
+    or build one graph from a graph-generator candidate and print its patterns as JSON."""
+    import numpy as np
+
+    from .candidates import CandidateNotFound, CandidateStore
+    from .datasets import DatasetStore
+    from .simulation.candidate import simulate_candidate
+    from .synthetic.generator import to_csv
+
+    root = _root(data_dir)
+    try:
+        c = CandidateStore(root).get(cand_id)
+        graph = DatasetStore(root / "datasets").load(graph_dataset).graph if graph_dataset else None
+        if c.kind == "algebraic":
+            _fail("an algebraic candidate is evaluated, not simulated: use the API or the Discover page")
+        if c.kind == "graph-generator":
+            from .simulation.candidate import simulate_generator
+
+            typer.echo(json.dumps(simulate_generator(c, seed=seed), indent=2))
+            return
+        tr = simulate_candidate(c, np.linspace(0.0, t_end, n_points), y0=_kv(y0), params=_kv(param), graph=graph)
+    except (CandidateNotFound, ValueError, KeyError) as e:
+        _fail(str(e))
+    cols: dict[str, np.ndarray] = {}
+    for k, v in tr.series.items():
+        if v.ndim == 1:
+            cols[k] = v
+        else:
+            for j in range(v.shape[1]):
+                cols[f"{k}_{j}"] = v[:, j]
+    data = to_csv(tr.t, cols)
+    if output is None:
+        typer.echo(data.decode(), nl=False)
+    else:
+        from .storage import atomic_write_bytes
+
+        atomic_write_bytes(output, data)
+        typer.echo(f"wrote {output} ({'ok' if tr.success else 'integration failed: ' + tr.message})")
+
+
+if __name__ == "__main__":  # pragma: no cover
+    app()
+
+
+@demo_app.command("empirical")
+def demo_empirical(output: Annotated[Path, typer.Option("--output", "-o", help="Write the Markdown report here.")]
+                   = Path("docs/EMPIRICAL_DEMO.md")) -> None:
+    """D11, D12, D22 and the arena on one COVID-19 wave (CDC, Washington State, public domain)."""
+    from .benchmarks.empirical import main
+
+    main(output, progress=lambda m: typer.echo(m, err=True))
+    typer.echo(f"wrote {output}", err=True)

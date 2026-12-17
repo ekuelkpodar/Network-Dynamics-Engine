@@ -1,0 +1,274 @@
+# Network discovery (D14, D15, and what is not built)
+
+USDE treats dynamics on networks as `dx_i/dt = f(x_i) + sum_j w_ij g(x_i, x_j)`: a node
+term `f` and a pairwise coupling term `g`, summed over the neighbours `j` of node `i`
+with weights `w_ij` (the convention of `usde.simulation.ode.network_rhs` and of candidate
+models of kind `network-ode`, see `docs/CANDIDATE_MODELS.md`). Depending on what is
+known, five tasks arise. This document maps each onto an engine and says what is built.
+
+Code: `src/usde/discovery/network/` (`common.py` shared data and graph handling,
+`dynamics.py` D14, `reconstruction.py` D15, `nd2.py` the ND2 adapter interface).
+Benchmark: `src/usde/benchmarks/network_recovery.py`. Benchmark numbers are not written
+in this document; they are produced by running `usde bench --network` (or
+`python -m usde.benchmarks.network_recovery [--quick]`).
+
+| # | Network | Dynamics | Engine | Status |
+|---|---|---|---|---|
+| 1 | known | known form, unknown parameters | D22 model calibration (WP4) | built in WP4, not here |
+| 2 | known | unknown `f`, `g` | **D14** network dynamics discovery | implemented |
+| 3 | unknown | known form | **D15** network reconstruction | implemented |
+| 4 | unknown | unknown | ND2-style foundation model (D35); joint sparse regression | proposed; adapter interface only |
+| 5 | partly observed (hidden nodes) | any | D20 hidden-node inference | proposed |
+
+## Data layout (D14 and D15)
+
+- One table with a numeric time column and one column per node and state, named
+  `<state>_<node>`: `x_0, x_1, ...` or `theta_0, ...` (the layout `usde.synthetic`
+  produces). The name is split at its last underscore. Every state needs columns for
+  the same nodes. Nodes are ordered numerically when all labels are integers.
+- **Several trajectories** (runs from different initial states) may be stacked in one
+  table with a column naming the run (option `trajectory_column`); time restarts in
+  each run. Derivatives are estimated within a run, never across two. Without that
+  option, repeated time values are refused.
+- Rows with a missing value are dropped (warning `rows-dropped`).
+- At most `max_nodes` nodes (default 200, at most 2000), because each D15 node
+  regression has `n - 1` candidate columns and D14 pools `n_nodes x n_samples` rows.
+
+## Task 2: D14 network dynamics discovery (known network, unknown `f` and `g`)
+
+**Input.** Node time series (the dataset) and the known graph: option `graph_dataset`
+(the id of a stored graph dataset, for example the `<id>-graph` edge list the synthetic
+factory writes; optional `graph_dataset_version`) or option `edges` (inline
+`[[source, target], ...]` or `[[source, target, weight], ...]`, undirected unless
+`directed: true`). Graph node labels are matched to the node part of the column names
+**as text**, so the graph's own node order does not matter. A stored graph dataset is
+resolved through the dataset store at the USDE data root (`USDE_DATA_DIR`), the same
+store experiments use by default; a program may pass another store
+(`NetworkDynamicsEngine(datasets=store)`) or a graph directly
+(`NetworkDynamicsEngine(graph=...)`). Row `i` of the graph lists the nodes acting on `i`
+(neighbours if undirected; in-neighbours if directed).
+
+**Library.** Node terms: a constant (option `node_library` may drop it) and the
+monomials of the node's own states up to `node_degree` (1 to 3, default 2), optionally
+`sin` and `cos` of each state (`fourier`). Coupling terms: by default, for every state
+`s`, `s_j - s_i`, `s_j`, `s_i*s_j`, `sin(s_j - s_i)`, `s_j**2`; or the user's
+`coupling_terms` (parsed with the safe parser over `<s>_i`, `<s>_j`). Each coupling
+column at node `i` is `sum_j w_ij g_k(x_i, x_j)`. A coupling term that does not depend on
+the neighbour (`x_i` alone) is refused: summed over neighbours it is `degree_i * x_i`, a
+node term scaled by the degree.
+
+**Per-node constants.** `node_intercepts: "per-node"` replaces the shared constant by one
+free constant per node (Kuramoto natural frequencies `omega_i` differ per node). They
+are projected out of the regression (each node's rows are centred, Frisch-Waugh-Lovell)
+and recovered as each node's mean residual; in the candidate model they are one
+parameter with a value per node (in the series' node order).
+
+**Fitting and ranking** reuse D12 (`usde.discovery.dynamics.builtin` and the D12
+recommendation rule): rows of all nodes and training times are pooled, the D12 STLSQ
+threshold path and best-subset refinement give candidate systems, each candidate is
+simulated forward on the known graph with `network_rhs` over the validation block
+(blocked 60/20/20 split within each trajectory), the Pareto front is taken over
+(validation error, active terms) and the recommendation is the simplest front member
+within the D12 tolerance of the best error. The test block is scored once. The ranking
+rule text is in `RANKING_RULE` and in every result.
+
+**Output.** `details["candidate_model"]`: a `CandidateModel` of kind `network-ode`
+(`node_terms`, `coupling_terms`, `parameters`; evidence status `candidate`, never a
+verified UNDE model). Also `recommended_terms` (per state, node and coupling term
+labels with coefficients), `per_node_constants`, `pareto`, `systems`, `all_systems`,
+`graph` (source, matching facts), `library`, `derivative`, `noise_ratio`,
+`validation`, `test`. One `CandidateEquation` per state and front system (display form;
+`lhs` is `d<s>_i/dt`, the coupling part is summed over `j`).
+
+**Warnings.** `non-identifiable` (nearly collinear library, from D12's check),
+`partial-observation` (graph nodes without a time series: their influence is missing
+from the sums; or a poor forward simulation), `isolated-nodes`, `few-nodes`,
+`few-samples-per-term`, `high-noise`, `uninformative-validation` (the network has
+settled, for example reached consensus, before the validation block, so holding the
+state constant is as good as any candidate), `derivative`, `rows-dropped`.
+
+**Assumptions.** The graph is correct and complete; `f` and `g` are shared by all nodes
+(apart from per-node constants); coupling is additive and pairwise; the true terms are
+in the library; derivatives can be estimated from the sampling.
+
+## Task 3: D15 network reconstruction (unknown network, known dynamics form)
+
+**Input.** Node time series, and the dynamics form as expressions: option
+`coupling_term` (required, over `<s>_i`, `<s>_j` and parameters), `node_term` (optional,
+over the node's own states and parameters), `params` (numbers), `target_state` (when
+there are several states). `fit_node_term: true` gives `f(x_i)` a free coefficient per
+node instead of subtracting it; `node_intercept: true` adds a free constant per node
+(Kuramoto `omega_i`). Parameters that only scale `g` need not be known: they are
+absorbed in the weights.
+
+**Method (ARNI-like per-node sparse regression).** For each node `i`: estimate
+`dx_i/dt`, subtract `f(x_i)` (or fit it), project out the free per-node columns, and
+regress on the `n - 1` candidate columns `g(x_i, x_j)`, `j != i`.
+
+- **Score** of pair `j -> i`: from the all-candidates least-squares fit, sequential
+  thresholding is run at a geometric grid of thresholds (`GRID_SIZE` values spanning
+  `GRID_SPAN` up to the largest weight magnitude of the run); the score is the largest
+  grid threshold at which the pair is still selected (its survival threshold; pairs
+  never selected score their all-candidates magnitude, below the grid). It is in weight
+  units and independent of the decision threshold, so it ranks pairs for
+  precision-recall curves.
+- **Decision.** `threshold: "auto"` (default) is Otsu's two-class split of all pooled
+  scores; or a number. Each node is fitted by sequential thresholding (STLSQ) at that
+  threshold. With `symmetrise: true` the two directions are averaged and undirected
+  pairs are kept when the averaged score reaches the threshold.
+- A greedy forward selection with a BIC stopping rule (ARNI's search) was tried during
+  development and dropped: on nearly collinear columns it entered wrong columns first.
+
+**Output.** Inferred edges are **not observed edges**. Each is an `InferredEdge`
+(`usde.schemas`): `source`, `target`, `score`, `weight`, `directed`,
+`evidence_status = "inferred"` (the only value the schema allows), `method`,
+`assumptions`. They are in `details["inferred_edges"]` (sorted by score) with
+`details["threshold"]`, `threshold_rule`, `assumptions`, `method`, `score_definition`,
+`candidate_scores` (`[source, target, score]` for every ordered pair, or every
+unordered pair when symmetrised), `node_fit` (per node R² and selected count),
+`node_intercepts` / `node_term_coefficients`, `noise_ratio`, `evidence_status`,
+`observed_graph`. D15 reads no graph and writes none: no dataset is created or changed
+(a test checks this), and `candidates` is empty (D15 produces no candidate model).
+
+**Assumptions** (copied into every inferred edge): the dynamics form and parameters as
+given; every node acting on the observed nodes is observed; coupling is additive and
+pairwise; noise small relative to the signal (the estimated ratio is recorded).
+
+**Warnings.** `inferred-not-observed` (always), `partial-observation` (always, as a
+reminder of the full-observation assumption), `non-identifiable` (median condition
+number of the candidate columns above `COND_LIMIT`), `few-samples`, `high-noise`,
+`poor-fit` (the selected couplings explain little: the form, the parameters or full
+observation may be wrong), `derivative`, `rows-dropped`.
+
+**Identifiability.** A single trajectory of a **linear** network such as graph
+diffusion does not identify its links: the trajectory stays in a subspace spanned by a
+few eigenmodes, so the candidate columns are exactly or nearly collinear (a test checks
+that D15 flags this with `non-identifiable`). Several runs from different initial
+states (option `trajectory_column`) make the columns independent. Nonlinear coupling
+(Kuramoto) is more informative per trajectory, but nodes that synchronise early also
+give nearly collinear columns. The benchmark therefore uses several runs for both
+systems.
+
+## Task 1: known network and known dynamics
+
+Calibration of the parameters of a known model on a known graph is D22 (WP4,
+`src/usde/inference/`), not part of this package. A D14 candidate model can be handed
+to it like any other `network-ode` candidate.
+
+## Task 4: unknown network and unknown dynamics (proposed)
+
+Two routes, neither built:
+
+- **ND2-style foundation model (D35).** A pretrained transformer reading node series
+  and proposing both links and symbolic terms. `nd2.py` defines the adapter
+  **interface only**: `ND2Adapter(checkpoint_path=None)`, `available() -> (bool, reason)`,
+  `status() -> BackendRun`, `load(checkpoint_path)`, `infer(t, x, states, node_ids) ->
+  ND2Output(edges: list[InferredEdge], node_terms, coupling_terms, notes)` with `x` of
+  shape `(n_times, n_states, n_nodes)`. Terms are returned as text for the safe parser,
+  never executed. The checkpoint is taken from `USDE_ND2_CHECKPOINT` or D14 option
+  `nd2_checkpoint`; **nothing is ever downloaded** (the owner must approve any
+  checkpoint download). Until an implementation is integrated, `available()` returns
+  `False` with the reason (no checkpoint configured, the file does not exist, or no
+  integrated inference code), D14 reports backend `nd2` with status `unavailable` when
+  asked for it, and asking for `nd2` alone is refused.
+- **Joint sparse regression (research track).** Alternate D15 (edges given candidate
+  terms) and D14 (terms given candidate edges), or regress on the product library of
+  candidate terms and candidate pairs. The library grows with `n^2` times the number of
+  terms, and identifiability needs several runs; not started.
+
+## Task 5: hidden nodes and partial observation (proposed)
+
+D20 hidden-node inference is not built. Both engines assume full observation and say
+so: D14 warns `partial-observation` when graph nodes have no time series (their
+influence is missing from the coupling sums) and when the forward simulation is poor;
+D15 lists full observation among every edge's assumptions, because an unobserved
+node's influence is attributed to observed nodes that correlate with it (spurious
+edges).
+
+## Structure fingerprint (WP-S1)
+
+Before any structure model is proposed, a graph's structure is summarised as a set of
+tested patterns: `usde.structure.compute_fingerprint` (USDE decision D-21). It covers:
+
+* a degree-tail test: the power law against lognormal, exponential and truncated power
+  law, with a stated verdict rule;
+* triad and graphlet significance profiles against seeded degree-preserving nulls;
+* the NetLSD heat trace;
+* the spectral radius, spectral gap and algebraic connectivity;
+* the clustering spectrum C(k), assortativity, k-cores and the normalised rich club;
+* sampled shortest paths;
+* Louvain modularity.
+
+`fingerprint_distance` compares two fingerprints, with each pattern scaled by the spread
+of an ensemble. The fingerprint proposes no model; structure model selection (D16,
+below) uses it. Use it from the command line with
+`usde dataset fingerprint ID`, or over HTTP with
+`GET /api/usde/datasets/{id}/fingerprint`.
+
+## Generator fits and ensembles (WP-S2)
+
+`usde.structure.generators.fit_generator` (USDE decision D-22) estimates the arguments of
+a generator from an observed graph, with a seeded parametric bootstrap. The generators are
+Erdős–Rényi, Barabási–Albert, Watts–Strogatz, random regular, a power-law configuration
+model, a stochastic block model with K chosen by ICL, and directed random graphs.
+`generator_ensemble` simulates graphs from a fit and places the observed fingerprint among
+theirs, giving per-pattern percentiles, 2.5–97.5 % bands and a distance. Fits are
+candidates. Choosing between generators is D16 (below). Use it from the command line with
+`usde dataset fit-generators ID --ensemble 30`, or over HTTP with
+`GET /api/usde/datasets/{id}/generator-fits`.
+
+## Structure model selection (D16, WP-S3)
+
+D16 (USDE decision D-23) asks which generator could have produced an observed network.
+
+1. It fits every generator that applies and simulates 30 graphs from each fit.
+2. It checks every fingerprint pattern of the observed graph against the ensemble's
+   2.5–97.5 % band. A generator is *accepted* when its failed patterns are no more than a
+   binomial count allows.
+3. The recommendation is the accepted generator with the fewest free parameters whose
+   distance is within 5 % of the best. When none is accepted there is no recommendation
+   (warning `no-generator-accepted`).
+4. An ABC random forest (Pudlo et al. 2016) gives a second opinion, with a posterior
+   probability. It never overrides the recommendation; a different choice raises
+   `methods-disagree`.
+5. A graph-tool nested SBM is reported when graph-tool is installed (it is not, by
+   default).
+
+The accepted generators become `graph-generator` candidate models, which can be stored
+(`usde candidates add EXPERIMENT`) and simulated (`usde candidates simulate ID --seed 3`,
+which builds one graph and prints its patterns). Run it with
+`usde discover structure ID`, or as a job with task `structure-selection`. At 500 nodes a
+run takes about 1–6 minutes; the ABC reference table is cached under the data root and
+reused. The benchmark is in [BENCHMARKS_DISCOVERY.md](BENCHMARKS_DISCOVERY.md).
+
+## Evidence statuses
+
+- D14: candidate models and equations have `evidence_status = "candidate"` (as D11 and
+  D12); they are never added to UNDE.
+- D15: edges have `evidence_status = "inferred"`; observed edges live only in graph
+  datasets, which D15 never writes. The two are never mixed.
+
+## Benchmarks
+
+`usde.benchmarks.network_recovery` (`cases`, `make_data`, `run_case`, `run`, `summary`,
+`to_markdown`, `average_precision`, `edge_metrics`, `score_d14`, `score_d15`) runs
+both engines on data from the synthetic factory: reference system `graph-diffusion`
+(several runs from independent starts) and UNDE PM-058 Kuramoto (`unde-kuramoto`,
+several runs with the same natural frequencies), on seeded Erdős–Rényi and
+Barabási–Albert graphs, noise-free and with 1 % noise, seeds 0 to 2; quick mode runs
+one small noise-free case per system. D15 is scored by precision, recall and F1 at the
+engine's threshold and by PR-AUC (average precision over all ordered pairs, computed
+with NumPy; ties count as one step); D14 by exact recovery of the node and coupling
+term sets, the relative coefficient error, and for Kuramoto the error of the per-node
+constants. The ground truth is read from the synthetic manifests by the benchmark only;
+the engines never import `usde.synthetic` (a test checks this).
+
+## Limitations
+
+- Coupling must be additive and pairwise; higher-order and time-varying links are D18
+  and D17 (proposed).
+- D14 takes the graph as correct; D15 takes the dynamics form as correct.
+- Derivative estimates bias coefficients and weights when sampling is coarse or noise
+  high.
+- D15 cost grows as `n^2` per node (all pairs); D14 forward simulation of every
+  candidate on the graph dominates its run time.

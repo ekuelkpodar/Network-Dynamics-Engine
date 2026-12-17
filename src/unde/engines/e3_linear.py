@@ -3,7 +3,8 @@
 Executes :class:`~unde.spec.LinearRule` specs with sparse matrices:
 
 * ``iterate``  x(n+1) = gain * M x(n) + source_gain * x(0)
-* ``flow``     dx/dt = -rate * M x, advanced with the action of the matrix exponential
+* ``flow``     dx/dt = -rate * M x (or +rate * M x), advanced with the action of the
+  matrix exponential
 * ``walker``   a sampled walker trajectory (a Numba kernel)
 """
 
@@ -23,11 +24,21 @@ from ..spec import LinearRule, ModelSpec
 from ..substrates import metrics
 from ..substrates.static import StaticGraph
 from .base import STOP_REASONS, BatchOutput, Compiled, check_nodes
+from .e3_arcs import (
+    arc_iterate,
+    arc_operators,
+    check_no_return,
+    walk_no_return,
+    walk_no_return_batch,
+)
 from .rng import randint, seed_state, uniform
+from .walk_weights import require_simple, reweighted
 
 _CHOICE = {"random-walk": "T-left", "row": "W-row", "symmetric": "W-sym"}
 #: iteration stops when the L1 change of one step falls below TOL * max(1, |x|_1)
 TOL = 1e-13
+#: a growing flow is refused when exp(rate * time * |M|) could exceed exp(this)
+_MAX_EXPONENT = 700.0
 
 
 def build_operator(graph: StaticGraph, name: str) -> sp.csr_array:
@@ -46,7 +57,43 @@ def build_operator(graph: StaticGraph, name: str) -> sp.csr_array:
         return sp.csr_array(d @ graph.to_scipy() @ d)
     if name == "L-left":
         return sp.csr_array(metrics.laplacian(graph).T)
+    if name == "A-left":
+        return sp.csr_array(graph.to_scipy().T)
     raise KeyError(f"unknown operator {name!r}")
+
+
+def holdings_operator(graph: StaticGraph, leverage: Any, impact: Any) -> tuple[sp.csr_array, sp.csr_array]:
+    """The matrices of the ``holdings`` operator (see :class:`~unde.spec.LinearRule`).
+
+    Returns ``(step, start)``.  With H the weighted adjacency matrix (H[i, k]
+    the amount holder i has of k), a the out-strengths and W = diag(1/a) H the
+    holders' portfolio weights, ``step = (I + W) diag(impact) H^T diag(leverage)``
+    and ``start = I + W``.  ``leverage`` is read at the holders and ``impact``
+    at the things held; each is one number or one number per node.
+    """
+    n = graph.n_nodes
+    if not graph.directed:
+        raise ValueError("a holdings network needs directed links, from each holder to what it holds")
+    h = sp.csr_array(graph.to_scipy().astype(np.float64))
+    if h.nnz and h.data.min() < 0:
+        raise ValueError("amounts held (link weights) must not be negative")
+    out = np.asarray(h.sum(axis=1), np.float64).ravel()
+    held = np.asarray(h.sum(axis=0), np.float64).ravel()
+    if np.any((out > 0) & (held > 0)):
+        raise ValueError("a node of a holdings network either holds or is held, not both")
+    vectors = []
+    for name, value in (("leverage", leverage), ("price impact", impact)):
+        arr = np.asarray(value, np.float64)
+        if arr.ndim == 0:
+            arr = np.full(n, float(arr))
+        elif arr.shape != (n,):
+            raise ValueError(f"{name} must be one number or one number per node ({n} nodes, got {arr.size})")
+        vectors.append(arr)
+    inv = np.zeros(n)
+    inv[out > 0] = 1.0 / out[out > 0]
+    start = sp.eye_array(n, format="csr") + sp.diags_array(inv) @ h
+    sold = sp.diags_array(vectors[1]) @ h.T @ sp.diags_array(vectors[0])
+    return sp.csr_array(start @ sold), sp.csr_array(start)
 
 
 def _coefficient(expr: str, params: dict[str, Any]) -> float:
@@ -153,8 +200,32 @@ class LinearOperatorEngine:
         if not isinstance(rule, LinearRule):
             raise TypeError(f"E3 cannot execute rule kind {rule.kind!r}")
         data: dict[str, Any] = {"mode": rule.mode}
+        if rule.simple_graph:
+            require_simple(graph, spec.name)
+        if rule.reweight != "none":
+            # the walk and the operator are those of a derived weighted graph
+            value = float(params[rule.reweight_param]) if rule.reweight_param else None
+            graph_used = reweighted(graph, rule.reweight, value)
+            data["graph"] = graph_used
+        else:
+            graph_used = graph
+        if rule.nonnegative_weights and graph_used.weights is not None and graph_used.weights.min(initial=0.0) < 0:
+            raise ValueError(f"{spec.name}: link weights must not be negative")
+        if rule.no_return:
+            # the walk never goes back along the link just used; its exact
+            # distribution lives on the directed links
+            if rule.operator != "T-left" or rule.mode == "flow" or rule.restart:
+                raise ValueError(f"{spec.name}: a non-backtracking rule is a plain walk in discrete steps")
+            check_no_return(graph_used, spec.name)
+            data["no_return"] = True
+            if rule.mode == "iterate":
+                data["arcs"] = arc_operators(graph_used)
+        if rule.coherent:
+            if rule.mode != "flow" or graph_used.directed:
+                raise ValueError(f"{spec.name}: coherent evolution is a flow on an undirected network")
+            data["coherent"] = True
         if rule.mode == "walker":
-            if np.any(graph.out_degree == 0):
+            if np.any(graph_used.out_degree == 0):
                 raise ValueError("random walk undefined: some nodes have no out-edges")
             data["restart"] = float(params[rule.restart]) if rule.restart else 0.0
         else:
@@ -162,10 +233,29 @@ class LinearOperatorEngine:
             if op == "parameter":
                 assert rule.operator_param is not None
                 op = _CHOICE[str(params[rule.operator_param])]  # type: ignore[assignment]
-            data["M"] = build_operator(graph, op)
+            if op == "holdings":
+                assert rule.leverage is not None and rule.impact is not None
+                data["M"], data["start_map"] = holdings_operator(
+                    graph_used, params[rule.leverage], params[rule.impact])
+            else:
+                data["M"] = build_operator(graph_used, op)
             data["gain"] = _coefficient(rule.gain, params)
             data["source_gain"] = _coefficient(rule.source_gain, params)
-            data["rate"] = float(params[rule.rate]) if rule.rate else 1.0
+            # a flow is dx/dt = -rate * M x; growth reverses the sign
+            data["rate"] = (float(params[rule.rate]) if rule.rate else 1.0) * (-1.0 if rule.growth else 1.0)
+            data["horizon"] = rule.horizon
+            if rule.mode == "flow" and rule.growth and rule.horizon is not None:
+                # the largest factor by which the flow can grow up to its horizon:
+                # exp(rate * horizon * |M|), with the spectral radius for a
+                # symmetric adjacency matrix and the 1-norm otherwise
+                size = (metrics.spectral_radius(graph_used)
+                        if op == "A-left" and not graph_used.directed
+                        else float(abs(data["M"]).sum(axis=0).max()))
+                bound = abs(data["rate"]) * rule.horizon * size
+                if bound > _MAX_EXPONENT:
+                    raise ValueError(
+                        f"{spec.name}: values would grow by up to exp({bound:.0f}) and overflow; "
+                        "lower the rate")
         return Compiled(spec, graph, params, data, rule)
 
     @staticmethod
@@ -213,18 +303,34 @@ class LinearOperatorEngine:
             visits[start] = 1
             first[start] = 0
             st = E3State(compiled, np.zeros(0), np.zeros(0))
-            st.walker = {"rng": rng, "start": start, "pos": start, "visits": visits, "first": first,
-                         "path": [start]}
+            st.walker = {"rng": rng, "start": start, "pos": start, "prev": -1, "visits": visits,
+                         "first": first, "path": [start]}
             return st
         x0 = self._vector(compiled, init, seed)
-        return E3State(compiled, x0.copy(), x0)
+        if "start_map" in compiled.data:
+            x0 = np.asarray(compiled.data["start_map"] @ x0, np.float64)
+        st = E3State(compiled, x0.copy(), x0)
+        if compiled.data.get("coherent"):
+            if np.count_nonzero(x0) != 1 or float(x0.max()) != 1.0:
+                raise ValueError("coherent evolution starts from exactly one node")
+            st.walker["psi"] = x0.astype(np.complex128)
+        return st
+
+    @staticmethod
+    def _flow_end(data: dict[str, Any], stop: StopSpec) -> float:
+        """End time of a flow: the run's ``max_time``, else the rule's horizon."""
+        if stop.max_time is not None:
+            return float(stop.max_time)
+        if data.get("horizon") is None:
+            raise ValueError("continuous-time linear flow has no end state: give a max_time")
+        return float(data["horizon"])
 
     def _limit(self, stop: StopSpec) -> int:
         return self.default_max_steps if stop.max_steps is None else stop.max_steps
 
     def advance(self, state: E3State, stop: StopSpec) -> str:
         d = state.compiled.data
-        g = state.compiled.graph
+        g = d.get("graph", state.compiled.graph)
         mode = d["mode"]
         limit = self._limit(stop)
         if mode == "walker":
@@ -234,23 +340,32 @@ class LinearOperatorEngine:
             todo = target - state.step
             if todo > 0:
                 path = np.empty(todo, np.int64)
-                w["pos"] = int(_walk(
-                    w["pos"], w["start"], state.step, todo, d["restart"], g.indptr, g.indices,
-                    g.weights if g.weights is not None else empty, g.weights is not None,
-                    w["visits"], w["first"], path, w["rng"],
-                ))
+                if d.get("no_return"):
+                    pos, prev = walk_no_return(w["pos"], w["prev"], state.step, todo, g.indptr, g.indices,
+                                               w["visits"], w["first"], path, w["rng"])
+                    w["pos"], w["prev"] = int(pos), int(prev)
+                else:
+                    w["pos"] = int(_walk(
+                        w["pos"], w["start"], state.step, todo, d["restart"], g.indptr, g.indices,
+                        g.weights if g.weights is not None else empty, g.weights is not None,
+                        w["visits"], w["first"], path, w["rng"],
+                    ))
                 w["path"].extend(path.tolist())
                 state.step = target
             state.time = float(state.step)
             state.stop_reason = "time-limit" if stop.max_time is not None and target < limit else "step-limit"
             return state.stop_reason
         if mode == "flow":
-            if stop.max_time is None:
-                raise ValueError("continuous-time linear flow has no end state: give a max_time")
-            dt = float(stop.max_time) - state.time
-            if dt > 0:
+            end = self._flow_end(d, stop)
+            dt = end - state.time
+            if dt > 0 and d.get("coherent"):
+                psi = spla.expm_multiply((-1j * d["rate"] * dt) * d["M"], state.walker["psi"])
+                state.walker["psi"] = psi
+                state.x = np.abs(psi) ** 2
+                state.time = end
+            elif dt > 0:
                 state.x = spla.expm_multiply((-d["rate"] * dt) * d["M"], state.x)
-                state.time = float(stop.max_time)
+                state.time = end
             state.stop_reason = "time-limit"
             return state.stop_reason
         why = 2
@@ -258,8 +373,11 @@ class LinearOperatorEngine:
         if stop.max_time is not None and target < limit:
             why = 1
         while state.step < target:
-            new = d["gain"] * (d["M"] @ state.x) + d["source_gain"] * state.x0
-            state.residual = float(np.abs(new - state.x).sum())
+            if "arcs" in d:
+                new, state.residual = arc_iterate(d["arcs"], state.walker, state.x)
+            else:
+                new = d["gain"] * (d["M"] @ state.x) + d["source_gain"] * state.x0
+                state.residual = float(np.abs(new - state.x).sum())
             state.x = new
             state.step += 1
             if state.residual <= TOL * max(1.0, float(np.abs(new).sum())):
@@ -287,13 +405,18 @@ class LinearOperatorEngine:
         ``n_grid`` evenly spaced times up to ``max_time`` (``flow``)."""
         d = state.compiled.data
         if d["mode"] == "flow":
-            if stop.max_time is None:
-                raise ValueError("continuous-time linear flow has no end state: give a max_time")
-            t = np.linspace(0.0, float(stop.max_time), n_grid)
-            xs = spla.expm_multiply(-d["rate"] * d["M"], state.x, start=0.0,
-                                    stop=float(stop.max_time), num=n_grid, endpoint=True)
+            end = self._flow_end(d, stop)
+            t = np.linspace(0.0, end, n_grid)
+            if d.get("coherent"):
+                psi = spla.expm_multiply(-1j * d["rate"] * d["M"], state.walker["psi"], start=0.0,
+                                         stop=end, num=n_grid, endpoint=True)
+                state.walker["psi"] = np.asarray(psi[-1])
+                xs = np.abs(np.asarray(psi)) ** 2
+            else:
+                xs = spla.expm_multiply(-d["rate"] * d["M"], state.x, start=0.0,
+                                        stop=end, num=n_grid, endpoint=True)
             state.x = np.asarray(xs[-1])
-            state.time = float(stop.max_time)
+            state.time = end
             state.stop_reason = "time-limit"
             return t, np.asarray(xs), state.stop_reason
         rows = [state.x.copy()]
@@ -323,13 +446,24 @@ class LinearOperatorEngine:
         keep_node_times: bool = False,
     ) -> BatchOutput:
         d = compiled.data
-        g = compiled.graph
+        g = d.get("graph", compiled.graph)
         seeds = np.asarray(seeds, np.uint64)
         if d["mode"] == "walker":
             limit = self._limit(stop)
             if stop.max_time is not None:
                 limit = min(limit, int(stop.max_time))
             empty = np.empty(0, np.float64)
+            if d.get("no_return"):
+                total, final, start, distinct, most, node = walk_no_return_batch(
+                    seeds, g.n_nodes, self._start(compiled, init), limit, g.indptr, g.indices,
+                    keep_node_times)
+                return BatchOutput(
+                    scalars={"final_node": final, "start_node": start, "distinct_nodes": distinct,
+                             "max_visits": most},
+                    stop_reason=np.full(seeds.size, 2, np.int64),
+                    node={"first_visit_step": node} if keep_node_times else None,
+                    aggregate={"visit_counts": total},
+                )
             total, final, start, distinct, node = _walk_batch(
                 seeds, g.n_nodes, self._start(compiled, init), limit, d["restart"],
                 g.indptr, g.indices, g.weights if g.weights is not None else empty,

@@ -33,14 +33,19 @@ def _network(client: TestClient, **args: Any) -> dict[str, Any]:
 
 def test_catalogue_lists_all_models_with_states(client: TestClient) -> None:
     meta = client.get("/api/meta").json()
-    assert meta["n_models"] == 323 and len(meta["engines"]) == 13
+    assert meta["n_models"] == 579 and len(meta["engines"]) == 13
     rows = client.get("/api/models").json()
-    assert len(rows) == 323
+    assert len(rows) == 579
     by_state: dict[str, int] = {}
     for r in rows:
         by_state[r["state"]] = by_state.get(r["state"], 0) + 1
     assert by_state == meta["state_counts"]
-    assert by_state["blocked"] == 3 and by_state["not started"] == 284
+    # Rows PM-001 to PM-323 are all implemented or blocked; the 256 rows added on
+    # 2026-12-17 (PM-324 to PM-579) start out not started; batch B02 blocked 15 of them.
+    assert by_state["blocked"] == 117
+    assert by_state.get("not started", 0) == sum(1 for r in rows if int(r["id"][3:]) > 323
+                                                 and r["state"] == "not started")
+    assert all(r["state"] != "not started" for r in rows if int(r["id"][3:]) <= 323)
     assert len(client.get("/api/glossary").json()) == 155
 
 
@@ -54,8 +59,12 @@ def test_model_detail(client: TestClient) -> None:
                for v in sir["spec"]["verification"])
     voter = client.get("/api/models/PM-045").json()
     assert voter["spec"] is None and voter["state"] == "blocked" and voter["blocked_reason"]
-    other = client.get("/api/models/PM-100").json()
-    assert other["spec"] is None and other["state"] == "not started"
+    listed = client.get("/api/models").json()
+    # A row added in the 2026-12-17 expansion and not built yet: no spec, and a reason.
+    waiting = [m for m in listed if m["state"] == "not started"]
+    if waiting:
+        row = client.get(f"/api/models/{waiting[0]['id']}").json()
+        assert row["spec"] is None and row["state"] == "not started" and row["state_note"]
     assert client.get("/api/models/PM-999").status_code == 404
 
 
@@ -465,3 +474,10 @@ def test_activity_driven_network_and_echo_chamber_run(client: TestClient) -> Non
                                             "params": body["params"]}).json()
     assert len(out["steps"]) == 6 and "tanh" in " ".join(out["steps"])
     assert len(out["thresholds"]) == 2 and "α_c" in out["thresholds"][0]
+
+
+def test_models_that_start_from_one_node_say_so(client: TestClient) -> None:
+    """The interface asks for one node, and sends a count of 1, when the rule says so."""
+    for model, single in (("PM-168", True), ("PM-206", True), ("PM-001", False), ("PM-191", False)):
+        rule = client.get(f"/api/models/{model}").json()["spec"]["rule"]
+        assert rule["single_start"] is single, model

@@ -85,13 +85,21 @@ class Contact(_Frozen):
 
 
 class CompartmentalRule(_Frozen):
-    """Continuous-time Markov compartmental dynamics on node states (engine E1)."""
+    """Continuous-time Markov compartmental dynamics on node states (engine E1).
+
+    A transition's ``rate`` names a parameter, or a product of parameters
+    written ``"a*b"``.  The initial nodes are put in ``seed_state``; when
+    ``seed_states`` is given (it must start with ``seed_state``) they take
+    those states in turn instead: the first initial node the first state, the
+    second the second, and so on round the list.
+    """
 
     kind: Literal["compartmental"] = "compartmental"
     states: tuple[str, ...]
     transitions: tuple[Spontaneous | Contact, ...]
     seed_state: str
     activation_state: str
+    seed_states: tuple[str, ...] = ()
 
     @model_validator(mode="after")
     def _check(self) -> CompartmentalRule:
@@ -104,6 +112,11 @@ class CompartmentalRule(_Frozen):
                 raise ValueError("a transition must change the state")
         if {self.seed_state, self.activation_state} - known:
             raise ValueError("seed_state and activation_state must be states")
+        if self.seed_states:
+            if self.seed_states[0] != self.seed_state or set(self.seed_states) - known:
+                raise ValueError("seed_states must be states and start with seed_state")
+            if self.states[0] in self.seed_states:
+                raise ValueError("the first state is the state of the nodes that are not seeded")
         return self
 
 
@@ -121,21 +134,68 @@ class ActivationRule(_Frozen):
     choice parameter ``influence_param``.  For ``edge-probability`` the choice
     parameter ``probability_source_param`` selects a uniform probability or
     the edge weights.  Thresholds are drawn uniformly on [0, 1]
-    per node per realisation (``uniform01``) or given by a parameter.
+    per node per realisation (``uniform01``) or given by a parameter.  With
+    ``threshold_denominator_param`` the threshold of a node is the ratio of two
+    parameters, ``threshold_param / threshold_denominator_param`` (each one
+    number or one per node); a ratio above 1 means the node never activates.
+    A node whose influence equals such a ratio exactly activates, unless the
+    choice parameter ``threshold_tie_param`` is given and has a value other
+    than ``threshold_tie_activates``.
+    With ``threshold_counts`` the threshold parameter is the number of active
+    in-neighbours a node needs, whatever its degree.
+
+    ``edge-weight-cutoff``: a newly active node activates every inactive
+    out-neighbour it is linked to with a weight strictly greater than the
+    parameter ``cutoff``; nothing is random.  ``default_steps`` is the number
+    of rounds of a run that gives no limit of its own.
     """
 
     kind: Literal["activation"] = "activation"
-    mechanism: Literal["edge-probability", "threshold"]
+    mechanism: Literal["edge-probability", "threshold", "edge-weight-cutoff"]
+    cutoff: str | None = None
+    default_steps: int | None = None
     probability: str | None = None
     influence: Literal["inverse-in-degree", "edge-weight", "parameter"] | None = None
     influence_param: str | None = None
     probability_source_param: str | None = None
     thresholds: Literal["uniform01", "parameter"] | None = None
     threshold_param: str | None = None
+    threshold_denominator_param: str | None = None
+    threshold_tie_param: str | None = None
+    threshold_tie_activates: str = "activates"
+    #: topic-aware rules (Barbieri, Bonchi, Manco 2013): the names of the vector
+    #: parameters holding the item's topic distribution and the strength of
+    #: every topic.  When set, the probability (``edge-probability``) or the
+    #: influence weight (``threshold``) of a link is the average over the topics
+    #: of its topic-wise values, weighted by the item's topic distribution; see
+    #: :mod:`unde.engines.e2_topics`.
+    topic_mix: str | None = None
+    topic_strength: str | None = None
+    #: thresholds given as a number of active in-neighbours (a whole number of
+    #: at least 1) instead of a share of them; with ``inverse-in-degree``
+    #: influence and parameter thresholds only
+    threshold_counts: bool = False
+    #: name of a choice parameter; when its value is ``seed_neighbours_value``
+    #: every initially chosen node is activated together with all the nodes it
+    #: has a link to
+    seed_neighbours_param: str | None = None
+    seed_neighbours_value: str = "node-and-neighbours"
 
     @model_validator(mode="after")
     def _check(self) -> ActivationRule:
-        if self.mechanism == "edge-probability":
+        if self.threshold_counts and (self.mechanism != "threshold" or self.influence != "inverse-in-degree"
+                                      or self.thresholds != "parameter"
+                                      or self.threshold_denominator_param is not None):
+            raise ValueError("count thresholds need the threshold mechanism with inverse-in-degree "
+                             "influence and a threshold parameter without a denominator")
+        if (self.topic_mix is None) != (self.topic_strength is None):
+            raise ValueError("a topic-aware rule names both topic_mix and topic_strength")
+        if self.topic_mix is not None and self.mechanism == "edge-weight-cutoff":
+            raise ValueError("topic-aware rules are defined for edge-probability and threshold")
+        if self.mechanism == "edge-weight-cutoff":
+            if self.cutoff is None:
+                raise ValueError("edge-weight-cutoff needs a cutoff parameter")
+        elif self.mechanism == "edge-probability":
             if self.probability is None:
                 raise ValueError("edge-probability needs a probability parameter")
         else:
@@ -143,6 +203,10 @@ class ActivationRule(_Frozen):
                 raise ValueError("threshold mechanism needs influence and thresholds")
             if self.thresholds == "parameter" and self.threshold_param is None:
                 raise ValueError("parameter thresholds need threshold_param")
+        if self.threshold_denominator_param is not None and self.thresholds != "parameter":
+            raise ValueError("a threshold denominator needs parameter thresholds")
+        if self.threshold_tie_param is not None and self.threshold_denominator_param is None:
+            raise ValueError("a tie rule is defined for thresholds given as a ratio")
         return self
 
 
@@ -158,8 +222,17 @@ class LinearRule(_Frozen):
     * ``W-row``       x <- W x, with W = D^-1 A (row-stochastic).
     * ``W-sym``       x <- W x, with W = D^-1/2 A D^-1/2.
     * ``L-left``      x <- x L, with L = D - A; stored as M = L^T.
-    * ``parameter``   one of the above, selected by the choice parameter
-      ``operator_param`` (``random-walk`` = T-left, ``row`` = W-row,
+    * ``A-left``      x <- x A; stored as M = A^T (the adjacency matrix itself).
+    * ``holdings``    a two-sided graph of holders and things held: every edge
+      i -> k of weight h says that holder i has the amount h of k.  A node has
+      outgoing edges (a holder) or incoming edges (a thing held), not both.
+      One iteration takes the holders' values r to
+      f_k = impact_k * sum_i h_ik * leverage_i * r_i on the things held and to
+      r_i = sum_k (h_ik / a_i) f_k on the holders, a_i being the out-strength
+      of i.  ``leverage`` and ``impact`` name per-node parameters.  The start
+      vector e is first turned into r_i = e_i + sum_k (h_ik / a_i) e_k.
+    * ``parameter``   one of T-left, W-row and W-sym, selected by the choice
+      parameter ``operator_param`` (``random-walk`` = T-left, ``row`` = W-row,
       ``symmetric`` = W-sym).
 
     ``mode``:
@@ -171,10 +244,46 @@ class LinearRule(_Frozen):
 
     ``gain`` and ``source_gain`` are a number, a parameter name, or
     ``"1-<parameter>"``.
+
+    ``growth`` reverses the sign of a flow: dx/dt = +rate * M x.  ``horizon`` is
+    the time at which a flow ends when the run gives no ``max_time`` (a flow
+    without a horizon has no natural end).
+
+    ``reweight`` replaces the graph by a derived weighted graph before the
+    operator is built or the walker sampled:
+
+    * ``leading-eigenvector``  each edge i-j gets weight psi_i psi_j, with psi
+      the eigenvector of the largest eigenvalue of A; the walk with T = D^-1 A
+      on these weights has T_ij = A_ij psi_j / (lambda psi_i).
+    * ``distance-power``  every pair i != j gets weight d_ij^-a, with d_ij the
+      shortest-path distance and a the parameter named by ``reweight_param``.
+    * ``fractional-laplacian``  every pair i != j gets weight -(L^g)_ij, with
+      L = D - A the Laplacian matrix and g (0 < g <= 1) the parameter named by
+      ``reweight_param``; the Laplacian of these weights is L^g.
+
+    ``simple_graph`` restricts the rule to undirected, unweighted graphs.
+
+    ``default_steps`` is the number of iterations of an ``iterate`` run that
+    gives no step limit (without it the engine's general limit applies).
+
+    ``no_return`` makes the walk non-backtracking: a walker that came from u to
+    v moves on to a neighbour of v other than u, all equally likely (any
+    neighbour at its first step).  The ``walker`` mode samples it; the
+    ``iterate`` mode follows the probability of every directed link (the state
+    of the chain is the link last used) and reports the probability of every
+    node.  Needs an undirected, unweighted graph in which every node has at
+    least two neighbours; ``operator`` must be ``T-left``.
+
+    ``coherent`` turns a ``flow`` into the evolution of complex amplitudes,
+    d psi/dt = -i * rate * M psi, started with amplitude 1 on one node; the
+    values reported are the probabilities |psi|^2.  Needs a symmetric M (an
+    undirected graph).
+
+    ``nonnegative_weights`` refuses a graph with a negative link weight.
     """
 
     kind: Literal["linear"] = "linear"
-    operator: Literal["T-left", "W-row", "W-sym", "L-left", "parameter"]
+    operator: Literal["T-left", "W-row", "W-sym", "L-left", "A-left", "parameter", "holdings"]
     operator_param: str | None = None
     mode: Literal["iterate", "flow", "walker"]
     gain: str = "1"
@@ -182,6 +291,18 @@ class LinearRule(_Frozen):
     rate: str | None = None
     restart: str | None = None
     conserves_sum: bool = False
+    growth: bool = False
+    horizon: float | None = None
+    reweight: Literal["none", "leading-eigenvector", "distance-power",
+                      "fractional-laplacian"] = "none"
+    reweight_param: str | None = None
+    simple_graph: bool = False
+    leverage: str | None = None
+    impact: str | None = None
+    default_steps: int | None = None
+    no_return: bool = False
+    coherent: bool = False
+    nonnegative_weights: bool = False
 
 
 # ---------------------------------------------------------------- E4 rules
@@ -195,10 +316,189 @@ class OdeRule(_Frozen):
     * ``kuramoto``  one phase per node of a static graph,
       d theta_i / dt = omega_i + k sum_j A_ij sin(theta_j - theta_i), with k the
       coupling divided by 1, the number of nodes or the mean degree.
+    * ``swing``  a phase and a velocity per node of a static graph,
+      d2 theta_i / dt2 = P_i - alpha_i d theta_i / dt + K sum_j A_ij sin(theta_j - theta_i),
+      with the power P_i of one node lowered by a fixed amount during one
+      interval of time (Filatrella, Nielsen, Pedersen 2008, Eqs. 16, 20-21).
+    * ``replicator``  no network; shares s_i of n strategies with payoff matrix A,
+      d s_i / dt = s_i [(A s)_i - s A s] (Taylor and Jonker 1978, Eq. 2 for a
+      linear game).
+    * ``wilson-cowan``  no network; the activities E and I of an excitatory and an
+      inhibitory population, tau_e dE/dt = -E + (k_e - r_e E) S_e(c1 E - c2 I + P),
+      tau_i dI/dt = -I + (k_i - r_i I) S_i(c3 E - c4 I + Q) (Wilson and Cowan
+      1972, Eqs. 11, 12 and 15).
+    * ``morris-lecar``  no network; the potential V of one patch of membrane with
+      a calcium and a potassium conductance, C dV/dt = I - g_L (V - V_L)
+      - g_Ca M (V - V_Ca) - g_K N (V - V_K), with the fractions M and N of open
+      channels relaxing to their steady values (Morris and Lecar 1981, Eqs. 1-2),
+      or with M at its steady value (their Eq. 9).
+    * ``hodgkin-huxley``  no network; the potential V of one patch of membrane
+      with a sodium, a potassium and a leak conductance and the variables m, h, n
+      (Hodgkin and Huxley 1952, Eq. 26 and its subsidiary equations).
+    * ``gompertz``  no network; the number L of persons living at age x, with a
+      death rate per person that grows geometrically with age,
+      dL/dx = -a q^x L, whose solution is L = d g^(q^x) (Gompertz 1825, Art. 5).
+    * ``bouchaud-mezard``  one wealth W_i per node of a static graph,
+      dW_i/dt = eta_i(t) W_i + sum_j J_ij W_j - sum_j J_ji W_i, with eta_i a
+      Gaussian white noise of mean m and variance 2 sigma^2, in the Stratonovich
+      sense (Bouchaud and Mezard 2000, Eq. 2).  A stochastic equation: integrated
+      with a fixed step by the scheme of ``unde.engines.sde``.
+    * ``car-following``  no network; vehicles in a single lane, each with a
+      position x and a speed v, dv/dt = a [1 - (v/v0)^delta - (s*/s)^2], where s
+      is the gap to the vehicle in front and s* = s0 + s1 sqrt(v/v0) + T v
+      + v dv / (2 sqrt(a b)) the gap the driver wants, dv being the rate of
+      approach (Treiber, Hennecke, Helbing 2000, Eqs. 6-7).
+    * ``qif-network``  no network of links: N quadratic integrate-and-fire neurons,
+      dV_j/dt = V_j^2 + eta_j + J s(t) + I(t), each reset from +infinity to
+      -infinity when it fires, all driven by the mean synaptic activation s
+      (Montbrio, Pazo, Roxin 2015, Eqs. 1-3), integrated with the fixed-step
+      scheme of their Appendix A.
+    * ``qif-rate``  no network; the firing rate r and mean membrane potential v of
+      that population in the limit of infinitely many neurons,
+      dr/dt = Delta/pi + 2 r v, dv/dt = v^2 + eta + J r + I(t) - pi^2 r^2
+      (their Eq. 12).
+    * ``ross-macdonald``  no network; the share x of humans infected and the share
+      z of mosquitoes infectious, dx/dt = m a b z (1 - x) - r x with one of three
+      mosquito equations (Smith et al. 2012, Box 7).
+    * ``vaccination-sir``  no network; susceptible and infectious shares with a
+      share p of newborns vaccinated, dS/dt = f (1 - p) - R0 (1 + f) S I - f S,
+      dI/dt = R0 (1 + f) S I - (1 + f) I (Bauch and Earn 2004, Eqs. 10-11).
+    * ``kinase-cascade``  no network; the 22 species of a three-tier kinase
+      cascade with mass-action enzyme reactions (Huang and Ferrell 1996, Eqs. 1-28).
+    * ``attention-competition``  no network; N topics with content volume L_i and
+      memory Y_i, dL_i/dt = r_p L_i (1 - (r_c/K) Y_i - c sum_{j != i} L_j),
+      dY_i/dt = L_i - alpha Y_i (Lorenz-Spreen et al. 2019, Eqs. 1-3).
+    * ``fire-diffuse-fire``  no network; release sites on a line in a medium in
+      which calcium diffuses, each releasing a fixed amount once when the
+      concentration at it reaches a threshold (Dawson, Keizer, Pearson 1999, Eq. 9).
+      Advanced from firing to firing with the exact solution between firings.
+    * ``lateral-inhibition``  two levels per node of a static graph, Notch activity
+      n_i and Delta activity d_i, dn_i/dt = f(mean of d over the neighbours) - n_i,
+      dd_i/dt = v (g(n_i) - d_i), with f(x) = x^k / (a + x^k) and
+      g(x) = 1 / (1 + b x^h) (Collier, Monk, Maini, Lewis 1996, Eqs. 2 and 4).
+    * ``log-periodic``  no network; one quantity y (a price or its logarithm)
+      before a critical time t_c, dy/dt = -(t_c - t)^(m - 1) [B m + C (m cos u
+      - omega sin u)] with u = omega ln(t_c - t) + phi, whose solution is
+      y = A + B (t_c - t)^m + C (t_c - t)^m cos u (Johansen, Ledoit, Sornette
+      2000, Eqs. 3, 17 and 18).
+    * ``epileptor``  no network; five variables (x1, y1), z and (x2, y2) on three
+      time scales that produce seizure-like events, with an optional white noise
+      on the two fast pairs (Jirsa, Stacey, Quilichini, Ivanov, Bernard 2014,
+      section 'The Epileptor'; the equations are in ``unde.engines.e4_seizure``).
+    * ``interface-growth``  no network; the height h of an interface above the
+      sites of a ring, dh/dt = nu h'' + (lambda/2) (h')^2 + eta, with eta a
+      Gaussian white noise of strength 2D (Kardar, Parisi, Zhang 1986, Eq. 1,
+      in one dimension), the derivatives replaced by differences between
+      neighbouring sites.  A stochastic equation: integrated with a fixed step
+      by the scheme of ``unde.engines.sde``.
+    * ``lorenz96``  no network of links; J variables at sites around a circle,
+      dX_j/dt = (X_{j+1} - X_{j-2}) X_{j-1} - X_j + F (Lorenz and Emanuel 1998,
+      Eq. 1).
+    * ``stommel``  no network; salinity x and temperature y of one of two vessels
+      that exchange water at the rate |f|, dy/dtau = 1 - y - |f| y,
+      dx/dtau = delta (1 - x) - |f| x, lambda f = -y + R x (Stommel 1961).
+    * ``izhikevich-network``  no network to give: excitatory and inhibitory
+      neurons with dv/dt = 0.04 v^2 + 5 v + 140 - u + I, du/dt = a (b v - u) and
+      the reset v <- c, u <- u + d at v = 30 mV, every neuron coupled to every
+      neuron by random weights, advanced with the fixed 1 ms scheme of the
+      source's program (Izhikevich 2003, Eqs. 1-3 and Section IV).
+    * ``seiz``  no network; susceptible, exposed, infected and skeptic numbers of
+      a mixed population (Jin, Dougherty, Saraf, Cao, Ramakrishnan 2013, Eq. 2).
+    * ``rate-control-primal``  a network of routes and resources; the rate of a
+      route rises in proportion to what its user pays and falls in proportion
+      to the congestion prices of its resources,
+      dx_r/dt = kappa (w_r - x_r sum_{j in r} p_j(load_j)) (Kelly, Maulloo and
+      Tan 1998, Eqs. 5-6).
+    * ``rate-control-dual``  the same network; the price of a resource follows
+      its excess load, dmu_j/dt = kappa (load_j - q_j(mu_j)), with rates
+      x_r = w_r / sum_{k in r} mu_k (the same source, Eqs. 9-10).
+    * ``replicator-mutator``  no network; shares x_i of n types,
+      dx_i/dt = sum_j x_j f_j Q_ji - phi x_i with f = F x, F = (a + a^T)/2 and
+      phi = x . f (Nowak, Komarova, Niyogi 2001, Eq. 1); the matrix Q is built
+      in ``unde.engines.e4_mutation`` from the parameter ``learning``.
+    * ``repressilator``  no network; three genes in a ring, each repressing the
+      next: dm_i/dt = -m_i + alpha / (1 + p_j^n) + alpha0, dp_i/dt = -beta (p_i - m_i)
+      (Elowitz and Leibler 2000, Box 1).
+    * ``synfire-chain``  no network; groups of leaky integrate-and-fire neurons
+      in a row with background input, started by a pulse packet (Diesmann,
+      Gewaltig and Aertsen 1999); advanced in ``unde.engines.e4_circuits``.
+    * ``language-competition``  no network; the share x speaking one of two
+      languages, dx/dt = (1 - x) c x^a s - x c (1 - x)^a (1 - s) (Abrams and
+      Strogatz 2003, Eq. 1).
+    * ``siwr``  no network; the SIR model with a water compartment w,
+      ds/dt = mu - beta_W w s - beta_I s i - mu s, di/dt = beta_W w s + beta_I s i
+      - (gamma + mu) i, dw/dt = xi (i - w) (Tien and Earn 2010, Eq. 2).
+    * ``mutualistic-network``  one abundance per node of a two-sided static
+      graph of plants and animals, with competition inside a group and a
+      saturating benefit from the linked species of the other group (Bastolla
+      et al. 2009, Eq. 7; the equations are in ``unde.engines.e4_ecology``).
+    * ``pulse-coupled``  no network; identical oscillators whose state rises
+      along a concave curve to a threshold, fires and pulls all the others up
+      by a fixed amount, advanced exactly from firing to firing (Mirollo and
+      Strogatz 1990; ``unde.engines.e4_neurons2``).
+    * ``balanced-binary``  no network to give: excitatory and inhibitory
+      two-state units with sparse random strong connections drawn inside,
+      updated one at a time in random order (van Vreeswijk and Sompolinsky
+      1996).
+    * ``lif-network``  no network to give: leaky integrate-and-fire neurons
+      with instantaneous pulses, a transmission delay, random wiring with a
+      fixed number of inputs and independent Poisson external input, advanced
+      exactly from pulse to pulse (Brunel 2000, model A).
+    * ``random-community``  one disturbance per node of a static graph,
+      dx/dt = (B - I) x, where b_jk is a random number of mean zero and mean
+      square alpha^2 for every link from k to j, drawn once per realisation
+      (May 1972, Eqs. 1-2; ``unde.engines.e4_foodwebs``).
+    * ``frenkel-kontorova``  no network to give: a closed chain of atoms in a
+      sinusoidal substrate potential, joined by harmonic springs,
+      d2u_n/dt2 + eta du_n/dt + sin u_n - g (u_(n+1) + u_(n-1) - 2 u_n) = 0
+      (Braun and Kivshar 1998, Eqs. 2.13, 2.15 and 5.7; ``unde.engines.e4_chains``).
+    * ``stuart-landau``  no network to give: N limit-cycle oscillators z_j in the
+      complex plane, each coupled equally to all the others,
+      dz_j/dt = (1 - |z_j|^2 + i omega_j) z_j + (K/N) sum_i (z_i - z_j), with
+      natural frequencies at the quantiles of a distribution (Matthews, Mirollo
+      and Strogatz 1991, Eq. 2.2 and Table 1).
+    * ``morphogens``  the concentrations X_i, Y_i of two substances in every node
+      (cell) of a static graph, dX_i/dt = f(X_i, Y_i) + mu sum_j A_ij (X_j - X_i),
+      dY_i/dt = g(X_i, Y_i) + nu sum_j A_ij (Y_j - Y_i), never negative (Turing
+      1952, Eq. 6.1 and the reaction systems of Secs. 6 and 10;
+      ``unde.engines.e4_lattices``).
+    * ``two-factor-worm``  no network; hosts that are susceptible, infectious,
+      removed after infection (R) or removed while susceptible (Q), with an
+      infection rate that falls as the infectious hosts grow,
+      beta(t) = beta0 (1 - I/N)^eta, dR/dt = gamma I, dQ/dt = mu S (I + R)
+      (Zou, Gong and Towsley 2002, Eq. 17; ``unde.engines.e4_worm``).
+    * ``patch-occupancy``  no network; the number N of local populations among
+      T sites, dN/dt = m N (1 - N/T) - E N (Levins 1969, Eq. 1).
+    * ``macroparasite``  no network; hosts H and parasites P of a mixed
+      population, the hosts dying faster the more parasites they carry
+      (Anderson and May 1978, Eqs. 7-8, 18-20; ``unde.engines.e4_ecology2``).
     """
 
     kind: Literal["ode"] = "ode"
-    system: Literal["bass", "kuramoto"]
+    system: Literal["bass", "kuramoto", "swing", "replicator", "wilson-cowan", "morris-lecar",
+                    "hodgkin-huxley", "gompertz", "bouchaud-mezard", "car-following",
+                    "qif-network", "qif-rate",
+                    "ross-macdonald", "vaccination-sir", "kinase-cascade",
+                    "multi-strain",
+                    "attention-competition",
+                    "fire-diffuse-fire",
+                    "lateral-inhibition",
+                    "log-periodic",
+                    "epileptor",
+                    "interface-growth",
+                    "lorenz96", "stommel",
+                    "izhikevich-network", "seiz",
+                    "rate-control-primal", "rate-control-dual",
+                    "replicator-mutator",
+                    "repressilator", "synfire-chain",
+                    "language-competition", "siwr", "mutualistic-network",
+                    "pulse-coupled", "balanced-binary", "lif-network",
+                    "random-community",
+                    "frenkel-kontorova",
+                    "stuart-landau",
+                    "morphogens",
+                    "two-factor-worm",
+                    "patch-occupancy", "macroparasite"]
     variables: tuple[str, ...]
 
 
@@ -275,6 +575,26 @@ class SandpileRule(_Frozen):
     pile_seed: str
 
 
+class ThresholdReleaseRule(_Frozen):
+    """A slowly driven threshold automaton with a continuous variable and a
+    partial, non-conservative release (engine E7; an open square lattice).
+
+    Every site carries a real number F.  All sites are raised by the same
+    amount until the largest reaches ``threshold``.  A site with
+    F >= ``threshold`` is set to 0 and each of its nearest neighbours gains
+    ``alpha`` times the value it had; what is sent over the edge of the lattice
+    is lost.  This is repeated, all such sites at once, until no site is at the
+    threshold; then the drive resumes.  One step of a run is one such event.
+    ``warmup`` is the number of events carried out before the run is recorded.
+    Each field names a parameter.
+    """
+
+    kind: Literal["threshold-release"] = "threshold-release"
+    alpha: str
+    threshold: str
+    warmup: str
+
+
 # ---------------------------------------------------------------- E10 rules
 class StructuralRule(_Frozen):
     """A structural process: what remains connected after removals (engine E10).
@@ -286,12 +606,100 @@ class StructuralRule(_Frozen):
     * ``mutual-percolation``  two layers whose nodes depend on each other one to
       one; keep each node with probability ``occupation``, then alternately cut,
       in each layer, the edges that join different clusters of the other layer
+    * ``leaf-removal``        no random removal (``occupation`` is not used): repeatedly
+      remove a node with exactly one neighbour together with that neighbour, then
+      drop the nodes left without neighbours; what remains is the core
+    * ``limited-path``        keep each edge with probability ``occupation``; from
+      each of ``origins`` nodes drawn from the largest remaining cluster, count the
+      nodes whose distance along kept edges is at most ``stretch`` times their
+      distance in the intact network
     """
 
     kind: Literal["structural"] = "structural"
-    process: Literal["site-percolation", "bond-percolation", "k-core", "mutual-percolation"]
-    occupation: str
+    process: Literal["site-percolation", "bond-percolation", "k-core", "mutual-percolation",
+                     "leaf-removal", "limited-path"]
+    occupation: str | None = None
     k: str | None = None
+    #: limited-path only: parameters holding the length factor and the number of origins
+    stretch: str | None = None
+    origins: str | None = None
+
+    @model_validator(mode="after")
+    def _check(self) -> StructuralRule:
+        if (self.occupation is None) != (self.process == "leaf-removal"):
+            raise ValueError(f"{self.process}: occupation is needed by every process except leaf-removal")
+        if (self.process == "limited-path") != (self.stretch is not None and self.origins is not None):
+            raise ValueError("stretch and origins are needed by limited-path and by no other process")
+        return self
+
+
+class DirectedPercolationRule(_Frozen):
+    """Percolation along the arrows of a directed graph (engine E10).
+
+    Every element (``bond``: arc, ``site``: node) is open with probability
+    ``occupation``, independently.  Starting from the initial nodes, a node is
+    reached if an arc leads to it from a reached node and the arc (bond version)
+    or the node itself (site version) is open.  Stage t reaches the nodes that
+    are t arcs away along open paths.
+    """
+
+    kind: Literal["directed-percolation"] = "directed-percolation"
+    element: Literal["bond", "site"]
+    occupation: str
+
+
+class InvasionRule(_Frozen):
+    """Invasion percolation: growth at the point of least resistance (engine E10).
+
+    Every element (``site``: node, ``bond``: edge) carries an independent uniform
+    random number.  The invader starts on the initial nodes and at each step
+    takes the element with the smallest number on its boundary.  ``sink`` names
+    the parameter listing the nodes through which the displaced defender
+    leaves, ``stop_at`` the parameter choosing where the run ends and
+    ``trapping`` the parameter that switches on the rule that defender nodes
+    cut off from the sink can no longer be invaded.
+    """
+
+    kind: Literal["invasion"] = "invasion"
+    element: Literal["site", "bond"]
+    sink: str
+    stop_at: str
+    trapping: str
+
+
+class ExtinctionRule(_Frozen):
+    """Removal of nodes one at a time from a directed network of dependence,
+    each followed by the loss of every node left without support (engine E10).
+
+    An arc u -> v means that v lives on u.  A node that has at least one
+    supporter in the intact network disappears as soon as all its supporters
+    are gone (a secondary loss); nodes without supporters can only be removed
+    directly.  ``order`` names the choice parameter that selects which node is
+    removed next, ``level`` the parameter holding the share of nodes lost
+    (removed or secondary) at which the number of removals is recorded.
+    """
+
+    kind: Literal["co-extinction"] = "co-extinction"
+    order: str
+    level: str
+
+
+class ClusterDemandRule(_Frozen):
+    """Clusters of a random graph that act as one (engine E10, no input network).
+
+    In every period a new random graph on ``agents`` nodes is drawn, each pair
+    linked with probability ``coordination`` / ``agents``.  Each connected
+    cluster, independently, takes the value +1 or -1 with probability a each
+    and 0 otherwise, a = ``orders`` / (2 ``agents``); the period's aggregate is
+    the sum of cluster size times value, and the recorded variable moves by
+    the aggregate divided by ``depth``.
+    """
+
+    kind: Literal["cluster-demand"] = "cluster-demand"
+    agents: str
+    coordination: str
+    orders: str
+    depth: str
 
 
 # ------------------------------------------------- E1 rules: group updates
@@ -319,6 +727,104 @@ class GroupUpdateRule(_Frozen):
         return self
 
 
+# ---------------------------------------------- E1 rules: pair influence
+class PairInfluenceRule(_Frozen):
+    """A pair of linked nodes sets the states of the nodes next to it (engine
+    E1, on a chain: a path graph, each node linked to the next).
+
+    One update: a link (u, v) is drawn uniformly at random.
+
+    * If u and v hold the same state, every other neighbour of u and of v
+      takes that state.
+    * If they differ and ``disagreement`` is ``oppose``, every other neighbour
+      of u takes the state of v and every other neighbour of v takes the state
+      of u (each ends up disagreeing with the member of the pair next to it).
+      With ``nothing`` a disagreeing pair changes nothing.
+
+    A run ends when all linked pairs agree or all disagree.
+
+    One step of the engine is as many updates as there are nodes.  ``states``
+    are the two states; the initially chosen nodes hold ``states[1]``.
+    """
+
+    kind: Literal["pair-influence"] = "pair-influence"
+    states: tuple[str, str]
+    disagreement: Literal["oppose", "nothing"]
+
+    @model_validator(mode="after")
+    def _check(self) -> PairInfluenceRule:
+        if self.states[0] == self.states[1]:
+            raise ValueError("needs two different states")
+        return self
+
+
+# ------------------------------------------------- E1 rules: imitation
+class ImitationRule(_Frozen):
+    """Two opinions that spread because nodes imitate their neighbours (engine
+    E1, on an undirected, unweighted static graph).
+
+    A node that *consults* looks at the opinions of its neighbours and changes
+    its own with probability ``f(x)``, where ``x`` is the fraction of its
+    neighbours that disagree with it::
+
+        f(x) = x**q + e * (1 - x**q - (1 - x)**q)
+
+    For a whole number ``q`` this is the probability of the following: draw
+    ``q`` neighbours at random, with repetition; if they all hold the same
+    opinion take it; if they do not, change opinion with probability ``e``.
+    With ``q = 1`` the node copies one neighbour chosen at random (``f(x) = x``).
+    A node without neighbours never changes by consulting.
+
+    ``clock`` says when nodes consult:
+
+    * ``random-sequential``  one node, chosen uniformly at random, consults per
+      elementary step, and N elementary steps are one unit of time.
+    * ``continuous``  every node consults at rate ``copy_rate``, independently
+      (exponential waiting times).  On this clock two further events are
+      available: every node changes opinion spontaneously at rate ``noise``;
+      and each node listed in ``biased_nodes`` that holds ``states[0]`` switches
+      to ``states[1]`` at rate ``bias_rate``, whatever its neighbours think.
+
+    ``states`` are the two opinions; the initially chosen nodes hold
+    ``states[1]``.  ``panel`` names the parameter q and ``flip_on_split`` the
+    parameter e (absent: q = 1, e = 0); ``copy_rate`` (absent: 1), ``noise``,
+    ``biased_nodes`` and ``bias_rate`` name parameters too.
+
+    ``majority_noise`` names a probability p and replaces ``f`` by the
+    majority vote: a consulting node changes opinion with probability p if
+    fewer than half of its neighbours disagree with it, ``1 - p`` if more than
+    half do and 1/2 if exactly half do (a node without neighbours has a tie).
+    That is, the node takes the opinion of the majority of its neighbours with
+    probability ``1 - p`` and the other one with probability p.  It needs the
+    random-sequential clock and excludes ``panel``.
+    """
+
+    kind: Literal["imitation"] = "imitation"
+    states: tuple[str, str]
+    clock: Literal["continuous", "random-sequential"]
+    copy_rate: str | None = None
+    panel: str | None = None
+    flip_on_split: str | None = None
+    noise: str | None = None
+    biased_nodes: str | None = None
+    bias_rate: str | None = None
+    majority_noise: str | None = None
+
+    @model_validator(mode="after")
+    def _check(self) -> ImitationRule:
+        if self.states[0] == self.states[1]:
+            raise ValueError("needs two different states")
+        if (self.biased_nodes is None) != (self.bias_rate is None):
+            raise ValueError("biased_nodes and bias_rate go together")
+        if self.flip_on_split is not None and self.panel is None:
+            raise ValueError("flip_on_split needs panel (with one neighbour consulted there is no split)")
+        if self.clock == "random-sequential" and (self.copy_rate, self.noise, self.bias_rate) != (None,) * 3:
+            raise ValueError("rates need the continuous clock")
+        if self.majority_noise is not None and (self.clock != "random-sequential" or self.panel is not None):
+            raise ValueError("majority_noise needs the random-sequential clock and excludes panel")
+        return self
+
+
 # ---------------------------------------------------------------- E12 rules
 class AgentRule(_Frozen):
     """Agents that each follow a rule over continuous state or space (engine E12).
@@ -330,10 +836,64 @@ class AgentRule(_Frozen):
       takes the mean heading of the particles within a radius, plus noise.
     * ``hegselmann-krause``  each agent's opinion becomes the mean of all
       opinions within a confidence bound of its own.
+    * ``deffuant-weisbuch``  a random pair of agents (any two, or the two ends
+      of a random link) meets; if their opinions differ by less than a
+      threshold, each moves a fixed fraction of the way towards the other.
+    * ``naming-game``  a random speaker says one of its words for an object to
+      a random hearer; if the hearer knows the word both keep only that word,
+      otherwise the hearer adds it.
+    * ``minority-game``  an odd number of players pick one of two sides each
+      round, each by the best so far of its fixed strategy tables over the last
+      M outcomes; the side picked by fewer wins.
+    * ``coda``  agents on a network hold log-odds for one of two alternatives
+      and show only their choice; an agent that sees a neighbour's choice
+      moves its log-odds one fixed step towards it.
+    * ``kinetic-exchange``  two random agents each add the other's opinion
+      times a random factor that is negative with probability p; opinions are
+      kept within [-1, 1].
+    * ``information-cascade``  individuals decide in turn whether to adopt,
+      each from a private binary signal and the decisions of all before it.
+    * ``meme-competition``  agents on a follower network post new memes, repost
+      from their screen or post again from memory; both forget after a fixed time.
+    * ``swarmalators``  oscillators that move in the plane: each is pulled towards
+      every other, more strongly towards those of similar phase, pushed away at
+      short range, and its phase is drawn towards (or away from) the phases of
+      those nearby.
+    * ``argument-exchange``  agents keep a fixed number of arguments for or
+      against an issue in mind; an agent hears one argument of a partner chosen
+      by similarity of opinion and forgets its least recent one.
+    * ``shared-medium``  agents with bounded confidence meet in pairs and also
+      meet one common product: an agent that does not tolerate the product's
+      opinion changes it, an agent that does moves towards it.
+    * ``knowledge-barter``  linked agents hold vectors of knowledge and trade
+      when each is ahead of the other in some category; the one behind gains a
+      share of the difference.
+    * ``cucker-smale``  birds in space: each adjusts its velocity towards that
+      of every other bird, with a weight that decays with their distance.
+    * ``burglary``  burglars walk on a lattice of houses towards attractive
+      ones; a burglary removes the burglar and raises the attractiveness of
+      the house, which decays and spreads to the neighbouring houses.
+    * ``pairwise-link-formation``  the players are the nodes of a network that
+      changes: one pair at a time, a link is cut when one of its two players is
+      better off without it and added when one gains and the other does not
+      lose, each player's utility being the discounted number of players it
+      reaches minus the cost of its links.
+    * ``contest-hierarchy``  individuals walk at random on a lattice and fight
+      when two share a site; the winner's force rises, the loser's falls, and
+      a larger force makes winning likelier; forces relax towards zero.
+    * ``ant-system``  ants build tours of the towns of a travelling salesman
+      problem, preferring near towns and edges with much trail, and lay trail
+      on the edges of their tours in inverse proportion to the tour length.
     """
 
     kind: Literal["agent"] = "agent"
-    model: Literal["vicsek", "hegselmann-krause"]
+    model: Literal["vicsek", "hegselmann-krause", "deffuant-weisbuch", "naming-game",
+                   "minority-game", "coda", "kinetic-exchange",
+                   "information-cascade", "meme-competition", "swarmalators",
+                   "argument-exchange", "shared-medium", "knowledge-barter",
+                   "cucker-smale", "burglary",
+                   "pairwise-link-formation",
+                   "contest-hierarchy", "ant-system"]
 
 
 # ---------------------------------------------------------------- E8 rules
@@ -386,16 +946,45 @@ class ClearingRule(_Frozen):
       creditor's ``equity`` (at most 1), once.  ``shock`` is the initial
       distress of the starting nodes; ``value`` chooses the weights with which
       the distress of the nodes is added up.
+    * ``cross-holdings``  the edge u -> v of weight w means that v holds the
+      share w of u.  Every node owns one asset worth ``asset``; the starting
+      nodes lose the share ``shock`` of it.  The value of a node to its
+      outside owners is its share of everything it holds directly and through
+      other nodes, less failure costs; a node whose value is below its
+      threshold fails and its failure cost is taken off its asset.  The engine
+      iterates from "nobody has failed" to the consistent set with the fewest
+      failures.  ``holdings`` chooses between shares read from the edge
+      weights and a share ``integration`` of every node split evenly among
+      its holders; ``threshold`` with ``threshold_rule`` and ``failure_cost``
+      with ``failure_cost_rule`` give the thresholds and costs.
+    * ``fire-sale``  payment clearing in which every node holds ``liquid``
+      cash and ``illiquid`` units of one common asset marked at its market
+      price.  A node whose equity is below ``capital_ratio`` times its assets
+      sells cash first and then the asset; the price is exp(-``price_impact``
+      x units sold).  The engine iterates on the price, starting at
+      ``initial_price`` and clearing the payments at every price.
     """
 
     kind: Literal["clearing"] = "clearing"
-    process: Literal["payments", "debtrank"]
+    process: Literal["payments", "debtrank", "cross-holdings", "fire-sale"]
     external: str | None = None
     recovery_external: str | None = None
     recovery_interbank: str | None = None
     equity: str | None = None
     shock: str | None = None
     value: str | None = None
+    asset: str | None = None
+    holdings: str | None = None
+    integration: str | None = None
+    threshold: str | None = None
+    threshold_rule: str | None = None
+    failure_cost: str | None = None
+    failure_cost_rule: str | None = None
+    illiquid: str | None = None
+    liquid: str | None = None
+    capital_ratio: str | None = None
+    price_impact: str | None = None
+    initial_price: str | None = None
 
     @model_validator(mode="after")
     def _check(self) -> ClearingRule:
@@ -403,6 +992,15 @@ class ClearingRule(_Frozen):
             raise ValueError("payment clearing needs the parameter of outside assets")
         if self.process == "debtrank" and None in (self.equity, self.shock, self.value):
             raise ValueError("debtrank needs equity, shock and value parameters")
+        if self.process == "cross-holdings" and None in (
+                self.asset, self.shock, self.holdings, self.integration, self.threshold,
+                self.threshold_rule, self.failure_cost, self.failure_cost_rule):
+            raise ValueError("cross-holdings needs asset, shock, holdings, integration, threshold "
+                             "and failure-cost parameters")
+        if self.process == "fire-sale" and None in (
+                self.illiquid, self.liquid, self.capital_ratio, self.price_impact, self.initial_price):
+            raise ValueError("fire-sale clearing needs illiquid, liquid, capital-ratio, price-impact "
+                             "and initial-price parameters")
         return self
 
 
@@ -422,10 +1020,2939 @@ class QueueRule(_Frozen):
     process: Literal["supermarket", "priority-list"]
 
 
+# ------------------------------------------------ E9 rules: particle transport
+class TransportRule(_Frozen):
+    """Particles or calls that move through a system with limited room,
+    simulated event by event in continuous time (engine E9).
+
+    * ``exclusion``     a line of sites, each holding at most one particle; a
+      particle hops to the next site at rate 1 if that site is empty.  The
+      line is closed into a ring with a fixed number of particles, or open:
+      particles enter the first site at rate ``alpha`` when it is empty and
+      leave from the last at rate ``beta``.  No network.
+    * ``zero-range``    particles on the nodes of a network, any number per
+      node; a node holding n particles sends one away at rate u(n), to one of
+      its (out-)neighbours chosen uniformly.
+    * ``loss-network``  every link of a network has a fixed number of
+      circuits; calls arrive at random on fixed routes, a call takes one
+      circuit on every link of its route for a random holding time of mean 1
+      and is lost if any of those links is full.
+    """
+
+    kind: Literal["transport"] = "transport"
+    process: Literal["exclusion", "zero-range", "loss-network"]
+
+
+# ------------------------------------------- E1 rules: one-step contagion
+class StepContagion(_Frozen):
+    """One contagion of a :class:`StepContagionRule`.
+
+    ``name`` is the state of a node that carries it and ``after`` the state of
+    a node that has carried it.  ``strength`` names the parameter that sets
+    the transmission probability, and ``period`` the parameter that gives the
+    length of this contagion's time step (1 when not named).
+    """
+
+    name: str
+    after: str
+    strength: str
+    period: str | None = None
+
+
+class StepContagionRule(_Frozen):
+    """Contagion in discrete time in which a node passes on what it carries
+    for exactly one time step (engine E1; Reed-Frost dynamics and excitable
+    cellular automata).
+
+    Contagion k has ticks at the multiples of its time step.  At a tick, every
+    node that acquired k at k's previous tick (or holds it at time 0) tries
+    each neighbour that is in the ``susceptible`` state just before the tick,
+    succeeding independently with the probability of that link, and then
+    moves to k's ``after`` state.  The nodes reached carry k until k's next
+    tick.
+
+    * ``strength_is``  ``link-probability``: the strength parameter is the
+      probability of every link.  ``branching-ratio``: the strength is the
+      mean number of neighbours a carrier would reach if all were
+      susceptible, so the mean link probability is the strength divided by
+      the mean degree of the graph.
+    * ``links``  names a choice parameter: ``equal`` gives every link the mean
+      probability; ``uniform-random`` draws, once per run, one probability per
+      link (the same in both directions) uniformly between 0 and twice the
+      mean.  Not named: ``equal``.
+    * ``cycle``  names an integer parameter n >= 2, the number of states a
+      node cycles through: susceptible, carrying, then n - 2 time steps in the
+      ``after`` state, then susceptible again.  Not named: a node stays in the
+      ``after`` state for good.
+    * ``drive``  names a rate r: at every tick each susceptible node that no
+      neighbour reached acquires the contagion with probability
+      1 - exp(-r * time step).
+    * ``tie``  names a choice parameter that decides which contagion a node
+      takes when several reach it at the same instant: ``random`` (each of
+      them with equal probability) or the name of the contagion that wins.
+
+    ``cycle`` and ``drive`` are defined for a single contagion only.  The
+    initial nodes carry the contagions in turn (the first the first contagion,
+    the second the second, and so on round the list).
+    """
+
+    kind: Literal["step-contagion"] = "step-contagion"
+    susceptible: str
+    contagions: tuple[StepContagion, ...]
+    strength_is: Literal["link-probability", "branching-ratio"] = "link-probability"
+    links: str | None = None
+    cycle: str | None = None
+    drive: str | None = None
+    tie: str | None = None
+
+    @model_validator(mode="after")
+    def _check(self) -> StepContagionRule:
+        if not self.contagions:
+            raise ValueError("needs at least one contagion")
+        names = [self.susceptible] + [s for c in self.contagions for s in (c.name, c.after)]
+        if len(set(names)) != len(names):
+            raise ValueError("state names must differ")
+        if len(self.contagions) > 1:
+            if self.cycle is not None or self.drive is not None:
+                raise ValueError("cycle and drive are defined for a single contagion only")
+            if self.tie is None:
+                raise ValueError("several contagions need a tie parameter")
+        return self
+# ------------------------------------------------- E7 rules: further cascades
+class FiberBundleRule(_Frozen):
+    """A bundle of fibres under a fixed load (engine E7).  Every node is a fibre
+    with its own breaking threshold; a fibre whose stress reaches its threshold
+    breaks for good and the load it carried goes to other fibres.
+
+    ``sharing`` names a choice parameter: with ``equal`` the whole load is
+    carried in equal parts by the intact fibres (the links of the graph play no
+    part); with ``local`` an intact fibre carries the applied stress times
+    1 + the sum, over the connected clusters of broken fibres next to it, of
+    (fibres in the cluster) / (intact fibres next to the cluster).
+
+    ``stress`` names the applied load per fibre; ``thresholds`` a choice
+    parameter for the threshold distribution (``uniform`` on [0, scale] or
+    ``weibull`` with P(x) = 1 - exp(-(x / scale)^index)); ``scale`` and
+    ``index`` name its parameters.
+    """
+
+    kind: Literal["fiber-bundle"] = "fiber-bundle"
+    stress: str
+    sharing: str
+    thresholds: str
+    scale: str
+    index: str
+
+
+class EfficiencyRule(_Frozen):
+    """Congestion without removal (engine E7).  Every link has an efficiency;
+    traffic between two nodes takes the path whose links' inverse efficiencies
+    add up to the least, and a node's load is the number of such paths through
+    it.  A node's capacity is ``tolerance`` times its load in the intact
+    network.  After the starting nodes are removed, at every step each link of
+    a node whose load exceeds its capacity has its efficiency set to the
+    initial value times capacity / load, and every other link is back at its
+    initial value; then the loads are recomputed.
+    """
+
+    kind: Literal["efficiency-cascade"] = "efficiency-cascade"
+    tolerance: str
+
+# ------------------------------------------------- E1 rules: local fields
+class FieldSweepRule(_Frozen):
+    """Two-state nodes (spins, -1 or +1) that follow the sign of their local
+    field while an external field is changed slowly (engine E1; no thermal
+    noise).
+
+    The local field of node i is the sum over its neighbours j of
+    ``coupling`` x (link weight) x s_j, plus a random field of its own (drawn
+    once per run from a normal distribution with mean 0 and standard deviation
+    ``disorder``), plus the external field H.  A node flips when the sign of
+    its local field changes.  The external field moves only as far as needed
+    to make the next node flip; that node and every node it destabilises in
+    turn flip at that field: one avalanche, which is one step of the engine.
+
+    A run starts with every node at -1.  ``sweep`` names a choice parameter:
+    ``up`` raises the field until every node is +1, ``loop`` then lowers it
+    until every node is -1 again, ``path`` visits the fields listed in the
+    parameter named by ``turning_fields`` in order and ends at the last.
+    ``states`` are the names of -1 and +1.  Couplings must not be negative
+    (then the outcome of an avalanche does not depend on the order of flips).
+    """
+
+    kind: Literal["field-sweep"] = "field-sweep"
+    states: tuple[str, str]
+    coupling: str
+    disorder: str
+    sweep: str
+    turning_fields: str
+
+
+class ThresholdUnitRule(_Frozen):
+    """Two-state units (0 or 1) that are re-examined one at a time, at random
+    moments, and set by comparing their input with a threshold (engine E1).
+
+    The input of unit i is the sum over units j of T_ij V_j, T_ij being the
+    strength of the connection made to i from j (0 where there is none, and
+    for i = j).  When unit i is examined it is set to 1 if its input is above
+    the parameter named by ``threshold`` and to 0 if below; at exact equality
+    it is left as it is.  Every unit is examined at the moments of its own
+    Poisson stream, with the rate named by ``rate``.
+
+    ``memories`` names the number n of stored states.  With n > 0 the strengths
+    on the links of the network are T_ij = sum over stored states s of
+    (2 V_i^s - 1)(2 V_j^s - 1), the stored states being n random 0/1 words
+    fixed by the parameter named by ``memory_seed``; with n = 0 the strengths
+    are the link weights (1 on an unweighted network).  On a directed network
+    a link j -> i carries T_ij.
+
+    ``start`` names a choice parameter: ``memory`` starts a run at one of the
+    stored states, picked at random, with the number of units named by
+    ``start_errors`` inverted at random; ``random`` starts with every unit 0
+    or 1 with equal probability.  A run ends when no unit would change.  One
+    step of the engine is one mean interval between two examinations of the
+    same unit.  ``states`` are the names of 0 and 1.
+    """
+
+    kind: Literal["threshold-unit"] = "threshold-unit"
+    states: tuple[str, str]
+    threshold: str
+    rate: str
+    memories: str
+    memory_seed: str
+    start: str
+    start_errors: str
+
+
+# ------------------------------------------------- E1 rules: urns, exchange
+class UrnContagionRule(_Frozen):
+    """Reinforced draws from urns pooled over neighbours, in discrete time
+    (engine E1).
+
+    Every node owns an urn of red and black balls.  At each step every node
+    draws, all at the same moment, one ball from its *super urn*: its own urn
+    and the urns of its neighbours pooled.  The node is in ``states[1]`` when
+    its ball is red and in ``states[0]`` when it is black.  The ball goes back,
+    and the node's own urn gains ``add_red`` red balls after a red draw or
+    ``add_black`` black balls after a black draw.  With ``memory`` M > 0 the
+    balls added after a draw are taken out again once M further steps have
+    passed; with M = 0 they stay for good.
+
+    ``red`` and ``black`` name the numbers of balls each urn starts with (one
+    number for all nodes, or one per node).  All five names are parameters.
+    """
+
+    kind: Literal["urn-contagion"] = "urn-contagion"
+    states: tuple[str, str]
+    red: str
+    black: str
+    add_red: str
+    add_black: str
+    memory: str
+
+
+class PairExchangeRule(_Frozen):
+    """Random pairs of agents that redistribute a conserved quantity (engine
+    E1; no network: any two agents can meet).
+
+    One trade: two different agents i and j are picked at random.  Each keeps
+    the fraction named by ``saving`` (λ) of what it holds; the rest of both
+    holdings is pooled and split at random, a fraction ε (uniform on [0, 1],
+    drawn anew for every trade) going to i and 1 - ε to j:
+    m_i' = λ m_i + ε (1 - λ)(m_i + m_j), m_j' = λ m_j + (1 - ε)(1 - λ)(m_i + m_j).
+    The pair's total is unchanged and no holding becomes negative.
+
+    ``agents`` names the number of agents and ``mean`` the amount each one
+    starts with.  One step of the engine is as many trades as there are agents;
+    the time axis counts trades.
+    """
+
+    kind: Literal["pair-exchange"] = "pair-exchange"
+    agents: str
+    mean: str
+    saving: str
+# ------------------------------------------- E1 rules: vehicles on cells
+class VehicleCellRule(_Frozen):
+    """Vehicles on the cells of a periodic grid, at most one per cell, all
+    updated at the same moment (engine E1; no network).
+
+    Every vehicle belongs to a stream and moves in that stream's direction:
+    ``right`` along its row, ``up`` along its column.  The grid is a single row
+    of ``length`` cells closed into a ring, or with ``square`` a block of
+    ``length`` x ``length`` cells with opposite edges joined.  Vehicles keep an
+    integer speed between 0 and the maximum speed.  In one time step every
+    vehicle whose stream has its turn
+
+    1. raises its speed by one, up to the maximum speed (the parameter named by
+       ``max_speed``; 1 when that is ``None``);
+    2. lowers it to the number of empty cells in front of it, counted at the
+       start of the step, if that is smaller;
+    3. lowers it by one more, if it is above 0, with the probability named by
+       ``slowdown`` (never when that is ``None``);
+    4. moves forward by its speed.
+
+    With ``schedule`` ``together`` every stream has its turn in every time
+    step; with ``alternate`` the streams take turns, the first stream in time
+    steps 0, 2, 4, ...  When two streams move together a vehicle of each can
+    aim at the same empty cell; one of the two, chosen with equal
+    probabilities, moves and the other stays (two streams moving together need
+    a maximum speed of 1).
+
+    ``density`` names the number of vehicles per cell.  With two streams
+    ``stream_share`` names the share of the vehicles that belong to the first.
+    A run starts with the vehicles on cells chosen uniformly at random, at
+    speed 0.  ``record_every`` names the number of time steps between two
+    recorded rows.  Averages over time leave out the first (``warmup``
+    parameter) x ``length`` time steps, or, when ``warmup`` is ``None``, the
+    first half of the run.  A run ends early when no vehicle has an empty cell
+    in front of it.
+    """
+
+    kind: Literal["vehicle-cells"] = "vehicle-cells"
+    streams: tuple[Literal["right", "up"], ...]
+    schedule: Literal["together", "alternate"] = "together"
+    square: bool = False
+    length: str
+    density: str
+    stream_share: str | None = None
+    max_speed: str | None = None
+    slowdown: str | None = None
+    warmup: str | None = None
+    record_every: str
+
+    @model_validator(mode="after")
+    def _check(self) -> VehicleCellRule:
+        if self.streams not in (("right",), ("right", "up")):
+            raise ValueError("streams must be ('right',) or ('right', 'up')")
+        if len(self.streams) == 2 and not self.square:
+            raise ValueError("two streams need a square grid")
+        if len(self.streams) == 2 and self.schedule == "together" and self.max_speed is not None:
+            raise ValueError("two streams moving together need a maximum speed of 1")
+        if (self.stream_share is not None) != (len(self.streams) == 2):
+            raise ValueError("stream_share goes with two streams")
+        return self
+
+# ------------------------------------------- E3 rule: many walkers, node loads
+class WalkerLoadRule(_Frozen):
+    """Many independent random walkers; the state is the number of walkers on
+    each node, its *load* (engine E3; undirected, unweighted, connected graph).
+
+    At every step every walker moves to a neighbour of its node, all neighbours
+    being equally likely; walkers do not interact.  The number of walkers is
+    ``walkers_per_link`` times the number of links, rounded.  A walker is found
+    on a node of degree K with probability p = K / 2E in the long run (E links),
+    so the load of that node has mean W p and variance W p (1 - p).  A node is
+    in ``states[1]`` at a step when its load exceeds its own threshold
+    q = W p + m sqrt(W p (1 - p)), with m the parameter named by ``threshold``,
+    and in ``states[0]`` otherwise.
+
+    ``start`` names a choice parameter: ``stationary`` puts every walker on a
+    node drawn with probability K / 2E, ``uniform`` on a node drawn with equal
+    probability.  All names are parameters.
+    """
+
+    kind: Literal["walker-load"] = "walker-load"
+    states: tuple[str, str]
+    walkers_per_link: str
+    threshold: str
+    start: str
+
+
+# ------------------------------------------------ E1 rule: self-avoiding walk
+class SelfAvoidingWalkRule(_Frozen):
+    """A single walker that never occupies a node twice (engine E1; undirected,
+    unweighted graph).  One step of the engine is one step of the walk.
+
+    ``growth``:
+
+    * ``kinetic``  the walker moves to one of the neighbours it has not visited,
+      all equally likely, and stops when there is none.
+    * ``non-reversal``  the walker picks one of the neighbours other than the
+      node it just came from (any neighbour at the first step), all equally
+      likely; if the node picked has been visited the walk stops there, without
+      moving.  Needs every node to have at least two neighbours.
+
+    ``states`` names an unvisited node, a visited node and the walker's node.
+    """
+
+    kind: Literal["self-avoiding-walk"] = "self-avoiding-walk"
+    states: tuple[str, str, str]
+    growth: Literal["kinetic", "non-reversal"]
+
+
+# ---------------------------------------------- E1 rule: rotor (Eulerian) walk
+class RotorWalkRule(_Frozen):
+    """A walker steered by an arrow kept at every node, which it turns as it
+    passes (engine E1; unweighted graph).  One step of the engine is one move.
+
+    The links leaving node j are numbered 1 to tau_j, in the order of the
+    numbers of the nodes they lead to.  The arrow of j points along one of
+    them.  A walker on j turns the arrow to the next link (after the last comes
+    the first) and then leaves j along it.  Nothing is random except the start.
+
+    ``arrows`` names a choice parameter for the arrows at the start: ``random``
+    (every arrow along one of its node's links with equal probability) or
+    ``first`` (every arrow along its node's first link).
+
+    Without ``sink`` the graph is closed and the walker goes on for ever; the
+    run ends once it has used every link in every direction exactly once in a
+    row, an Euler circuit, which it then repeats.  ``sink`` names a list
+    parameter of node numbers at which a walker leaves the system; a new
+    walker is then put on a node drawn with equal probability from the others.
+
+    ``states`` names a node not yet visited, a visited node and the walker's
+    node; ``sink_state`` names a sink node.
+    """
+
+    kind: Literal["rotor-walk"] = "rotor-walk"
+    states: tuple[str, str, str]
+    arrows: str
+    sink: str | None = None
+    sink_state: str = "sink"
+
+
+# ------------------------------- E1 rules: two layers, failure and recovery
+class AwarenessEpidemicRule(_Frozen):
+    """Two contagions on the two layers of a multiplex network that act on
+    each other, in discrete time with all nodes updated at once (engine E1).
+
+    Every node is unaware or aware, and susceptible or infected; an infected
+    node is always aware, so a node is in one of three ``states``: unaware and
+    susceptible, aware and susceptible, aware and infected.  Awareness passes
+    along the links of the first layer, infection along those of the second.
+    One time step, decided from the states before it, has three stages:
+
+    1. awareness: an aware node forgets with the probability named by
+       ``forget``; an unaware node is told by each aware neighbour of the
+       first layer, independently, with the probability named by ``inform``;
+    2. infection: each infected neighbour of the second layer infects a
+       susceptible node, independently, with the probability named by
+       ``infect`` if the node is unaware after stage 1, and with that
+       probability times the factor named by ``attenuation`` if it is aware;
+    3. recovery: a node that was infected before the step becomes susceptible
+       with the probability named by ``recover`` (and keeps the awareness it
+       has after stage 1); otherwise it stays infected.  Every node that is
+       infected at the end of the step is aware.
+    """
+
+    kind: Literal["awareness-epidemic"] = "awareness-epidemic"
+    states: tuple[str, str, str]
+    inform: str
+    forget: str
+    infect: str
+    recover: str
+    attenuation: str
+
+
+class FailureRecoveryRule(_Frozen):
+    """Nodes that fail by themselves or because too few neighbours work, and
+    recover after fixed times; discrete time, all nodes updated at once
+    (engine E1).
+
+    A node is active unless it is failed internally or externally; ``states``
+    names active, internally failed, and externally failed only.  In every
+    time step
+
+    * every node, failed or not, suffers a new internal failure with the
+      probability named by ``internal``; it is internally failed for the
+      number of time steps named by ``recovery`` counted from its most recent
+      internal failure;
+    * every node that had at most ``threshold`` active neighbours in the
+      previous time step is externally failed during this time step with the
+      probability named by ``external`` (an external failure lasts one step).
+    """
+
+    kind: Literal["failure-recovery"] = "failure-recovery"
+    states: tuple[str, str, str]
+    internal: str
+    external: str
+    threshold: str
+    recovery: str
+# ------------------------------------------------- E4 rule: tipping cascade
+class TippingCascadeRule(_Frozen):
+    """Bistable elements on the nodes of a network, pushed one at a time over
+    their tipping point (engine E4, :mod:`unde.engines.e4_tipping`).
+
+    Every node i carries a real state x_i with
+    dx_i/dt = -a (x_i - x0)^3 + b (x_i - x0) + r_i + d sum_j A_ij x_j, the sum
+    running over the nodes j that have a link to i (Kroenke et al. 2020, Eq. 2).
+    A run is one cascade experiment (their Sec. II C): all states start on the
+    lower branch with every r_i = 0; the control parameter of one start node is
+    raised in steps of ``ramp_step``, the system being left to come to rest
+    after each step (largest |dx_i/dt| below ``rest_speed``), until at rest at
+    least one element has tipped (x_i > x0).  The fields name the parameters.
+    """
+
+    kind: Literal["tipping-cascade"] = "tipping-cascade"
+    cubic: str
+    linear: str
+    midpoint: str
+    coupling: str
+    ramp_step: str
+    rest_speed: str
+    check_interval: str
+# ------------------------------------- E10 rules: links added by a choice rule
+class EdgeChoiceRule(_Frozen):
+    """A network built link by link, each link chosen among random candidates
+    by the sizes of the clusters it would join (engine E10, no input network).
+
+    The process starts from ``nodes`` isolated nodes.  For every link to be
+    added, ``candidates`` candidate links are drawn, each joining two
+    different nodes chosen uniformly at random; one of them is added and the
+    others are discarded.  The parameter ``selection`` names the choice:
+
+    * ``random``         the first candidate (links added uniformly at random);
+    * ``product``        the candidate with the smallest product of the sizes
+      of the two clusters its ends lie in;
+    * ``sum``            the same with the sum of the two sizes;
+    * ``max-product``, ``max-sum``  the candidate with the largest product, sum;
+    * ``bohman-frieze``  the first candidate if both its ends are isolated
+      nodes, otherwise the second.
+
+    Among equal candidates the first drawn is taken.  The run records the size
+    of the largest cluster, and the last link count at which it is below
+    ``nodes`` ** ``lower_exponent`` and the first at which it is above
+    ``upper_share`` * ``nodes``.  ``resolution`` is the number of recorded
+    points per ``nodes`` links added.
+    """
+
+    kind: Literal["edge-choice"] = "edge-choice"
+    nodes: str
+    selection: str
+    candidates: int = 2
+    lower_exponent: str
+    upper_share: str
+    resolution: str
+
+
+# --------------------------------- E7 rules: overload in a growing network
+class GrowthOverloadRule(_Frozen):
+    """A network that grows link by link while nodes that carry too much
+    shortest-path traffic lose all their links (engine E7, no input network).
+
+    The network starts with ``initial_nodes`` nodes and no links.  A new node
+    arrives every ``links_per_node`` time steps and attaches one link per time
+    step to an existing node it is not yet linked to, chosen with probability
+    proportional to that node's degree plus one (``attachment`` =
+    ``preferential``) or uniformly (``random``).  After every link the load of
+    each node is computed as its betweenness: the number of ordered pairs of
+    other nodes, each weighted by the share of the pair's shortest paths that
+    pass through the node.  Every node whose load exceeds
+    ``max_load`` + ``max_load_per_node`` x (number of nodes) loses all its
+    links at once but stays in the network; loads are recomputed and the
+    removal repeated until no node is overloaded.
+    """
+
+    kind: Literal["growth-overload"] = "growth-overload"
+    initial_nodes: str
+    links_per_node: str
+    attachment: str
+    max_load: str
+    max_load_per_node: str
+
+
+# ------------------- E7 rule: line outages after a least-cost power dispatch
+class DispatchCascadeRule(_Frozen):
+    """Line outages in a power transmission network that is re-dispatched
+    after every round of outages (engine E7; an undirected network whose link
+    weights are the line susceptances, 1 without weights).
+
+    Every node has a generation limit (``capacity``, 0 for none) and a share
+    of the total demand (``demand``, 0 for none); the total demand is
+    ``level`` times the total generation limit, and each node's demand is
+    multiplied once, at the start, by an independent uniform number between
+    2 - ``spread`` and ``spread``.  A dispatch chooses generation and served
+    load at every node to minimise generation + ``price`` x (load not served),
+    subject to: generation between 0 and its limit, served load between 0 and
+    the demand, the DC power flow equations on the lines in service, and
+    |flow| <= ``limit`` on each of them.  A line whose |flow| is at least
+    (1 - ``margin``) times its limit is overloaded; every overloaded line
+    goes out of service with probability ``outage``, and the dispatch is
+    repeated.  The run ends with the first dispatch after which no line goes
+    out.
+    """
+
+    kind: Literal["dispatch-cascade"] = "dispatch-cascade"
+    capacity: str
+    demand: str
+    level: str
+    limit: str
+    outage: str
+    spread: str
+    margin: str
+    price: str
+
+
+# ----------------------------------------- E9 rules: packets routed on a network
+class PacketRoutingRule(_Frozen):
+    """Packets created at a constant rate and passed from node to node, one
+    packet per node per time step (engine E9, undirected connected network).
+
+    At every time step ``rate`` packets are created, each at a node chosen
+    uniformly at random with a different node, also uniform, as destination.
+    Then every node that holds packets sends the one that has waited longest
+    to the neighbour i that minimises ``awareness`` x d_i +
+    (1 - ``awareness``) x c_i, where d_i is the number of hops from i to the
+    packet's destination and c_i the number of packets waiting at i.  All
+    nodes decide on the queue lengths as they are after the creation of the
+    step's packets, and all packets move together; among equal neighbours one
+    is drawn at random.  A packet that reaches its destination is removed.
+    """
+
+    kind: Literal["packet-routing"] = "packet-routing"
+    rate: str
+    awareness: str
+# ------------------------------------------- E1 rules: opinion updates
+class OpinionUpdateRule(_Frozen):
+    """Continuous opinions, one agent updated at a time (engine E1).
+
+    Every agent holds a real number.  In one turn an agent picked uniformly at
+    random may change its opinion; all others keep theirs.  ``update`` names
+    what the agent does; the other fields name the model parameters it uses.
+
+    * ``attraction-repulsion``  No network.  The agent picks another agent
+      uniformly at random; the two interact with probability (1/2)^(d/E), d the
+      distance between their opinions and E the ``exposure``.  If they do, the
+      agent moves the fraction R (``responsiveness``) of d towards the other
+      when d is at most T (``tolerance``) and the same amount away from it
+      when d is more than T; the result is kept within [0, 1].  With
+      probability P (``self_interest``) the turn is instead a move of the
+      fraction R of the way back to the agent's own starting opinion.
+      ``agents`` names the number of agents; starting opinions are normal
+      with ``initial_mean`` and ``initial_sd``, redrawn until within [0, 1].
+    * ``weighted-median``  On a network.  The agent takes the weighted median
+      of the opinions of the nodes its links point to, with the link weights
+      (1 on a network without weights), itself included with the weight named
+      by ``self_weight`` (0: not included).  If the weighted median is not
+      unique the agent takes the one closest to its own opinion.  Starting
+      opinions are uniform on [-1, 1].
+
+    One step of the engine is as many turns as there are agents; the time axis
+    counts turns.  ``default_steps`` is the number of steps of a run that
+    gives no limit.
+    """
+
+    kind: Literal["opinion-update"] = "opinion-update"
+    update: Literal["attraction-repulsion", "weighted-median"]
+    agents: str = ""
+    tolerance: str = ""
+    responsiveness: str = ""
+    exposure: str = ""
+    self_interest: str = ""
+    initial_mean: str = ""
+    initial_sd: str = ""
+    self_weight: str = ""
+    default_steps: int | None = None
+
+    @model_validator(mode="after")
+    def _check(self) -> OpinionUpdateRule:
+        needed = (("agents", "tolerance", "responsiveness", "exposure", "self_interest", "initial_mean",
+                   "initial_sd") if self.update == "attraction-repulsion" else ("self_weight",))
+        missing = [name for name in needed if not getattr(self, name)]
+        if missing:
+            raise ValueError(f"{self.update} needs the fields {missing}")
+        return self
+
+
+# ------------------------------------- E5 rules: activity and attention models
+class DiscountedGrowthRule(_Frozen):
+    """Multiplicative random growth of one count with a decaying discount
+    (engine E5; no network; discrete time).
+
+    At step t = 1, 2, ... the count becomes N_t = (1 + r_t X_t) N_(t-1).  The
+    X_t are independent, positive, with the mean named by ``mean`` and variance
+    mean / ``mean_to_variance``; ``noise`` names a choice parameter for their
+    distribution (``gamma`` or ``lognormal``).  The discount is the stretched
+    exponential r_t = exp(-a (t^b - 1)), which has r_1 = 1, with a and b the
+    parameters named by ``decay_rate`` and ``decay_exponent`` (b = 1 is an
+    exponential decay, a = 0 no decay).  ``initial`` names N_0.
+    """
+
+    kind: Literal["discounted-growth"] = "discounted-growth"
+    initial: str
+    mean: str
+    mean_to_variance: str
+    noise: str
+    decay_rate: str
+    decay_exponent: str
+
+
+class CascadingPoissonRule(_Frozen):
+    """A periodic Poisson process whose events each start a burst of further
+    events (engine E5; no network; continuous time, one event per step).
+
+    Primary events come from a Poisson process whose rate repeats every week:
+    rho(t) = n_w p_w(t) p_d(t), where ``weekly`` names seven weights (one per
+    day, starting with Sunday; time 0 is the start of a Sunday) and ``daily``
+    names the weights of equal divisions of the day; both are normalised to sum
+    to 1, so that rho integrates to ``per_week`` over a week.  The unit of time
+    is the hour.  Each primary event starts an active interval in which k more
+    events follow at the constant rate named by ``burst_rate``; k is drawn from
+    the probabilities named by ``burst_sizes`` (for k = 0, 1, 2, ...).  The
+    primary process is switched off during an active interval and resumes at
+    the interval's last event.
+    """
+
+    kind: Literal["cascading-poisson"] = "cascading-poisson"
+    per_week: str
+    weekly: str
+    daily: str
+    burst_rate: str
+    burst_sizes: str
+
+
+class SpikeChainRule(_Frozen):
+    """Interacting chains with memory back to the unit's own last spike
+    (engine E5; static graph, directed or not; discrete time, all units at once).
+
+    Unit i spikes at step t with probability phi(U_i), independently of the
+    other units given the past, where
+
+        U_i = sum over units j of W_(j->i) sum over s = L_i .. t-1 of g(t - s) X_s(j),
+
+    L_i is the step of i's last spike before t, X_s(j) is 1 if j spiked at
+    step s, and W_(j->i) is the weight of the link from j to i (1 without
+    weights; negative weights inhibit).  The memory kernel is g(s) = leak^(s-1)
+    and the spiking function is phi(u) = min(1, max(floor, floor + gain u)),
+    with ``leak``, ``floor`` and ``gain`` naming parameters.  ``states`` names
+    a unit that does not spike and one that does at the current step.
+    """
+
+    kind: Literal["spike-chain"] = "spike-chain"
+    states: tuple[str, str]
+    floor: str
+    gain: str
+    leak: str
+# ------------------------- E5 rules: events that cause later events; ageing counts
+class DelayedOffspringRule(_Frozen):
+    """A point process in which every event causes later events after random
+    delays (engine E5; no network; continuous time, one event per step).
+
+    An event at time s that carries the weight n adds
+    ``rate`` * n * f(t - s) to the rate of events at the later time t, where f
+    is a probability density of delays.  Equivalently the event has a Poisson
+    number of direct successors with mean ``rate`` * n, each after an
+    independent delay drawn from f.  The run starts with the number of events
+    named by ``seeds`` at time 0 (one if the name is empty).
+
+    ``kernel`` chooses f, with two parameters named by ``kernel_a`` and
+    ``kernel_b``: ``gamma`` is the gamma density with that mean and standard
+    deviation; ``plateau-power`` is constant up to the delay a and falls as
+    (delay / a)^-(1 + b) beyond it.
+
+    Weights: every event has weight 1 unless ``weight`` names a parameter;
+    then the first event has the weight named by ``first_weight`` and every
+    later one the weight named by ``weight``.
+
+    With ``change_time`` and ``change_factor`` set, ``rate`` is multiplied by
+    the factor for events that would happen at or after that time (whenever
+    their cause happened).
+
+    With ``forecast_at``, ``forecast_alpha`` and ``forecast_gamma`` set, a run
+    also reports, from the events up to the time ``forecast_at`` alone, an
+    estimate of ``rate`` and of the final number of events (the estimator and
+    predictor of Zhao et al. 2015; see :mod:`unde.analytic_popularity`).
+    """
+
+    kind: Literal["delayed-offspring"] = "delayed-offspring"
+    rate: str
+    kernel: Literal["gamma", "plateau-power"]
+    kernel_a: str
+    kernel_b: str
+    seeds: str = ""
+    first_weight: str = ""
+    weight: str = ""
+    change_time: str = ""
+    change_factor: str = ""
+    forecast_at: str = ""
+    forecast_alpha: str = ""
+    forecast_gamma: str = ""
+
+    @model_validator(mode="after")
+    def _check(self) -> DelayedOffspringRule:
+        if bool(self.first_weight) != bool(self.weight):
+            raise ValueError("first_weight and weight are given together or not at all")
+        if bool(self.change_time) != bool(self.change_factor):
+            raise ValueError("change_time and change_factor are given together or not at all")
+        forecast = (self.forecast_at, self.forecast_alpha, self.forecast_gamma)
+        if any(forecast) and not (all(forecast) and self.weight and self.kernel == "plateau-power"):
+            raise ValueError("a forecast needs its three parameters, weights and the plateau-power kernel")
+        return self
+
+
+class AgeingAttachmentRule(_Frozen):
+    """One count that grows by single events at a rate proportional to the
+    count itself and to a log-normal function of age (engine E5; no network;
+    continuous time, one event per step).
+
+    With c events so far, the rate of the next one at age t is
+    ``fitness`` * (c + ``attractiveness``) * P(t), where P is the log-normal
+    density with the parameters named by ``immediacy`` (mean of ln t) and
+    ``longevity`` (standard deviation of ln t).  The count starts at 0.
+
+    With ``observe_at``, ``predict_at``, ``prior_shape`` and ``prior_rate``
+    set, a run also reports, from its events up to the time ``observe_at``
+    alone, an estimate of ``fitness`` and predictions of the count at the
+    later time ``predict_at``, without and with a gamma prior on the fitness
+    (Shen et al. 2014; see :mod:`unde.analytic_intensity`).
+    """
+
+    kind: Literal["ageing-attachment"] = "ageing-attachment"
+    fitness: str
+    immediacy: str
+    longevity: str
+    attractiveness: str
+    observe_at: str = ""
+    predict_at: str = ""
+    prior_shape: str = ""
+    prior_rate: str = ""
+
+    @model_validator(mode="after")
+    def _check(self) -> AgeingAttachmentRule:
+        forecast = (self.observe_at, self.predict_at, self.prior_shape, self.prior_rate)
+        if any(forecast) and not all(forecast):
+            raise ValueError("a forecast needs observe_at, predict_at, prior_shape and prior_rate together")
+        return self
+
+
+
+class IntensityRecursionRule(_Frozen):
+    """The expected event rate of a self-exciting process driven from outside,
+    in whole time steps (engine E5; no network; deterministic).
+
+    xi[0] = ``shock`` + ``sensitivity`` * s[0], and for t = 1, 2, ...
+
+        xi[t] = ``background`` + ``sensitivity`` * s[t]
+                + ``kernel_scale`` * sum over lags 1..t of xi[t - lag] * (lag + ``kernel_cutoff``)^-(1 + ``kernel_exponent``),
+
+    where s is the series named by ``promotion`` (0 beyond its end).
+    """
+
+    kind: Literal["intensity-recursion"] = "intensity-recursion"
+    sensitivity: str
+    kernel_scale: str
+    kernel_cutoff: str
+    kernel_exponent: str
+    shock: str
+    background: str
+    promotion: str
+
+
+# ------------------------------------- E1 rules: items tried by popularity
+class PopularityMarketRule(_Frozen):
+    """Items that are tried in proportion to their appeal and their current
+    popularity, and adopted according to their quality (engine E1; no network).
+
+    Several separate worlds hold the same items.  One trial in a world: an
+    item i is picked with probability proportional to
+    V(position of i) * (D_i + ``signal`` * A_i), where D_i counts the adoptions
+    of i in that world so far, A_i is its appeal (scaled to sum to 1) and V is
+    the availability of the place where i is shown.  The picked item is then
+    adopted with probability q_i, its quality, which adds 1 to D_i.
+
+    With ``condition`` set to its first choice the items of a world are shown
+    in descending order of D_i (an item moves up only past items with fewer
+    adoptions; the order before any adoption is random).  With the second
+    choice nobody sees the counts: an item is picked with probability
+    proportional to V(position) * A_i, the positions being drawn at random
+    anew for every trial.
+
+    All names are parameters: ``items`` (how many), ``worlds``, ``trials`` (per
+    world; the run ends after them), ``signal``, and the three per-item or
+    per-position lists ``appeal``, ``quality`` and ``availability`` (one number
+    stands for the same value everywhere).
+    """
+
+    kind: Literal["popularity-market"] = "popularity-market"
+    items: str
+    worlds: str
+    trials: str
+    signal: str
+    appeal: str
+    quality: str
+    availability: str
+    condition: str
+# ------------------------- E1 rules: contagion with non-exponential waiting times
+class RenewalContagionRule(_Frozen):
+    """Susceptible-infected-susceptible contagion in continuous time in which
+    the times between infection attempts are not exponential (engine E1,
+    undirected unweighted network; Van Mieghem and van de Bovenkamp 2013).
+
+    An infected node is cured after an exponential time with rate
+    ``recovery_rate``.  From the moment it is infected it makes, on each of its
+    links separately, infection attempts at times that form a renewal process:
+    the waiting times are independent draws from the ``waiting_time``
+    distribution with shape parameter ``shape`` and mean 1 / ``infection_rate``.
+    An attempt infects the neighbour if it is susceptible.  When the last
+    infected node is cured it is infected again at once, so the infection never
+    leaves the network.
+    """
+
+    kind: Literal["renewal-contagion"] = "renewal-contagion"
+    states: tuple[str, str] = ("S", "I")
+    infection_rate: str
+    shape: str
+    recovery_rate: str
+    waiting_time: Literal["weibull"] = "weibull"
+
+
+# ------------------------------ E1 rules: infection carried by routed packets
+class TrafficEpidemicRule(_Frozen):
+    """Susceptible-infected-susceptible contagion that travels only with
+    routed packets (engine E1, undirected connected network, discrete time;
+    Meloni, Arenas, Moreno 2009, unbounded delivery).
+
+    At every time step ``flow`` x N packets are created with random origins and
+    destinations; every packet in the network moves one hop along a shortest
+    path to its destination and is removed on arrival.  A packet sent by an
+    infected node infects the receiving node with probability ``infection``;
+    an infected node recovers with probability ``recovery`` per step.
+    """
+
+    kind: Literal["traffic-epidemic"] = "traffic-epidemic"
+    states: tuple[str, str] = ("S", "I")
+    flow: str
+    infection: str
+    recovery: str
+    routing: Literal["shortest-path"] = "shortest-path"
+class FluxCascadeRule(_Frozen):
+    """Loss of reactions that can no longer carry a steady flux (engine E8, on a
+    directed two-sided network of metabolites and reactions).
+
+    Nodes 0 .. ``metabolites`` - 1 are metabolites, the others reaction nodes;
+    an arc metabolite -> reaction means the reaction consumes the metabolite,
+    an arc reaction -> metabolite that it produces it.  After the removal of
+    one or more reactions, every metabolite left without a producer or without
+    a consumer is deleted, then every reaction linked to a deleted metabolite,
+    and so on until nothing changes.  Metabolites without a producer or a
+    consumer in the intact network, and those listed in ``reservoirs``, are
+    exempt.  ``reversible`` names the choice parameter that says whether two
+    reaction nodes whose arcs are mirror images are the two halves of one
+    reversible reaction; if so, a half is deleted when the other half is the
+    only producer or the only consumer of a metabolite.
+    """
+
+    kind: Literal["flux-cascade"] = "flux-cascade"
+    metabolites: str
+    reservoirs: str
+    reversible: str
+
+
+class ActivityEnergyRule(_Frozen):
+    """An activity field coupled to a conserved energy field on a square lattice
+    (engine E1, no input network): the Langevin equations
+
+        d rho/dt = (a + omega E) rho - b rho^2 - c rho^3 + D lap(rho) + sigma sqrt(rho) xi,
+        d E/dt   = D lap(rho)
+
+    (di Santo, Burioni, Vezzani, Muñoz 2016, Eq. 2).  ``ensemble`` names the
+    choice parameter that selects ``self-organized`` (open boundaries; a random
+    site is given a little activity and energy whenever all activity has died,
+    and one step is the avalanche that follows) or ``fixed-energy`` (periodic
+    boundaries, no driving; one step is one unit of time).  The other
+    parameters have fixed names: a, b, c, omega, diffusion, noise, side, kick,
+    dt, initial_energy and initial_density.
+    """
+
+    kind: Literal["activity-energy"] = "activity-energy"
+    ensemble: str
+# --------------------------- E1 rule: a threshold network rewired by node activity
+class ActivityRewiringRule(_Frozen):
+    """A directed network of threshold units that rewires itself: quiet nodes
+    gain a link, active nodes lose one (engine E1, no input network).
+
+    The model starts from ``nodes`` nodes with ``connectivity`` x ``nodes``
+    links placed at random, each with a weight +1 or -1.  Node states are +1
+    or -1 and all nodes are updated together: a node takes the sign of the
+    sum, over the links it receives, of weight x state of the sender.  A sum
+    of exactly zero gives +1 (``zero_sum`` = ``plus``) or leaves the node as
+    it is (``keep``).  One step: draw the states at random
+    and update until a state of the whole network comes back, at most
+    ``max_updates`` times; draw one node; if it kept one state over the
+    attractor (over the last half of the updates if none was found) it
+    receives a link of random sign from a random node it has no link from,
+    otherwise it loses one of the links it receives.  With ``sign_noise`` one
+    random link of the network then changes sign.
+    """
+
+    kind: Literal["activity-rewiring"] = "activity-rewiring"
+    nodes: str
+    connectivity: str
+    max_updates: str
+    zero_sum: Literal["plus", "keep"] = "plus"
+    sign_noise: bool = True
+
+
+# ------------------------------ E9 rule: one walker that explores and returns
+class ExplorationReturnRule(_Frozen):
+    """One individual moving between locations in the plane: it either
+    explores a new location or returns to an old one in proportion to its
+    earlier visits (engine E9, no network).
+
+    The individual starts at one location, counted as visited once.  It waits
+    a time drawn from a density falling as (waiting time)^-(1 + ``wait_exponent``)
+    and then moves.  With S locations visited so far, it goes with probability
+    ``rho`` x S^-``gamma`` to a new location, at a distance drawn from a
+    density falling as (distance)^-(1 + ``jump_exponent``) in a uniformly
+    random direction from where it is; otherwise it goes to one of the S
+    known locations, each with probability equal to its share of all visits
+    so far.  Both densities are pure power laws above 1, which sets the units
+    of time and length.
+    """
+
+    kind: Literal["exploration-return"] = "exploration-return"
+    rho: str
+    gamma: str
+    jump_exponent: str
+    wait_exponent: str
+
+
+# ------------------------ E9 rule: payments queued until funds arrive (banks)
+class PaymentQueueRule(_Frozen):
+    """Banks on a network pass unit payments to their neighbours and queue
+    the instructions they have no funds for (engine E9, undirected network).
+
+    A bank with k neighbours starts with deposits ``deposits_per_link`` x k
+    and a balance ``liquidity`` x sqrt(k), a fractional part being one more
+    unit with that probability.  Every unit of deposit turns into a payment
+    instruction at the rate 1 / ``deposits_per_link``, so a bank at its
+    initial deposits receives one instruction per neighbour per unit of time;
+    the instruction takes one unit from the bank's deposits and names one of
+    its neighbours, each equally likely.  A bank with a balance of at least
+    one pays at once: one unit moves from its balance to the neighbour's
+    balance and deposits.  Otherwise the instruction waits in the bank's
+    queue.  A bank that receives a payment while it has instructions waiting
+    pays one of them at once, which can let the receiver pay one of its own,
+    and so on: a settlement cascade.
+    """
+
+    kind: Literal["payment-queue"] = "payment-queue"
+    liquidity: str
+    deposits_per_link: str
+
+
+# ------------- E4 rule: particles that react inside nodes and hop between them
+class ReactionDiffusionRule(_Frozen):
+    """Particles of two kinds on the nodes of a network; any number may share
+    a node (engine E4; undirected, unweighted graph; discrete time).
+
+    A particle is passive (``states[0]``) or active (``states[1]``).  Every
+    time step has two parts.  Reaction, in all nodes at once: each active
+    particle becomes passive with probability ``decay``; each passive particle
+    in a node that held b active particles at the start of the step becomes
+    active with probability 1 - (1 - r)^b, where r is ``contact`` (reaction
+    ``type-I``: a passive particle can react with every active particle of its
+    node) or ``contact`` divided by the number of particles in the node
+    (``type-II``: a fixed number of contacts per particle).  Diffusion: every
+    active particle moves to a neighbour of its node chosen with equal
+    probability; passive particles do the same when the choice parameter
+    named by ``passive_moves`` is ``yes`` and stay where they are when it is
+    ``no``.  The number of particles is ``density`` times the number of nodes,
+    rounded, of which the share ``active_share`` (rounded to whole particles)
+    starts active; every particle starts on a node drawn with equal
+    probability.  A run ends when no active particle is left.
+
+    ``reaction`` names a choice parameter with the values ``type-I`` and
+    ``type-II``.  All other names are parameters too.
+    """
+
+    kind: Literal["reaction-diffusion"] = "reaction-diffusion"
+    states: tuple[str, str]
+    decay: str
+    contact: str
+    density: str
+    active_share: str
+    reaction: str
+    passive_moves: str
+# --------------------------- E1 rule: load passed down a layered lattice
+class LoadPropagationRule(_Frozen):
+    """Load passed down a regular lattice of layers in random fractions
+    (engine E1; no network: the lattice is part of the model).
+
+    Every site of a layer rests on the same number N of sites of the layer
+    below.  The load on site j of layer D + 1 is its own weight, 1, plus a
+    fraction q_ij of the load on each of the N sites i of layer D that rest
+    on it: w(D + 1, j) = 1 + sum over i of q_ij w(D, i).  The N fractions
+    that leave one site are drawn together, sum to 1, and are independent of
+    those of every other site and layer.  Every site of the top layer
+    (depth 1) carries 1.
+
+    ``lattice`` names a choice parameter: ``chain`` (N = 2: site i of a ring
+    rests on sites i and i + 1 of the layer below) or ``fcc`` (N = 3: site
+    (x, y) of a periodic triangular layer rests on (x, y), (x + 1, y) and
+    (x, y + 1) of the layer below).  ``width`` names the number of sites along
+    one side of a layer and ``depth`` the layer at which the run ends.
+
+    ``fractions`` names a choice parameter for how the N fractions of a site
+    are drawn: ``uniform`` (uniformly on all sets of N non-negative numbers
+    that sum to 1), ``power`` (density proportional to the product of
+    q^(r - 1) on the same sets, r the parameter named by ``exponent``),
+    ``two-value`` (one of the N, chosen at random, gets 1 - (N - 1) q0 and
+    each of the others q0, the parameter named by ``small``) and
+    ``three-piece`` (N = 3 only: with probability ``point`` one site below
+    gets everything; with probability ``line`` one gets nothing and the other
+    two share uniformly; otherwise ``uniform``).
+
+    One step of the engine is one layer; the time axis is the depth.
+    """
+
+    kind: Literal["load-propagation"] = "load-propagation"
+    lattice: str
+    width: str
+    depth: str
+    fractions: str
+    exponent: str
+    small: str
+    point: str
+    line: str
+# ------------------- E2 rule: failures through commonly held assets (banks)
+class PortfolioContagionRule(_Frozen):
+    """Banks fail when the assets they hold lose too much value, and a failed
+    bank sells everything it holds, which lowers those assets' prices (engine
+    E2; a directed two-sided network with an arrow from each bank to every
+    asset it holds).
+
+    The weight of an arrow is the amount the bank holds of the asset, valued
+    at the initial price 1; without weights every bank holds the same total,
+    split equally over its assets.  The price of an asset of which the share
+    x has been sold is ``(1 - s) exp(-impact * x)``, s being the initial
+    devaluation of a shocked asset (0 for the others) and x the holdings of
+    the failed banks over the holdings of all banks.  A bank is insolvent when
+    its loss, the sum over its assets of amount x (1 - price), exceeds its
+    equity, which is its total holdings divided by ``leverage``.  One step:
+    every bank that is insolvent at the current prices fails and sells, and
+    the prices are computed anew.  A failed bank stays failed.  A run starts
+    from nodes that are shocked: a bank fails, an asset is devalued by the
+    share ``shock``; nodes drawn at random come from the side named by the
+    choice parameter ``shock_side``.  The parameter ``banks`` says how many
+    of the first nodes are banks (0: those recorded by the generator of the
+    network, or else the nodes that hold something).
+    """
+
+    kind: Literal["portfolio-contagion"] = "portfolio-contagion"
+    leverage: str
+    impact: str
+    shock: str
+    shock_side: str
+    banks: str
+# ------------------ E1 rule: one system hopping between traps (no network)
+class TrapHoppingRule(_Frozen):
+    """One system that hops between traps whose lifetimes have a power-law
+    distribution (engine E1, no network; all traps equally accessible).
+
+    The system has ``states`` traps.  Each has a fixed lifetime drawn from the
+    density x τ0^x τ^-(1 + x) for τ >= τ0, x being ``exponent`` and τ0
+    ``shortest``.  The system leaves a trap of lifetime τ at the rate 1 / τ
+    and lands in one of the other traps, each equally likely.  It starts in a
+    random trap.  ``waiting_time`` does not change the hopping: it is the
+    moment at which the run notes the trap occupied, to report how long
+    afterwards that trap is left.
+    """
+
+    kind: Literal["trap-hopping"] = "trap-hopping"
+    states: str
+    exponent: str
+    shortest: str
+    waiting_time: str
+
+
+# ------------- E12 rules: populations that build their own structure (no network)
+class CatalyticNetworkRule(_Frozen):
+    """A directed graph of catalytic links between species that evolves by
+    replacing the least fit species (engine E12, no input network).
+
+    ``species`` species start with a random graph in which each species
+    catalyses each other one with probability ``links_per_node`` /
+    (``species`` - 1).  With the graph held fixed the populations follow
+    dy_i/dt = sum of y_j over the catalysts j of i (minus a common dilution),
+    and the relative populations settle to an attractor.  At every step one
+    of the species with the smallest relative population there (``selection``
+    ``least-fit``), or any species (``random``), loses all its links and gets
+    new ones with the same probability.
+    """
+
+    kind: Literal["catalytic-network"] = "catalytic-network"
+    species: str
+    links_per_node: str
+    selection: str
+
+
+class TangledNatureRule(_Frozen):
+    """Individuals with a genome of two-valued genes whose chance to reproduce
+    depends on which other genomes are present (engine E12, no network;
+    asexual reproduction).
+
+    Every pair of genomes is coupled with probability ``coupled_share``, with
+    strengths uniform on [-``coupling_range``, ``coupling_range``] for each of
+    the ``genes`` genes and each direction.  One time step removes a random
+    individual with probability ``kill`` and then replaces a random
+    individual by two copies with probability 1 / (1 + exp(-H)), H being the
+    mean coupling it receives from the population minus ``crowding`` times
+    the population size; every gene of a copy flips with probability
+    ``mutation``.  The run starts with ``initial_population`` identical
+    individuals.
+    """
+
+    kind: Literal["tangled-nature"] = "tangled-nature"
+    genes: str
+    crowding: str
+    kill: str
+    mutation: str
+    coupling_range: str
+    coupled_share: str
+    initial_population: str
+
+
+# ------------- rules of the cooperation package (E2 signed cascade, E1 best reply, E1 tags)
+class SignedCascadeRule(_Frozen):
+    """An independent cascade in which an activated node is positive or
+    negative (engine E2; directed or undirected graphs).
+
+    Every node is neutral, positive or negative, and an activated node never
+    changes again.  The starting nodes are activated at round 0: each is
+    positive with probability ``quality`` and negative otherwise.  In each
+    round every node activated in the round before tries once to activate
+    each neutral out-neighbour; an attempt along an edge succeeds with that
+    edge's probability, independently.  The attempts on one target are made
+    in a uniformly random order and the first that succeeds activates it.  A
+    node activated by a negative node is negative; a node activated by a
+    positive node is positive with probability ``quality`` and negative
+    otherwise.  The choice parameter ``probability_source`` says where the
+    edge probabilities come from: ``inverse-in-degree`` (1 / in-degree of the
+    target), ``uniform`` (the parameter ``probability`` on every edge) or
+    ``edge-weights``.
+    """
+
+    kind: Literal["signed-cascade"] = "signed-cascade"
+    probability: str
+    probability_source: str
+    quality: str
+
+
+class BestResponseRule(_Frozen):
+    """Every node sets a non-negative level to its best reply to its
+    neighbours' levels, all nodes at once (engine E1; undirected graphs).
+
+    The best reply of node i is ``max(0, target - substitutability * sum of
+    the neighbours' levels)``: a node supplies only what its neighbours leave
+    short of the target.  One step replaces every level by the best reply to
+    the levels of the step before.  The starting nodes begin at ``target``
+    and the others at 0; then an independent number drawn uniformly between
+    -``perturbation`` and +``perturbation`` is added to every level, and a
+    negative result is set to 0.  The run ends when a step changes nothing
+    (an equilibrium) or returns exactly to the levels of two steps before (a
+    cycle of two profiles, which would repeat for ever).
+    """
+
+    kind: Literal["best-response"] = "best-response"
+    target: str
+    substitutability: str
+    perturbation: str
+
+
+class TagDonationRule(_Frozen):
+    """A population whose agents donate to others with a similar tag and
+    copy better-scoring agents (engine E1, no network; pairs are drawn from
+    the whole population).
+
+    Each of ``agents`` agents has a tag in [0, 1] and a tolerance >= 0, both
+    uniform on [0, 1] at the start.  One step is one generation.  Every agent
+    is paired ``pairings`` times with another agent drawn at random (with
+    replacement over the pairings) and donates if the two tags differ by at
+    most its own tolerance; a donation costs the donor ``cost`` and gives the
+    other ``benefit``.  Then every agent is compared with another agent drawn
+    at random, and its place in the next generation is taken by a copy of the
+    one with the higher score (its own copy when the scores are equal).  Each
+    copy gets a new tag, uniform on [0, 1], with probability ``tag_mutation``
+    and, independently with probability ``tolerance_mutation``, has Gaussian
+    noise of standard deviation ``tolerance_noise`` added to its tolerance (a
+    negative result is set to 0).
+    """
+
+    kind: Literal["tag-donation"] = "tag-donation"
+    agents: str
+    pairings: str
+    cost: str
+    benefit: str
+    tag_mutation: str
+    tolerance_mutation: str
+    tolerance_noise: str
+# ------------------------------------------------ E1 rules: learning in games
+class MatrixGameRule(_Frozen):
+    """Every node plays the same two-person matrix game with each of its
+    neighbours and changes its strategy by a learning procedure (engine E1,
+    on an undirected static graph without link weights).
+
+    ``payoffs`` names a vector parameter: the K x K payoff matrix G written
+    row by row, G[v][w] being what a player using strategy v gets from one
+    neighbour using strategy w.  A node uses one strategy against all its
+    neighbours and its payoff is the sum over them.  ``states`` are the names
+    of the strategies of the default matrix (with another K the strategies
+    are numbered).  ``start`` names a choice parameter: ``seeded`` starts the
+    initially chosen nodes on strategy 1 and all others on strategy 0;
+    ``uniform`` gives every node a strategy drawn uniformly at random.
+
+    ``procedure`` is how strategies change:
+
+    * ``log-linear``  Continuous time.  Every node revises at the moments of
+      its own Poisson stream of rate 1.  A revising node picks strategy v with
+      probability proportional to exp(beta x its payoff from v against its
+      neighbours' current strategies); ``sensitivity`` names beta.  One step
+      of the engine is one unit of time.  There is no end state.
+    * ``regret-matching``  Discrete periods, all nodes at once.  After t
+      periods a node that last played j switches to k with probability
+      max(D(j, k), 0) / mu, D(j, k) being the gain in its average payoff over
+      the t periods had it played k in every period in which it played j;
+      otherwise it repeats j.  mu is the parameter named by ``inertia`` times
+      (K - 1) x (largest number of neighbours) x (largest payoff difference
+      between two strategies against the same strategy), the smallest value
+      for which the probabilities are always valid.  One step is one period.
+      A run ends when play has reached a state that can never change again.
+
+    * ``attraction``  Discrete periods, all nodes at once.  Every node keeps
+      one attraction per strategy and all nodes share an experience weight N.
+      In a period every node picks strategy j with probability proportional
+      to exp(lambda x its attraction to j) (``sensitivity`` names lambda);
+      then N becomes rho x N + 1 and every attraction becomes
+      (phi x old N x old attraction + w x payoff) / new N, the payoff being
+      what the strategy earned or would have earned against the neighbours'
+      play of the period and w being 1 for the strategy played and delta for
+      the others.  ``decay`` names phi, ``experience_decay`` rho,
+      ``imagination`` delta, ``initial_experience`` N before the first period
+      and ``initial_attractions`` a vector parameter with the attractions
+      before the first period (one per strategy, or one number for all).
+      Play has no free initial condition (``start`` is not used): the first
+      period is drawn from the initial attractions.  There is no end state.
+
+    ``default_steps`` is the number of steps of a run that gives no limit.
+    """
+
+    kind: Literal["matrix-game"] = "matrix-game"
+    procedure: Literal["log-linear", "regret-matching", "attraction"]
+    states: tuple[str, ...]
+    payoffs: str
+    start: str = ""
+    sensitivity: str = ""
+    inertia: str = ""
+    default_steps: int | None = None
+    decay: str = ""
+    experience_decay: str = ""
+    imagination: str = ""
+    initial_experience: str = ""
+    initial_attractions: str = ""
+
+    @model_validator(mode="after")
+    def _check(self) -> MatrixGameRule:
+        if len(self.states) < 2 or len(set(self.states)) != len(self.states):
+            raise ValueError("needs at least two different strategies")
+        needed = {"log-linear": ("sensitivity", "start"), "regret-matching": ("inertia", "start"),
+                  "attraction": ("sensitivity", "decay", "experience_decay", "imagination",
+                                 "initial_experience", "initial_attractions")}[self.procedure]
+        for name in needed:
+            if not getattr(self, name):
+                raise ValueError(f"{self.procedure} needs the field {name}")
+        return self
+
+
+class NeighbourLearningRule(_Frozen):
+    """Agents that choose between a known action and a new one of unknown
+    quality, learning from their own trials and those of the agents they
+    observe (engine E1, on a static graph without link weights).
+
+    The new action pays 1 with probability q and 0 otherwise.  It is either
+    good (q is the parameter named by ``success``, above 1/2) or bad
+    (q = 1 - that value); the known action pays 1 or 0 with probability 1/2
+    and teaches nothing.  ``truth`` names a choice parameter saying which is
+    the case (``better`` or ``worse``).  Every agent holds a belief: its
+    probability that the new action is good.
+
+    Time is discrete.  In every period each agent takes the new action if its
+    belief is at least 1/2 and the known action otherwise; then it sees the
+    outcomes of its own trial and of the trials of the agents it observes (on
+    an undirected graph its neighbours, on a directed graph the nodes its
+    links point to) and updates its belief by Bayes' rule.  Agents draw no
+    conclusion from what others choose, only from the outcomes.
+
+    Starting beliefs: the initially chosen nodes hold the parameter named by
+    ``prior_seeded`` and all others ``prior_others``; with init mode
+    ``values`` the starting belief of every node is given.  One step of the
+    engine is one period.  A run ends when nobody takes the new action (no
+    belief can change any more).  ``states`` are the names of the two
+    actions; ``default_steps`` is the number of steps of a run that gives no
+    limit.
+    """
+
+    kind: Literal["neighbour-learning"] = "neighbour-learning"
+    states: tuple[str, str]
+    success: str
+    truth: str
+    prior_seeded: str
+    prior_others: str
+    default_steps: int | None = None
+# ------------------------------------------------ banking package (batch 12)
+class DepositRunRule(_Frozen):
+    """Banks that hold deposits in one another and face a liquidity shock
+    (engine E11, :mod:`unde.engines.e11_deposits`; Allen & Gale, 'Financial
+    Contagion').
+
+    Every bank has one unit of deposits from its own consumers, ``short_asset``
+    in the short asset and the rest in the long asset, which returns
+    ``long_return`` at the last date or ``scrap_value`` if liquidated early.  A
+    share ``early_fraction`` of consumers withdraws at the middle date, a share
+    ``early_fraction`` + ``shock`` in the banks where the run starts.  A link
+    is a deposit of size ``deposit`` (or of the link's weight) that one bank
+    holds in another.  The fields name the parameters.
+    """
+
+    kind: Literal["deposit-run"] = "deposit-run"
+    long_return: str
+    scrap_value: str
+    early_fraction: str
+    short_asset: str
+    shock: str
+    deposit: str
+
+
+class LeverageCycleRule(_Frozen):
+    """One leveraged investor with a risk-based leverage target and one
+    unleveraged noise trader in the market for one asset (engine E4,
+    :mod:`unde.engines.e4_leverage`; the variable equity model of Aymanns &
+    Farmer, 'The dynamics of the leverage cycle', Sec. 4.2).  No network.
+    The fields name the parameters.
+    """
+
+    kind: Literal["leverage-cycle"] = "leverage-cycle"
+    riskiness: str
+    memory: str
+    cyclicality: str
+    risk_offset: str
+    equity_target: str
+    initial_leverage: str
+    bank_weight: str
+    initial_ownership: str
+    equity_adjustment: str
+    reversion: str
+    noise: str
+    policy_strength: str
+    policy_relaxation: str
+    policy_memory: str
+    initial_variance: str
+# ------------- E2 rule: one bank and its depositors (finance2 package, batch 13)
+class DemandDepositRule(_Frozen):
+    """Depositors of one bank who each decide whether to withdraw early
+    (engine E2, :mod:`unde.engines.e2_deposit`; Diamond & Dybvig, 'Bank Runs,
+    Deposit Insurance, and Liquidity', Secs. II and III).  No network.
+
+    ``depositors`` depositors hold one unit each; a share ``impatient_share``
+    must consume early, the others can wait.  The bank's asset returns
+    ``long_return`` per unit if held to the last period and 1 if liquidated
+    early.  A withdrawal in the middle period is paid ``promise`` per unit,
+    in the random order of the line, until the bank's assets are gone
+    (Eq. 2) or until the share ``suspension`` of all deposits has been paid
+    (Sec. III); what is left is shared by the others in the last period
+    (Eq. 3).  ``anticipated`` is the share of deposits that depositors expect
+    to be withdrawn.  The fields name the parameters.
+    """
+
+    kind: Literal["demand-deposit"] = "demand-deposit"
+    depositors: str
+    long_return: str
+    promise: str
+    impatient_share: str
+    suspension: str
+    anticipated: str
+# ------------- E4 rule: growth and dispersal in generations on a line
+class IntegrodifferenceRule(_Frozen):
+    """A population density N_t(x) on a line that changes in whole generations
+    (engine E4; no network; discrete time, continuous space):
+
+        N_(t+1)(x) = integral of k(x - y) f(N_t(y)) dy,
+
+    growth f at every point, then dispersal with the kernel k, a probability
+    density of the distance moved (Kot, Lewis, van den Driessche 1996, Eq. 6).
+    The line is an evenly spaced grid and the integral the extended
+    trapezoidal rule.
+
+    ``growth`` names a choice parameter with the values ``beverton-holt``,
+    ``ricker``, ``linear`` and ``allee-step``; ``kernel`` one with the values
+    ``normal``, ``laplace``, ``root-exponential`` and ``cauchy``; ``start`` one
+    with the values ``point`` (a point source at the origin) and ``interval``
+    (the capacity on an interval around the origin).  The formulas are in
+    ``unde.engines.e4_dispersal``.
+    """
+
+    kind: Literal["integrodifference"] = "integrodifference"
+    growth: str
+    kernel: str
+    start: str
+# ------------------ E13 rule: conductances that adapt to the flow they carry
+class AdaptiveFlowRule(_Frozen):
+    """A flow network whose edge conductivities grow with the flux they carry
+    and decay otherwise (engine E13; an undirected network whose link weights
+    are the tube lengths, 1 without weights).
+
+    One unit of flux enters at a source node and leaves at a sink node (the
+    two initial nodes).  The node pressures solve Kirchhoff's equations with
+    the conductance D / L on every edge; the flux on an edge is Q = (D / L)
+    times the pressure difference.  The conductivities follow
+    dD/dt = f(|Q|) - D, advanced by the semi-implicit step
+    D <- (D + dt f(|Q|)) / (1 + dt) with dt named by ``step``.  The choice
+    parameter ``response`` selects f: ``power`` Q^mu or ``saturating``
+    (1 + a) Q^mu / (1 + a Q^mu), with mu named by ``exponent`` and a by
+    ``saturation``.  Initial conductivities are uniform between ``start_low``
+    and ``start_high`` unless given.  ``open_above`` is the conductivity above
+    which a tube is reported as remaining; it does not change the dynamics.
+    """
+
+    kind: Literal["adaptive-flow"] = "adaptive-flow"
+    response: str
+    exponent: str
+    saturation: str
+    step: str
+    start_low: str
+    start_high: str
+    open_above: str
+
+
+# ------------------ E13 rule: the nonlinear power balance at every node
+class PowerFlowRule(_Frozen):
+    """The AC power flow equations on a network of lines (engine E13; an
+    undirected network whose link weights are the line susceptances 1/x, 1
+    without weights).
+
+    Every node has a complex voltage V; the power fed in at node i is
+    S_i = P_i + iQ_i = V_i conj((Y V)_i) with the admittance matrix Y of the
+    network.  ``active`` and ``reactive`` name the vectors of given P and Q
+    (one value per node); ``voltage`` names the vector of voltage set-points:
+    a positive entry makes the node voltage-controlled (its magnitude is
+    held, its Q follows), 0 leaves the voltage to be solved for.  In every
+    connected part the voltage-controlled node with the largest P is the
+    slack node (angle 0; its P follows).  ``resistance_ratio`` names the
+    ratio r/x of every line.  The equations are solved by Newton's method,
+    one iteration per step, until none is off by more than ``tolerance``.
+    """
+
+    kind: Literal["ac-power-flow"] = "ac-power-flow"
+    active: str
+    reactive: str
+    voltage: str
+    resistance_ratio: str
+    tolerance: str
+# ------------------------------- E1 rule: a walk that reinforces what it uses
+class ReinforcedWalkRule(_Frozen):
+    """A random walk whose links gain weight when the walker crosses them
+    (engine E1; an undirected network).  One step of the engine is one step
+    of the walk.
+
+    Every link has a weight, 1 at the start (the link's weight, if the network
+    has weights).  The walker moves to a neighbour with probability
+    proportional to the weight of the link to it.  ``increment`` names the
+    amount added to the weight of the link just crossed: with ``scheme``
+    ``every`` at every crossing, in either direction; with ``once`` only the
+    first time the link is crossed.
+
+    ``states`` names a node not yet visited, a visited node and the walker's
+    node.
+    """
+
+    kind: Literal["reinforced-walk"] = "reinforced-walk"
+    states: tuple[str, str, str]
+    increment: str
+    scheme: Literal["every", "once"] = "every"
+
+
+# ---------------------------------------- E4 rule: the wave equation on a graph
+class GraphWaveRule(_Frozen):
+    """A wave equation for a displacement u on an undirected network, started
+    at rest (du/dt = 0) from given displacements of the nodes (engine E4).
+    ``speed`` names the parameter c.  Link weights, if any, are the weights
+    a_e of the links; every link has length 1.
+
+    * ``vertex``: one equation per node, d2u_v/dt2 = -c^2 sum_e a_e (u_v - u_w)
+      over the links e = {v, w} of v: masses on the nodes joined by springs.
+      Continuous time; a run needs an end time.
+    * ``edge``: the links are strings of length 1 joined at the nodes;
+      d2u/dt2 = c^2 d2u/dx2 along every string, u is continuous at a node and
+      the weighted slopes of the strings that meet there add up to zero.  The
+      displacements of the nodes are followed at the times k / c, k = 0, 1,
+      2, ..., where they are T_k(A~) u(0): T_k the Chebyshev polynomial and A~
+      the adjacency matrix with every row divided by its sum.  One step of the
+      engine is one such time.
+
+    ``states`` names a node with displacement exactly zero, above zero and
+    below zero.
+    """
+
+    kind: Literal["graph-wave"] = "graph-wave"
+    form: Literal["vertex", "edge"]
+    speed: str
+    states: tuple[str, str, str]
+
+
+# ---------------------------- E10 rule: first arrival of a front on a lattice
+class FastMarchingRule(_Frozen):
+    """First arrival time T of a front that moves with a given positive speed
+    F at every point of a square or cubic lattice (engine E10; a graph made by
+    the ``lattice`` generator with two or three sides).  T solves the upwind
+    difference form of |grad T| F = 1,
+
+        sum over the axes of max(T - T_a, T - T_b, 0)^2 = (h / F)^2,
+
+    T_a and T_b being the values at the two neighbours along the axis and h
+    the spacing named by ``spacing``.  ``speed`` names the parameter F (one
+    value, or one per node).
+
+    The points are accepted one by one in the order of their arrival times
+    (one per step of the engine): the point of the narrow band with the
+    smallest trial value is accepted, its neighbours not yet accepted join
+    the narrow band, and their values are recomputed from the equation above
+    (largest solution).  ``front`` says where the front starts: ``row`` on all
+    points whose last coordinate is 0, ``nodes`` on the initial nodes of the
+    run.
+
+    ``states`` names a point far away, in the narrow band and accepted.
+    """
+
+    kind: Literal["fast-marching"] = "fast-marching"
+    front: Literal["row", "nodes"]
+    speed: str
+    spacing: str
+    states: tuple[str, str, str]
+# ------------------------- E3 rule: equilibrium of a linear-quadratic game
+class ComplementsGameRule(_Frozen):
+    """The equilibrium of a game in which every node chooses an effort
+    x_i >= 0 and gets alpha x_i - (beta + gamma) x_i^2 / 2
+    - gamma x_i sum_{j != i} x_j + lambda x_i sum_j g_ij x_j, with g_ij the
+    weight of the link from i to j (1 without weights) (engine E3; a static
+    graph, directed or not, with non-negative weights).
+
+    With a = lambda / beta and b = (I - a G)^-1 1 = sum_k a^k G^k 1 (the
+    number of walks leaving each node, a walk of length k counted a^k times),
+    the only equilibrium is x = alpha b / (beta + gamma sum(b)), provided
+    beta > lambda x (largest eigenvalue of G).  ``benefit``, ``concavity``,
+    ``substitution`` and ``complementarity`` name alpha, beta, gamma and
+    lambda.
+
+    The model has no time.  One step of the engine adds the walks one link
+    longer to the sum (b <- 1 + a G b, started from b = 1), and a run ends
+    when the term added no longer changes the sum; the scalars and node values
+    reported come from a direct solution of the linear system.
+    """
+
+    kind: Literal["complements-game"] = "complements-game"
+    benefit: str
+    concavity: str
+    substitution: str
+    complementarity: str
+
+
+# --------------- E3 rule: aggregate output of a multi-sector production economy
+class ProductionNetworkRule(_Frozen):
+    """Aggregate output of a static economy of n sectors with Cobb-Douglas
+    technologies linked by input-output shares (engine E3; a static graph,
+    directed or not, with non-negative weights).
+
+    A link from i to j of weight g_ij says that sector i supplies sector j.
+    The input shares of sector j are w_ji = (1 - s_j) g_ij / sum_k g_kj and
+    w_jj = s_j, with s_j the share of its own product in its inputs
+    (``own_share``; a sector that nobody supplies uses its own product only,
+    s_j = 1), so that the shares of every sector add up to one.  With alpha
+    the share of labour (``labour_share``), the influence vector is
+    v' = (alpha / n) 1' [I - (1 - alpha) W]^-1 and the logarithm of real value
+    added is y = sum_i v_i eps_i, where eps_i are independent sector shocks
+    with mean 0 and standard deviation ``shock_sd``, drawn from the law named
+    by the choice parameter ``shock_law`` (``normal``, ``uniform`` or
+    ``laplace``).
+
+    The model has no time.  One step of the engine adds one more order of
+    interconnection to the series v' = (alpha / n) 1' sum_k (1 - alpha)^k W^k,
+    and a run ends when the term added no longer changes the sum; the scalars
+    and node values reported come from a direct solution of the linear system.
+    """
+
+    kind: Literal["production-network"] = "production-network"
+    labour_share: str
+    shock_sd: str
+    shock_law: str
+    own_share: str
+
+
+# ---------------- E4 rule: beliefs from private signals and neighbours' beliefs
+class SocialLearningRule(_Frozen):
+    """Agents that hold a belief (a probability for each of K possible states
+    of the world) and in every period mix the Bayesian update of their own
+    belief on a private signal with the beliefs their neighbours held before
+    (engine E4; a static graph, directed or not, weights allowed).
+
+    mu_i(t+1) = a_ii BU(mu_i(t); signal) + sum_j a_ij mu_j(t).  A link from i
+    to j means that i listens to j.  a_ii is the parameter named by
+    ``self_reliance`` (one number or one per node; 1 for a node that listens
+    to nobody) and the rest, 1 - a_ii, is shared among the nodes i listens to
+    in proportion to the link weights (equally without weights).
+
+    Signals.  Every agent sees one of two signals in a period, independently
+    of the others and of the past.  Agent i has one *marked* state,
+    1 + (i mod (K - 1)): its signal is the first one with probability
+    ``signal_marked`` if the marked state is the true one and with probability
+    ``signal_other`` in every other state (each one number or one per node),
+    so an agent can only tell its marked state from the rest.  ``n_states``
+    names K and ``truth`` the index of the true state.
+
+    ``start`` names a choice parameter: ``uniform`` gives every agent equal
+    beliefs in all states; ``seeded`` does so for the initially chosen nodes
+    only, the others giving the true state no probability at all and equal
+    beliefs in the rest.  ``states`` are the names of the states of the world
+    for the default K (with another K they are numbered); a node's state is
+    the state of the world it finds most likely.  ``default_steps`` is the
+    number of periods of a run that gives no limit.
+    """
+
+    kind: Literal["social-learning"] = "social-learning"
+    states: tuple[str, ...]
+    n_states: str
+    truth: str
+    self_reliance: str
+    signal_marked: str
+    signal_other: str
+    start: str
+    default_steps: int | None = None
+
+
+# ---------------- E1 rules: epidemic with local and global contacts (households)
+class TwoLevelMixingRule(_Frozen):
+    """Susceptible-infective-removed epidemic with two levels of mixing in
+    continuous time (engine E1; Ball, Mollison, Scalia-Tomba 1997, Sec. 3.1).
+
+    An infected individual stays infective for a period drawn from the
+    distribution named by the choice parameter ``period`` (``exponential``,
+    ``constant`` or ``gamma`` with shape ``period_shape``) with mean
+    ``period_mean``, and is then removed for good.  While infective it makes
+    contact with every one of its local neighbours at the points of a Poisson
+    process of rate ``local_rate``, and with every other individual of the
+    whole population at the points of a Poisson process of rate
+    ``global_rate`` / N.  A contact infects a susceptible.  The local
+    neighbours are the other members of the individual's group (a hypergraph
+    in which every node is in exactly one group: households) or its neighbours
+    in a static undirected graph (the source's overlapping neighbourhoods,
+    such as a ring).
+    """
+
+    kind: Literal["two-level-mixing"] = "two-level-mixing"
+    states: tuple[str, str, str] = ("S", "I", "R")
+    local_rate: str
+    global_rate: str
+    period: str
+    period_mean: str
+    period_shape: str
+
+
+# ------------- E5 rules: self-exciting point process in the plane and in time
+class SpatialHawkesRule(_Frozen):
+    """A self-exciting point process of events with a place and a time
+    (engine E5, no network; Reinhart 2018, Eq. 2 with the triggering function
+    of his Sec. 4.2).
+
+    The conditional intensity at place s and time t is
+    ``background`` inside the rectangle [0, ``width``] x [0, ``height``] (0
+    outside) plus, for every earlier event at (s_i, t_i),
+    g(s - s_i, t - t_i) = m / (2 pi omega sigma^2) exp(-(t - t_i) / omega)
+    exp(-|s - s_i|^2 / (2 sigma^2)), with m = ``offspring``, omega = ``decay``
+    and sigma = ``bandwidth``.  Equivalently (the cluster form, Reinhart's
+    Algorithm 5): background events form a Poisson process, and every event
+    has a Poisson(m) number of offspring, each after an exponential delay with
+    mean omega at a Gaussian displacement with standard deviation sigma per
+    coordinate.
+    """
+
+    kind: Literal["spatial-hawkes"] = "spatial-hawkes"
+    background: str
+    offspring: str
+    decay: str
+    bandwidth: str
+    width: str
+    height: str
+
+
+class MarkedHawkesRule(_Frozen):
+    """A self-exciting point process in time whose events carry a magnitude
+    (engine E5, no network; the epidemic-type model of Ogata 1988, Eq. 17
+    with the response function of Eq. 14).
+
+    The conditional intensity at time t is ``background`` plus, for every
+    earlier event at time t_i with magnitude m_i,
+    K exp(beta (m_i - M_r)) / (t - t_i + c)^p, with K = ``productivity``,
+    beta = ``magnitude_effect``, M_r = ``reference``, c = ``offset`` and
+    p = ``exponent``.  Magnitudes are independent of the past and exceed M_r
+    by an exponentially distributed amount: P(magnitude > M) =
+    10^(-b (M - M_r)) with b = ``magnitude_slope`` (the source's Eqs. 2
+    and 3).
+    """
+
+    kind: Literal["marked-hawkes"] = "marked-hawkes"
+    background: str
+    productivity: str
+    offset: str
+    exponent: str
+    magnitude_effect: str
+    magnitude_slope: str
+    reference: str
+
+
+class LogGaussianCoxRule(_Frozen):
+    """A Cox process in the unit square whose intensity is the exponential of
+    a stationary Gaussian field (engine E5, no network; Moller, Syversveen,
+    Waagepetersen 1998, Eq. 1, simulated on a grid as in their Sec. 6).
+
+    The field has mean ``mean``, variance ``variance`` and the isotropic
+    correlation function named by ``correlation`` at the distance divided by
+    ``scale``.  Given the field, the points form a Poisson process whose
+    intensity in a grid cell is the exponential of the field's value at the
+    centre of the cell; ``grid`` is the number of cells per side.
+    """
+
+    kind: Literal["log-gaussian-cox"] = "log-gaussian-cox"
+    mean: str
+    variance: str
+    scale: str
+    correlation: str
+    grid: str
+# ------------------------------- E9 rule: a limit order book fed by random orders
+class OrderBookRule(_Frozen):
+    """A continuous double auction in which orders are placed and cancelled at
+    random (engine E9, no network).
+
+    Orders all have ``order_size`` shares and prices lie ``tick`` apart.  Market
+    orders arrive at ``market_rate`` shares per unit of time, half buying and
+    half selling, and each removes one stored order at the best opposite
+    price.  Limit buy orders arrive at ``limit_density`` shares per unit of
+    price and of time at every price below the best ask, limit sell orders at
+    the same density at every price above the best bid.  Every stored order is
+    cancelled at ``cancel_rate`` per unit of time.  ``levels`` is the number of
+    price levels the simulation keeps around the best prices (the price axis
+    of the model has no end).
+    """
+
+    kind: Literal["order-book"] = "order-book"
+    market_rate: str
+    limit_density: str
+    cancel_rate: str
+    order_size: str
+    tick: str
+    levels: str
+# ---------------------- E3 rules: averaging, consensus and two-layer opinions
+class GossipAveragingRule(_Frozen):
+    """Asynchronous pairwise averaging of one real number per node (engine E3;
+    an undirected static graph without isolated nodes).
+
+    At every clock tick one node i, chosen uniformly at random, contacts node
+    j with probability P_ij, and both replace their values by the mean of the
+    two: x <- (I - (e_i - e_j)(e_i - e_j)^T / 2) x.  ``contact`` names a
+    choice parameter that fixes the matrix P:
+
+    * ``natural``  P_ij = (weight of the link i-j) / (strength of i): the
+      node picks one of its neighbours, uniformly on a network without
+      weights (the natural random walk).
+    * ``max-degree``  P_ij = 1 / d_max for every neighbour and P_ii the rest;
+      a tick in which a node contacts itself changes nothing.
+    * ``metropolis``  P_ij = min(1 / d_i, 1 / d_j) and P_ii the rest.
+
+    One step of the engine is as many ticks as there are nodes; the time axis
+    counts ticks.  A run ends when all values agree to rounding.
+    """
+
+    kind: Literal["gossip-averaging"] = "gossip-averaging"
+    contact: str
+
+
+class ConsensusSubgradientRule(_Frozen):
+    """Agents that each hold an estimate x_i of the minimiser of a sum of
+    private convex costs and, in every round, average their estimate with
+    their neighbours' and step against a subgradient of their own cost
+    (engine E3; an undirected static graph):
+
+        x_i(k+1) = sum_j a_ij x_j(k) - alpha d_i(k),
+
+    d_i(k) a subgradient of f_i at x_i(k).  The weights are symmetric:
+    a_ij = min(1 / (d_i + 1), 1 / (d_j + 1)) for linked i and j (the smaller
+    of the two equal-neighbour weights) and a_ii the rest, so that the weight
+    matrix is doubly stochastic.  The costs are f_i(x) = |x - c_i| with one
+    target c_i per node, taken from the initial condition; the subgradient is
+    the sign of x_i - c_i (0 at the target).  All estimates start at 0.
+    ``step`` names alpha.  ``default_steps`` is the number of rounds of a run
+    that gives no limit.
+    """
+
+    kind: Literal["consensus-subgradient"] = "consensus-subgradient"
+    step: str
+    default_steps: int | None = None
+
+
+class ExpressedPrivateRule(_Frozen):
+    """Opinions in two layers (engine E3; a static graph, directed or not,
+    weights allowed).  Every node i holds a private opinion y_i and voices an
+    expressed opinion yhat_i; with yhat(0) = y(0), in every round
+
+        y_i(t+1)    = lam_i (w_ii y_i(t) + sum_{j != i} w_ij yhat_j(t)) + (1 - lam_i) y_i(0)
+        yhat_i(t+1) = phi_i y_i(t+1) + (1 - phi_i) (public opinion seen by i at t).
+
+    A link from i to j means that i listens to j.  w_ii is the parameter named
+    by ``self_weight`` (1 for a node that listens to nobody) and the rest is
+    shared among the nodes i listens to in proportion to the link weights.
+    ``susceptibility`` names lam and ``resilience`` phi; each of the three is
+    one number or one per node.  ``public`` names a choice parameter:
+
+    * ``local``  the mean of the expressed opinions of the nodes i listens to,
+      i itself included when w_ii > 0;
+    * ``local-weighted``  their mean with the weights w_ij;
+    * ``global``  the mean of all expressed opinions.
+
+    A run ends when no opinion changes any more.
+    """
+
+    kind: Literal["expressed-private-opinion"] = "expressed-private-opinion"
+    susceptibility: str
+    resilience: str
+    self_weight: str
+    public: str
+# ---------- rules of the cascades3 package (E6 influence graph, E2 transmission delays)
+class InfluenceGraphRule(_Frozen):
+    """Outages that spread in generations along a graph of influences among
+    components (engine E6; a static graph, directed or not, whose nodes are
+    the components).
+
+    A link from i to j says that an outage of i can be followed by an outage
+    of j; g[j|i] is the weight of that link divided by the total weight of the
+    links out of i (all links out of i equal without weights), so the g[j|i]
+    of one component sum to 1.  The initially chosen nodes are generation 0.
+    Every component i that goes out in generation m draws a number k from a
+    Poisson distribution with mean ``first`` (m = 0) or ``later`` (m >= 1),
+    each one number or one per node, and then makes k trials.  With
+    ``trial`` = ``one-component`` every trial marks exactly one component,
+    j with probability g[j|i]; with ``every-component`` every trial tests
+    each component separately and marks j with probability g[j|i],
+    independently of the others, so a trial can mark none or several.  The
+    marked components that have not gone out before form generation m + 1: a
+    component goes out once and is not restored.  The run ends with the first
+    empty generation.
+    """
+
+    kind: Literal["influence-graph"] = "influence-graph"
+    first: str
+    later: str
+    trial: Literal["one-component", "every-component"] = "one-component"
+
+
+class TransmissionDelayRule(_Frozen):
+    """An infection that crosses every link after a random delay (engine E2;
+    a static graph, directed or not).
+
+    The initially chosen nodes are infected at time 0.  When node j becomes
+    infected at time t_j, a delay d is drawn for each link j -> i,
+    independently, and j would infect i at t_j + d; a node is infected at the
+    earliest of these times over its infected in-neighbours and never changes
+    again.  The choice parameter ``transmission`` names the density of d for
+    a link with rate a: ``exponential``, a exp(-a d); ``power-law``,
+    (a / delta) (d / delta)^(-1 - a) for d > ``delta``; ``rayleigh``,
+    a d exp(-a d^2 / 2).  A rate of 0 means the link never transmits.  The
+    choice parameter ``rates`` says where the rates come from:
+    ``uniform-draw`` (one draw per directed link, uniform between ``rate_low``
+    and ``rate_high``, made once for the network and kept for every run) or
+    ``edge-weights``.
+    """
+
+    kind: Literal["transmission-delay"] = "transmission-delay"
+    transmission: str
+    rates: str
+    rate_low: str
+    rate_high: str
+    delta: str
+
+
+# ---------- rules of the influence package (E2 general threshold and triggering sets)
+class SetActivationRule(_Frozen):
+    """Activation that depends on the set of active in-neighbours (engine E2;
+    a static graph, directed or not; the general framework of Kempe,
+    Kleinberg and Tardos, Sec. 4).
+
+    Nodes switch on once and never off, in synchronous rounds.
+
+    ``threshold-function``: every node v draws a threshold uniformly on
+    [0, 1] once and becomes active in the round after f_v(S) reaches it,
+    where S is the set of its active in-neighbours and f_v is a monotone
+    function with f_v(nothing) = 0.  The choice parameter ``function`` names
+    f_v: ``linear`` (the sum of the link values of S), ``independent``
+    (1 minus the product of 1 - link value over S), ``any-neighbour``
+    (``level`` as soon as S is not empty), ``all-neighbours`` (1 once every
+    in-neighbour is active, 0 before) or ``by-count`` (entry |S| of the
+    table ``levels``, the last entry for larger sets).
+
+    ``triggering-set``: every node v draws a set T_v of in-neighbours once
+    and becomes active in the round after any member of T_v is active.  The
+    choice parameter ``function`` names the distribution of T_v:
+    ``independent`` (every in-neighbour with its link value, independently),
+    ``at-most-one`` (one in-neighbour with its link value, nobody with the
+    rest) or ``all-or-none`` (every in-neighbour with probability ``level``,
+    else nobody).
+
+    The choice parameter ``weights`` says where the link values come from:
+    ``inverse-in-degree`` (1 / in-degree of the target), ``uniform`` (the
+    parameter ``probability`` on every link) or ``edge-weights``.
+    """
+
+    kind: Literal["set-activation"] = "set-activation"
+    form: Literal["threshold-function", "triggering-set"]
+    function: str
+    weights: str
+    probability: str
+    level: str
+    levels: str | None = None
+
+    @model_validator(mode="after")
+    def _check(self) -> SetActivationRule:
+        if (self.levels is not None) != (self.form == "threshold-function"):
+            raise ValueError("the table of levels belongs to the threshold-function form")
+        return self
+# ------------------------------------------- distributed protocols (E3, E1)
+class PushSumRule(_Frozen):
+    """Push-Sum: every node holds a sum s and a weight w and estimates the
+    network average as s / w (engine E3; an undirected static graph).
+
+    All nodes start with s = their value and w = 1.  In every round each node
+    splits its pair (s, w) into shares, sends them, and then replaces its pair
+    by the total of what it received.  ``mechanism`` names a choice parameter
+    that fixes the shares:
+
+    * ``uniform``  half to itself, half to a node chosen uniformly among all
+      nodes, itself included (the links of the graph are not used).
+    * ``neighbour``  half to itself, half to one of its neighbours chosen
+      uniformly.
+    * ``flooding``  equal shares 1 / (d + 1) to itself and to each of its d
+      neighbours.
+
+    ``loss`` names the probability that a message to another node is lost;
+    the sender then keeps that share.  The sum of all s and the sum of all w
+    never change.  A run ends when all estimates agree to rounding.
+    """
+
+    kind: Literal["push-sum"] = "push-sum"
+    mechanism: str
+    loss: str
+
+
+class BlockPropagationRule(_Frozen):
+    """Blocks of a chain found at random by the nodes and relayed over the
+    links with a delay (engine E1; an undirected static graph; continuous
+    time, event by event).
+
+    Blocks are found as a Poisson process with mean spacing ``block_interval``;
+    the finder is a uniformly random node and the new block extends the block
+    that node holds as head.  A node that takes a new head sends it to all its
+    neighbours, where it arrives ``relay_delay`` later.  A node takes an
+    arriving block as its head only if the block is higher in the chain than
+    its head; otherwise it ignores the block and does not pass it on.  One
+    step of the engine runs up to the moment the next block is found.
+    """
+
+    kind: Literal["block-propagation"] = "block-propagation"
+    block_interval: str
+    relay_delay: str
+
+
+class PathVectorRule(_Frozen):
+    """The simple path vector protocol on an instance of the stable paths
+    problem (engine E1, no input network: the instance brings its own graph).
+
+    Every node other than the origin 0 has a ranked list of permitted paths
+    to the origin.  Nodes exchange their current paths as messages over
+    first-in-first-out links.  One step: one node u takes the oldest message
+    P from one peer w, stores it as what w last said, and recomputes its best
+    path: the highest ranked permitted path (u w)P' over the stored paths P'
+    of its peers, or no path.  If the best path changed, u adopts it and
+    sends it to all its peers.  ``instance`` names a choice parameter (a
+    named instance, or ``custom`` with the paths given by the list parameter
+    ``paths``: paths in order of preference, separated by -1); ``schedule``
+    names the choice of which waiting message is processed next (``random``:
+    a uniformly random link that has messages; ``round-robin``: the links in
+    a fixed cyclic order).  A run ends when no message is waiting.
+    """
+
+    kind: Literal["path-vector"] = "path-vector"
+    instance: str
+    paths: str
+    schedule: str
+# ------------------------------------------------ E1 rule: job contacts
+class JobContactRule(_Frozen):
+    """Agents that hear of jobs and pass the news on to unemployed
+    acquaintances, in discrete periods with all agents updated at once
+    (engine E1; an undirected network without weights).
+
+    ``states`` names unemployed and employed.  In one period, decided from the
+    states at its start: every agent hears of a job with the probability named
+    by ``arrival``, independently; an unemployed agent that hears of one takes
+    it; an employed agent passes the news to one of its unemployed neighbours,
+    chosen at random with equal chances (the news is lost if it has none), and
+    that neighbour takes the job.  Then every employed agent, the newly hired
+    included, loses the job with the probability named by ``breakup``.  The
+    choice parameter named by ``start`` says who is employed at the beginning.
+    """
+
+    kind: Literal["job-contact"] = "job-contact"
+    states: tuple[str, str]
+    arrival: str
+    breakup: str
+    start: str
+class GraphSelectionRule(_Frozen):
+    """Two types of individual, one on every node of a graph, that reproduce
+    onto neighbouring nodes (engine E1, on a static graph that may be
+    directed and may carry link weights): the Moran process on a graph.
+
+    ``states`` are (resident, mutant); the initially chosen nodes hold the
+    mutant.  A resident has fitness 1 and a mutant the fitness named by
+    ``fitness``.  One elementary event: an individual is chosen for
+    reproduction and its offspring, of the same type, takes the place of the
+    individual on one of the nodes its node has a link to.  ``update`` names a
+    choice parameter that says how:
+
+    * ``vertex``  an individual is chosen with probability proportional to
+      its fitness, and the node its offspring goes to is chosen among the
+      out-neighbours in proportion to the link weights (uniformly without
+      weights).  An individual on a node without outgoing links can be
+      chosen; its offspring then has no place and nothing changes.
+    * ``edge``  a link is chosen with probability proportional to its weight
+      times the fitness of the individual at its tail, and that individual's
+      offspring replaces the individual at the head.
+
+    N elementary events are one unit of time (N being the number of nodes).
+    A run ends when all nodes hold the same type.
+    """
+
+    kind: Literal["graph-selection"] = "graph-selection"
+    states: tuple[str, str]
+    fitness: str
+    update: str
+
+    @model_validator(mode="after")
+    def _check(self) -> GraphSelectionRule:
+        if self.states[0] == self.states[1]:
+            raise ValueError("needs two different states")
+        return self
+
+
+class ImageScoringRule(_Frozen):
+    """A population whose agents help others according to the others' image
+    score and leave offspring in proportion to their payoff (engine E1, no
+    network; pairs are drawn from the whole population).
+
+    Each of ``agents`` agents has a strategy k, a whole number from -L to
+    L + 1 with L the parameter named by ``score_limit``, uniform at the start,
+    and an image score from -L to L that is 0 at the start of every
+    generation.  One step is one generation: ``interactions`` times in
+    succession two different agents are drawn at random, one as donor and one
+    as recipient; the donor helps if the recipient's score is at least the
+    donor's k.  Helping costs the donor ``cost`` and gives the recipient
+    ``benefit``; the donor's score rises by one if it helps and falls by one
+    if it does not (it stays within -L and L).  ``baseline`` is added to the
+    payoff of the players of every interaction; ``baseline_to`` names a choice
+    parameter (``both``: donor and recipient; ``donor``: the donor only).
+    Then the population is replaced by as many offspring, each the child of
+    an agent drawn with probability proportional to its payoff; with
+    probability ``mutation`` a child takes one of the other strategies,
+    chosen uniformly, instead of its parent's.
+
+    ``information`` names a choice parameter.  ``public``: every agent knows
+    every score.  ``onlookers``: each agent keeps its own record of every
+    other agent's score, 0 without information; an interaction changes the
+    donor's score in the records of the recipient and of the onlookers only,
+    every other agent being an onlooker independently with probability
+    ``observers`` / (agents - 2).
+    """
+
+    kind: Literal["image-scoring"] = "image-scoring"
+    agents: str
+    interactions: str
+    benefit: str
+    cost: str
+    baseline: str
+    baseline_to: str
+    mutation: str
+    score_limit: str
+    information: str
+    observers: str
+
+
+class DistributedShortestPathRule(_Frozen):
+    """Distributed asynchronous shortest paths (the distributed Bellman-Ford
+    algorithm; engine E3; a static graph, directed or not, with positive link
+    lengths: the link weights, or 1 per link).
+
+    Every node i keeps its own estimate of its distance to the destination
+    and, per out-neighbour j, a buffer with the estimate it last received
+    from j.  Two kinds of events: a *transmission* on a link copies the
+    current estimate of j into i's buffer for j; a *computation* at node i
+    replaces its estimate by the smallest of (link length + buffered estimate)
+    over its out-neighbours.  The destination's estimate is always 0.
+
+    ``destination`` names the parameter with the destination node,
+    ``order`` the choice of the timing of the events within a round
+    (``synchronous``: all transmissions, then all computations; ``random``:
+    every transmission and every computation once, in a random order) and
+    ``start`` the choice of the initial estimates (``infinite`` or ``zero``).
+    """
+
+    kind: Literal["distributed-shortest-path"] = "distributed-shortest-path"
+    destination: str
+    order: str
+    start: str
+# ---------------------------------------------- culture and segregation (E1, E12)
+class FeatureCopyRule(_Frozen):
+    """Sites that each hold a list of features and copy single traits from
+    neighbours (engine E1; an undirected network without weights): Axelrod's
+    model of the dissemination of culture.
+
+    The culture of a site is a list of ``features`` features, each with one of
+    ``traits`` alternative traits (both name parameters).  One event: a site
+    and one of its neighbours are picked at random; with probability equal to
+    the share of features on which the two have the same trait, the site
+    takes the neighbour's trait on one of the features on which they differ,
+    picked at random (if there is one).  Events are done one at a time; N
+    events (N sites) are one step.  A run starts from traits drawn
+    independently and uniformly and ends when no two neighbours share some
+    but not all features.
+    """
+
+    kind: Literal["feature-copy"] = "feature-copy"
+    features: str
+    traits: str
+
+
+class RelocationRule(_Frozen):
+    """Two groups on a board with vacant squares; a discontent individual
+    moves to the nearest vacant square that satisfies it (engine E12; no
+    network): the area model of Schelling's "Dynamic models of segregation".
+
+    The board has ``rows`` x ``columns`` squares; a share ``vacant`` of them
+    is vacant and a share ``second_share`` of the individuals belongs to the
+    second group (all name parameters).  The neighbours of an individual are
+    the occupants of the eight surrounding squares.  ``min_like`` names a
+    vector parameter with eight entries: entry k is the number of neighbours
+    of its own group that an individual with k neighbours wants; with fewer
+    it is discontent.  In one round the individuals discontent at its start
+    move in turn, in the order named by the choice parameter ``order``, each
+    to the nearest vacant square (distance counted in squares horizontally
+    and vertically) at which it would be content.
+    """
+
+    kind: Literal["relocation"] = "relocation"
+    rows: str
+    columns: str
+    vacant: str
+    second_share: str
+    min_like: str
+    order: str
+# ------------- navigation package: greedy routing (E10), headway control (E4),
+# ------------- diffusion with a source and a leak (E3)
+class GreedyNavigationRule(_Frozen):
+    """A message forwarded greedily on a square lattice with random long-range
+    contacts (engine E10; a two-dimensional lattice graph).
+
+    The links of the lattice are the short-range connections.  In addition
+    every node u has ``contacts`` long-range contacts, directed from u, each
+    drawn independently: node v with probability proportional to r^-a, r being
+    the lattice distance between u and v (wrapped around on a periodic
+    lattice) and a the parameter named by ``exponent``.  The message starts at
+    a source and has a target.  One step: the holder passes the message across
+    the connection (lattice link or own long-range contact) that brings it
+    closest to the target in lattice distance; among several equally close
+    ones it picks uniformly.  The holder knows only its own contacts; they are
+    drawn when the message arrives.  A run ends when the message is at the
+    target.
+    """
+
+    kind: Literal["greedy-navigation"] = "greedy-navigation"
+    exponent: str
+    contacts: str
+
+
+class HeadwayControlRule(_Frozen):
+    """Deviations from the schedule of the buses of one line, from control
+    point to control point (engine E4, no network: bus n follows bus n - 1).
+
+    ``buses`` runs n = 1, 2, ... follow run 0, which keeps its schedule.  With
+    e_n the deviation of run n from its scheduled arrival time, one step (one
+    segment between control points) is
+
+        e_n <- (1 - g) e_n + g e_(n-1) + noise,
+
+    the noise being independent with mean 0 and standard deviation ``noise``.
+    ``control`` names a choice parameter: with ``headway`` g is the parameter
+    named by ``gain`` (buses are held longer when they close in on the bus
+    ahead); with ``none`` g = -(the parameter named by ``attraction``): a bus
+    that falls behind meets more passengers and falls further behind.
+    ``headway`` names the scheduled headway H: the headway of run n is
+    H + e_n - e_(n-1), and a run ends when one of them reaches 0 (two buses
+    have bunched).
+    """
+
+    kind: Literal["headway-control"] = "headway-control"
+    buses: str
+    control: str
+    gain: str
+    attraction: str
+    noise: str
+    headway: str
+
+
+class PumpedDiffusionRule(_Frozen):
+    """Diffusion with a constant inflow at one node and a loss at every node
+    (engine E3; an undirected static graph):
+
+        df/dt = -(L + g I) f + b,
+
+    with L = D - A the Laplacian matrix, g the parameter named by ``leak`` and
+    b = 1 at the source node, 0 elsewhere.  All nodes start empty.  The amounts
+    approach the steady state (L + g I)^-1 b; a run ends when they have
+    reached it to rounding.
+    """
+
+    kind: Literal["pumped-diffusion"] = "pumped-diffusion"
+    leak: str
+class GroupGameImitationRule(_Frozen):
+    """A public goods game played in the groups a network defines, with
+    strategies that spread by imitation of better-paid neighbours (engine E1;
+    undirected graphs, link weights ignored).
+
+    ``states`` are (defector, cooperator); the initially chosen nodes
+    cooperate.  Every node with its k neighbours forms one group of k + 1
+    members, so a node of degree k belongs to k + 1 groups: its own and one
+    centred on each neighbour.  In every group each cooperating member pays a
+    contribution, the group's total is multiplied by ``enhancement`` and
+    shared equally among the members, defectors included.  ``contribution``
+    names a choice parameter: ``per-game`` (a cooperator pays ``cost`` in
+    every group it belongs to) or ``per-individual`` (it pays ``cost`` in
+    total, ``cost`` / (k + 1) in each of its groups).  A node's payoff is the
+    sum over its groups of its share minus what it paid.
+
+    One step: all payoffs are computed, then all nodes update at once.  Node
+    x draws one of its neighbours y uniformly at random; if y's payoff is
+    higher, x takes y's strategy with probability (P_y - P_x) / M.
+    ``normalisation`` names a choice parameter for M: ``pair`` (the largest
+    difference the payoffs of x and y can have over all strategies of all
+    nodes) or ``population`` (the largest ``pair`` value over all links).  A
+    run ends when all nodes hold the same strategy.
+    """
+
+    kind: Literal["group-game-imitation"] = "group-game-imitation"
+    states: tuple[str, str]
+    enhancement: str
+    cost: str
+    contribution: str
+    normalisation: str
+
+    @model_validator(mode="after")
+    def _check(self) -> GroupGameImitationRule:
+        if self.states[0] == self.states[1]:
+            raise ValueError("needs two different states")
+        return self
+
+
+# ------------------- E2 rules of the markets3 package (batch 17)
+class ThresholdPlayRule(_Frozen):
+    """Two actions; every node takes the best reply to its neighbours, all
+    nodes at once (engine E2, on an undirected static graph without link
+    weights).
+
+    Action 1 is a best reply for a node when at least the share named by
+    ``threshold`` of its neighbours play action 1, action 0 when at least one
+    minus that share play action 0; a node for which both hold takes action 1.
+    One step replaces the action of every node by its best reply to the
+    actions of the step before, so a node can go back to action 0.  A node
+    without neighbours keeps its action.
+
+    ``revision`` names a choice parameter: ``best-reply`` is the rule above;
+    with ``keep-action-1`` a node that plays action 1 never leaves it and the
+    others follow the rule above (the monotone version of the same operator).
+
+    The initially chosen nodes play ``states[1]`` and all others ``states[0]``.
+    A run ends when a step changes nothing (an equilibrium) or returns to the
+    actions of two steps before (two configurations that alternate for ever).
+    ``default_steps`` is the number of steps of a run that gives no limit.
+    """
+
+    kind: Literal["threshold-play"] = "threshold-play"
+    states: tuple[str, str]
+    threshold: str
+    revision: str
+    default_steps: int | None = None
+
+    @model_validator(mode="after")
+    def _check(self) -> ThresholdPlayRule:
+        if self.states[0] == self.states[1]:
+            raise ValueError("needs two different states")
+        return self
+
+
+class FundingWithdrawalRule(_Frozen):
+    """Banks that withdraw their interbank lending once they are short of
+    liquidity (engine E2, on a static graph; a link u -> v means that bank u
+    lends to bank v, and on an undirected graph every link is a loan in both
+    directions).
+
+    Every bank holds, as shares of its balance sheet, liquid assets
+    (``liquid``), collateral assets (``collateral``), reverse repo assets
+    (``reverse_repo``) and unsecured interbank liabilities (``interbank``),
+    the last spread evenly over the banks that lend to it.  Its repo
+    liabilities are what all its collateral raised at the haircut named by
+    ``initial_haircut``.  With the haircut named by ``haircut``, a haircut of
+    its own (``own_haircut``) and a liquidity shock (``shock``), the bank is
+    liquid while
+
+        liquid + (1 - h - h_i) collateral + (1 - h - h_i) / (1 - h) reverse_repo
+        - repo liabilities - shock - withdrawn x (share of its lenders that hoard) x interbank > 0,
+
+    ``withdrawn`` naming the fraction of a deposit that a hoarding bank
+    withdraws.  A bank that is not liquid hoards: it withdraws from every
+    bank it lends to, and it never stops.  The initially chosen banks hoard
+    from the start, as do the banks that are not liquid before anybody has
+    withdrawn anything.  One step is one round: the banks that began to hoard
+    in the round before act on their borrowers.  A run ends when a round adds
+    nobody.  ``states`` are the names of the two states (liquid, hoarding).
+    """
+
+    kind: Literal["funding-withdrawal"] = "funding-withdrawal"
+    states: tuple[str, str]
+    liquid: str
+    collateral: str
+    reverse_repo: str
+    interbank: str
+    initial_haircut: str
+    haircut: str
+    own_haircut: str
+    shock: str
+    withdrawn: str
+class NeighbourhoodTableRule(_Frozen):
+    """A deterministic cellular automaton on a line of sites: every site holds
+    0 or 1 and all sites change at the same moment, each to the value a fixed
+    table gives for the three values (left neighbour, the site itself, right
+    neighbour) of the step before (engine E1; a ring or an open chain).
+
+    ``rule_number`` names the parameter holding the table as a whole number
+    from 0 to 255: written as eight binary digits, the digits are the new
+    values for the neighbourhoods 111, 110, 101, 100, 011, 010, 001, 000 in
+    that order, so the neighbourhood (l, c, r) reads binary digit 4l + 2c + r.
+    On a ring the first and last sites are neighbours; on an open chain the
+    sites beyond each end are held at 0.  ``density`` names the probability
+    with which each site starts at 1, independently, when the start is drawn
+    at random.
+    """
+
+    kind: Literal["neighbourhood-table"] = "neighbourhood-table"
+    rule_number: str
+    density: str
+
+
+class BackpressureRule(_Frozen):
+    """Maximum-weight scheduling by queue differences (backpressure; engine
+    E9; a static graph, directed or not: nodes hold queues, links serve them).
+
+    Time is slotted.  Every node keeps one queue per class of packets; a class
+    is the set of packets bound for one destination node.  In every slot each
+    link gets the weight of its best class, (queue at its tail - queue at its
+    head) x service probability (the whole queue at the tail if the head is
+    the destination); a set of links of largest total weight among those the
+    constraint allows is switched on; each serves one packet of its best
+    class, which crosses with the service probability; then new packets
+    arrive.
+
+    The fields name the parameters: mean arrivals per slot, node and class
+    (``arrival_rate``), the probability that a served packet crosses
+    (``service_probability``), the destination node of every class
+    (``destinations``), the nodes where packets arrive (``sources``) and the
+    choice of which links may be on together (``constraint``).
+    """
+
+    kind: Literal["backpressure"] = "backpressure"
+    arrival_rate: str
+    service_probability: str
+    destinations: str
+    sources: str
+    constraint: str
+
+
+class RandomAccessRule(_Frozen):
+    """Unsynchronised random access to one shared channel (engine E1; no
+    network).
+
+    Users start packets of a fixed duration at random instants.  Two packets
+    that overlap in time are both lost and each is sent again after a random
+    delay; a packet that overlaps no other is delivered.  Exact event-driven
+    simulation in continuous time.
+
+    The fields name the parameters: the number of active users (``users``),
+    the rate at which each produces new packets (``message_rate``), the
+    duration of a packet (``packet_duration``) and the largest retransmission
+    delay in packet durations (``retransmission_spread``).
+    """
+
+    kind: Literal["random-access"] = "random-access"
+    users: str
+    message_rate: str
+    packet_duration: str
+    retransmission_spread: str
+
+
+class BeliefPropagationRule(_Frozen):
+    """Belief propagation on a tree of variables (engine E4; a static graph
+    that is a tree: directed from parents to children, or undirected with a
+    chosen root).
+
+    Every node is a variable with the same number of values.  A link from A
+    to B carries a fixed matrix of conditional probabilities P(B | A).  Each
+    node combines the message from its parent and the messages from its
+    children into its belief, and sends new messages to all of them; evidence
+    enters at the starting nodes as one more message.
+
+    The fields name the parameters: the prior probabilities of the root
+    (``prior``), the link matrix (``link_matrix``), the evidence vector
+    (``evidence``), the root of an undirected tree (``root``) and the order in
+    which nodes update (``schedule``).
+    """
+
+    kind: Literal["belief-propagation"] = "belief-propagation"
+    prior: str
+    link_matrix: str
+    evidence: str
+    root: str
+    schedule: str
+
+
+class RoadRiemannRule(_Frozen):
+    """Traffic on one long road as a system of conservation laws, started from
+    two constant states that meet at the middle of the road (a Riemann
+    problem) and advanced with the Godunov scheme (engine E4, no network).
+
+    ``system`` names the equations; ``aw-rascle`` is
+
+        d rho / dt + d (rho v) / dx = 0,
+        d y / dt + d (y v) / dx = 0,     y = rho (v + rho^gamma),
+
+    for the density rho and the velocity v of the cars.  The fields name the
+    parameters: the exponent ``gamma`` of the pressure, the density and the
+    velocity behind the jump (``rho_left``, ``v_left``) and ahead of it
+    (``rho_right``, ``v_right``), and the number of ``cells`` the road is cut
+    into.
+    """
+
+    kind: Literal["road-riemann"] = "road-riemann"
+    system: Literal["aw-rascle"] = "aw-rascle"
+    gamma: str
+    rho_left: str
+    v_left: str
+    rho_right: str
+    v_right: str
+    cells: str
+
+
+class ProportionalGrowthRule(_Frozen):
+    """Growth of a collection one unit at a time, with units sorted into
+    classes (engine E6, no network).
+
+    Each new unit either founds a new class, with the probability named by
+    ``entry``, or joins an existing class chosen with probability proportional
+    to the number of units the class already holds.  (Units are word
+    occurrences and classes distinct words in the source's first reading.)
+    """
+
+    kind: Literal["proportional-growth"] = "proportional-growth"
+    entry: str
+class OrderUpToRule(_Frozen):
+    """One retailer who orders from a supplier every period under an
+    order-up-to policy, facing demand that is correlated from one period to
+    the next (engine E4, no network, discrete time, random).
+
+    Demand follows D_t = ``mean`` + ``correlation`` * D_(t-1) + u_t with u_t
+    normal, mean 0, standard deviation ``noise``.  At the start of period t
+    the retailer, who knows the demands up to period t - 1 and waits
+    ``lead_time`` periods for a delivery, orders
+
+        z_t = D_(t-1) + a (D_(t-1) - D_(t-2)),
+        a = correlation (1 - correlation^(lead_time + 1)) / (1 - correlation).
+
+    A run lasts ``periods`` periods.  The fields name the parameters.
+    """
+
+    kind: Literal["order-up-to"] = "order-up-to"
+    mean: str
+    correlation: str
+    noise: str
+    lead_time: str
+    periods: str
+
+
+class AdaptiveWalkRule(_Frozen):
+    """A walk through fitter one-mutant neighbours on a fitness landscape
+    whose values are drawn independently for every sequence (engine E12, no
+    network, discrete time, random).
+
+    A sequence has ``sites`` positions, each holding one of ``letters``
+    letters; its neighbours are the sequences that differ at exactly one
+    position.  ``move`` names the choice parameter that says how the next
+    sequence is picked among the fitter neighbours (``random`` or
+    ``fittest``) and ``start`` the one that says where the walk begins
+    (``random`` or ``lowest``).  The walk ends at a sequence without a
+    fitter neighbour.
+    """
+
+    kind: Literal["adaptive-walk"] = "adaptive-walk"
+    sites: str
+    letters: str
+    move: str
+    start: str
+
+
+
+# ------------------------------------------ E1 rules: walks with memory (batch B01)
+class SecondOrderWalkRule(_Frozen):
+    """A walker whose next step depends on the node it came from (engine E1;
+    undirected graph, link weights allowed).  One engine step is one move.
+
+    A walker that came from t and is on v moves to a neighbour x of v with
+    probability proportional to alpha(t, x) w_vx, where alpha is 1/p if x = t,
+    1 if x is a neighbour of t and 1/q otherwise (``return_param`` names p,
+    ``inout_param`` names q).  The first step, which has no t, is proportional
+    to w_vx.
+    """
+
+    kind: Literal["second-order-walk"] = "second-order-walk"
+    return_param: str
+    inout_param: str
+
+
+class ElephantWalkRule(_Frozen):
+    """A walker on a line of nodes that remembers all its steps (engine E1;
+    a ring or a path whose node i is linked to i - 1 and i + 1).  One engine
+    step is one move, one node to the right (+1) or the left (-1).
+
+    The first step goes right with probability ``first_param`` (q).  Every
+    later step picks one of the walker's earlier steps, all equally likely,
+    and repeats it with probability ``memory_param`` (p) or reverses it.
+    """
+
+    kind: Literal["elephant-walk"] = "elephant-walk"
+    memory_param: str
+    first_param: str
+
+
+# ---------------------------------------- E1 rule: limited imitation (batch B01)
+class LimitedImitationRule(_Frozen):
+    """Binary states updated all at once, adopting when a moderate share of
+    neighbours has adopted (engine E1; undirected graph without weights).
+    One engine step is one synchronous update of every node.
+
+    phi is the share of a node's neighbours in state S1.  ``deterministic``:
+    each node has an 'on' threshold drawn uniformly on [0, 1/2] and an 'off'
+    threshold drawn uniformly on [1/2, 1], once per run, and is in S1 after
+    the update exactly when on <= phi < off.  ``probabilistic``: a node is in
+    S1 after the update with probability T2(phi), the tent map (2 phi below
+    1/2, 2 (1 - phi) above).  A node without neighbours keeps its state.
+    """
+
+    kind: Literal["limited-imitation"] = "limited-imitation"
+    states: tuple[str, str]
+    response: Literal["deterministic", "probabilistic"]
+
+
+# ------------------------------------------ E1 rule: social balance (batch B01)
+class TriadBalanceRule(_Frozen):
+    """Friendly (+1) and hostile (-1) links that change sign to remove
+    imbalanced triangles (engine E1; undirected graph without weights).
+    A triangle is imbalanced when it has one or three hostile links.  Every
+    link starts friendly with probability ``initial_param`` (rho0).  One
+    engine step is one unit of time, L update events (L links).
+
+    ``local``: an event picks a triangle at random; if it has one hostile
+    link, that link turns friendly with probability ``friendly_param`` (p),
+    otherwise one of its two friendly links, picked at random, turns
+    hostile; if it has three, one of them, picked at random, turns friendly.
+
+    ``constrained``: an event picks a link at random and changes its sign if
+    that lowers the number of imbalanced triangles, with probability 1/2 if
+    it leaves it unchanged, and never if it raises it.
+
+    A run ends when no imbalanced triangle is left, or (constrained) when
+    none can be removed and no change keeps their number (a jammed state).
+    """
+
+    kind: Literal["triad-balance"] = "triad-balance"
+    dynamics: Literal["local", "constrained"]
+    friendly_param: str
+    initial_param: str
+
+
+# ------------------------------------------ E1 rule: target-centred gossip (batch B01)
+class TargetGossipRule(_Frozen):
+    """Gossip about one node (the victim) that spreads only among the nodes
+    around it (engine E1; undirected graph without weights).
+
+    The victim is the run's first initial node (or a node with at least one
+    link, picked at random); the originator is the second initial node or a
+    neighbour of the victim picked at random, and knows the gossip at t = 0.
+    The gossip moves only along links between nodes of the victim's
+    neighbourhood: the nodes 1 link from the victim (``reach`` 1) or 1 or 2
+    links (``reach`` 2); the victim itself is not part of it.
+
+    At every step each spreading node, with probability ``spread_param`` (q),
+    tells all its neighbours in the neighbourhood that do not know yet.
+    ``repeated``: every node that knows keeps trying at every step.
+    ``once``: a node tries only at the step after it heard the gossip.
+    """
+
+    kind: Literal["target-gossip"] = "target-gossip"
+    reach: Literal[1, 2]
+    attempts: Literal["repeated", "once"]
+    spread_param: str
+
+
+# ------------------------------------------ E1 rule: synergistic SIR (batch B01)
+class SynergyRule(_Frozen):
+    """SIR epidemic whose transmission rates depend on how many infected hosts
+    surround a donor-recipient pair (engine E1; undirected graph without
+    weights).  States S, I, R; an infected host is removed exactly
+    ``period_param`` (tau) after its infection.
+
+    An infected donor d infects a susceptible neighbour r at rate
+    max(0, alpha + beta_dr), alpha = ``rate_param``, beta = ``synergy_param``:
+    ``recipient`` synergy, beta_dr = beta (n_r - 1) with n_r the infected
+    neighbours of r; ``donor`` synergy, beta_dr = beta n_d with n_d the
+    infected hosts joined to d by a transmission (its infector and the hosts
+    it infected, while infected).  The rates change at every infection and
+    removal.
+    """
+
+    kind: Literal["synergy-sir"] = "synergy-sir"
+    synergy: Literal["recipient", "donor"]
+    rate_param: str
+    synergy_param: str
+    period_param: str
+
+
+# ------------------------------------------ E1 rule: Emperor's Dilemma (batch B01)
+class FalseEnforcementRule(_Frozen):
+    """Compliance with and enforcement of a norm under social pressure, with
+    true believers and disbelievers (engine E1; undirected graph without
+    weights).  The initial nodes are the true believers (conviction 1);
+    disbelievers draw their conviction uniformly on (0, ``conviction_param``].
+
+    Each agent complies against its belief when the share of neighbours
+    enforcing against its belief, net of those enforcing for it, exceeds its
+    conviction S; enforces falsely when it complies against its belief and
+    that pressure exceeds S + K (K = ``cost_param``); enforces truly when it
+    acts on its belief and S times the share of neighbours acting against its
+    belief exceeds K.  ``asynchronous``: agents update one at a time in random
+    order; ``synchronous``: all at once.
+    """
+
+    kind: Literal["false-enforcement"] = "false-enforcement"
+    updating: Literal["asynchronous", "synchronous"]
+    cost_param: str
+    conviction_param: str
+
+
+# ------------------------------------------ E1 rule: multilevel selection (batch B01)
+class GroupSplittingRule(_Frozen):
+    """Cooperators and defectors in m groups of at most n; individuals
+    reproduce in proportion to fitness 1 - w + w * payoff, and a group that
+    outgrows n splits (probability q) and replaces another group, or loses a
+    random member (engine E1; no network).  Each field names a parameter.
+    """
+
+    kind: Literal["group-splitting"] = "group-splitting"
+    group_size: str
+    groups: str
+    split: str
+    benefit: str
+    cost: str
+    selection: str
+    migration: str
+    initial_cooperators: str
+
+
+# ------------------------------------------ E1 rule: herding clusters (batch B02)
+class CoherentNoiseRule(_Frozen):
+    kind: Literal["coherent-noise"] = "coherent-noise"
+    agents_param: str
+    renewal_param: str
+    stress_param: str
+    types_param: str
+    stress: Literal["exponential", "gaussian"] = "exponential"
+
+
+class SpinMarketRule(_Frozen):
+    kind: Literal["spin-market"] = "spin-market"
+    coupling_param: str
+    global_param: str
+    temperature_param: str
+    strategy: Literal["tracked", "instant"] = "tracked"
+
+
+class BackgammonRule(_Frozen):
+    kind: Literal["backgammon"] = "backgammon"
+    particles_param: str
+    temperature_param: str
+    start: Literal["random", "ground"] = "random"
+
+
+class DependencyAgeingRule(_Frozen):
+    kind: Literal["dependency-ageing"] = "dependency-ageing"
+    nodes_param: str
+    failure_param: str
+    repair_param: str
+    damage_param: str
+    death_param: str
+    growth: Literal["neutral", "preferential"] = "neutral"
+
+
+class OperatorSpreadingRule(_Frozen):
+    kind: Literal["operator-spreading"] = "operator-spreading"
+    dimension_param: str
+    size_param: str
+    dims: Literal[1, 2] = 1
+
+
+class TriadicPercolationRule(_Frozen):
+    kind: Literal["triadic-percolation"] = "triadic-percolation"
+    positive_param: str
+    negative_param: str
+    retain_param: str
+    initial_param: str
+
+
+class SchumpeterRule(_Frozen):
+    kind: Literal["schumpeter"] = "schumpeter"
+    goods_param: str
+    production_param: str
+    destruction_param: str
+    innovation_param: str
+    initial_param: str
+
+
+class DragonKingRule(_Frozen):
+    """Self-organized dragon kings (Lin et al. 2018; engine E1, static
+    network).  Nodes are weak or strong; at each time step a random node is
+    picked: a strong one degrades to weak, a weak one fails and starts a
+    cascade (weak nodes fail when one neighbour has failed; in the
+    ``complex`` contagion strong nodes fail when two have, in the
+    ``inoculation`` model never).  All failed nodes are repaired and each
+    failed weak node becomes strong with probability ``reinforce_param``."""
+
+    kind: Literal["dragon-king"] = "dragon-king"
+    reinforce_param: str
+    contagion: Literal["complex", "inoculation"] = "complex"
+
+
+class VegetationFacilitationRule(_Frozen):
+    """Stochastic cellular automaton of arid vegetation (Kéfi et al. 2007;
+    engine E1, static network).  Cells are vegetated (+), empty (0) or
+    degraded (-).  Rates: colonisation of a 0-cell
+    (delta rho+ + (1 - delta) q+|0)(b - c rho+), death m, degradation d,
+    regeneration of a degraded cell r + f q+|-; asynchronous updates."""
+
+    kind: Literal["vegetation-facilitation"] = "vegetation-facilitation"
+    mortality_param: str
+    establishment_param: str
+    global_param: str
+    competition_param: str
+    degradation_param: str
+    regeneration_param: str
+    facilitation_param: str
+    initial_param: str
+    degraded_param: str
+
+
+class HerdingClusterRule(_Frozen):
+    """Agents that join information clusters by random links and trade as a
+    whole cluster, after which the cluster breaks up (engine E1; no given
+    network).  ``agents_param`` N agents; at every iteration a random agent
+    places an order with probability ``activation_param`` (a), taking its
+    cluster along, or otherwise links to another random agent; the price
+    moves by exp(order / ``liquidity_param``).
+    """
+
+    kind: Literal["herding-clusters"] = "herding-clusters"
+    agents_param: str
+    activation_param: str
+    liquidity_param: str
+
 AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProcessRule
            | BranchingRule | LoadRule | StructuralRule
            | TemporalOdeRule | GroupUpdateRule | AgentRule | AssignmentRule | NetworkSolveRule
-           | ClearingRule | QueueRule | SandpileRule)
+           | ClearingRule | QueueRule | SandpileRule | DirectedPercolationRule | InvasionRule
+           | ExtinctionRule | ClusterDemandRule
+           | PairInfluenceRule | ImitationRule | StepContagionRule
+           | FiberBundleRule | EfficiencyRule
+           | FieldSweepRule | ThresholdUnitRule | TransportRule
+           | UrnContagionRule | PairExchangeRule
+           | VehicleCellRule
+           | AwarenessEpidemicRule | FailureRecoveryRule
+           | TippingCascadeRule
+           | EdgeChoiceRule | GrowthOverloadRule | PacketRoutingRule
+           | OpinionUpdateRule
+           | WalkerLoadRule | SelfAvoidingWalkRule
+           | DiscountedGrowthRule | CascadingPoissonRule | SpikeChainRule
+           | DelayedOffspringRule | AgeingAttachmentRule
+           | PopularityMarketRule
+           | RenewalContagionRule | TrafficEpidemicRule
+           | FluxCascadeRule | ActivityEnergyRule
+           | ActivityRewiringRule | ExplorationReturnRule | PaymentQueueRule
+           | ReactionDiffusionRule
+           | RotorWalkRule
+           | LoadPropagationRule
+           | PortfolioContagionRule
+           | TrapHoppingRule | CatalyticNetworkRule | TangledNatureRule
+           | SignedCascadeRule | BestResponseRule | TagDonationRule
+           | IntensityRecursionRule
+           | MatrixGameRule | NeighbourLearningRule
+           | DepositRunRule | LeverageCycleRule
+           | IntegrodifferenceRule
+           | DemandDepositRule
+           | AdaptiveFlowRule
+           | DispatchCascadeRule
+           | PowerFlowRule
+           | ReinforcedWalkRule | GraphWaveRule | FastMarchingRule
+           | ComplementsGameRule | SocialLearningRule
+           | ProductionNetworkRule
+           | TwoLevelMixingRule | SpatialHawkesRule
+           | MarkedHawkesRule | LogGaussianCoxRule
+           | OrderBookRule
+           | GossipAveragingRule | ConsensusSubgradientRule | ExpressedPrivateRule
+           | InfluenceGraphRule | TransmissionDelayRule
+           | SetActivationRule
+           | PushSumRule | BlockPropagationRule | PathVectorRule
+           | JobContactRule
+           | GraphSelectionRule | ImageScoringRule
+           | DistributedShortestPathRule
+           | FeatureCopyRule | RelocationRule
+           | GreedyNavigationRule | HeadwayControlRule | PumpedDiffusionRule
+           | GroupGameImitationRule
+           | ThresholdReleaseRule | NeighbourhoodTableRule
+           | ThresholdPlayRule | FundingWithdrawalRule
+           | BackpressureRule | RandomAccessRule | BeliefPropagationRule
+           | RoadRiemannRule
+           | ProportionalGrowthRule
+           | OrderUpToRule | AdaptiveWalkRule
+           | SecondOrderWalkRule | ElephantWalkRule
+           | LimitedImitationRule | TriadBalanceRule
+           | TargetGossipRule | SynergyRule | FalseEnforcementRule
+           | GroupSplittingRule
+           | HerdingClusterRule
+           | CoherentNoiseRule
+           | SpinMarketRule
+           | BackgammonRule
+           | DependencyAgeingRule
+           | OperatorSpreadingRule
+           | TriadicPercolationRule
+           | SchumpeterRule
+           | DragonKingRule
+           | VegetationFacilitationRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 

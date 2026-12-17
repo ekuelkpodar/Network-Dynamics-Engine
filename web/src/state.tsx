@@ -3,7 +3,7 @@ import type { ExperimentRequest, Job, NetworkInfo } from "./api";
 import type { Preset } from "./guides";
 
 export type Theme = "light" | "dark";
-export type Page = "models" | "network" | "experiment" | "run" | "results" | "compare";
+export type Page = "models" | "network" | "experiment" | "run" | "results" | "compare" | "discover";
 export interface ExplainFor {
   model: string;
   params?: Record<string, unknown>;

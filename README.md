@@ -1,30 +1,241 @@
-# Network-Dynamics-Engine
+# Network Dynamics Engine
 
-UNDE, the Universal Network Dynamics Engine: the simulation core of Complexity
-Atlas, for dynamics and extreme events on complex networks.
+**UNDE**, the Universal Network Dynamics Engine, simulates things that spread,
+fail, synchronise or pile up on networks: epidemics, rumours, bank defaults,
+power-grid blackouts, opinions, traffic, avalanches. It is the simulation core
+of Complexity Atlas. You can use it three ways: as a Python library, from the
+command line, or through a web interface that takes you from picking a model
+to studying its rare outcomes. A discovery layer, USDE, works the other way
+round: it starts from your data and proposes candidate equations and models
+for it.
 
-One idea runs through it: a model is a small declarative **spec** (a dynamic),
-run on a **substrate** (a network), by one of 13 generic **engines**. The
-catalogue of 323 models comes from the registry workbook bundled with the
-package.
+![Live run: an epidemic spreading over a random network](docs/screenshots/live-run.png)
 
-**State: Phase 5 of 5.** 36 models are implemented from their source papers
-and verified against known results, with at least one model on each of the 13
-engines: epidemics, cascades, random walks and opinion averaging (E1-E3);
-ODEs, including oscillators on a network and opinions on a changing network
-(E4); point processes (E5); branching (E6); load cascades and the sandpile
-(E7); the auction algorithm (E8); queues (E9); percolation (E10); payment
-clearing and DebtRank (E11); flocking and bounded-confidence agents (E12);
-power flow and fuse networks (E13). Substrates: static networks, two-layer
-interdependent networks, networks of groups, activity-driven networks, and no
-network at all. Three network problems are solved in `unde.problems`. A web
-interface lets you browse all 323 models, build a network, set up an
-experiment, watch it run, study the rare outcomes of an ensemble and compare
-saved results, with guided walkthroughs for a first visit. Three models are
-blocked on their sources and 284 are not started; `docs/STATUS.md` gives the
-state of every model and the reason.
+New in the Discover step: upload a network and ask which process could have built it.
 
-## Install and try
+![Discover, Network structure: the recommended generator, the random forest's second opinion and how every generator did](docs/screenshots/discover-structure.png)
+
+## Contents
+
+- [The idea](#the-idea)
+- [What is in the catalogue](#what-is-in-the-catalogue)
+- [A tour of the web interface](#a-tour-of-the-web-interface)
+- [Install and try the library](#install-and-try-the-library)
+- [Rare and extreme outcomes](#rare-and-extreme-outcomes)
+- [USDE: discovery from data](#usde-discovery-from-data)
+- [Checks](#checks)
+- [Documents](#documents)
+
+## The idea
+
+Models of spreading on networks number in the hundreds, but they fall into a
+small number of kinds. UNDE does not have one simulator per model. Instead:
+
+- a **spec** is a short declarative description of a model: its states, its
+  rule, its parameters, and the paper it comes from;
+- a **substrate** is what the model runs on: a static network, two
+  interdependent layers, a network of groups, a network that changes in time,
+  or no network at all for models of a whole population;
+- an **engine** is a generic simulator for one kind of rule. There are 13.
+
+Every run takes an explicit seed, stores its full configuration and library
+versions, and gives the same result for any number of threads.
+
+## What is in the catalogue
+
+The catalogue is a registry workbook of 579 models, bundled with the package.
+Each model is implemented from its source paper and counts as done only when a
+test reproduces a known result: an exact solution, a closed form, or a number
+from the paper.
+
+| State | Models |
+|---|---|
+| Implemented and verified | 240 |
+| Blocked: the source could not be read, or disagrees with the registry | 117 |
+| Not started: added to the registry on 2026-12-17, to be built in batches | 222 |
+
+A blocked model has no code at all. Nothing is filled in by guesswork;
+`docs/STATUS.md` gives the state of every model and the reason, and
+`docs/REGISTRY_ISSUES.md` lists each source problem.
+
+| Engine | Kind of dynamics | Verified | Examples |
+|---|---|---|---|
+| E1 | Discrete states on nodes | 73 | SI, SIS, SIR, SEIR, majority rule, q-voter, Hopfield network |
+| E2 | Cascades and activation | 15 | Independent Cascade, Linear Threshold, Watts cascade, Gai–Kapadia |
+| E3 | Linear operators, walks and consensus | 21 | random walk, Friedkin–Johnsen, quantum walk, gossip averaging |
+| E4 | ODEs and mean-field | 48 | Bass diffusion, Kuramoto, swing equation, Hodgkin–Huxley, replicator dynamics |
+| E5 | Point processes | 16 | Hawkes process, HawkesN, SEISMIC, renewal-equation epidemic |
+| E6 | Branching and trees | 3 | Galton–Watson |
+| E7 | Load and flow | 7 | Motter–Lai, Bak–Tang–Wiesenfeld sandpile, fiber bundle, OPA power grid |
+| E8 | Flow optimisation | 2 | auction algorithm, metabolic flux cascade |
+| E9 | Queueing and particles | 10 | supermarket model, TASEP, zero-range process, order book |
+| E10 | Structure and percolation | 13 | site, bond, k-core and explosive percolation, interdependent failure |
+| E11 | Fixed-point clearing | 6 | Eisenberg–Noe, DebtRank, Rogers–Veraart, fire-sale clearing |
+| E12 | Agent-based | 22 | Vicsek, Hegselmann–Krause, Deffuant–Weisbuch, naming game, minority game |
+| E13 | Network solves | 4 | DC and AC power flow, random fuse network, Physarum flow network |
+
+`docs/models.md` describes every implemented model: its rule, parameters,
+source and tests. Three network problems are solved in `unde.problems`:
+influence maximization, immunization and finding the source of a rumour.
+
+## A tour of the web interface
+
+```
+uv sync --extra api          # or --extra usde to include the Discover step
+cd web && npm install && npm run build && cd ..
+uv run unde serve            # then open http://127.0.0.1:8000
+```
+
+Seven numbered steps run down the left side of the page (across the top on a
+narrow window), in the order you would work. Each step says in a few words
+what it is for, then shows what you chose there, such as the model's name or
+the network's size, and turns into a tick once it is done. Steps 1 to 6 simulate
+models from the catalogue; the screenshots follow one example through all six:
+the SIR epidemic model on a random network of 10,000 nodes. Step 7, Discover,
+works the other way round: it starts from your own data and looks for equations
+and models that describe it.
+
+### 1. Models
+
+Browse and search all 579 models, or narrow the list to the ones that can be
+run, and read about any one of them. A verified model shows its rule in plain language, its
+parameters with their meaning and limits, the paper it was implemented from,
+and how it was checked. A blocked model shows why it is blocked.
+
+![Model explorer with the SIR model selected](docs/screenshots/models.png)
+
+### 2. Network
+
+Build the network the model will run on: generate one from a standard recipe,
+such as a random graph, or bring your own as a list of links. The page reports
+the number of nodes and links, the mean and largest degree and the share of
+nodes in the largest connected part, warns if the network is in separate
+pieces, and draws the degree distribution, so you can see what you built
+before running anything on it.
+
+![Network builder with a 10,000-node random network](docs/screenshots/network.png)
+
+### 3. Experiment
+
+Set the parameters and the starting condition, then choose a single run to
+watch or many runs to get distributions. Each parameter says where its default
+comes from: the source paper, a value chosen by UNDE with the reason, or none. The "What to expect"
+panel works out what theory says before you run, for example whether the
+infection rate is above or below the epidemic threshold on this network.
+
+![Experiment builder: parameters, starting condition and what to expect](docs/screenshots/experiment.png)
+
+### 4. Live run
+
+Watch a single run unfold. Nodes are coloured by state, the curves on the
+right follow the count in each state, and you can pause, step or stop. The
+picture at the top of this page is the same view part-way through an epidemic.
+
+![Live run with the network and the state curves](docs/screenshots/live-run.png)
+
+### 5. Results
+
+Every finished run is saved and listed here. For an ensemble the page shows
+the spread of outcomes, then looks at the large and rare ones: the tail of the
+distribution on log axes with a fitted power law, and a table that says
+whether a power law is really a better description than the alternatives.
+
+![Results: spread of outcomes and the tail of the distribution](docs/screenshots/results.png)
+
+### 6. Compare
+
+Tick saved results to set them side by side. The page lists the settings that
+differ between them, overlays their distributions on one chart, and gives a
+summary table with the difference of means and its standard error. Here the
+only difference is the infection rate, above and near the epidemic threshold.
+
+![Compare: two ensembles, what differs and their tails overlaid](docs/screenshots/compare.png)
+
+### 7. Discover
+
+Upload a table (CSV, TSV, JSON or Parquet) or a network (an edge list,
+GraphML, GEXF or GML). The page first assesses it, with findings such as gaps,
+outliers or a periodic component and the engines worth trying next, then
+offers three modes for tables and one for networks. Everything Discover finds is labelled
+**candidate (not a verified UNDE model)** and never enters the catalogue; each
+run is stored with its provenance and links to a full report.
+
+**Equation** searches for a formula y = f(x) with several methods (templates,
+sparse regression, genetic programming, and PySR when enabled). Candidates are
+ranked on held-out rows, and the simplest one within 5 % of the best error is
+recommended. Here the data follow y = 2.5 x² − 1, and that is the
+recommendation:
+
+![Discover, Equation mode: candidate formulas ranked on held-out rows](docs/screenshots/discover-equation.png)
+
+**Dynamics** identifies differential equations dx/dt = f(x) from time series.
+Each candidate system is simulated forward and scored on a later block of the
+data it was not fitted on. On noisy predator–prey data it recovers the
+Lotka–Volterra terms with coefficients close to the true 1, −0.5, −0.6 and 0.2:
+
+![Discover, Dynamics mode: candidate systems with the recommended pair](docs/screenshots/discover-dynamics.png)
+
+Any candidate can be simulated next to the data it came from:
+
+![The recommended system simulated beyond the observed data](docs/screenshots/discover-simulate.png)
+
+**Arena** fits several models to the first part of a series and ranks them by
+one number, their error on the rest; there is no combined score. Contestants
+include symbolic regression, system identification, a calibrated SIR or SEIR
+ODE and UNDE's stochastic SIR and SEIR. Errors within 5 % of each other are
+reported as a tie, and the page reminds you that one held-out block of one
+dataset does not prove a model correct:
+
+![Discover, Arena mode: four models ranked by held-out error](docs/screenshots/discover-arena.png)
+
+**Network structure** asks which process could have built a network (D16).
+Upload a list of links and the page first summarises the network: size,
+degrees, clustering, path length, communities and whether the degrees follow a
+power law. Then pick the generators to compare (random links, preferential
+attachment, small world, power-law degrees, communities, random regular) and
+how hard to look:
+
+![Discover, Network structure: the network at a glance and the generators to compare](docs/screenshots/discover-network.png)
+
+Each generator is fitted to the network and used to simulate look-alike
+networks. A generator is **accepted** when the network's patterns fall inside
+the range its simulations produce, and the simplest accepted one is
+recommended. An ABC random forest, trained on simulated networks, gives a
+second opinion next to it; it compares the shape of the network only (the raw
+mean degree is left out, see decision D-23) and never overrides the
+recommendation. When the two disagree the page says so. In the screenshot at
+the top of this page the network was built by preferential attachment: the
+forest names it, while the pattern check accepts only the power-law
+configuration model, which shares its degree distribution. The table shows
+where each generator falls short, and the fitted parameters and missed
+patterns are listed for the recommendation.
+
+### Guides
+
+The Guides button offers four step-by-step tours for a first visit. Each one
+sets up a complete example for you and explains every screen as it goes.
+
+![Guides panel with four tours](docs/screenshots/guides.png)
+
+### Explain
+
+The Explain button describes the current model in plain language: how it
+works step by step, what each parameter means, and what to look at in the
+results. A second tab holds a glossary.
+
+![Explain panel for the SIR model](docs/screenshots/explain.png)
+
+### Dark theme
+
+Everything is available in a light and a dark theme and works from the
+keyboard alone.
+
+![A finished run in the dark theme](docs/screenshots/dark-theme.png)
+
+Finished runs are kept in `~/.unde` (change with `--data-dir`). For front-end
+development run `npm run dev` in `web/` next to `unde serve`.
+
+## Install and try the library
 
 ```
 uv sync
@@ -136,21 +347,32 @@ print(unde.explain("SIR", g, beta=0.14))             # the model in plain langua
 Also `extremes.early_warning` for time series. On the command line:
 `unde explain`, `unde tail`, `unde rare`.
 
-## Web interface
+## USDE: discovery from data
+
+USDE is a discovery layer on top of UNDE (package `usde` in the same repository). It
+reads a dataset, assesses its quality, and searches for equations that describe it.
+Everything it finds is a **candidate (not a verified UNDE model)**; it never changes
+UNDE's catalogue. Install its extras with `uv sync --extra usde`.
 
 ```
-uv sync --extra api
-cd web && npm install && npm run build && cd ..
-uv run unde serve            # then open http://127.0.0.1:8000
+uv run usde dataset import data.csv          # store a file; the version is its SHA-256
+uv run usde dataset profile data             # quality findings and suggested engines
+uv run usde discover symbolic data --target y --input x
+uv run usde experiments list                 # every run, with provenance
+uv run usde report EXPERIMENT_ID --format html -o report.html
+uv run usde engines list                     # capabilities D01-D40 and their real status
+uv run usde discover dynamics data --time-column t   # D12: dx/dt = f(x) (needs --extra dynamics)
+uv run usde discover compatibility data      # D21: which UNDE models could describe the data
+uv run usde discover calibrate data --model reference:km-sir   # D22: fit a model to a series
+uv run usde arena data --target I            # D27: compare models on one held-out block
+uv run usde synthetic generate --system lotka-volterra --id lv --noise 0.01   # known answer, truth kept apart
+uv run usde candidates list                  # candidate models (never verified UNDE models)
+uv run usde bench --dynamics --network       # recovery benchmarks (docs/BENCHMARKS_DISCOVERY.md)
 ```
 
-Six steps across the top: pick a model, build a network, set up the
-experiment, watch it run, study the result, compare results. The Guides
-button offers four step-by-step tours that set everything up for you. Finished runs
-are kept in `~/.unde` (change with `--data-dir`). The Explain button describes
-the current model in plain language and holds a glossary. Everything works from the keyboard, in a light or a
-dark theme. For front-end development run `npm run dev` in `web/` next to
-`unde serve`.
+In the web interface step 7, [Discover](#7-discover), does the same: upload,
+assessment, then the Equation, Dynamics or Arena mode. See
+`docs/USDE_STATUS.md` for what is built and `docs/USDE_ARCHITECTURE.md` for how.
 
 ## Checks
 
@@ -161,7 +383,8 @@ uv run mypy src
 uv run unde status --write docs/STATUS.md
 uv run unde bench
 cd web && npm run build      # type-checks and builds the front end
-node web/e2e/flow-mouse.cjs  # browser tests (six scripts in web/e2e); need Playwright and a running service
+uv run pytest tests/usde   # USDE tests
+node web/e2e/flow-mouse.cjs  # browser tests (flow-structure.cjs covers network structure) (scripts in web/e2e); need Playwright and a running service
 uv run --group docs mkdocs serve   # the documentation site
 ```
 
@@ -169,10 +392,11 @@ uv run --group docs mkdocs serve   # the documentation site
 
 - `docs/ARCHITECTURE.md` design, interfaces, phase plan
 - `docs/DECISIONS.md` library choices and other decisions, with reasons
-- `docs/STATUS.md` state of each of the 323 registry models (generated)
+- `docs/STATUS.md` state of each of the 579 registry models (generated)
 - `docs/REGISTRY_ISSUES.md` unreadable sources, registry/source disagreements
 - `docs/BENCHMARKS.md` measured performance
 - `docs/models.md` every implemented model: rule, parameters, source, tests (generated)
 - `docs/problems.md` influence maximization, immunization, source detection
+- `docs/USDE_STATUS.md`, `docs/USDE_ARCHITECTURE.md`, `docs/USDE_DECISIONS.md` the USDE discovery layer
 
 No licence has been chosen yet.

@@ -24,13 +24,17 @@ from ..substrates.static import StaticGraph
 from .base import STOP_REASONS, BatchOutput, Compiled, check_nodes
 from .rng import randint, seed_state, uniform
 
+#: relative margin applied to a threshold given as the ratio of two parameters
+RATIO_RTOL = 1e-12
+
 
 @njit(cache=True)
 def _round(  # type: ignore[no-untyped-def]
     frontier, nf, step, mech, p_uniform, use_w,
     indptr, indices, weights, in_deg, thr, active_step, cnt, infl, nxt, rng,
 ):
-    """One round.  ``mech``: 0 edge-probability, 1 fraction threshold, 2 weight threshold."""
+    """One round.  ``mech``: 0 edge-probability, 1 fraction threshold, 2 weight threshold,
+    3 edge weight above the cutoff ``p_uniform``."""
     k = 0
     for i in range(nf):
         v = frontier[i]
@@ -44,6 +48,8 @@ def _round(  # type: ignore[no-untyped-def]
             elif mech == 1:
                 cnt[w] += 1
                 ok = cnt[w] / in_deg[w] >= thr[w]
+            elif mech == 3:
+                ok = weights[j] > p_uniform
             else:
                 infl[w] += weights[j]
                 ok = infl[w] >= thr[w]
@@ -158,6 +164,11 @@ class MonotoneActivationEngine:
         rule = spec.rule_for(variant)
         if not isinstance(rule, ActivationRule):
             raise TypeError(f"E2 cannot execute rule kind {rule.kind!r}")
+        if rule.topic_mix is not None:
+            from .e2_topics import mixed_graph
+
+            # topic-aware rules run on the graph that carries the item's link values
+            graph = mixed_graph(spec, graph, params, rule)
         n = graph.n_nodes
         no_w = np.empty(0, np.float64)
         thr_in = np.empty(0, np.float64)
@@ -165,12 +176,22 @@ class MonotoneActivationEngine:
         p_uniform = 0.0
         use_w = False
         weights = no_w
-        if rule.mechanism == "edge-probability":
+        if rule.mechanism == "edge-weight-cutoff":
+            mech = 3
+            assert rule.cutoff is not None
+            if graph.weights is None:
+                raise ValueError(f"{spec.id} needs a weighted graph: the weight of a link is the "
+                                 "proximity of the two nodes it joins")
+            p_uniform = float(params[rule.cutoff])
+            weights = graph.weights
+        elif rule.mechanism == "edge-probability":
             mech = 0
             assert rule.probability is not None
             source = "uniform"
             if rule.probability_source_param is not None:
                 source = str(params[rule.probability_source_param])
+            if rule.topic_mix is not None:
+                source = "edge-weights"
             if source == "edge-weights":
                 if graph.weights is None:
                     raise ValueError("edge-weights requested as probabilities but the graph is unweighted")
@@ -185,6 +206,8 @@ class MonotoneActivationEngine:
             if influence == "parameter":
                 assert rule.influence_param is not None
                 influence = params[rule.influence_param]
+            if rule.topic_mix is not None:
+                influence = "edge-weight"
             if influence == "inverse-in-degree":
                 mech = 1
             else:
@@ -205,13 +228,52 @@ class MonotoneActivationEngine:
                 thr_in = np.broadcast_to(
                     np.asarray(params[rule.threshold_param], np.float64), (n,)
                 ).copy()
-                if np.any(thr_in <= 0) or np.any(thr_in > 1):
+                if rule.threshold_denominator_param is not None:
+                    den = np.broadcast_to(
+                        np.asarray(params[rule.threshold_denominator_param], np.float64), (n,))
+                    if np.any(thr_in <= 0) or np.any(den <= 0):
+                        raise ValueError(f"{rule.threshold_param} and {rule.threshold_denominator_param} "
+                                         "must be greater than 0")
+                    # Whether a node whose active fraction equals the ratio exactly activates
+                    # must not depend on how the quotient happens to be rounded (0.06 / 0.2 is
+                    # stored as slightly more than 3/10, 0.04 / 0.2 as slightly less than 1/5):
+                    # the margin moves the stored threshold to the intended side.
+                    ties_activate = (rule.threshold_tie_param is None
+                                     or params[rule.threshold_tie_param] == rule.threshold_tie_activates)
+                    thr_in = thr_in / den * (1.0 - RATIO_RTOL if ties_activate else 1.0 + RATIO_RTOL)
+                elif rule.threshold_counts:
+                    if np.any(thr_in < 1) or np.any(thr_in != np.floor(thr_in)):
+                        raise ValueError(f"{rule.threshold_param} is a number of active neighbours: "
+                                         "whole numbers of at least 1")
+                elif np.any(thr_in <= 0) or np.any(thr_in > 1):
                     raise ValueError("thresholds must lie in (0, 1]")
+        # with count thresholds the kernel's share (count / in-degree) is the count itself
+        in_deg = np.ones(n, np.int64) if rule.threshold_counts else graph.in_degree.astype(np.int64)
         data = {
             "mech": mech, "p_uniform": p_uniform, "use_w": use_w, "random_thr": random_thr,
-            "thr_in": thr_in, "weights": weights, "in_deg": graph.in_degree.astype(np.int64),
+            "thr_in": thr_in, "weights": weights, "in_deg": in_deg,
+            "with_neighbours": (rule.seed_neighbours_param is not None
+                                and params[rule.seed_neighbours_param] == rule.seed_neighbours_value),
         }
         return Compiled(spec, graph, params, data, rule)
+
+    @staticmethod
+    def _neighbourhoods(compiled: Compiled, init: InitSpec, seed: int) -> NDArray[np.int64]:
+        """The initially chosen nodes of one realisation together with all the nodes they
+        have a link to.  In ``random`` mode the nodes are drawn from a NumPy generator
+        seeded with the realisation's seed, the same for a single run and inside an ensemble."""
+        g = compiled.graph
+        n = g.n_nodes
+        if init.mode == "random":
+            if init.count > n:
+                raise ValueError("more seed nodes than nodes")
+            chosen = np.random.Generator(np.random.PCG64(int(seed))).choice(n, size=init.count, replace=False)
+        elif init.mode == "nodes":
+            chosen = check_nodes(init.nodes, n)
+        else:
+            raise ValueError(f"E2 does not support init mode {init.mode!r}")
+        around = [g.indices[g.indptr[u]:g.indptr[u + 1]] for u in chosen]
+        return np.unique(np.concatenate([np.asarray(chosen, np.int64), *around])).astype(np.int64)
 
     @staticmethod
     def _seeding(compiled: Compiled, init: InitSpec) -> tuple[NDArray[np.int64], int]:
@@ -228,6 +290,8 @@ class MonotoneActivationEngine:
         d = compiled.data
         n = compiled.graph.n_nodes
         nodes, n_random = self._seeding(compiled, init)
+        if d["with_neighbours"]:
+            nodes, n_random = self._neighbourhoods(compiled, init, seed), 0
         rng = seed_state(np.uint64(seed))
         active_step, frontier, nf, thr = _setup(n, nodes, n_random, d["random_thr"], d["thr_in"], rng)
         return E2State(
@@ -289,11 +353,23 @@ class MonotoneActivationEngine:
         if stop.max_time is not None:
             limit = min(limit, int(stop.max_time))
         grid = n_grid if keep_series else 0
-        size, rounds, reason, series, node = _batch(
-            np.asarray(seeds, np.uint64), g.n_nodes, nodes, n_random, limit, d["mech"],
-            d["p_uniform"], d["use_w"], d["random_thr"], d["thr_in"],
-            g.indptr, g.indices, d["weights"], d["in_deg"], grid, keep_node_times,
-        )
+
+        def batch(some: NDArray[np.uint64], start: NDArray[np.int64], n_start: int) -> tuple[Any, ...]:
+            out: tuple[Any, ...] = _batch(
+                some, g.n_nodes, start, n_start, limit, d["mech"],
+                d["p_uniform"], d["use_w"], d["random_thr"], d["thr_in"],
+                g.indptr, g.indices, d["weights"], d["in_deg"], grid, keep_node_times,
+            )
+            return out
+
+        all_seeds = np.asarray(seeds, np.uint64)
+        if d["with_neighbours"] and all_seeds.size:
+            # the neighbourhoods differ between realisations, so each is its own call
+            parts = [batch(all_seeds[i:i + 1], self._neighbourhoods(compiled, init, int(all_seeds[i])), 0)
+                     for i in range(all_seeds.size)]
+            size, rounds, reason, series, node = (np.concatenate([p[j] for p in parts]) for j in range(5))
+        else:
+            size, rounds, reason, series, node = batch(all_seeds, nodes, n_random)
         return BatchOutput(
             scalars={"cascade_size": size, "duration": rounds},
             stop_reason=reason,

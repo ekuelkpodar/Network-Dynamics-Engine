@@ -142,7 +142,7 @@ export function Experiment() {
 
   const variantOptions = spec ? [{ id: "__default", label: spec.rule.mode === "walker" ? "One sampled walker" : spec.rule.mode === "iterate" ? "Exact probabilities" : "Standard" }, ...Object.entries(spec.variants).map(([k, v]) => ({ id: k, label: v.mode === "walker" ? "One sampled walker" : v.mode === "iterate" ? "Exact probabilities" : k }))] : [];
   const seedWord = rule?.kind === "compartmental" ? "initially infected nodes" : rule?.kind === "activation" ? "initially active nodes" : rule?.kind === "load" ? "nodes removed at the start" : rule?.kind === "branching" ? "founding individuals"
-    : rule?.kind === "agent" ? (spec?.id === "PM-064" ? "particles" : "agents") : rule?.kind === "group-update" ? `nodes ${spec?.states[1] ?? "in the second state"} at the start` : rule?.kind === "clearing" ? "nodes in distress at the start"
+    : rule?.kind === "agent" ? (spec?.id === "PM-064" ? "particles" : "agents") : (rule?.kind === "group-update" || rule?.kind === "imitation" || rule?.kind === "pair-influence") ? `nodes ${spec?.states[1] ?? "in the second state"} at the start` : rule?.kind === "clearing" ? "nodes in distress at the start"
     : rule?.single_start ? "starting node" : "starting nodes";
   const stepped = rule !== null && !["compartmental", "activation", "linear"].includes(rule.kind);
   const timeUnit = rule?.kind === "compartmental" || rule?.mode === "flow" ? "model time" : stepped ? (spec?.id === "PM-214" ? "steps" : rule.time_label === "Time" ? "model time" : `${rule.time_label.toLowerCase()}s`) : "steps";
@@ -163,7 +163,7 @@ export function Experiment() {
           <p>Choose a model and its settings. {net ? `The network is the one you built: ${fmt(net.n_nodes)} nodes, mean degree ${fmt(net.mean_degree)}.` : spec && !needsNet ? "This model describes a whole population and needs no network." : "Models that run on a network use the one from the network builder."}</p>
         </div>
       </div>
-      <div className="cols wide-right">
+      <div className="cols wide-right sticky-side">
         <div className="stack">
           <div className="card">
             <Pick label="Model" value={app.model} onChange={(v) => app.setModel(v)} placeholder="Choose a model"

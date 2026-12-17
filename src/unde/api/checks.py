@@ -10,12 +10,21 @@ from typing import Any
 
 import numpy as np
 
-from .. import models
+from .. import (
+    explain_banking,
+    explain_consensus,
+    explain_fronts,
+    explain_games2,
+    explain_markets,
+    explain_points,
+    models,
+)
 from ..engines import engine_for
 from ..engines.e7_sandpile import lattice_sides
 from ..engines.stepped import SteppedEngine
 from ..explain import threshold_hints
 from ..spec import LinearRule, SandpileRule
+from ..substrates import metrics
 
 
 def check(model: str, graph: Any, params: dict[str, Any], variant: str | None,
@@ -49,8 +58,11 @@ def check(model: str, graph: Any, params: dict[str, Any], variant: str | None,
     if needs_time and max_time is None:
         errors.append("This model has no natural end: set a time limit.")
     if (graph.kind == "static" and graph.directed and isinstance(engine, SteppedEngine)
-            and not engine.allow_directed):
+            and not engine.allows_directed(rule)):
         errors.append(f"{spec.name} is defined for undirected networks.")
+    if (graph.kind == "static" and not graph.directed and isinstance(engine, SteppedEngine)
+            and engine.needs_directed):
+        errors.append(f"{spec.name} is defined for directed networks.")
     if isinstance(engine, SteppedEngine):
         try:
             engine.check_params(spec, p, rule)
@@ -65,11 +77,65 @@ def check(model: str, graph: Any, params: dict[str, Any], variant: str | None,
                           "leave the system: build 'Lattice' with two side lengths of at least 2 and "
                           "turn off 'Wrap around edges'.")
     if isinstance(rule, LinearRule):
-        if rule.mode == "flow" and max_time is None:
+        if rule.mode == "flow" and max_time is None and rule.horizon is None:
             errors.append("This model runs in continuous time with no end state: set a time limit.")
-        if rule.mode != "flow" and np.any(graph.out_degree == 0) and rule.operator != "L-left":
+        if (rule.mode != "flow" and np.any(graph.out_degree == 0)
+                and rule.operator not in ("L-left", "holdings")):
             errors.append("Some nodes have no links, so a walk from them is undefined. "
                           "Use a connected network.")
+        if rule.operator == "holdings" and rule.leverage is not None and rule.impact is not None:
+            from ..engines.e3_linear import holdings_operator
+
+            try:
+                holdings_operator(graph, p[rule.leverage], p[rule.impact])
+            except ValueError as exc:
+                errors.append(str(exc).capitalize() + ".")
+        if (rule.no_return and not graph.directed and graph.n_nodes
+                and 0 < int(graph.out_degree.min()) < 2):
+            errors.append(f"{spec.name} needs every node to have at least two neighbours.")
+        if rule.nonnegative_weights and graph.weights is not None and graph.weights.min(initial=0.0) < 0:
+            errors.append(f"{spec.name} needs link weights that are not negative.")
+        if rule.simple_graph and (graph.directed or graph.weights is not None):
+            errors.append(f"{spec.name} is defined for undirected networks without link weights.")
+        elif rule.reweight != "none" and not graph.directed and not metrics.is_connected(graph):
+            errors.append(f"{spec.name} needs a connected network: every node must be reachable "
+                          "from every other.")
+    from .. import explain_b01  # here, so that the shared import line stays as it is
+    errors.extend(explain_b01.blocking(spec, rule, graph, p, max_time))
+    from .. import explain_b02  # here, so that the shared import line stays as it is
+    errors.extend(explain_b02.blocking(spec, rule, graph, p, max_time))
+    errors.extend(explain_markets.blocking(spec, rule, graph, p, max_time))
+    errors.extend(explain_banking.blocking(spec, rule, graph, p, max_time))
+    errors.extend(explain_fronts.blocking(spec, rule, graph, p, max_time))
+    errors.extend(explain_games2.blocking(spec, rule, graph, p, max_time))
+    from .. import explain_economy  # here, so that the shared import line stays as it is
+    errors.extend(explain_economy.blocking(spec, rule, graph, p, max_time))
+    from .. import explain_markets2  # here, for the same reason
+    errors.extend(explain_markets2.blocking(spec, rule, graph, p, max_time))
+    errors.extend(explain_points.blocking(spec, rule, graph, p, max_time))
+    from .. import explain_points2  # here, so that the shared import line stays as it is
+    errors.extend(explain_points2.blocking(spec, rule, graph, p, max_time))
+    errors.extend(explain_consensus.blocking(spec, rule, graph, p, max_time))
+    from .. import explain_protocols  # here, so that the shared import line stays as it is
+    errors.extend(explain_protocols.blocking(spec, rule, graph, p, max_time))
+    from .. import explain_control  # here, so that the shared import line stays as it is
+    errors.extend(explain_control.blocking(spec, rule, graph, p, max_time))
+    from .. import explain_swarms  # here, so that the shared import line stays as it is
+    errors.extend(explain_swarms.blocking(spec, rule, graph, p, max_time))
+    from .. import explain_navigation  # here, so that the shared import line stays as it is
+    errors.extend(explain_navigation.blocking(spec, rule, graph, p, max_time))
+    from .. import explain_ecology  # here, for the same reason
+    errors.extend(explain_ecology.blocking(spec, rule, graph, p, max_time))
+    from .. import explain_automata  # here, for the same reason
+    errors.extend(explain_automata.blocking(spec, rule, graph, p, max_time))
+    from .. import explain_foodwebs  # here, for the same reason
+    errors.extend(explain_foodwebs.blocking(spec, rule, graph, p, max_time))
+    from .. import explain_criticality  # here, for the same reason
+    errors.extend(explain_criticality.blocking(spec, rule, graph, p, max_time))
+    from .. import explain_markets3  # here, for the same reason
+    errors.extend(explain_markets3.blocking(spec, rule, graph, p, max_time))
+    from .. import explain_wireless  # here, for the same reason
+    errors.extend(explain_wireless.blocking(spec, rule, graph, p, max_time))
     recurrent = spec.id in {"PM-002", "PM-004", "PM-006"}
     if recurrent and max_time is None and max_steps is None:
         hint("warn", "This model can stay active indefinitely. Without a time limit it runs until "

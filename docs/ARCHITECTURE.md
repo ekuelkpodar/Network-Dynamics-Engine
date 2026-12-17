@@ -1,6 +1,7 @@
 # UNDE architecture
 
-Status: **proposal, awaiting approval**. Nothing below is built yet.
+Status: **built**. The design below was approved and implemented; what is built
+and verified is listed in `STATUS.md` (579 registry rows, 221 implemented and verified).
 Written 2026-12-11 after reading all eleven tabs of the registry workbook and the
 literature survey. Library versions are the ones checked on that date
 (see `DECISIONS.md`).
@@ -581,3 +582,401 @@ source is a scan that was not read); AC power flow; Jackson networks
 (blocked); Elliott–Golub–Jackson; Deffuant–Weisbuch; the 3-D sandpile;
 collective-influence dismantling; Problems in the web interface. 284 registry
 rows remain not started, each with a reason in STATUS.md.
+
+## 18. Added after Phase 5: imitation rules on E1
+
+`ImitationRule` (`spec.py`) is the third kind of rule filed under engine code
+E1, executed by `engines/e1_imitation.py` and found through `RULE_ENGINES`
+like the group update. One rule kind covers three registry rows, which differ
+only in the fields they set: PM-105 q-voter (random-sequential clock, `panel`
+and `flip_on_split`), PM-109 noisy voter (continuous clock, `copy_rate` and
+`noise`) and PM-174 zealot voter (continuous clock, `copy_rate`,
+`biased_nodes` and `bias_rate`). A node that consults its neighbours changes
+opinion with probability x^q + ε(1 − x^q − (1 − x)^q), x being the share of
+its neighbours that disagree; q = 1 is copying one random neighbour. The
+kernel is Numba code using the explicit-state generator of `engines/rng.py`;
+it keeps for every node the number of neighbours holding the second opinion,
+so an update that changes nothing costs no work, and the continuous clock is
+simulated exactly by merging the Poisson streams of the three kinds of event.
+A run is cut into steps of one unit of time. PM-045 Voter itself stays
+blocked: no spec uses the rule with only its defaults.
+
+## 19. Batch 6: other additions after Phase 5
+
+Seventeen models were added in six packages (D-048). What changed in the
+engine layer:
+
+- **E1** now has five implementations behind one code, chosen by rule kind
+  through `RULE_ENGINES`: compartmental (default), group update, imitation
+  (§18), pair influence (`e1_pair.py`, PM-106 Sznajd on a chain) and one-step
+  contagion (`e1_step.py`: a node passes on what it carries for exactly one
+  time step; PM-012 uses several contagions with different step lengths,
+  PM-122 one contagion with a refractory cycle, an external drive and fixed
+  random link probabilities). The compartmental rule gained seed states
+  taken in turn and rates that are a product of two parameters (PM-013).
+- **E2**: the threshold rule can take its threshold as a ratio of two
+  parameters with an explicit rule for exact equality (PM-090).
+- **E4**: `OdeRule` systems `swing` (PM-117) and `replicator` (PM-053). The
+  ODE engine can restart integration at known jumps of the right-hand side
+  and lets a system name its series and summaries.
+- **E7**: fiber bundle (`e7_fiber.py`, equal and local load sharing) and the
+  efficiency cascade (`e7_efficiency.py`, with shortest-path kernels in
+  `efficiency.py`), both stepped engines found through `RULE_ENGINES`.
+- **E10**: leaf removal as a process of the structural rule (PM-243), and
+  two stepped engines in `e10_growth.py` for directed percolation (PM-075)
+  and invasion percolation (PM-077). Stepped engines can declare that they
+  need a directed network.
+- **E12**: an agent model can declare that it also runs on a static network
+  (PM-048); the naming game (PM-111) uses no network.
+- **Generators**: `directed_lattice` and `directed_random`.
+
+Not done: the web interface has no matrix or start-vector inputs (payoff
+matrices and initial phases are typed as lists), and it labels the states of
+PM-090 as inactive and active.
+
+## 20. Batch 7 additions
+
+Fourteen models were added in five packages (D-049):
+
+- **E1**: two more implementations behind the code, both stepped engines in
+  `e1_field.py`: a zero-temperature field sweep (PM-181; one step is one
+  avalanche, kept as events in a single run) and threshold units examined
+  one at a time (PM-120). E1 now has seven implementations chosen by rule
+  kind.
+- **E3**: the linear rule gained the adjacency operator, a growth flow with
+  a natural end time (PM-169), and reweighted walks built in
+  `walk_weights.py` (PM-166 by the leading eigenvector, PM-030 by a power of
+  the distance).
+- **E4**: three single-unit systems in `e4_neural.py` (PM-072, PM-187,
+  PM-069) and an optional `track` hook that follows maxima along the
+  solver's dense solution.
+- **E9**: a transport rule and engine (`e9_transport.py`) for exact
+  continuous-time jump processes: exclusion on a line (PM-040), the
+  zero-range process on a network (PM-039) and the loss network (PM-282).
+- **E12**: three rule sets in `e12_collective.py` (PM-116, PM-173, PM-176).
+
+Explain text for the newer packages lives in `explain_cascade.py`,
+`explain_spins.py`, `explain_transport.py` and `explain_neural.py`, hooked
+into `explain.py`.
+
+## 21. Batch 8 additions
+
+Fifteen models were added in six packages (D-050):
+
+- **E1**: three more stepped engines chosen by rule kind. `e1_urn.py`
+  (PM-212: every node draws from its own and its neighbours' urns),
+  `e1_exchange.py` (PM-257: random pairs trade, money conserved, no
+  network) and `e1_traffic.py` (PM-154, PM-246: vehicles on a periodic grid
+  of cells, one or two streams).
+- **E3**: the linear rule gained a `holdings` operator on a two-sided
+  bank-asset network and a per-spec default number of steps (PM-137).
+- **E4**: `sde.py`, a fixed-step stochastic Heun integrator used when a
+  system declares a `noise` amplitude (PM-256); systems in `e4_growth.py`
+  (PM-026, PM-256) and `e4_traffic.py` (PM-199); an optional `events` output
+  per system; parameters of no-network systems are checked before the run.
+- **E10**: `e10_clusters.py` (PM-193, PM-277) and `e10_extinction.py`
+  (PM-162), with their specs in `models/catalogue_structure.py`.
+- **E11**: the clearing rule gained the processes `cross-holdings` (PM-091)
+  and `fire-sale` (PM-135); the default-algorithm pass is now a module
+  function shared with the two earlier clearing models.
+- **E12**: rule sets in `e12_social.py` (PM-052, PM-104). An agent model
+  can declare that it accepts directed networks; `SteppedEngine` has a
+  per-rule `allows_directed` hook for this, used by the compiler and by the
+  service's network checks.
+
+Explain text for these packages lives in `explain_growth.py`,
+`explain_structure.py`, `explain_finance.py`, `explain_exchange.py`,
+`explain_traffic.py` and `explain_social.py`. The traffic specs are in
+`models/traffic.py`.
+
+## 22. Batch 9 additions
+
+Seventeen models were added in six packages (D-052). Each package keeps its
+specs in `models/catalogue_<package>.py` and its explain text in
+`explain_<package>.py`, hooked into the shared modules by one line each.
+
+- **E1**: `e1_awareness.py` (PM-014, three stages per step on a two-layer
+  network), `e1_recovery.py` (PM-191), `e1_opinion.py` (PM-313, PM-314: one
+  agent updated per turn, continuous opinions) and `e1_avoid.py` (PM-168).
+- **E3**: `e3_walkers.py` (PM-204: many independent walkers and the load
+  they put on each node) and a `fractional-laplacian` reweighting in
+  `walk_weights.py` (PM-033).
+- **E4**: `e4_tipping.py` (PM-206: a ramp-and-settle experiment with its own
+  end), `e4_spiking.py` (PM-185) and `e4_biology.py` (PM-163, PM-265,
+  PM-312). `OdeSystem` gained `advance` (a system that steps itself), and
+  `method` and `jac` (an implicit solver for a stiff system).
+- **E7**: `e7_growth.py` (PM-189: a network grown link by link with a
+  betweenness load limit).
+- **E9**: `e9_routing.py` (PM-156: packets with queues and a next hop that
+  weighs distance against congestion).
+- **E10**: `e10_choice.py` (PM-124: links chosen among candidates by cluster
+  sizes, on a union-find structure).
+- **E12**: `e12_swarm.py` (PM-184) and `e12_argument.py` (PM-236).
+
+## 23. Batch 10 additions
+
+Fourteen models were added in six packages (D-053), laid out as in batch 9.
+
+- **E1**: `e1_renewal.py` (PM-010: exact event-driven simulation on a heap,
+  with Weibull waiting times per link), `e1_packets.py` (PM-101: packets
+  routed with the E9 shortest-path kernels carry the infection),
+  `e1_market.py` (PM-270: several separate worlds in one run, no network),
+  `e1_rewire.py` (PM-211: a threshold network that finds its attractor and
+  rewires one node per step) and `e1_bistable.py` (PM-291: a split-step
+  Langevin scheme on a lattice; `variates.py` holds normal, gamma and
+  Poisson variates on the explicit generator state).
+- **E4**: three systems for the existing ODE engine: `e4_strains.py`
+  (PM-266, integrates itself through `advance` with a very small absolute
+  tolerance), `e4_transients.py` (PM-241, exact heat-kernel sums with the
+  next firing located by root finding) and `e4_attention.py` (PM-316, state
+  in logarithms).
+- **E5**: `e5_activity.py` (PM-195, PM-228 and PM-242, each its own rule
+  kind and engine).
+- **E8**: `e8_cascade.py` (PM-278: deletion of reactions and metabolites to
+  a fixed point, with reversible reactions as mirror pairs) and a
+  `reaction_network` generator.
+- **E9**: `e9_mobility.py` (PM-250: one walker that builds its own set of
+  locations) and `e9_payments.py` (PM-255: exact event-driven payments, with
+  a binary indexed tree to pick a bank in proportion to its deposits).
+
+## 24. Batch 11 additions
+
+Sixteen models were added in seven packages (D-055), laid out as before.
+
+- **E1**: `e1_rotor.py` (PM-321: a walker that turns the arrow of each node
+  it leaves; ends on the Euler circuit, or runs with sinks), `e1_layers.py`
+  (PM-320: loads passed down a layered lattice, one layer per step) and
+  `e1_traps.py` (PM-286: hops among traps with fixed random lifetimes).
+- **E2**: `e2_portfolio.py` (PM-136: banks and assets as the two sides of a
+  directed network) and an `edge-weight-cutoff` mechanism of the activation
+  rule (PM-226).
+- **E3**: the linear engine gained `coherent` (PM-148: complex amplitudes
+  under exp(-i gamma L t), reported as probabilities) and `no_return`
+  (PM-167: walks and distributions on directed edges, in `e3_arcs.py`).
+- **E4**: `e4_metapop.py` (PM-159: particles followed one by one, reaction
+  in every node and then diffusion, behind the E4 code with its own rule
+  kind), `e4_spatial.py` (PM-311) and `e4_markets.py` (PM-192) as systems
+  of the ODE engine, which gained an optional `check` hook.
+- **E5**: `e5_popularity.py` (PM-164 and PM-144: each event draws a Poisson
+  number of successors at random delays, exact in continuous time; PM-196:
+  a counting process sampled exactly on a transformed clock).
+- **E12**: `e12_evolution.py` (PM-210: the attractor is computed from
+  strongly connected components, not integrated; PM-209: couplings are a
+  hashed function of the two genomes) and `e12_medium.py` (PM-315: agents
+  and one shared medium).
+- Every engine whose work per step can grow caps it and ends the run with
+  "size-limit".
+
+## 25. Batch 12 additions
+
+Fourteen models were added in six packages (D-057), laid out as before.
+
+- **E1**: `e1_games.py` (one `matrix-game` rule with two procedures:
+  log-linear revision for PM-114, regret matching for PM-303),
+  `e1_neighbour_learning.py` (PM-272: Bayesian beliefs from one's own and
+  observed outcomes) and `e1_cooperation.py` (PM-305: simultaneous best
+  replies with period-2 detection; PM-273: tags and tolerances, one
+  generation per step, no network).
+- **E2**: `e2_signed.py` (PM-102: positive and negative activation with one
+  activator drawn per target).
+- **E4**: `e4_seizure.py` (PM-221) and `e4_interface.py` (PM-245) as systems
+  of the ODE engine; `e4_dispersal.py` (PM-323: one generation per step on
+  a line, the integral summed directly because FFT rounding swamps the
+  leading edge) and `e4_leverage.py` (PM-252: a map with early stops).
+- **E5**: the `ageing-attachment` rule gained optional forecast fields
+  (PM-143); `e5_intensity.py` (PM-145: a convolution over the whole
+  history, capped at 100,000 steps).
+- **E11**: `e11_deposits.py` (PM-254: buffers, liquidation values solved
+  jointly, reusing the clearing solver).
+- **E13**: `e13_adaptive.py` (PM-249: the pressure matrix is laid out once
+  and refilled each step; very thin tubes enter at a floor so the
+  factorisation stays regular).
+
+## 26. Batch 13 additions
+
+Ten models were added in six packages (D-059), laid out as before.
+
+- **E1**: the `matrix-game` rule gained the procedure `attraction` (PM-301)
+  in `e1_games.py`; `e1_reinforced.py` (PM-322: link weights grow with the
+  walk; ceiling of 2,000,000 steps).
+- **E2**: `e2_deposit.py` (PM-253: one bank, no network, at most two rounds).
+- **E3**: `e3_complements.py` (PM-304: equilibrium by a sparse solve,
+  refused above the eigenvalue bound; inter-centrality by a dense inverse
+  up to 3,000 nodes).
+- **E4**: `e4_social_learning.py` (PM-234) and `e4_wave.py` (PM-041: the
+  vertex form uses the ODE engine's integrator; the edge form is exact at
+  multiples of 1/c by a Chebyshev recurrence).
+- **E7**: `e7_dispatch.py` (PM-081: a least-cost dispatch by linear
+  programme each round, then outages of overloaded lines; reuses the E13
+  flow kernel).
+- **E10**: `e10_marching.py` (PM-043: fast marching on square and cubic
+  lattices only).
+- **E12**: `e12_barter.py` (PM-262) as a model of the agent engine.
+- **E13**: `e13_power.py` (PM-150: Newton's method, one iteration per step;
+  direct factorisation only while a band bound holds, otherwise GMRES, and
+  "size-limit" if that fails).
+
+## 27. Batch 14 additions
+
+Twelve models were added in six packages (D-061), laid out as before.
+
+- **E1**: `e1_households.py` (PM-264: contacts within groups and across the
+  population, general infectious periods; groups from a hypergraph or the
+  neighbours of a network; a cap on pending contacts ends with
+  "size-limit").
+- **E2**: `e2_delay.py` (PM-016: event by event with a heap, earliest
+  arrival wins) and `e2_topics.py` (PM-103: link values mixed over topics
+  before the existing activation engine runs).
+- **E3**: `e3_consensus.py` (PM-235, PM-290, PM-268) and `e3_production.py`
+  (PM-140: influence vector by a sparse solve; steps are orders of
+  interconnection).
+- **E4**: `e4_boxes.py` adds the systems `lorenz96` (PM-275, with an
+  optional twin run) and `stommel` (PM-292) to the ODE engine.
+- **E5**: `e5_spatial.py` (PM-096: cluster simulation on the plane; needs a
+  time limit; a cap on pending events).
+- **E6**: `e6_influence.py` (PM-129: the network given is the influence
+  graph, not the grid; includes the estimator from cascade data).
+- **E9**: `e9_orderbook.py` (PM-223: exact event simulation on a price
+  window that follows the prices; needs a time limit).
+
+## 28. Batch 15 additions
+
+Fifteen models were added in six packages (D-063), laid out as before.
+
+- **E1**: `e1_protocols.py` (PM-295: blocks found and relayed event by
+  event, needs a time limit; PM-299: the path-vector protocol on an
+  instance that is its own graph), `e1_jobs.py` (PM-317: job news passed
+  to unemployed contacts, in periods), `e1_selection.py` (PM-057:
+  fitness-proportional birth and death on a weighted directed graph, whole
+  ensembles inside the kernel; PM-274: generations of donors and
+  recipients with image scores, no network).
+- **E2**: `e2_sets.py` (PM-017, PM-018: the rule kind `set-activation`,
+  with a threshold function chosen per run or a triggering set drawn per
+  node).
+- **E3**: `e3_pushsum.py` (PM-294: sums and weights pushed in rounds).
+- **E4**: `e4_bursts.py` (PM-121, filed under E5, and PM-165, filed under
+  E1: `FiledOdeEngine` is the ODE engine under another code),
+  `e4_ratecontrol.py` (PM-200: primal and dual systems on a two-sided
+  network of resources and routes), `e4_mutation.py` (PM-054).
+- **E12**: `e12_flock.py` (PM-118: all-to-all alignment in open space,
+  continuous or as a map; PM-261: burglars on a regular network with a
+  `prepare` hook), `e12_formation.py` (PM-271: one pair of players per
+  step until pairwise stable; the final links are returned as events).
+
+
+## 29. Batch 16 additions
+
+Thirteen models were added in six packages (D-066), laid out as before.
+
+- **E1**: `e1_culture.py` (PM-050: the rule kind `feature-copy`, a vector
+  of traits per node, one step is N events), `e1_groupgame.py` (PM-115:
+  `group-game-imitation`, every node and its neighbours form a group; the
+  largest possible payoff difference is computed per link at compile time,
+  with a ceiling on that work).
+- **E2**: the activation rule gained optional per-count thresholds and
+  seeding of a node with its neighbours (PM-021); earlier models are
+  unchanged.
+- **E3**: `e3_distance.py` (PM-300: `distributed-shortest-path`, an
+  estimate per node and a buffer per link, transmit and compute events),
+  `e3_pumped.py` (PM-147: `pumped-diffusion`, exact by eigenvectors up to
+  1,000 nodes, iterative above; a run estimated above 1e10 operations is
+  refused).
+- **E4**: `e4_circuits.py` (PM-068 `repressilator`; PM-240
+  `synfire-chain`, self-integrating on a 0.1 ms grid), `e4_ecology.py`
+  (PM-201 `mutualistic-network` on a two-sided network, PM-267 `siwr`,
+  PM-175 `language-competition`), `e4_headway.py` (PM-279: the rule kind
+  `headway-control`, no network). The ODE engine gained two small general
+  hooks: a self-integrating system can end its own run with a stop reason,
+  and a system can name a `limit` function whose zero ends the run with
+  "size-limit".
+- **E10**: `e10_navigation.py` (PM-158: `greedy-navigation` on a lattice;
+  long-range contacts are drawn when the message arrives).
+- **E12**: `e12_relocation.py` (PM-113: the rule kind `relocation` on a
+  board with vacancies, no network).
+
+## 30. Batch 17 additions
+
+Twelve models were added in six packages (D-068), laid out as before.
+
+- **E1**: PM-011 is a parameterisation of the existing compartmental rule
+  (two contagions, no new code in the engine). `e1_aloha.py` (PM-281: the
+  rule kind `random-access`, event-driven, no network). PM-219 is the ODE
+  engine under code E1 (system `balanced-binary`, self-integrating, wiring
+  drawn inside).
+- **E2**: `e2_markets3.py` (PM-056: `threshold-play`, synchronous best
+  replies that can switch back, ends at a fixed point or a 2-cycle;
+  PM-138: `funding-withdrawal`, thresholds from balance sheets, reusing the
+  monotone round kernel).
+- **E4**: `e4_beliefs.py` (PM-289: `belief-propagation` on trees; a
+  network with a cycle or a node of two parents is refused).
+- **E5**: `e4_neurons2.py` (PM-062 `pulse-coupled` and PM-071
+  `lif-network`, both exact from event to event through the ODE engine's
+  `advance` hook, filed under E5).
+- **E7**: `e7_release.py` (PM-087: `threshold-release` on an open
+  two-dimensional lattice; one step is one earthquake).
+- **E9**: `e9_backpressure.py` (PM-157: `backpressure`, queues per
+  destination and a heaviest allowed link set each slot; at most 400 nodes
+  under the matching constraint).
+- **E12**: `e12_insects.py` (PM-237 `contest-hierarchy` and PM-066
+  `ant-system`, agent models on their own lattice or towns, no network).
+
+## 31. Batch 18 additions
+
+Six models were added in six packages (D-071), laid out as before.
+
+- **E1**: PM-108 is the existing imitation rule with one new optional
+  field, `majority_noise` (random-sequential only). `e1_automaton.py`
+  (PM-180: the rule kind `neighbourhood-table`, an ordered left, self,
+  right table on a ring or a chain; other networks are refused).
+- **E4**: three new systems of the `ode` rule: `random-community`
+  (PM-161, `e4_foodwebs.py`; the first system that takes a directed
+  network, through the new `OdeSystem.directed`; state kept as a unit
+  vector and a log length), `frenkel-kontorova` (PM-171, `e4_chains.py`,
+  no network) and `stuart-landau` (PM-061, `e4_oscillators3.py`, no
+  network, with a cap on work). `e4_roadflow.py` (PM-280: the rule kind
+  `road-riemann`, a Godunov scheme on one road with the flux taken from
+  the exact Riemann solution in `analytic_roadflow.py`).
+
+## 32. Batch 19 additions
+
+One model was added (D-074); five of the six packages contain only
+blocked entries (`catalogue_spins2.py`, `catalogue_media.py`,
+`catalogue_neural.py`, `catalogue_swarms2.py`, `catalogue_economy2.py`).
+
+- **E4**: one new system of the `ode` rule, `morphogens` (PM-032,
+  `e4_lattices.py`, `analytic_lattices.py`, `explain_lattices.py`): two
+  concentrations per node, three reaction systems stated by the source,
+  the source's floor at zero, and its ramp of the catalyst parameter. The
+  system drives the integrator itself, restarts at the turns of the ramp,
+  and ends with `size-limit` above a fixed amount of work or when a
+  concentration passes 1e9.
+
+## 33. Batch 20 additions
+
+Nine models were added in six packages (D-077), laid out as before.
+
+- **E3**: PM-034 is the existing linear flow with operator `L-left`;
+  `LinearRule` gained `nonnegative_weights`.
+- **E4**: three new systems of the `ode` rule: `two-factor-worm`
+  (PM-100, `e4_worm.py`), `patch-occupancy` (PM-160) and `macroparasite`
+  (PM-309, both `e4_ecology2.py`; the latter integrates in ln H and P/H
+  and stops with `size-limit`). `e4_supply.py` (PM-141: the rule kind
+  `order-up-to`, a stepped engine, no network).
+- **E5**: `e5_marked.py` (PM-098: the rule kind `marked-hawkes`, thinning
+  with magnitudes and a power-law response, capped at 50,000 events) and
+  `e5_cox.py` (PM-293: the rule kind `log-gaussian-cox`, a Gaussian field
+  by the Fourier method on an extended grid; no time, one step per
+  column).
+- **E6**: `e6_proportional.py` (PM-259: the rule kind
+  `proportional-growth`, one unit per step, series thinned).
+- **E12**: `e12_landscape.py` (PM-207: the rule kind `adaptive-walk`;
+  the landscape is held in memory and capped at 2^20 sequences).
+
+## 34. Batch 21: nothing added
+
+The last fourteen registry rows were all blocked (D-080), so batch 21
+added five reason-only modules (`catalogue_persuasion.py`,
+`catalogue_routing.py`, `catalogue_mechanics.py`, `catalogue_partners.py`,
+`catalogue_agents.py`) and no engine, rule or explain code. The catalogue
+is complete in the sense that every row is implemented and verified (221)
+or blocked with a reason (102).
