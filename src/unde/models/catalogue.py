@@ -4600,3 +4600,7 @@ SPECS = (*SPECS, *TRIADIC_SPECS)
 from .catalogue_schumpeter import SCHUMPETER_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *SCHUMPETER_SPECS)
+
+from .catalogue_dragonking import DRAGON_KING_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *DRAGON_KING_SPECS)

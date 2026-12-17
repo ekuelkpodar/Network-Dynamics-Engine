@@ -16290,3 +16290,35 @@ lists the others.
   production rules only the run ends in the exact closure of the start.
 - Not built: the variants of Sec. 4 and the active production network
   analysis of Sec. 5.
+
+### 27.B.9 PM-579 Self-organized dragon kings
+
+- Read from the authors' arXiv version (1705.10831v3, the preprint of the
+  registry's Phys. Rev. E paper), supplement included.
+- The registry lists 'rate of weakening' as a parameter, but the source
+  has none: a strong node degrades only when it is the node picked in a
+  time step, so every node degrades at rate 1/N per time step. Only
+  epsilon is a parameter; the inoculation (IN) model is a variant of the
+  complex-contagion (CC) default.
+- One engine step is N time steps. Defaults: epsilon = 3.2e-4 (Fig. 1);
+  all nodes start weak, as in the source. The control strategy of Fig. 4
+  is not built.
+- Reproduced on random 3-regular graphs of 20 000 nodes (the source uses
+  10^6): IN failures stay in the weak-node cluster that was hit and the
+  reinforcement-degradation balance holds to 1%; the IN weak share is
+  about 0.61 for both epsilon = 1e-3 and 3.2e-4 (Fig. S6), the CC share
+  about 0.52; the CC model has dragon kings (more than 99.9% of nodes)
+  far above the failures between 30% and 99.9%; the small-failure
+  exponents are about -1.14 (IN, source -1.11) and -1.22 at epsilon =
+  1e-3 (CC, source -1.24 at 3.2e-4; at 3.2e-4 the 20 000-node graph gives
+  -1.39).
+- Gap in the source's theory: the birthday-problem estimate of a one-step
+  cascade (Eqs. S4, S5) counts only strong nodes with three weak
+  neighbours as bridges. A strong node with two weak neighbours also fails
+  when both are in the failing cluster; with those counted, N_eff =
+  N (1 - <p>) <k>^2 / (6 q + 2 q2), and Eq. S4 matches the simulated
+  chance in every cluster-size bin (within 0.03 or 10%). With Eq. S5 as
+  printed the chance comes out about 1.6 times too small (the source says
+  theory and simulation match well; its Fig. S8 could not be checked
+  numerically). `dragon_effective_days` takes q2 as an optional argument,
+  0 by default, which gives the printed Eq. S5.

@@ -335,6 +335,10 @@ from .e1_schumpeter import SchumpeterEngine  # noqa: E402
 
 RULE_ENGINES[("E1", "schumpeter")] = SchumpeterEngine()
 
+from .e1_dragonking import DragonKingEngine  # noqa: E402
+
+RULE_ENGINES[("E1", "dragon-king")] = DragonKingEngine()
+
 
 def engine_for(code: str, rule: object) -> Engine:
     """The implementation of engine ``code`` that executes ``rule``."""

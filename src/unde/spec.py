@@ -3835,6 +3835,20 @@ class SchumpeterRule(_Frozen):
     initial_param: str
 
 
+class DragonKingRule(_Frozen):
+    """Self-organized dragon kings (Lin et al. 2018; engine E1, static
+    network).  Nodes are weak or strong; at each time step a random node is
+    picked: a strong one degrades to weak, a weak one fails and starts a
+    cascade (weak nodes fail when one neighbour has failed; in the
+    ``complex`` contagion strong nodes fail when two have, in the
+    ``inoculation`` model never).  All failed nodes are repaired and each
+    failed weak node becomes strong with probability ``reinforce_param``."""
+
+    kind: Literal["dragon-king"] = "dragon-king"
+    reinforce_param: str
+    contagion: Literal["complex", "inoculation"] = "complex"
+
+
 class HerdingClusterRule(_Frozen):
     """Agents that join information clusters by random links and trade as a
     whole cluster, after which the cluster breaks up (engine E1; no given
@@ -3917,7 +3931,8 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | DependencyAgeingRule
            | OperatorSpreadingRule
            | TriadicPercolationRule
-           | SchumpeterRule)
+           | SchumpeterRule
+           | DragonKingRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 

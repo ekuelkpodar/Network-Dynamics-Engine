@@ -13,6 +13,7 @@ from .spec import (
     BackgammonRule,
     CoherentNoiseRule,
     DependencyAgeingRule,
+    DragonKingRule,
     HerdingClusterRule,
     ModelSpec,
     OperatorSpreadingRule,
@@ -161,6 +162,22 @@ def how(spec: ModelSpec, rule: Any) -> list[str] | None:
             "Diversity, the share of goods that exist, shows long calm plateaus broken by bursts of "
             "restructuring.",
         ]
+    if isinstance(rule, DragonKingRule):
+        eps = _sym(spec, rule.reinforce_param)
+        strong = ("a strong node fails as soon as two of its neighbours have failed"
+                  if rule.contagion == "complex" else "strong nodes never fail (the inoculation model)")
+        return [
+            "Every node is weak or strong; at the start all are weak.",
+            "At every time step one node is picked at random. A strong node becomes weak, and the "
+            "time step ends. A weak node fails.",
+            f"The failure spreads: a weak node fails as soon as one neighbour has failed, and {strong}.",
+            f"Then all failed nodes are repaired, and each weak node that failed becomes strong with "
+            f"probability {eps}.",
+            "One step of the run is N time steps. Degradation and reinforcement balance, and the "
+            "network organises itself to a state with failures of all sizes"
+            + (", plus failures of nearly the whole network: dragon kings." if rule.contagion == "complex"
+               else "."),
+        ]
     return None
 
 
@@ -234,6 +251,18 @@ def watch(spec: ModelSpec, rule: Any) -> list[str] | None:
             "active productions and destructions: rules whose pair and target all exist; the "
             "productions are the model's stand-in for GDP.",
             "goods changed: how many goods appeared or disappeared in the step.",
+        ]
+    if isinstance(rule, DragonKingRule):
+        return [
+            "One row per N time steps. weak share: the share p(t) of weak nodes, which settles after "
+            "about 5N time steps (Lin et al., Fig. 1 and Fig. S5).",
+            "failures and largest failure: how many failures started in these N time steps and the "
+            "size of the largest.",
+            "The events list every failure with its size, the size of the weak-node cluster that "
+            "failed first, and whether a strong node bridging that cluster failed with it.",
+            "The scalars count dragon kings (more than 99.9% of the nodes failing) after the first "
+            "quarter of the run, and give the shares of strong nodes with two and three weak "
+            "neighbours that the birthday-problem estimate of Eqs. S4 to S6 needs.",
         ]
     return None
 
