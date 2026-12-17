@@ -7,10 +7,9 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-
-import unde
 from fastapi.testclient import TestClient
 
+import unde
 from unde.api import create_app
 
 

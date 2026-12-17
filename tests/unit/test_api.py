@@ -33,15 +33,19 @@ def _network(client: TestClient, **args: Any) -> dict[str, Any]:
 
 def test_catalogue_lists_all_models_with_states(client: TestClient) -> None:
     meta = client.get("/api/meta").json()
-    assert meta["n_models"] == 323 and len(meta["engines"]) == 13
+    assert meta["n_models"] == 579 and len(meta["engines"]) == 13
     rows = client.get("/api/models").json()
-    assert len(rows) == 323
+    assert len(rows) == 579
     by_state: dict[str, int] = {}
     for r in rows:
         by_state[r["state"]] = by_state.get(r["state"], 0) + 1
     assert by_state == meta["state_counts"]
-    # Since batch 21 every registry model is either implemented or blocked.
-    assert by_state["blocked"] == 102 and "not started" not in by_state
+    # Rows PM-001 to PM-323 are all implemented or blocked; the 256 rows added on
+    # 2026-12-17 (PM-324 to PM-579) start out not started.
+    assert by_state["blocked"] == 102
+    assert by_state.get("not started", 0) == sum(1 for r in rows if int(r["id"][3:]) > 323
+                                                 and r["state"] == "not started")
+    assert all(r["state"] != "not started" for r in rows if int(r["id"][3:]) <= 323)
     assert len(client.get("/api/glossary").json()) == 155
 
 
@@ -56,8 +60,11 @@ def test_model_detail(client: TestClient) -> None:
     voter = client.get("/api/models/PM-045").json()
     assert voter["spec"] is None and voter["state"] == "blocked" and voter["blocked_reason"]
     listed = client.get("/api/models").json()
-    # No model is left "not started" since batch 21, so that state has no example to fetch.
-    assert not [m for m in listed if m["state"] == "not started"]
+    # A row added in the 2026-12-17 expansion and not built yet: no spec, and a reason.
+    waiting = [m for m in listed if m["state"] == "not started"]
+    if waiting:
+        row = client.get(f"/api/models/{waiting[0]['id']}").json()
+        assert row["spec"] is None and row["state"] == "not started" and row["state_note"]
     assert client.get("/api/models/PM-999").status_code == 404
 
 

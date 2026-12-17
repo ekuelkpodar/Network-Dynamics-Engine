@@ -19,8 +19,8 @@ from unde.spec import ParamSpec
 # ---------------------------------------------------------------- registry
 def test_registry_loads_all_tabs() -> None:
     reg = unde.load_registry()
-    assert len(reg.models) == 323
-    assert len({m.id for m in reg.models}) == 323
+    assert len(reg.models) == 579
+    assert len({m.id for m in reg.models}) == 579
     assert [e["Code"] for e in reg.engines] == [f"E{i}" for i in range(1, 14)]
     assert len(reg.methods) == 77 and len(reg.problems) == 16 and len(reg.concepts) == 155
     assert reg.get("PM-003").name == "SIR"
@@ -86,7 +86,7 @@ def test_model_lookup_and_search() -> None:
     assert {h.id for h in hits} == {"PM-015", "PM-019", "PM-020", "PM-090", "PM-102", "PM-136", "PM-226",
                                    "PM-253", "PM-103", "PM-016", "PM-017", "PM-018", "PM-021",
                                    "PM-056", "PM-138"}
-    assert len(unde.models.search()) == 323
+    assert len(unde.models.search()) == 579
 
 
 # ---------------------------------------------------------------- substrate
