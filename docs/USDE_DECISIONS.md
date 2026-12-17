@@ -385,3 +385,86 @@ until model selection (WP-S3). Choices:
 * Reason: closed forms are exact and cheap; the simulation calibration removes the
   finite-size bias of the clustering formula; the bootstrap measures what the closed
   forms ignore (giant component, degree cap) instead of assuming it away.
+
+## D-23 Structure model selection (WP-S3, capability D16)
+
+`usde.discovery.structure.engine.StructureSelectionEngine` (D16) asks which of the WP-S2
+generators could have produced an observed network. It fingerprints the graph, fits every
+generator that applies, simulates an ensemble from each fit, and applies the rules below.
+D16 is now `implemented`. Every proposal is a candidate (`evidence_status = "candidate"`):
+the engine stores `graph-generator` candidate models in its result and adds nothing to
+UNDE. Choices:
+
+* **Pattern-oriented acceptance** (Grimm et al. 2005). A pattern fails when the observed
+  value lies outside the ensemble's closed 2.5–97.5 % band. A generator is accepted when
+  its failures do not exceed the 95 % quantile of Binomial(P, a), for P compared patterns.
+  * The plan said a = 0.05. Before the benchmark ran, this was corrected to the miss rate
+    of a band estimated from m members: an observation exchangeable with the members falls
+    below numpy's 2.5 % quantile with probability (h + 1)/(m + 1), h = 0.025(m − 1), so
+    a = 2(h + 1)/(m + 1). That is 0.111 for 30 members, and it tends to 0.05 as m grows.
+    With a = 0.05 the true generator would be rejected far more often than 5 % of the time.
+  * Patterns are correlated (the clustering coefficients, the heat trace at nearby
+    times), so the binomial count is an approximation. The benchmark measures how often
+    the true generator is accepted.
+  * The failed patterns are listed by name, with the observed value and the band.
+* **Parsimony.** Accepted generators are ranked by `fingerprint_distance` to their
+  ensemble mean. The recommendation is the one with the fewest free parameters among
+  those within 5 % of the best distance, then the smaller distance. Free parameters: 1 for
+  Erdős–Rényi, Barabási–Albert, random regular and directed random; 2 for Watts–Strogatz
+  and the power-law configuration; K(K + 1)/2 + K − 1 for a K-block SBM. The node count is
+  given by the data and not counted. When nothing is accepted there is no recommendation
+  (warning `no-generator-accepted`), and the ranking is shown for information.
+* **One-block SBM.** An SBM fitted with one block is the Erdős–Rényi model. When
+  Erdős–Rényi is also compared, the one-block SBM does not compete, and the result says so
+  under `not_contested`.
+* **ABC random-forest second opinion** (Pudlo et al. 2016), in `usde.structure.abc_rf`.
+  * The reference table holds 200 graphs per contesting generator. Their arguments come
+    from stated priors centred on the observed graph: node count rounded to 20 above 200
+    nodes, and mean degree rounded to 0.5, so tables are reused.
+  * Each graph is summarised by the 19 fingerprint patterns that need no null model.
+  * A seeded random forest (500 trees, one thread) gives the choice and the share of
+    trees voting for each generator. A regression forest on the out-of-bag
+    misclassification gives the posterior probability of the choice (Pudlo et al.,
+    Algorithm 3).
+  * The table is cached as `<data root>/structure-abc/<sha256>.npz`, read with
+    `allow_pickle=False`. Its metadata repeats the definition and a SHA-256 of the arrays,
+    and a file that does not match is rebuilt. Forests are retrained from the table on each
+    run; no trained model is stored, so nothing loaded from disk is executed.
+  * Without scikit-learn (`symbolic` extra) the status is `unavailable`, with the reason.
+  * The forest never overrides the recommendation. A different choice raises the warning
+    `methods-disagree`.
+  * The priors overlap by design: Watts–Strogatz with p near 1 resembles Erdős–Rényi, and
+    a power law with a large exponent resembles Barabási–Albert. The forest can therefore
+    disagree on such graphs, and its posterior probability shows that.
+* **graph-tool nested SBM.** graph-tool is distributed through conda-forge, not PyPI, and
+  is not installed. `usde.structure.graph_tool_nsbm` reports `unavailable`, with the
+  install route. When graph-tool imports, it reports the description length and the
+  blocks per level, as information only and never as a contestant. Its fitting path has
+  not been run in this project.
+* **`graph-generator` candidates.**
+  * `CandidateModel` has a new kind `graph-generator`, with a `generator_spec`
+    (`{"generator", "args"}`) and the fitted scalar parameters with their bootstrap
+    intervals.
+  * Validation (`check_spec`) checks the generator name, the argument names and the
+    ranges without building a graph.
+  * `usde candidates simulate` and `POST /api/usde/candidates/{id}/simulate` build one
+    seeded graph and return its counts, content hash and pattern vector.
+  * `candidates add` / `POST /api/usde/candidates` take a D16 experiment (default: the
+    recommendation).
+* **Seeds.** The observed fingerprint, the fits, the ensembles and the ABC table all use
+  the configuration's seed, through the same `SeedSequence` streams as WP-S2. The ABC
+  table uses streams 202 and 203.
+* **Interfaces.**
+  * `usde discover structure ID`.
+  * The job API (`POST /api/usde/discovery/jobs` with task `structure-selection`).
+  * `usde bench --structure [--jobs N]`.
+
+* Alternatives:
+  * Accept only when every pattern passes: this rejects the true model most of the time.
+  * Pick by distance alone: no notion of "none fits".
+  * Make the ABC forest primary: it depends on priors that the observed graph does not
+    determine.
+* Reason: the band check answers "could this generator have made the graph?" pattern by
+  pattern, and the binomial count keeps the false-rejection rate near 5 %. Parsimony keeps
+  a richer generator from winning on noise. The forest is an independent check whose
+  disagreement is informative.

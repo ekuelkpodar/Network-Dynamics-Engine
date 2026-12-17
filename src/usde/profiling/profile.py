@@ -554,8 +554,8 @@ def _recommend(prof: DataProfile, time_col: str | None) -> None:
         if "drift" in codes:
             rec("D04 change-point detection: test whether the level shift is abrupt.", "D04")
     if prof.kind == "network":
-        rec("D16 community and structure inference: model the community structure beyond "
-            "Louvain's partition.", "D16")
+        rec("D16 structure model selection: which graph generator (Erdős–Rényi, Barabási–Albert, "
+            "Watts–Strogatz, SBM, ...) could have produced this network (`usde discover structure`).", "D16")
         rec("D14 network dynamics discovery: needs node time series on this network.", "D14")
 
 

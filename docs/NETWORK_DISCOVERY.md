@@ -200,8 +200,8 @@ tested patterns: `usde.structure.compute_fingerprint` (USDE decision D-21). It c
 * Louvain modularity.
 
 `fingerprint_distance` compares two fingerprints, with each pattern scaled by the spread
-of an ensemble. Nothing here proposes a model: structure model selection (D16) is
-WP-S3, and D16 stays `proposed`. Use it from the command line with
+of an ensemble. The fingerprint proposes no model; structure model selection (D16,
+below) uses it. Use it from the command line with
 `usde dataset fingerprint ID`, or over HTTP with
 `GET /api/usde/datasets/{id}/fingerprint`.
 
@@ -213,9 +213,33 @@ Erdős–Rényi, Barabási–Albert, Watts–Strogatz, random regular, a power-l
 model, a stochastic block model with K chosen by ICL, and directed random graphs.
 `generator_ensemble` simulates graphs from a fit and places the observed fingerprint among
 theirs, giving per-pattern percentiles, 2.5–97.5 % bands and a distance. Fits are
-candidates. Choosing between generators is WP-S3. Use it from the command line with
+candidates. Choosing between generators is D16 (below). Use it from the command line with
 `usde dataset fit-generators ID --ensemble 30`, or over HTTP with
 `GET /api/usde/datasets/{id}/generator-fits`.
+
+## Structure model selection (D16, WP-S3)
+
+D16 (USDE decision D-23) asks which generator could have produced an observed network.
+
+1. It fits every generator that applies and simulates 30 graphs from each fit.
+2. It checks every fingerprint pattern of the observed graph against the ensemble's
+   2.5–97.5 % band. A generator is *accepted* when its failed patterns are no more than a
+   binomial count allows.
+3. The recommendation is the accepted generator with the fewest free parameters whose
+   distance is within 5 % of the best. When none is accepted there is no recommendation
+   (warning `no-generator-accepted`).
+4. An ABC random forest (Pudlo et al. 2016) gives a second opinion, with a posterior
+   probability. It never overrides the recommendation; a different choice raises
+   `methods-disagree`.
+5. A graph-tool nested SBM is reported when graph-tool is installed (it is not, by
+   default).
+
+The accepted generators become `graph-generator` candidate models, which can be stored
+(`usde candidates add EXPERIMENT`) and simulated (`usde candidates simulate ID --seed 3`,
+which builds one graph and prints its patterns). Run it with
+`usde discover structure ID`, or as a job with task `structure-selection`. At 500 nodes a
+run takes about 1–6 minutes; the ABC reference table is cached under the data root and
+reused. The benchmark is in [BENCHMARKS_DISCOVERY.md](BENCHMARKS_DISCOVERY.md).
 
 ## Evidence statuses
 

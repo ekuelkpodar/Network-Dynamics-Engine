@@ -5,8 +5,8 @@ Pudlo et al. (2016), "Reliable ABC model choice via random forests", Bioinformat
 * **Reference table.** For each contesting generator, ``n_per_model`` graphs are simulated
   with arguments drawn from stated priors centred on the observed graph (node count rounded
   to 20 above 200 nodes, mean degree rounded to 0.5, so tables are reused). Each graph is
-  summarised by the fingerprint patterns that need no null model (``FEATURES``; fingerprint
-  with ``n_null = 0`` and no tail bootstrap). A pattern a graph does not define is missing
+  summarised by the fingerprint patterns that need no null model, except the raw mean degree
+  (``FEATURES``; fingerprint with ``n_null = 0`` and no tail bootstrap). A pattern a graph does not define is missing
   (NaN), which scikit-learn's forests handle.
 * **Choice.** A seeded ``RandomForestClassifier`` (500 trees, one thread, so the result does
   not depend on the machine) predicts the generator of the observed graph; ``votes`` is the
@@ -46,12 +46,15 @@ from ..schemas import FINGERPRINT_VERSION
 from .fingerprint import compute_fingerprint, pattern_vector
 from .generators import GENERATORS, build_from_spec
 
-ABC_VERSION = 1
+ABC_VERSION = 2
 N_PER_MODEL = 200
 N_TREES = 500
 FINGERPRINT_SETTINGS: dict[str, Any] = {"n_null": 0, "n_boot": 0}
+#: the raw mean degree is left out: the priors put it on a few exact values for some generators (2m for
+#: Barabasi-Albert, k for Watts-Strogatz) and spread it for others, so a forest would learn the prior's
+#: shape instead of the mechanism (found in the WP-S3 benchmark; USDE decision D-23)
 FEATURES: tuple[str, ...] = (
-    "mean_degree", "degree_cv", "max_degree_share", "average_clustering", "transitivity", "degree_assortativity",
+    "degree_cv", "max_degree_share", "average_clustering", "transitivity", "degree_assortativity",
     "spectral_radius_per_mean_degree", "algebraic_connectivity", "spectral_gap", "mean_shortest_path", "diameter",
     "max_core_per_mean_degree", "modularity", "n_communities",
     "heat_trace_norm_empty@t=0.01", "heat_trace_norm_empty@t=0.1", "heat_trace_norm_empty@t=1",
