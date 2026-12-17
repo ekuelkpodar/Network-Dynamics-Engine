@@ -53,4 +53,4 @@ def richardson_level_mean(n: int, t: float, d: int, rate: float = 1.0) -> float:
     (d + 1) d^(n - 1) vertices of the level times the probability that a sum
     of n exponentials of the given rate is at most t (Sec. 3, proof of Eq.
     4 and Eq. 7).  Exact on the tree, and on a finite tree of depth at least n."""
-    return (d + 1) * d ** (n - 1) * float(_gamma.cdf(t, a=n, scale=1.0 / rate))
+    return float((d + 1) * d ** (n - 1) * float(_gamma.cdf(t, a=n, scale=1.0 / rate)))
