@@ -360,6 +360,10 @@ from .e1_matching import DeferredAcceptanceEngine  # noqa: E402
 
 RULE_ENGINES[("E1", "deferred-acceptance")] = DeferredAcceptanceEngine()
 
+from .e1_directed_diffusion import DirectedDiffusionEngine  # noqa: E402
+
+RULE_ENGINES[("E1", "directed-diffusion")] = DirectedDiffusionEngine()
+
 def engine_for(code: str, rule: object) -> Engine:
     """The implementation of engine ``code`` that executes ``rule``."""
     return RULE_ENGINES.get((code, getattr(rule, "kind", "")), ENGINES[code])

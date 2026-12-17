@@ -16454,3 +16454,33 @@ kept by the authors or for university courses; each spec names the copy.
   equal to the n^2 - 2n + 2 bound), stability with quotas and unequal
   numbers from both sides, and Theorem 2 (proposers get their best stable
   partner, the other side its worst) against brute-force enumeration.
+
+### 28.B.5 PM-427 Directed diffusion
+
+- Read from the authors' copy of the published paper (all pages).
+- A message-level model, not the source's ns-2 packet simulation: there is
+  no MAC layer, radio energy model or idle listening, and cost is one unit
+  per transmission and one per reception (the measure of Section III).
+  Chosen: fixed link delays uniform on [0.5, 1.5]; a sink reinforces the
+  neighbour whose copy arrived first along the least-delay path; negative
+  reinforcement by soft state only (paths not reinforced in the latest
+  exploratory round lapse); random placement of sources and sinks; failed
+  nodes drawn uniformly. Rates come from Section IV-A (two events a
+  second, exploratory events every 50 s, interests every 5 s, outages of
+  30 s), with one round standing for half a second.
+- The closed forms Eqs. 2-8 are not legible in the read copy; they are
+  evaluated by building the diagonal-first trees the text describes. Eq. 1
+  (flooding) is reproduced exactly by the engine on the grid; the Fig. 6
+  trends (omniscient multicast above diffusion, the gap growing with
+  sources and sinks, cost per node falling with N, values within the
+  plotted axis ranges) hold.
+- Reproduced in the engine: reinforced paths are the first-arrival paths;
+  with identical events diffusion's data cost is under 60% of omniscient
+  multicast's and far below flooding; with 10% and 20% of nodes failing,
+  exploratory rounds keep most events arriving, at under 20% extra delay.
+- Gaps: with the source's interest rate, interest floods dominate the
+  total cost in this cost model, so diffusion's total cost exceeds
+  omniscient multicast's on larger networks (the source's Fig. 7a, with
+  ns-2 energy, has diffusion below). With distinct events the data cost is
+  1.0 to 2.0 times that of omniscient multicast, because reinforced
+  gradients are not tied to a source.

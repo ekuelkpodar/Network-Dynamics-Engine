@@ -3924,6 +3924,29 @@ class DeferredAcceptanceRule(_Frozen):
     preferences: Literal["random", "example-1", "ten-stage-example"] = "random"
 
 
+class DirectedDiffusionRule(_Frozen):
+    """Directed diffusion (Intanagonwiwat et al. 2003; engine E1, static
+    network).  Sinks flood interests, which set up gradients; sources send
+    exploratory events along all gradients; each sink reinforces the
+    neighbour that delivered a new event first, and so on back to a source;
+    later events follow the reinforced path, with duplicate suppression.
+    ``scheme`` swaps in the source's comparison schemes, omniscient
+    multicast and flooding."""
+
+    kind: Literal["directed-diffusion"] = "directed-diffusion"
+    sources_param: str
+    sinks_param: str
+    explore_param: str
+    interest_param: str
+    failure_param: str
+    outage_param: str
+    source_gap_param: str
+    sink_gap_param: str
+    scheme: Literal["diffusion", "omniscient", "flooding"] = "diffusion"
+    placement: Literal["random", "grid-edges"] = "random"
+    identical_events: bool = True
+
+
 class HerdingClusterRule(_Frozen):
     """Agents that join information clusters by random links and trade as a
     whole cluster, after which the cluster breaks up (engine E1; no given
@@ -4012,7 +4035,8 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | TokenRingRule
            | DiffusingComputationRule
            | SearchWalkRule
-           | DeferredAcceptanceRule)
+           | DeferredAcceptanceRule
+           | DirectedDiffusionRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 

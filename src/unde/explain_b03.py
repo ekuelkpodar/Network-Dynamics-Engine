@@ -11,6 +11,7 @@ from typing import Any
 from .spec import (
     DeferredAcceptanceRule,
     DiffusingComputationRule,
+    DirectedDiffusionRule,
     ModelSpec,
     SearchWalkRule,
     TokenRingRule,
@@ -93,6 +94,27 @@ def how(spec: ModelSpec, rule: Any) -> list[str] | None:
         return [who, *steps,
                 "When nobody is left to propose, everyone on a waiting list is admitted. The result is "
                 "stable: no applicant and college would both rather be together."]
+    if isinstance(rule, DirectedDiffusionRule):
+        n, m = _sym(spec, rule.sources_param), _sym(spec, rule.sinks_param)
+        ex, it = _sym(spec, rule.explore_param), _sym(spec, rule.interest_param)
+        where = ("Sources sit on the left edge of a square grid and sinks on the right edge."
+                 if rule.placement == "grid-edges" else "Sources and sinks sit on random nodes.")
+        if rule.scheme == "omniscient":
+            core = ["Every round each source sends its report along its quickest tree to all sinks, "
+                    "worked out for free (an ideal that ignores the cost of finding routes)."]
+        elif rule.scheme == "flooding":
+            core = ["Every round each source floods its report to every node in the network."]
+        else:
+            core = [f"Every {it} rounds the sinks flood their interest, so each node learns which neighbours "
+                    "want the data.",
+                    f"Every {ex} rounds the reports go out to everyone who wants them (exploratory events); "
+                    "each sink reinforces the neighbour whose copy arrived first, and so on back to a source.",
+                    "In the other rounds reports travel only along reinforced links; routes not reinforced "
+                    "again lapse."]
+        dup = ("All sources report the same thing, so a node passes each report on only once."
+               if rule.identical_events else "Each source reports something different.")
+        return [f"{n} sources report one event each round to {m} sinks. {where}", *core, dup,
+                "Each transmission costs one unit and each reception one unit."]
     return None
 
 
@@ -131,6 +153,16 @@ def watch(spec: ModelSpec, rule: Any) -> list[str] | None:
             "applicants held: how many are on a waiting list (or holding a bid) so far.",
             "The scalars give the number of stages, the number of unstable pairs (always 0), and the "
             "average rank each side got (1 = first choice); the proposing side does better.",
+        ]
+    if isinstance(rule, DirectedDiffusionRule):
+        return [
+            "cost this round: transmissions plus receptions; spikes are interest floods and "
+            "exploratory rounds.",
+            "events delivered this round: sink-event pairs that arrived (drops show broken paths "
+            "under node failures until the next exploratory round).",
+            "reinforced links: the size of the routes in use.",
+            "The scalars split the cost into data, interest, exploratory and reinforcement parts, and "
+            "give the delivery ratio and the mean delay.",
         ]
     return None
 

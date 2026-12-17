@@ -4627,3 +4627,7 @@ SPECS = (*SPECS, *SEARCH_WALK_SPECS)
 from .catalogue_matching import MATCHING_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *MATCHING_SPECS)
+
+from .catalogue_directed_diffusion import DIRECTED_DIFFUSION_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *DIRECTED_DIFFUSION_SPECS)
