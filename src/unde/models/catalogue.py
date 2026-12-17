@@ -4551,3 +4551,6 @@ SPECS = (*SPECS, *MEMORYWALK_SPECS)
 from .catalogue_chase import CHASE_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *CHASE_SPECS)
+from .catalogue_imitation_limited import IMITATION_LIMITED_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *IMITATION_LIMITED_SPECS)

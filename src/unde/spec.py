@@ -3641,6 +3641,25 @@ class ElephantWalkRule(_Frozen):
     memory_param: str
     first_param: str
 
+
+# ---------------------------------------- E1 rule: limited imitation (batch B01)
+class LimitedImitationRule(_Frozen):
+    """Binary states updated all at once, adopting when a moderate share of
+    neighbours has adopted (engine E1; undirected graph without weights).
+    One engine step is one synchronous update of every node.
+
+    phi is the share of a node's neighbours in state S1.  ``deterministic``:
+    each node has an 'on' threshold drawn uniformly on [0, 1/2] and an 'off'
+    threshold drawn uniformly on [1/2, 1], once per run, and is in S1 after
+    the update exactly when on <= phi < off.  ``probabilistic``: a node is in
+    S1 after the update with probability T2(phi), the tent map (2 phi below
+    1/2, 2 (1 - phi) above).  A node without neighbours keeps its state.
+    """
+
+    kind: Literal["limited-imitation"] = "limited-imitation"
+    states: tuple[str, str]
+    response: Literal["deterministic", "probabilistic"]
+
 AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProcessRule
            | BranchingRule | LoadRule | StructuralRule
            | TemporalOdeRule | GroupUpdateRule | AgentRule | AssignmentRule | NetworkSolveRule
@@ -3698,7 +3717,8 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | RoadRiemannRule
            | ProportionalGrowthRule
            | OrderUpToRule | AdaptiveWalkRule
-           | SecondOrderWalkRule | ElephantWalkRule)
+           | SecondOrderWalkRule | ElephantWalkRule
+           | LimitedImitationRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 

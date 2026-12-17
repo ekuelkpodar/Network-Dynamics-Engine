@@ -16002,3 +16002,21 @@ the others.
   trees cut at depth 12. The registry also lists a temporal substrate; the
   source has a fixed tree only.
 - The source gives no value of lambda; lambda = 2 is a chosen default.
+
+### 26.B.4 PM-386 Limited imitation contagion
+
+- Read from the authors' arXiv version (1208.0255v2). The main rule is the
+  source's D-F class (deterministic on-off thresholds, fixed network), which
+  the registry row describes; the P-F class (tent map) is the variant
+  'probabilistic'.
+- Not built: the rewiring classes P-R and D-R, because the source does not
+  say whether a node can sample itself or the same node twice.
+- Not stated in the source: what a node without neighbours does. Here it
+  keeps its state.
+- Not reproduced: in Fig. 3 the source reports that 7515 of 10^4 seeds
+  give lasting spreading on its one network (N = 10^4, k_avg = 30). On
+  networks built the same way, with fresh thresholds per run, about 83% of
+  seeds do here. Almost all failures happen at the first update, and their
+  rate matches the exact first-step probability that follows from the rule
+  (tested). The source's network and thresholds are not available, so the
+  gap cannot be traced further.

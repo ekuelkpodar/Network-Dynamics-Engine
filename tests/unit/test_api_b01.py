@@ -48,6 +48,9 @@ CASES: list[tuple[str, str, dict[str, Any], dict[str, Any], str]] = [
     ("PM-390", "ring", {"n": 101}, {"initial": _ONE, "max_steps": 60}, "step-limit"),
     ("PM-390", "path", {"n": 9}, {"initial": _ONE, "params": {"p": 1, "q": 1}, "max_steps": 60},
      "absorbed"),
+    ("PM-386", "erdos_renyi", {"n": 300, "mean_degree": 6}, {"max_steps": 50}, ""),
+    ("PM-386", "erdos_renyi", {"n": 300, "mean_degree": 6}, {"variant": "probabilistic", "max_steps": 50},
+     ""),
     ("PM-534", "barabasi_albert", {"n": 120, "m": 2}, {"initial": {"mode": "nodes", "nodes": [4, 5]}},
      "absorbed"),
 ]
@@ -81,7 +84,9 @@ def test_model_through_the_service(client: TestClient, model: str, gen: str, arg
     assert job["series_labels"] and job["time_label"] == spec["rule"]["time_label"]
     init, n_frames, done = _play(client, job["id"])
     assert init["type"] == "init" and n_frames > 0
-    assert done["stop_reason"] == why and done["scalars"] and done["result_id"]
+    assert done["stop_reason"] and done["scalars"] and done["result_id"]
+    if why:
+        assert done["stop_reason"] == why
     if model == "PM-390" and why == "absorbed":
         assert done["scalars"]["displacement"] == 4 and done["scalars"]["final_node"] == 8
 
@@ -106,6 +111,7 @@ def test_the_service_reports_what_the_models_cannot_run(client: TestClient) -> N
 
 def test_rules_are_dispatched_to_their_engines() -> None:
     assert unde.models.get("PM-534").rule.kind == "compartmental"
+    assert engine_for("E1", unde.models.get("PM-386").rule) is RULE_ENGINES["E1", "limited-imitation"]
     for model, kind in (("PM-389", "second-order-walk"), ("PM-390", "elephant-walk")):
         spec = unde.models.get(model)
         assert engine_for("E1", spec.rule) is RULE_ENGINES["E1", kind]

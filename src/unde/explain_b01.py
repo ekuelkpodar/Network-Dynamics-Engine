@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from .spec import ElephantWalkRule, ModelSpec, SecondOrderWalkRule
+from .spec import ElephantWalkRule, LimitedImitationRule, ModelSpec, SecondOrderWalkRule
 
 
 def _sym(spec: ModelSpec, name: str) -> str:
@@ -47,6 +47,33 @@ def how(spec: ModelSpec, rule: Any) -> list[str] | None:
             "On a path the run stops when the next step would leave it; otherwise it ends at the "
             "step limit.",
         ]
+    if isinstance(rule, LimitedImitationRule):
+        a, b = rule.states
+        common = [
+            f"Every node is {a} or {b}. At every step all nodes update at the same time from phi, "
+            f"the share of their neighbours that were {b} at the previous step.",
+        ]
+        if rule.response == "deterministic":
+            common += [
+                "Each node has an 'on' threshold drawn between 0 and 1/2 and an 'off' threshold "
+                "drawn between 1/2 and 1, once at the start of the run.",
+                f"A node is {b} after the update exactly when phi is at least its on threshold and "
+                "below its off threshold: it imitates its neighbours, but not when nearly all of "
+                "them have done the same.",
+                "Averaged over the random thresholds, the chance of being on is the tent map: 2 phi "
+                "up to phi = 1/2, then 2 (1 - phi).",
+            ]
+        else:
+            common += [
+                f"A node is {b} after the update with probability 2 phi when phi is at most 1/2, "
+                "and 2 (1 - phi) above (the tent map), drawn afresh at every step.",
+            ]
+        common += [
+            "A node without neighbours keeps its state.",
+            "The run ends when an update changes nothing; a cycle or chaotic motion runs to the "
+            "step limit.",
+        ]
+        return common
     return None
 
 
@@ -66,6 +93,14 @@ def watch(spec: ModelSpec, rule: Any) -> list[str] | None:
             "node: the node the walker is on.",
             "Over many runs the mean displacement and the mean squared displacement follow exact "
             "formulas (see the analytic results); the events give every step.",
+        ]
+    if isinstance(rule, LimitedImitationRule):
+        return [
+            "active fraction: the share of nodes in S1 after each update. Depending on the "
+            "network's mean degree it settles, alternates between two values, or moves "
+            "chaotically (period doubling, as in the source's Fig. 2).",
+            "nodes that changed: how many nodes switched at that update.",
+            "The node data gives each node's thresholds and its first and last state.",
         ]
     return None
 
