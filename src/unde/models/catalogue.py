@@ -4580,3 +4580,7 @@ SPECS = (*SPECS, *COHERENT_SPECS)
 from .catalogue_spinmarket import SPIN_MARKET_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *SPIN_MARKET_SPECS)
+
+from .catalogue_backgammon import BACKGAMMON_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *BACKGAMMON_SPECS)

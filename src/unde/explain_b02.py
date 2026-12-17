@@ -9,7 +9,7 @@ from __future__ import annotations
 import math
 from typing import Any
 
-from .spec import CoherentNoiseRule, HerdingClusterRule, ModelSpec, SpinMarketRule
+from .spec import BackgammonRule, CoherentNoiseRule, HerdingClusterRule, ModelSpec, SpinMarketRule
 
 
 def _sym(spec: ModelSpec, name: str) -> str:
@@ -72,6 +72,21 @@ def how(spec: ModelSpec, rule: Any) -> list[str] | None:
         out.append("Copying neighbours builds ordered 'bubble' phases; the global term breaks them "
                    "up again in turbulent bursts.")
         return out
+    if isinstance(rule, BackgammonRule):
+        n, t = _sym(spec, rule.particles_param), _sym(spec, rule.temperature_param)
+        start = ("all particles start in one box (the ground state)" if rule.start == "ground"
+                 else "each particle starts in a box drawn at random")
+        return [
+            f"There is no given network: {n} particles sit in {n} boxes; {start}.",
+            "The energy is -2 times the number of empty boxes, so emptying a box lowers it.",
+            "A particle is picked at random and offered a box drawn at random. Moving it is accepted "
+            f"if the energy does not rise, and otherwise with probability exp(-2 / {t}) (never at "
+            f"{t} = 0).",
+            f"One step is a sweep of {n} such trials.",
+            "At low temperature the particles crowd into fewer boxes, but a box empties only when "
+            "its last particle happens to leave, which gets rarer and rarer: relaxation becomes very "
+            "slow without any energy barrier.",
+        ]
     return None
 
 
@@ -104,6 +119,15 @@ def watch(spec: ModelSpec, rule: Any) -> list[str] | None:
             "chartist fraction: the share of traders in the minority; it rises in the bursts "
             "(Fig. 5).",
         ]
+    if isinstance(rule, BackgammonRule):
+        return [
+            "energy per particle: -2 times the share of empty boxes; compare it with the exact "
+            "equilibrium value u(T) (Ritort 1995, Eq. 8), which runs from -2/e at high temperature "
+            "to -2 at T = 0.",
+            "occupied boxes and largest box: how crowded the particles are.",
+            "At T = 0 the run ends in the ground state, all particles in one box, after a time that "
+            "grows like exp(0.67 N).",
+        ]
     return None
 
 
@@ -125,6 +149,16 @@ def hints(spec: ModelSpec, graph: Any, params: dict[str, Any]) -> list[str]:
             out.append("f N rounds to 0 agents: no thresholds are renewed by ageing.")
         if sigma > 0 and f < math.exp(-1.0 / sigma):
             out.append("With f below e^(-1/sigma) the source finds that the power law breaks down.")
+    if isinstance(rule, BackgammonRule):
+        from .analytic_backgammon import backgammon_static_energy
+
+        t = float(params[rule.temperature_param])
+        out.append(f"In equilibrium the energy per particle at T = {t:g} is "
+                   f"{backgammon_static_energy(t):.4f} (Ritort 1995, Eq. 8)."
+                   + (" Below T of about 0.17 a run takes very long to get there." if t < 0.17 else ""))
+        if t == 0.0 and float(params[rule.particles_param]) > 30:
+            out.append("At T = 0 reaching the ground state takes about 0.39 exp(0.67 N) sweeps: "
+                       "for this N the run will stop at the step limit first.")
     if isinstance(rule, SpinMarketRule) and float(params[rule.global_param]) == 0.0:
         out.append("With alpha = 0 this is the Ising model with heat-bath updates; on a square "
                    "lattice it orders below T = 2.269.")

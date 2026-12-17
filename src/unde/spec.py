@@ -3794,6 +3794,13 @@ class SpinMarketRule(_Frozen):
     strategy: Literal["tracked", "instant"] = "tracked"
 
 
+class BackgammonRule(_Frozen):
+    kind: Literal["backgammon"] = "backgammon"
+    particles_param: str
+    temperature_param: str
+    start: Literal["random", "ground"] = "random"
+
+
 class HerdingClusterRule(_Frozen):
     """Agents that join information clusters by random links and trade as a
     whole cluster, after which the cluster breaks up (engine E1; no given
@@ -3871,7 +3878,8 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | GroupSplittingRule
            | HerdingClusterRule
            | CoherentNoiseRule
-           | SpinMarketRule)
+           | SpinMarketRule
+           | BackgammonRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 

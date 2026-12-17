@@ -16185,3 +16185,21 @@ lists the others.
   parameters (Figs. 2 to 4), and more chartists in volatile phases
   (Fig. 5). The power-law slope of Fig. 3 is not given as a number in the
   source and is not tested.
+
+### 27.B.4 PM-473 Backgammon model
+
+- Read from the author's arXiv version (cond-mat/9504081v2).
+- There is no network: the boxes are not arranged in space (the source
+  calls it a mean-field model), so it runs on the 'none' substrate.
+- Not stated in the source: how a Metropolis trial picks the new box. Here
+  it is drawn uniformly from all N boxes. A run is at one fixed temperature;
+  the source's anneals (Fig. 1) are not built in. The default T = 0.2 is
+  chosen, near the specific-heat maximum the source reports.
+- Reproduced: the exact static energy of Eq. (8) at T = 0.3 to 5 (within
+  0.005), and the time to reach the ground state at T = 0, whose
+  <log tau> grows with slope about 0.65 in N against the source's 0.67.
+- Not reproduced: Eq. (10) for the energy decay at T = 0. Over the decade
+  from 10^3 to 10^4 sweeps (N = 20000) the measured time grows at about the
+  rate Eq. (10) gives, but it is about 6 times longer than Eq. (10); the
+  equation is an approximation with no fitted prefactor. The aging scaling
+  of Fig. 3 and the Vogel-Fulcher fit of Fig. 2 are not tested.
