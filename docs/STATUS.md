@@ -6,10 +6,10 @@ A model counts as implemented-and-verified only if every verification test liste
 
 | State | Models |
 |---|---|
-| implemented-and-verified | 221 |
+| implemented-and-verified | 230 |
 | implemented-unverified | 0 |
 | blocked | 102 |
-| not started | 256 |
+| not started | 247 |
 | total | 579 |
 
 ## Implemented or blocked
@@ -339,6 +339,15 @@ A model counts as implemented-and-verified only if every verification test liste
 | PM-321 | Rotor-router walk | E1 | implemented-and-verified | `test_walk_matches_a_direct_implementation[random]` (passed)<br>`test_walk_matches_a_direct_implementation[first]` (passed)<br>`test_closed_graph_ends_in_an_euler_circuit[small]` (passed)<br>`test_closed_graph_ends_in_an_euler_circuit[lattice]` (passed)<br>`test_closed_graph_ends_in_an_euler_circuit[torus]` (passed)<br>`test_closed_graph_ends_in_an_euler_circuit[random]` (passed)<br>`test_closed_graph_ends_in_an_euler_circuit[directed]` (passed)<br>`test_recurrent_configurations_are_the_spanning_trees` (passed)<br>`test_addition_operators_commute_and_satisfy_eq_3` (passed)<br>`test_mean_moves_match_the_inverse_of_delta` (passed)<br>`test_visited_region_on_a_line_grows_as_the_square_root_of_time` (passed)<br>`test_single_run_equals_ensemble_member` (passed) | 12 verification test(s) passed. |
 | PM-322 | Reinforced random walk | E1 | implemented-and-verified | `test_ensemble_matches_exact_path_enumeration[every]` (passed)<br>`test_ensemble_matches_exact_path_enumeration[once]` (passed)<br>`test_star_visits_follow_the_polya_urn_of_the_source[1.0]` (passed)<br>`test_star_visits_follow_the_polya_urn_of_the_source[0.5]` (passed)<br>`test_star_visits_follow_the_polya_urn_of_the_source[3.0]` (passed)<br>`test_urn_of_a_vertex_other_than_the_start_has_the_parent_ball` (passed)<br>`test_path_probability_depends_only_on_the_transition_counts` (passed)<br>`test_weights_follow_the_definition_step_by_step[False]` (passed)<br>`test_weights_follow_the_definition_step_by_step[True]` (passed)<br>`test_zero_increment_is_the_simple_random_walk` (passed)<br>`test_single_run_equals_ensemble_member` (passed) | 11 verification test(s) passed. |
 | PM-323 | Integrodifference invasion | E4 | implemented-and-verified | `test_linear_growth_with_normal_kernel_is_a_widening_normal_curve` (passed)<br>`test_linear_growth_with_cauchy_kernel_follows_equation_23` (passed)<br>`test_constant_speeds_of_equations_13_and_9[normal]` (passed)<br>`test_constant_speeds_of_equations_13_and_9[laplace]` (passed)<br>`test_root_exponential_kernel_accelerates_as_equation_21` (passed)<br>`test_allee_step_follows_appendix_b` (passed)<br>`test_allee_numbers_of_figures_7_and_9` (passed)<br>`test_allee_critical_range_decides_success` (passed)<br>`test_kernels_are_probability_densities[normal]` (passed)<br>`test_kernels_are_probability_densities[laplace]` (passed)<br>`test_kernels_are_probability_densities[root-exponential]` (passed)<br>`test_kernels_are_probability_densities[cauchy]` (passed)<br>`test_dispersal_is_the_trapezoidal_sum` (passed) | 13 verification test(s) passed. |
+| PM-352 | Social balance dynamics | E1 | implemented-and-verified | `test_local_dynamics_matches_the_exact_chain_on_four_nodes` (passed)<br>`test_stationary_friendly_density_of_eq_8` (passed)<br>`test_friendly_density_follows_eq_10_and_11` (passed)<br>`test_constrained_dynamics_follows_eq_24_and_ends_balanced` (passed) | 4 verification test(s) passed. |
+| PM-384 | Synergistic contagion | E1 | implemented-and-verified | `test_without_synergy_each_pair_transmits_with_one_minus_exp` (passed)<br>`test_recipient_synergy_rate_scales_with_attackers` (passed)<br>`test_donor_synergy_rate_scales_with_infected_neighbours_of_the_donor` (passed)<br>`test_strong_interfering_donor_synergy_gives_self_avoiding_walks` (passed)<br>`test_invasion_on_the_square_lattice_follows_the_phase_diagram` (passed)<br>`test_simple_model_thresholds_of_appendix_f` (passed) | 6 verification test(s) passed. |
+| PM-386 | Limited imitation contagion | E1 | implemented-and-verified | `test_deterministic_updates_follow_the_on_off_thresholds` (passed)<br>`test_both_responses_average_to_the_tent_map` (passed)<br>`test_seeds_that_spread_on_a_network_like_figure_3` (passed)<br>`test_low_degree_settles_and_higher_degree_oscillates` (passed) | 4 verification test(s) passed. |
+| PM-389 | Second-order biased walk (node2vec) | E1 | implemented-and-verified | `test_node2vec_three_step_paths_match_the_source_weights` (passed)<br>`test_node2vec_long_run_visits_match_the_edge_chain` (passed)<br>`test_node2vec_p_q_one_is_the_simple_walk` (passed)<br>`test_node2vec_small_p_returns_and_small_q_explores` (passed) | 4 verification test(s) passed. |
+| PM-390 | Elephant random walk | E1 | implemented-and-verified | `test_elephant_distribution_matches_rules_d1_to_d3` (passed)<br>`test_elephant_mean_and_second_moment_match_eq_11_and_15` (passed)<br>`test_elephant_second_moment_regimes_of_eq_16` (passed)<br>`test_elephant_runs_on_a_ring_and_stops_at_the_end_of_a_path` (passed) | 4 verification test(s) passed. |
+| PM-415 | Target-centred gossip | E1 | implemented-and-verified | `test_certain_gossip_is_a_search_inside_the_neighbourhood` (passed)<br>`test_apollonian_network_gives_f_one_and_tau_growing_with_log_k` (passed)<br>`test_repeated_attempts_take_tau_over_q` (passed)<br>`test_single_attempt_reaches_the_mean_of_section_iv` (passed)<br>`test_second_neighbours_reach_further` (passed) | 5 verification test(s) passed. |
+| PM-417 | Emperor's dilemma | E1 | implemented-and-verified | `test_synchronous_updates_follow_equations_1_to_3` (passed)<br>`test_asynchronous_runs_end_at_a_fixed_point` (passed)<br>`test_clustered_believers_ignite_a_cascade_scattered_ones_do_not` (passed)<br>`test_a_fully_connected_population_resists_a_few_believers` (passed)<br>`test_threshold_shares_of_the_model_section` (passed) | 5 verification test(s) passed. |
+| PM-516 | Multilevel selection (group splitting) | E1 | implemented-and-verified | `test_one_group_is_the_moran_process_of_the_lower_level` (passed)<br>`test_weak_selection_formulas_and_the_critical_ratio` (passed)<br>`test_rare_splitting_is_a_moran_process_of_groups` (passed)<br>`test_population_stays_within_its_bounds` (passed) | 4 verification test(s) passed. |
+| PM-534 | Chase-escape | E1 | implemented-and-verified | `test_escape_matches_the_exact_chain_on_a_small_tree` (passed)<br>`test_richardson_level_counts_match_the_gamma_law_of_section_3` (passed)<br>`test_escape_survival_changes_at_lambda_c` (passed)<br>`test_escape_growth_profile_and_speeds_of_sections_3_and_4` (passed) | 4 verification test(s) passed. |
 
 ## Not started: why
 
@@ -346,7 +355,7 @@ No model is left without a reason. A model is only built from a source that was 
 
 | Source access | Models |
 |---|---|
-| open copy listed, not yet read | 126 |
+| open copy listed, not yet read | 117 |
 | no open copy listed | 130 |
 | no DOI or not found | 0 |
 
@@ -354,7 +363,6 @@ No model is left without a reason. A model is only built from a source that was 
 |---|---|---|---|---|
 | PM-391 | Degree-seeking search | E1 | 98 | An open copy is listed online (a copy); it has not been read yet. |
 | PM-427 | Directed diffusion | E1 | 98 | An open copy is listed online (a copy); it has not been read yet. |
-| PM-534 | Chase-escape | E1 | 98 | An open copy is listed online (a copy); it has not been read yet. |
 | PM-555 | Link-reversal routing | E1 | 98 | No open copy of the source is listed: unless one is found, building it needs the paper from the owner or an approved substitute. |
 | PM-557 | Quantum repeater chain | E1 | 98 | An open copy is listed online (a copy); it has not been read yet. |
 | PM-579 | Self-organized dragon-king failures | E1 | 98 | An open copy is listed online (a copy); it has not been read yet. |
@@ -366,9 +374,7 @@ No model is left without a reason. A model is only built from a source that was 
 | PM-372 | Diffusing computation | E1 | 87 | No open copy of the source is listed: unless one is found, building it needs the paper from the owner or an approved substitute. |
 | PM-379 | Coherent-noise model | E1 | 87 | An open copy is listed online (a copy); it has not been read yet. |
 | PM-381 | Hierarchical gravity diffusion | E1 | 87 | No open copy of the source is listed: unless one is found, building it needs the paper from the owner or an approved substitute. |
-| PM-384 | Synergistic contagion | E1 | 87 | An open copy is listed online (a copy); it has not been read yet. |
 | PM-387 | Information-then-adoption diffusion | E1 | 87 | An open copy is listed online (a copy); it has not been read yet. |
-| PM-389 | Second-order biased walk (node2vec) | E1 | 87 | An open copy is listed online (a copy); it has not been read yet. |
 | PM-403 | Anti-coordination game | E1 | 87 | No open copy of the source is listed: unless one is found, building it needs the paper from the owner or an approved substitute. |
 | PM-405 | Deferred acceptance | E1 | 87 | No open copy of the source is listed: unless one is found, building it needs the paper from the owner or an approved substitute. |
 | PM-408 | Probabilistic Boolean network | E1 | 87 | An open copy is listed online (a copy); it has not been read yet. |
@@ -385,7 +391,6 @@ No model is left without a reason. A model is only built from a source that was 
 | PM-492 | Gossip-based peer sampling | E1 | 87 | An open copy is listed online (a copy); it has not been read yet. |
 | PM-493 | Resilient consensus | E1 | 87 | No open copy of the source is listed: unless one is found, building it needs the paper from the owner or an approved substitute. |
 | PM-496 | Colour refinement (Weisfeiler-Leman) | E1 | 87 | No open copy of the source is listed: unless one is found, building it needs the paper from the owner or an approved substitute. |
-| PM-516 | Multilevel selection (group splitting) | E1 | 87 | An open copy is listed online (a copy); it has not been read yet. |
 | PM-527 | Spanning tree protocol | E1 | 87 | No open copy of the source is listed: unless one is found, building it needs the paper from the owner or an approved substitute. |
 | PM-528 | Leader election on a ring | E1 | 87 | No open copy of the source is listed: unless one is found, building it needs the paper from the owner or an approved substitute. |
 | PM-529 | Distributed snapshot | E1 | 87 | An open copy is listed online (a copy); it has not been read yet. |
@@ -406,15 +411,10 @@ No model is left without a reason. A model is only built from a source that was 
 | PM-526 | Hubs and authorities (HITS) | E3 | 78 | An open copy is listed online (a copy); it has not been read yet. |
 | PM-341 | Driven lattice gas (Katz-Lebowitz-Spohn) | E1 | 76 | No open copy of the source is listed: unless one is found, building it needs the paper from the owner or an approved substitute. |
 | PM-345 | Life-like cellular automata | E1 | 76 | No open copy of the source is listed: unless one is found, building it needs the paper from the owner or an approved substitute. |
-| PM-352 | Social balance dynamics | E1 | 76 | An open copy is listed online (a copy); it has not been read yet. |
 | PM-360 | Infectious defaults | E1 | 76 | No open copy of the source is listed: unless one is found, building it needs the paper from the owner or an approved substitute. |
 | PM-365 | Nucleation and growth (KJMA) | E1 | 76 | No open copy of the source is listed: unless one is found, building it needs the paper from the owner or an approved substitute. |
 | PM-377 | Facilitation vegetation automaton | E1 | 76 | An open copy is listed online (a copy); it has not been read yet. |
 | PM-385 | Hoax and fact-check model | E1 | 76 | An open copy is listed online (a copy); it has not been read yet. |
-| PM-386 | Limited imitation contagion | E1 | 76 | An open copy is listed online (a copy); it has not been read yet. |
-| PM-390 | Elephant random walk | E1 | 76 | An open copy is listed online (a copy); it has not been read yet. |
-| PM-415 | Target-centred gossip | E1 | 76 | An open copy is listed online (a copy); it has not been read yet. |
-| PM-417 | Emperor's dilemma | E1 | 76 | An open copy is listed online (a copy); it has not been read yet. |
 | PM-439 | Incidence function metapopulation | E1 | 76 | No open copy of the source is listed: unless one is found, building it needs the paper from the owner or an approved substitute. |
 | PM-451 | Spin model of markets | E1 | 76 | An open copy is listed online (a copy); it has not been read yet. |
 | PM-470 | Three-phase traffic model | E1 | 76 | No open copy of the source is listed: unless one is found, building it needs the paper from the owner or an approved substitute. |
@@ -964,7 +964,7 @@ No model is left without a reason. A model is only built from a source that was 
 | PM-349 | Microvascular network flow | R Physical flow | E13 | not started |
 | PM-350 | Airway opening avalanches | O Branching and avalanches | E2 | not started |
 | PM-351 | Elastoplastic model | O Branching and avalanches | E7 | not started |
-| PM-352 | Social balance dynamics | H Opinion dynamics and social learning | E1 | not started |
+| PM-352 | Social balance dynamics | H Opinion dynamics and social learning | E1 | implemented-and-verified |
 | PM-353 | Norms game | I Evolutionary games | E1 | not started |
 | PM-354 | Superinfection | A Compartmental contagion | E4 | not started |
 | PM-355 | Antibody-dependent enhancement | A Compartmental contagion | E4 | not started |
@@ -996,13 +996,13 @@ No model is left without a reason. A model is only built from a source that was 
 | PM-381 | Hierarchical gravity diffusion | U Mobility and metapopulation | E1 | not started |
 | PM-382 | Bucket brigade | F Flow and queueing | E9 | not started |
 | PM-383 | Rigidity percolation | M Percolation | E10 | not started |
-| PM-384 | Synergistic contagion | A Compartmental contagion | E1 | not started |
+| PM-384 | Synergistic contagion | A Compartmental contagion | E1 | implemented-and-verified |
 | PM-385 | Hoax and fact-check model | A Compartmental contagion | E1 | not started |
-| PM-386 | Limited imitation contagion | B Cascade and threshold | E1 | not started |
+| PM-386 | Limited imitation contagion | B Cascade and threshold | E1 | implemented-and-verified |
 | PM-387 | Information-then-adoption diffusion | B Cascade and threshold | E1 | not started |
 | PM-388 | Discussion-thread growth | B Cascade and threshold | E6 | not started |
-| PM-389 | Second-order biased walk (node2vec) | D Random walks | E1 | not started |
-| PM-390 | Elephant random walk | D Random walks | E1 | not started |
+| PM-389 | Second-order biased walk (node2vec) | D Random walks | E1 | implemented-and-verified |
+| PM-390 | Elephant random walk | D Random walks | E1 | implemented-and-verified |
 | PM-391 | Degree-seeking search | T Routing and congestion | E1 | not started |
 | PM-392 | Gradient network flow | T Routing and congestion | E3 | not started |
 | PM-393 | Shortest-path percolation | M Percolation | E10 | not started |
@@ -1027,9 +1027,9 @@ No model is left without a reason. A model is only built from a source that was 
 | PM-412 | Cellular Potts model | X Spin and cellular automaton models | E1 | not started |
 | PM-413 | Hypercycle | Y Complex adaptive systems | E4 | not started |
 | PM-414 | Norton-Bass successive generations | C Aggregate adoption curves | E4 | not started |
-| PM-415 | Target-centred gossip | B Cascade and threshold | E1 | not started |
+| PM-415 | Target-centred gossip | B Cascade and threshold | E1 | implemented-and-verified |
 | PM-416 | Recursive-incentive recruitment | B Cascade and threshold | E6 | not started |
-| PM-417 | Emperor's dilemma | H Opinion dynamics and social learning | E1 | not started |
+| PM-417 | Emperor's dilemma | H Opinion dynamics and social learning | E1 | implemented-and-verified |
 | PM-418 | Status hierarchy formation | H Opinion dynamics and social learning | E4 | not started |
 | PM-419 | Sequential default algorithm (Furfine) | P Financial and economic contagion | E2 | not started |
 | PM-420 | Price-impact propagator | P Financial and economic contagion | E3 | not started |
@@ -1128,7 +1128,7 @@ No model is left without a reason. A model is only built from a source that was 
 | PM-513 | Moran effect (common-noise synchrony) | J Synchronization | E4 | not started |
 | PM-514 | Motility-induced phase separation | K Swarm and collective motion | E12 | not started |
 | PM-515 | Gene drive spread | I Evolutionary games | E4 | not started |
-| PM-516 | Multilevel selection (group splitting) | I Evolutionary games | E1 | not started |
+| PM-516 | Multilevel selection (group splitting) | I Evolutionary games | E1 | implemented-and-verified |
 | PM-517 | Sovereign-bank doom loop | P Financial and economic contagion | E11 | not started |
 | PM-518 | Sequential-awareness bubble | P Financial and economic contagion | E2 | not started |
 | PM-519 | Bottleneck model | S Vehicular traffic | E11 | not started |
@@ -1146,7 +1146,7 @@ No model is left without a reason. A model is only built from a source that was 
 | PM-531 | Randomized maximal independent set (Luby) | Z Distributed algorithms and multi-agent protocols | E1 | not started |
 | PM-532 | Fork-join queueing network | F Flow and queueing | E9 | not started |
 | PM-533 | Dataflow analysis | Z Distributed algorithms and multi-agent protocols | E2 | not started |
-| PM-534 | Chase-escape | A Compartmental contagion | E1 | not started |
+| PM-534 | Chase-escape | A Compartmental contagion | E1 | implemented-and-verified |
 | PM-535 | Graph searching with recontamination | B Cascade and threshold | E2 | not started |
 | PM-536 | Push-relabel flow | F Flow and queueing | E8 | not started |
 | PM-537 | Kuramoto-Sivashinsky front dynamics | G Waves and fronts | E4 | not started |
