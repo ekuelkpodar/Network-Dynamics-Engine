@@ -17,6 +17,7 @@ from .spec import (
     DiffusingComputationRule,
     DirectedDiffusionRule,
     LamportClockRule,
+    LinkReversalRule,
     LubyMISRule,
     ModelSpec,
     PeerSamplingRule,
@@ -296,6 +297,24 @@ def how(spec: ModelSpec, rule: Any) -> list[str] | None:
             "The picked vertices join the independent set; they and their neighbours leave the graph.",
             "Phases repeat until no vertex is left; the result is a maximal independent set.",
         ]
+    if isinstance(rule, LinkReversalRule):
+        dest = _sym(spec, rule.destination_param)
+        if rule.start == "failure":
+            start = (f"Nodes start numbered by their hop distance to the destination ({dest}), so every node "
+                     f"has a route; then {_sym(spec, rule.failures_param)} links fail.")
+        else:
+            start = f"Nodes start with numbers in random order; node {dest} is the destination."
+        act = ("raises its number above all its neighbours', reversing all its links"
+               if rule.method == "full" else
+               "raises its number just above its lowest neighbour's, reversing only the links to "
+               "neighbours that have not reversed towards it since it last acted")
+        when = "all such nodes act together" if rule.order == "synchronous" else "one such node acts per step"
+        return [
+            start,
+            "Each link carries traffic from the higher-numbered node to the lower, so there are never loops.",
+            f"A node (not next to the destination) with no link leading onward {act}; {when}.",
+            "This repeats until every node has a route to the destination.",
+        ]
     return None
 
 
@@ -419,6 +438,11 @@ def watch(spec: ModelSpec, rule: Any) -> list[str] | None:
             "networks.",
             "independent set size grows to its final value; the scalars confirm the set is independent "
             "and maximal.",
+        ]
+    if isinstance(rule, LinkReversalRule):
+        return [
+            "nodes without a route falls to zero; nodes with no outgoing link are the ones about to act.",
+            "The scalars count the reversals and confirm that nodes which kept a route never took part.",
         ]
     return None
 

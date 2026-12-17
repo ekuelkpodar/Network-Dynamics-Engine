@@ -4671,3 +4671,7 @@ SPECS = (*SPECS, *SNAPSHOT_SPECS)
 from .catalogue_luby import LUBY_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *LUBY_SPECS)
+
+from .catalogue_link_reversal import LINK_REVERSAL_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *LINK_REVERSAL_SPECS)

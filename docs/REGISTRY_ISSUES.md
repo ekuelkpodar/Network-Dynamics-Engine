@@ -16677,3 +16677,22 @@ kept by the authors or for university courses; each spec names the copy.
   log(n^2)/log(18/17) + 16 phases.
 - Gap: the constants of Theorem 1 and Lemmas B and C are illegible in the
   read copy and are not asserted.
+
+### 28.B.16 PM-555 Gafni-Bertsekas link reversal routing
+
+- Read from the copy of the IEEE Trans. Commun. article on D. P.
+  Bertsekas' web site (all pages; Figs. 1-2 not legible). The catalogue
+  links the registry DOI.
+- Chosen: the starting ADG comes from hop distances to the destination with
+  some links failed (the network kept connected), or from a random order;
+  synchronous iterations (all nodes without an outgoing link act) or one
+  random node per step. The messages that carry the numbers are not
+  modelled.
+- Reproduced: claims 1-3 (termination at a destination-oriented ADG,
+  acyclic throughout, links between initially routed nodes never
+  reversed); Proposition 1 (the final numbers do not depend on the order
+  of reversals) and Proposition 2 (initially routed nodes never act); the
+  list form and the numbered form of partial reversal give the same
+  result; at mean degree 8 single link failures trigger reversals far less
+  often, and involve fewer nodes, than at mean degree 2.5 (Section III).
+- Not reproduced: the examples of Figs. 1-2 (not legible in the read copy).

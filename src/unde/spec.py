@@ -4131,6 +4131,29 @@ class LubyMISRule(_Frozen):
     algorithm: Literal["A", "B", "C", "D"] = "A"
 
 
+class LinkReversalRule(_Frozen):
+    """Gafni and Bertsekas' link reversal algorithms (IEEE Trans. Commun.
+    29(1), 1981; engine E1, static network).  Every node carries a number
+    (``method`` 'full': a pair (a_i, i); 'partial': a triple (a_i, b_i, i))
+    and links point from higher to lower number, so the network is always
+    acyclic; node ``destination_param`` counts as lowest.  A node other
+    than the destination with no outgoing link raises its number (full:
+    a_i = max of neighbours' a + 1; partial: a_i = min + 1, b_i adjusted),
+    which reverses links, until every node has a path to the destination.
+    ``start`` 'failure': numbers from hop distances to the destination,
+    then ``failures_param`` random links fail (the network stays
+    connected); 'random': random initial numbers.  ``order``
+    'synchronous': all such nodes act together; 'asynchronous': one random
+    node per step."""
+
+    kind: Literal["link-reversal"] = "link-reversal"
+    destination_param: str
+    failures_param: str
+    method: Literal["full", "partial"] = "full"
+    start: Literal["failure", "random"] = "failure"
+    order: Literal["synchronous", "asynchronous"] = "synchronous"
+
+
 class HerdingClusterRule(_Frozen):
     """Agents that join information clusters by random links and trade as a
     whole cluster, after which the cluster breaks up (engine E1; no given
@@ -4230,7 +4253,8 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | ChangRobertsRule
            | LamportClockRule
            | SnapshotRule
-           | LubyMISRule)
+           | LubyMISRule
+           | LinkReversalRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 

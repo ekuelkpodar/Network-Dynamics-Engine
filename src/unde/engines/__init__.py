@@ -404,6 +404,10 @@ from .e1_luby import LubyMISEngine  # noqa: E402
 
 RULE_ENGINES[("E1", "luby-mis")] = LubyMISEngine()
 
+from .e1_link_reversal import LinkReversalEngine  # noqa: E402
+
+RULE_ENGINES[("E1", "link-reversal")] = LinkReversalEngine()
+
 def engine_for(code: str, rule: object) -> Engine:
     """The implementation of engine ``code`` that executes ``rule``."""
     return RULE_ENGINES.get((code, getattr(rule, "kind", "")), ENGINES[code])
