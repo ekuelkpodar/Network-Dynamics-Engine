@@ -72,6 +72,84 @@ def dataset_import(path: Path, name: Annotated[str, typer.Option()] = "",
                f"{'rows' if s.n_rows else 'nodes'}")
 
 
+@dataset_app.command("from-documents")
+def dataset_from_documents(
+        paths: Annotated[list[Path], typer.Argument(help="Documents: .txt, .md, .pdf, .docx")],
+        entities: Annotated[str, typer.Option(help="terms, capitalised or spacy (llm: not built)")] = "terms",
+        term: Annotated[list[str] | None, typer.Option("--term", help="An entity to look for (repeatable)")] = None,
+        terms_file: Annotated[Path | None, typer.Option(help="A text file with one entity per line")] = None,
+        window: Annotated[int, typer.Option(help="Link entities within this many sentences (1-10)")] = 1,
+        min_weight: Annotated[int, typer.Option(help="Drop links seen fewer times")] = 1,
+        spacy_model: Annotated[str, typer.Option(help="An installed spaCy pipeline")] = "en_core_web_sm",
+        name: Annotated[str, typer.Option()] = "", dataset_id: Annotated[str | None, typer.Option("--id")] = None,
+        data_dir: DataDir = None) -> None:
+    """Build a co-occurrence network from documents and store it as a network dataset (evidence: extracted)."""
+    from .datasets import DatasetStore
+    from .ingestion.documents import MAX_TOTAL_BYTES, extract, import_extraction
+    from .ingestion.readers import IngestionError
+
+    files = []
+    total = 0
+    for p in paths:
+        if not p.is_file():
+            _fail(f"{p} is not a file")
+        total += p.stat().st_size
+        if total > MAX_TOTAL_BYTES:
+            _fail(f"the documents are larger than {MAX_TOTAL_BYTES // 1024**2} MB together")
+        files.append((p.name, p.read_bytes()))
+    terms = list(term or [])
+    if terms_file is not None:
+        if not terms_file.is_file():
+            _fail(f"{terms_file} is not a file")
+        terms += [ln.strip() for ln in terms_file.read_text(encoding="utf-8").splitlines()
+                  if ln.strip() and not ln.lstrip().startswith("#")]
+    root = _root(data_dir)
+    try:
+        ext = extract(files, method=entities, terms=terms, window=window,  # type: ignore[arg-type]
+                      min_weight=min_weight, spacy_model=spacy_model)
+        ds, ver = import_extraction(DatasetStore(root / "datasets"), root, ext,
+                                    name=name or (paths[0].stem if len(paths) == 1 else "documents"),
+                                    dataset_id=dataset_id)
+    except (IngestionError, ValueError) as e:
+        _fail(str(e))
+    typer.echo(f"{ds.id} version {ver.version[:12]}: network of {ver.data_schema.n_nodes} entities and "
+               f"{ver.data_schema.n_edges} links from {len(files)} document(s) (evidence: extracted)")
+    for w in ext.warnings:
+        typer.echo(f"warning {w.code}: {w.message}")
+
+
+@dataset_app.command("extraction")
+def dataset_extraction(dataset_id: str, version: Annotated[str | None, typer.Option()] = None,
+                       as_json: Annotated[bool, typer.Option("--json")] = False, data_dir: DataDir = None) -> None:
+    """Show how a dataset was extracted from documents: files, entities, links and where each link was seen."""
+    import json
+
+    from .datasets import DatasetStore
+    from .ingestion.documents import load_extraction
+
+    root = _root(data_dir)
+    try:
+        ver = DatasetStore(root / "datasets").resolve_version(dataset_id, version)
+    except (KeyError, ValueError) as e:
+        _fail(str(e))
+    rec = load_extraction(root, ver.version)
+    if rec is None:
+        _fail(f"{dataset_id} version {ver.version[:12]} was not extracted from documents")
+    assert rec is not None
+    if as_json:
+        typer.echo(json.dumps(rec, indent=1, ensure_ascii=False))
+        return
+    typer.echo(rec["method"])
+    typer.echo("files: " + ", ".join(f"{f['name']} ({f['sentences']} sentences)" for f in rec["files"]))
+    for edge in rec["edges"][:20]:
+        where = "; ".join(f"{p['file']} {p['where']}" for p in edge["provenance"][:3])
+        typer.echo(f"  {edge['source']} -- {edge['target']}  weight {edge['weight']}  ({where})")
+    if len(rec["edges"]) > 20:
+        typer.echo(f"  … {len(rec['edges']) - 20} more")
+    for w in rec["warnings"]:
+        typer.echo(f"warning {w['code']}: {w['message']}")
+
+
 @dataset_app.command("list")
 def dataset_list(data_dir: DataDir = None) -> None:
     """List datasets and their latest versions."""

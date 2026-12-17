@@ -49,6 +49,21 @@ sbi = [
     "sbi>=0.25",
     "torch>=2.5",
 ]
+# pypdf (BSD-3-Clause) and python-docx (MIT): reading PDF and Word files for usde's documents-to-network
+# extraction; .txt and .md need nothing extra
+documents = [
+    "pypdf>=5.0",
+    "python-docx>=1.1",
+]
+# spaCy (MIT): named-entity extraction for documents-to-network. Its trained pipelines are separate
+# downloads and are never fetched by usde
+documents-nlp = [
+    "spacy>=3.7",
+]
+# PyTorch (BSD-3-Clause): the GNN-then-symbolic-regression backend of D14
+gnn = [
+    "torch>=2.5",
+]
 usde = [
     "unde[api,symbolic,io,dynamics,structure]",
 ]

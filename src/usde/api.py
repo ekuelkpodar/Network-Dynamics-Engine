@@ -47,6 +47,25 @@ class _FromExperiment(BaseModel):
     name: str = ""
 
 
+class _DocumentFile(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    name: str = Field(..., min_length=1, max_length=255)
+    #: the file's bytes, base64-encoded
+    content_base64: str
+
+
+class _FromDocuments(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    files: list[_DocumentFile] = Field(..., min_length=1, max_length=200)
+    method: str = "terms"
+    terms: list[str] = Field(default_factory=list, max_length=5000)
+    window: int = Field(1, ge=1, le=10)
+    min_weight: int = Field(1, ge=1, le=1_000_000)
+    spacy_model: str = Field("en_core_web_sm", max_length=100)
+    name: str = Field("", max_length=200)
+    dataset_id: str | None = None
+
+
 class _JobRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     configuration: DiscoveryConfiguration
@@ -103,6 +122,57 @@ def create_router(root: Path | None = None) -> APIRouter:
         except (IngestionError, ValueError) as e:
             raise HTTPException(422, str(e)) from e
         return {"dataset": ds.model_dump(mode="json"), "version": ver.model_dump(mode="json")}
+
+    @r.post("/datasets/from-documents")
+    async def from_documents(request: Request) -> dict[str, Any]:
+        import base64
+        import binascii
+
+        from .ingestion.documents import MAX_TOTAL_BYTES, extract, import_extraction
+
+        limit = MAX_TOTAL_BYTES * 4 // 3 + 1024 * 1024  # base64 and the JSON around it
+        chunks: list[bytes] = []
+        size = 0
+        async for chunk in request.stream():
+            size += len(chunk)
+            if size > limit:
+                raise HTTPException(413, f"documents larger than {MAX_TOTAL_BYTES // 1024**2} MB together")
+            chunks.append(chunk)
+        try:
+            req = _FromDocuments.model_validate_json(b"".join(chunks))
+        except ValueError as e:
+            raise HTTPException(422, str(e)) from e
+        try:
+            files = [(f.name, base64.b64decode(f.content_base64, validate=True)) for f in req.files]
+        except (binascii.Error, ValueError) as e:
+            raise HTTPException(422, f"a file's content_base64 is not valid base64 ({e})") from e
+        try:
+            ext = extract(files, method=req.method, terms=req.terms, window=req.window,  # type: ignore[arg-type]
+                          min_weight=req.min_weight, spacy_model=req.spacy_model)
+            ds, ver = import_extraction(datasets, base, ext, name=req.name or "documents",
+                                        dataset_id=req.dataset_id)
+        except (IngestionError, ValueError) as e:
+            raise HTTPException(422, str(e)) from e
+        rec = ext.as_dict()
+        return {"dataset": ds.model_dump(mode="json"), "version": ver.model_dump(mode="json"),
+                "extraction": {k: rec[k] for k in ("evidence_status", "method", "settings", "files", "warnings",
+                                                   "isolated_entities", "assumptions")}
+                | {"n_entities": ver.data_schema.n_nodes, "n_links": ver.data_schema.n_edges,
+                   "top_links": rec["edges"][:20]}}
+
+    @r.get("/datasets/{dataset_id}/extraction")
+    def get_extraction(dataset_id: str, version: str | None = None) -> dict[str, Any]:
+        from .ingestion.documents import load_extraction
+
+        _dataset(dataset_id)
+        try:
+            ver = datasets.resolve_version(dataset_id, version)
+        except (KeyError, ValueError) as e:
+            raise HTTPException(422, str(e)) from e
+        rec = load_extraction(base, ver.version)
+        if rec is None:
+            raise HTTPException(404, f"{dataset_id} version {ver.version[:12]} was not extracted from documents")
+        return rec
 
     @r.get("/datasets/{dataset_id}")
     def get_dataset(dataset_id: str) -> dict[str, Any]:
