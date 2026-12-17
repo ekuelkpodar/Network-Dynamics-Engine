@@ -16523,3 +16523,23 @@ kept by the authors or for university courses; each spec names the copy.
   67%) and 15% to 37% in sparse maps (source 8% to 20%), and reachability
   of the counter scheme in sparse maps is 0.90 to 0.96 rather than at
   flooding's level.
+
+### 28.B.8 PM-492 Gossip-based peer sampling
+
+- Read from the authors' version of the TOCS article (all pages).
+- Chosen: cycles are simulated with every live node initiating once in a
+  random order and exchanges taking effect at once; a node never keeps
+  its own descriptor; peer selection skips entries of failed nodes (the
+  source's selectPeer returns a live node); default H = 1, S = 14.
+- The tests use N = 2000 (the source: 10^4) with c = 30. Reproduced:
+  convergence of pushpull from random, lattice and growing starts to the
+  same indegree spread, clustering and path length; the push protocols'
+  poor bootstrapping (huge contact-node indegree; (rand, healer, push)
+  always partitioned, Table II); the ordering of Figs. 4 and 9 (blind
+  most uneven, swapper below the random graph's indegree spread and at
+  its clustering, healer strongly clustered); no partition after removing
+  60% of the nodes; dead links after 50% failure gone in about 5 cycles
+  with H = 15 and persisting with H = 0 (Fig. 11).
+- Gap: of the other push protocols in Table II, the source partitions some
+  runs (for example 97% of (tail, swapper, push)); at N = 2000 none of
+  three runs partitioned here.

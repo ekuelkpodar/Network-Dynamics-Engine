@@ -3981,6 +3981,26 @@ class BroadcastStormRule(_Frozen):
     scheme: Literal["flooding", "probabilistic", "counter", "distance", "location"] = "counter"
 
 
+class PeerSamplingRule(_Frozen):
+    """Gossip-based peer sampling (Jelasity, Voulgaris, Guerraoui,
+    Kermarrec, van Steen 2007; engine E1, no fixed network: the overlay is
+    the nodes' partial views).  Each cycle every node picks a peer from its
+    view (``selection``), sends it its own fresh descriptor and c/2 - 1
+    others, receives the same back with ``pushpull``, and rebuilds its view
+    of size c, dropping the H oldest and the S sent entries first."""
+
+    kind: Literal["peer-sampling"] = "peer-sampling"
+    nodes_param: str
+    view_param: str
+    healer_param: str
+    swapper_param: str
+    failure_param: str
+    failure_cycle_param: str
+    selection: Literal["rand", "tail"] = "tail"
+    propagation: Literal["pushpull", "push"] = "pushpull"
+    start: Literal["random", "lattice", "growing"] = "random"
+
+
 class HerdingClusterRule(_Frozen):
     """Agents that join information clusters by random links and trade as a
     whole cluster, after which the cluster breaks up (engine E1; no given
@@ -4072,7 +4092,8 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | DeferredAcceptanceRule
            | DirectedDiffusionRule
            | ApproximateMajorityRule
-           | BroadcastStormRule)
+           | BroadcastStormRule
+           | PeerSamplingRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 

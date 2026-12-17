@@ -372,6 +372,10 @@ from .e1_broadcast import BroadcastStormEngine  # noqa: E402
 
 RULE_ENGINES[("E1", "broadcast-storm")] = BroadcastStormEngine()
 
+from .e1_peer_sampling import PeerSamplingEngine  # noqa: E402
+
+RULE_ENGINES[("E1", "peer-sampling")] = PeerSamplingEngine()
+
 def engine_for(code: str, rule: object) -> Engine:
     """The implementation of engine ``code`` that executes ``rule``."""
     return RULE_ENGINES.get((code, getattr(rule, "kind", "")), ENGINES[code])

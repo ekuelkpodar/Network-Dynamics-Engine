@@ -4639,3 +4639,7 @@ SPECS = (*SPECS, *MAJORITY_SPECS)
 from .catalogue_broadcast import BROADCAST_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *BROADCAST_SPECS)
+
+from .catalogue_peer_sampling import PEER_SAMPLING_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *PEER_SAMPLING_SPECS)

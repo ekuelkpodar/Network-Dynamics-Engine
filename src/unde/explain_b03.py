@@ -15,6 +15,7 @@ from .spec import (
     DiffusingComputationRule,
     DirectedDiffusionRule,
     ModelSpec,
+    PeerSamplingRule,
     SearchWalkRule,
     TokenRingRule,
 )
@@ -149,6 +150,24 @@ def how(spec: ModelSpec, rule: Any) -> list[str] | None:
             "repeating it.",
             decide,
         ]
+    if isinstance(rule, PeerSamplingRule):
+        n, c, h, s = (_sym(spec, p) for p in (rule.nodes_param, rule.view_param, rule.healer_param,
+                                              rule.swapper_param))
+        start = {"random": "Each node starts knowing a random set of others.",
+                 "lattice": "The nodes start in a ring, each knowing its nearest ring neighbours.",
+                 "growing": "The network starts with one node; new nodes join each cycle knowing only "
+                            "that first node."}[rule.start]
+        pick = ("a random node from its list" if rule.selection == "rand" else
+                "the node whose entry is oldest in its list")
+        swap = ("and gets the same back from it" if rule.propagation == "pushpull" else
+                "(nothing comes back)")
+        return [
+            f"{n} nodes each keep a list of up to {c} other nodes, each entry with an age. {start}",
+            f"Once per cycle every node contacts {pick}, sends it a fresh entry for itself and half of its "
+            f"list {swap}.",
+            f"Each node merges what it received, keeps the newest entry per node, then trims back to {c} "
+            f"entries: first up to {h} of the oldest, then up to {s} of those it just sent, then at random.",
+        ]
     return None
 
 
@@ -212,6 +231,14 @@ def watch(spec: ModelSpec, rule: Any) -> list[str] | None:
             "saved rebroadcast: the share of hosts that got it without repeating it.",
             "latency: when the last repeat ended, in transmission times.",
             "Dense maps waste the most repeats under flooding; the schemes save most there.",
+        ]
+    if isinstance(rule, PeerSamplingRule):
+        return [
+            "indegree std and max indegree: how unevenly nodes are known; low and steady means the load "
+            "is balanced.",
+            "dead links (%): entries pointing at failed nodes; healing (H) clears them fast.",
+            "The scalars give the clustering coefficient and average path length of the overlay "
+            "(undirected), and how many live nodes are cut off from the largest cluster.",
         ]
     return None
 
