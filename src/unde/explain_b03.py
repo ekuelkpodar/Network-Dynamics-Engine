@@ -17,6 +17,7 @@ from .spec import (
     DiffusingComputationRule,
     DirectedDiffusionRule,
     LamportClockRule,
+    LubyMISRule,
     ModelSpec,
     PeerSamplingRule,
     ResilientConsensusRule,
@@ -279,6 +280,22 @@ def how(spec: ModelSpec, rule: Any) -> list[str] | None:
             "When every process has recorded and every channel has delivered its marker, the pieces form the "
             "snapshot.",
         ]
+    if isinstance(rule, LubyMISRule):
+        pick = {
+            "A": "every remaining vertex draws a random number and is picked if its number is smaller than all "
+                 "its remaining neighbours'",
+            "B": "every remaining vertex tosses a coin that lands heads with chance 1/(2 x its degree); where two "
+                 "neighbours both get heads the one of smaller degree is dropped",
+            "C": "as B, but the coins come from one random point (x, y) of a small table that makes them pairwise "
+                 "independent; a vertex of degree at least n/16 is picked alone",
+            "D": "as C, but every point of the table is tried and the one deleting the most edges is used, so "
+                 "nothing is random",
+        }[rule.algorithm]
+        return [
+            f"In each phase {pick}.",
+            "The picked vertices join the independent set; they and their neighbours leave the graph.",
+            "Phases repeat until no vertex is left; the result is a maximal independent set.",
+        ]
     return None
 
 
@@ -395,6 +412,13 @@ def watch(spec: ModelSpec, rule: Any) -> list[str] | None:
             "processes recorded climbs to the number of processes during each snapshot.",
             "The scalars check every snapshot: the recorded money must equal the money in the system "
             "(conservation_errors 0), and termination must be reported only when it is true.",
+        ]
+    if isinstance(rule, LubyMISRule):
+        return [
+            "edges left falls by a large fraction every phase, so few phases are needed even for big "
+            "networks.",
+            "independent set size grows to its final value; the scalars confirm the set is independent "
+            "and maximal.",
         ]
     return None
 

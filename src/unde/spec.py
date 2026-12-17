@@ -4117,6 +4117,20 @@ class SnapshotRule(_Frozen):
     fifo: bool = True
 
 
+class LubyMISRule(_Frozen):
+    """Luby's parallel maximal independent set algorithms (SIAM J. Comput.
+    15(4), 1986; engine E1, static network).  Each phase selects an
+    independent set I' of the remaining graph, adds it to I and deletes I'
+    and its neighbours.  ``algorithm`` A: random priorities, a vertex joins
+    if it beats all neighbours; B: coins with chance 1/(2 d(i)), conflicts
+    resolved by degree; C: B with pairwise independent coins from q^2
+    sample points; D: C trying every sample point and keeping the best
+    (deterministic)."""
+
+    kind: Literal["luby-mis"] = "luby-mis"
+    algorithm: Literal["A", "B", "C", "D"] = "A"
+
+
 class HerdingClusterRule(_Frozen):
     """Agents that join information clusters by random links and trade as a
     whole cluster, after which the cluster breaks up (engine E1; no given
@@ -4215,7 +4229,8 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | SpanningTreeRule
            | ChangRobertsRule
            | LamportClockRule
-           | SnapshotRule)
+           | SnapshotRule
+           | LubyMISRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 

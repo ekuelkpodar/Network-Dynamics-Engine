@@ -16658,3 +16658,22 @@ kept by the authors or for university courses; each spec names the copy.
   'computation has terminated' without false or missed detections; with
   non-FIFO channels (outside the source's model) money is lost or counted
   twice.
+
+### 28.B.15 PM-531 Luby maximal independent set
+
+- Read from a copy of the SIAM article in a university course's readings
+  (all pages; scanned, some formulas illegible). The catalogue links the
+  registry DOI.
+- Built: Algorithms A, B, C and D (Sections 3.2, 3.3, 4.4); phases run one
+  after another, the P-RAM cost model is not simulated. Algorithm A uses
+  continuous random priorities (no ties) instead of numbers from
+  {1, ..., n^4}.
+- Reproduced: a maximal independent set for all four algorithms; mean
+  phases growing like log n (n = 100 to 10,000); a constant mean fraction
+  of edges deleted per phase (at least 1/18) for A, B and C; Lemma A's
+  bound on Pr[i in N(I')]; Lemmas 1 and 2 (pairwise independent coins over
+  q^2 points); Algorithm D deterministic, at least 1/18 of edges per Case 2
+  phase (Theorem 3), at most 16 Case 1 phases and at most
+  log(n^2)/log(18/17) + 16 phases.
+- Gap: the constants of Theorem 1 and Lemmas B and C are illegible in the
+  read copy and are not asserted.

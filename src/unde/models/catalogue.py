@@ -4667,3 +4667,7 @@ SPECS = (*SPECS, *LAMPORT_SPECS)
 from .catalogue_snapshot import SNAPSHOT_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *SNAPSHOT_SPECS)
+
+from .catalogue_luby import LUBY_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *LUBY_SPECS)

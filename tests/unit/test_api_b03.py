@@ -71,11 +71,13 @@ CASES: list[tuple[str, str, dict[str, Any], dict[str, Any], str]] = [
     ("PM-530", "barabasi_albert", {"n": 20, "m": 2}, {"variant": "logical", "max_steps": 10}, "step-limit"),
     ("PM-529", "barabasi_albert", {"n": 12, "m": 2}, {"params": {"sends": 3}, "max_steps": 2000}, "absorbed"),
     ("PM-529", "barabasi_albert", {"n": 12, "m": 2}, {"variant": "non-fifo", "max_steps": 30}, "step-limit"),
+    ("PM-531", "erdos_renyi", {"n": 80, "mean_degree": 5}, {}, "absorbed"),
+    ("PM-531", "erdos_renyi", {"n": 40, "mean_degree": 5}, {"variant": "D"}, "absorbed"),
 ]
 # the time axis of each model's engine
-TIME: dict[str, str] = {"PM-371": "Move", "PM-372": "Action", "PM-391": "Step", "PM-405": "Stage", "PM-427": "Round", "PM-429": "Parallel time", "PM-456": "Broadcast", "PM-492": "Cycle", "PM-493": "Step", "PM-496": "Round", "PM-527": "Tick", "PM-528": "Step", "PM-530": "Time", "PM-529": "Time"}
+TIME: dict[str, str] = {"PM-371": "Move", "PM-372": "Action", "PM-391": "Step", "PM-405": "Stage", "PM-427": "Round", "PM-429": "Parallel time", "PM-456": "Broadcast", "PM-492": "Cycle", "PM-493": "Step", "PM-496": "Round", "PM-527": "Tick", "PM-528": "Step", "PM-530": "Time", "PM-529": "Time", "PM-531": "Phase"}
 # each model's rule kind
-KINDS: dict[str, str] = {"PM-371": "token-ring", "PM-372": "diffusing-computation", "PM-391": "search-walk", "PM-405": "deferred-acceptance", "PM-427": "directed-diffusion", "PM-429": "approximate-majority", "PM-456": "broadcast-storm", "PM-492": "peer-sampling", "PM-493": "resilient-consensus", "PM-496": "colour-refinement", "PM-527": "spanning-tree", "PM-528": "chang-roberts", "PM-530": "lamport-clocks", "PM-529": "snapshot"}
+KINDS: dict[str, str] = {"PM-371": "token-ring", "PM-372": "diffusing-computation", "PM-391": "search-walk", "PM-405": "deferred-acceptance", "PM-427": "directed-diffusion", "PM-429": "approximate-majority", "PM-456": "broadcast-storm", "PM-492": "peer-sampling", "PM-493": "resilient-consensus", "PM-496": "colour-refinement", "PM-527": "spanning-tree", "PM-528": "chang-roberts", "PM-530": "lamport-clocks", "PM-529": "snapshot", "PM-531": "luby-mis"}
 
 
 @pytest.mark.parametrize(("model", "gen", "args", "fields", "why"), CASES,
