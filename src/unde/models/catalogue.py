@@ -4588,3 +4588,7 @@ SPECS = (*SPECS, *BACKGAMMON_SPECS)
 from .catalogue_ageing import AGEING_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *AGEING_SPECS)
+
+from .catalogue_operator import OPERATOR_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *OPERATOR_SPECS)

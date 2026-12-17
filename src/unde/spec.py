@@ -3811,6 +3811,13 @@ class DependencyAgeingRule(_Frozen):
     growth: Literal["neutral", "preferential"] = "neutral"
 
 
+class OperatorSpreadingRule(_Frozen):
+    kind: Literal["operator-spreading"] = "operator-spreading"
+    dimension_param: str
+    size_param: str
+    dims: Literal[1, 2] = 1
+
+
 class HerdingClusterRule(_Frozen):
     """Agents that join information clusters by random links and trade as a
     whole cluster, after which the cluster breaks up (engine E1; no given
@@ -3890,7 +3897,8 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | CoherentNoiseRule
            | SpinMarketRule
            | BackgammonRule
-           | DependencyAgeingRule)
+           | DependencyAgeingRule
+           | OperatorSpreadingRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 

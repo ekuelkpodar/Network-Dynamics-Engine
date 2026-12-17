@@ -323,6 +323,10 @@ from .e1_ageing import DependencyAgeingEngine  # noqa: E402
 
 RULE_ENGINES[("E1", "dependency-ageing")] = DependencyAgeingEngine()
 
+from .e1_operator import OperatorSpreadingEngine  # noqa: E402
+
+RULE_ENGINES[("E1", "operator-spreading")] = OperatorSpreadingEngine()
+
 
 def engine_for(code: str, rule: object) -> Engine:
     """The implementation of engine ``code`` that executes ``rule``."""

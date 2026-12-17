@@ -16225,3 +16225,27 @@ lists the others.
   and <a> about 1.83 against the source's 0.6 and 1.80 (tests allow 0.04).
 - Not tested: the fits to mortality data (Fig. 2) and the event-size
   distribution (Fig. 4c).
+
+### 27.B.6 PM-489 Random-circuit operator spreading
+
+- Read from the authors' arXiv version (1705.08975v2).
+- What is built is the source's classical Markov process for the
+  gate-averaged operator (Secs. II A and III A), which the source shows
+  gives the averaged OTOC exactly; the quantum circuit itself is not
+  simulated. It runs on an open chain (main rule) or square (variant '2d')
+  of side L with no given network, and stops when the operator reaches the
+  edge; the source's system is infinite.
+- In 1D the first layer pairs the origin with its left neighbour; with that
+  order the simulated profile matches the source's exact Eq. (48) at the
+  sites where its sums run to whole numbers, and lies in [-t, t - 1] as the
+  source states. At the other sites the half-integer limits of Eq. (48) are
+  not defined in the text; the profile there follows from the mirror
+  symmetry about x = -1/2.
+- Reproduced: v_B and D of Eqs. (5), (6) and (26) for q = 2 and 3; the
+  interior occupation (q^2 - 1)/q^2; in 2D the light-cone speed of the
+  front along an axis without roughening (Fig. 8, bottom).
+- Partly reproduced: along the diagonal the front roughens with a fitted
+  exponent of about 0.25 between 50 and 400 layers (80 runs), against the
+  source's 0.33 +- 0.03 fitted up to t = 1000. The test only asks for an
+  exponent between 0.1 and 0.42, below the 1D value 1/2.
+- Not built: the Clifford-circuit and entanglement parts (Secs. IV C, V).

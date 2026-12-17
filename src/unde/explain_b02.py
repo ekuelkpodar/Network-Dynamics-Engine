@@ -15,6 +15,7 @@ from .spec import (
     DependencyAgeingRule,
     HerdingClusterRule,
     ModelSpec,
+    OperatorSpreadingRule,
     SpinMarketRule,
 )
 
@@ -111,6 +112,23 @@ def how(spec: ModelSpec, rule: Any) -> list[str] | None:
             "majority breaks too, and this is repeated until no more parts break.",
             f"The organism dies when the share of working parts falls to {eta} or below.",
         ]
+    if isinstance(rule, OperatorSpreadingRule):
+        q, side = _sym(spec, rule.dimension_param), _sym(spec, rule.size_param)
+        geo = (f"a chain of {side} sites" if rule.dims == 1 else f"a {side} x {side} square of sites")
+        lay = ("alternately on the even and the odd bonds (a brickwork)" if rule.dims == 1 else
+               "on four dimer coverings in turn, so each site meets its four neighbours once per "
+               "four layers")
+        return [
+            f"There is no given network: {geo}, each holding a quantum spin with {q} states. Random "
+            "two-site gates act at every layer, " + lay + ".",
+            "Averaged over the gates, the operator that starts on the middle site becomes a classical "
+            "process: each site is occupied (the operator acts there) or empty.",
+            "A gate on two empty sites does nothing. Otherwise the pair becomes occupied-empty or "
+            f"empty-occupied with probability 1/({q}^2 + 1) each, and fully occupied otherwise.",
+            "The occupied region grows at the butterfly speed; inside it a share (q^2 - 1)/q^2 of "
+            "the sites is occupied.",
+            "The run stops when the operator reaches the edge of the system.",
+        ]
     return None
 
 
@@ -161,6 +179,15 @@ def watch(spec: ModelSpec, rule: Any) -> list[str] | None:
             "Over many runs the share of organisms still alive at each step gives the mortality "
             "curve; the scalars give the lifetime and the network's P(1) and P(1, 1).",
         ]
+    if isinstance(rule, OperatorSpreadingRule):
+        return [
+            "occupied sites: the size of the operator.",
+            "right front and left front: how far the operator reaches from the start (in 2D along "
+            "the row through it). In 1D the right front moves at v_B = (q^2 - 1)/(q^2 + 1) and "
+            "spreads like a random walk (Nahum et al., Eqs. 5 and 6).",
+            "Averaged over many runs, q^2/(q^2 - 1) times the occupation of a site is the averaged "
+            "out-of-time-order correlator.",
+        ]
     return None
 
 
@@ -182,6 +209,12 @@ def hints(spec: ModelSpec, graph: Any, params: dict[str, Any]) -> list[str]:
             out.append("f N rounds to 0 agents: no thresholds are renewed by ageing.")
         if sigma > 0 and f < math.exp(-1.0 / sigma):
             out.append("With f below e^(-1/sigma) the source finds that the power law breaks down.")
+    if isinstance(rule, OperatorSpreadingRule) and rule.dims == 1:
+        from .analytic_operator import operator_butterfly_speed
+
+        q = int(float(params[rule.dimension_param]))
+        out.append(f"With q = {q} the butterfly speed is {operator_butterfly_speed(q):.3f} sites per "
+                   "layer; the light cone of the circuit is 1.")
     if isinstance(rule, BackgammonRule):
         from .analytic_backgammon import backgammon_static_energy
 
