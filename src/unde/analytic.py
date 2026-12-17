@@ -3060,3 +3060,4 @@ from .analytic_memorywalk import *  # noqa: E402, F403  (results for PM-389 and 
 from .analytic_chase import *  # noqa: E402, F403  (results for PM-534)
 from .analytic_imitation_limited import *  # noqa: E402, F403  (results for PM-386)
 from .analytic_balance import *  # noqa: E402, F403  (results for PM-352)
+from .analytic_gossip import *  # noqa: E402, F403  (results for PM-415)

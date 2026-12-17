@@ -16035,3 +16035,23 @@ the others.
   is refused.
 - The registry lists higher-order and adaptive substrates. The network is
   fixed here; only the link signs change.
+
+### 26.B.6 PM-415 Target-centred gossip
+
+- Read from the authors' arXiv version (0705.3224v1). The main rule spreads
+  among the victim's first neighbours with certain spreading (Sec. II).
+  Variants: 'second-neighbours' (Sec. III, first regime) and
+  'single-attempt' (Sec. IV, second way); q applies to all three, and the
+  main rule with q < 1 is Sec. IV's first way (repeated attempts).
+- Sec. IV calls q 'a probability that a node has to spread the gossip' and
+  does not say whether it applies per node or per link. Here a node that
+  succeeds tells all its uninformed neighbours in the neighbourhood at once.
+- For the second-neighbour regime the source does not restate the
+  denominator of f. Here f = n_f / (nodes within two links of the victim).
+- The source's whole-network regime (Sec. III, F_N) is not offered: it is
+  plain spreading from one node.
+- Apollonian network: the source gives degree 2^(n+1) for the three first
+  nodes. Built as the source describes (Fig. 4a), they have 2^(n+1) + 1,
+  and the source's node and link counts N_n, L_n still hold. Fitting
+  tau = A + B ln k on n = 8 with one random originator per node gives
+  A = -0.29, B = 1.23 (the source: -0.28 and 1.1).

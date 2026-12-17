@@ -3687,6 +3687,30 @@ class TriadBalanceRule(_Frozen):
     friendly_param: str
     initial_param: str
 
+
+# ------------------------------------------ E1 rule: target-centred gossip (batch B01)
+class TargetGossipRule(_Frozen):
+    """Gossip about one node (the victim) that spreads only among the nodes
+    around it (engine E1; undirected graph without weights).
+
+    The victim is the run's first initial node (or a node with at least one
+    link, picked at random); the originator is the second initial node or a
+    neighbour of the victim picked at random, and knows the gossip at t = 0.
+    The gossip moves only along links between nodes of the victim's
+    neighbourhood: the nodes 1 link from the victim (``reach`` 1) or 1 or 2
+    links (``reach`` 2); the victim itself is not part of it.
+
+    At every step each spreading node, with probability ``spread_param`` (q),
+    tells all its neighbours in the neighbourhood that do not know yet.
+    ``repeated``: every node that knows keeps trying at every step.
+    ``once``: a node tries only at the step after it heard the gossip.
+    """
+
+    kind: Literal["target-gossip"] = "target-gossip"
+    reach: Literal[1, 2]
+    attempts: Literal["repeated", "once"]
+    spread_param: str
+
 AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProcessRule
            | BranchingRule | LoadRule | StructuralRule
            | TemporalOdeRule | GroupUpdateRule | AgentRule | AssignmentRule | NetworkSolveRule
@@ -3745,7 +3769,8 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | ProportionalGrowthRule
            | OrderUpToRule | AdaptiveWalkRule
            | SecondOrderWalkRule | ElephantWalkRule
-           | LimitedImitationRule | TriadBalanceRule)
+           | LimitedImitationRule | TriadBalanceRule
+           | TargetGossipRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 

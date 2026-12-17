@@ -4557,3 +4557,6 @@ SPECS = (*SPECS, *IMITATION_LIMITED_SPECS)
 from .catalogue_balance import BALANCE_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *BALANCE_SPECS)
+from .catalogue_gossip import GOSSIP_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *GOSSIP_SPECS)

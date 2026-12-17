@@ -1,5 +1,6 @@
 """Explanations for the models of batch B01 on engine E1: the node2vec walk
-(PM-389) and the elephant random walk (PM-390).
+(PM-389), the elephant random walk (PM-390), limited imitation (PM-386),
+social balance (PM-352) and target-centred gossip (PM-415).
 
 :mod:`unde.explain` asks this module first; each function returns ``None``
 (or nothing) for every other model.
@@ -16,6 +17,7 @@ from .spec import (
     LimitedImitationRule,
     ModelSpec,
     SecondOrderWalkRule,
+    TargetGossipRule,
     TriadBalanceRule,
 )
 
@@ -110,6 +112,29 @@ def how(spec: ModelSpec, rule: Any) -> list[str] | None:
                "change would make more." if rule.dynamics == "constrained" else ""),
         ]
         return out
+    if isinstance(rule, TargetGossipRule):
+        q = _sym(spec, rule.spread_param)
+        where = ("the victim's friends (nodes one link away)" if rule.reach == 1 else
+                 "the nodes one or two links away from the victim")
+        out = [
+            "The gossip is about one node, the victim (the first initial node, or one picked at "
+            "random). One of its neighbours, the originator (the second initial node, or one picked "
+            "at random), knows it at the start.",
+            f"It passes only between {where}, along links between them; the victim itself never "
+            "passes it on.",
+        ]
+        if rule.attempts == "repeated":
+            out.append(f"At every step each node that knows it, with probability {q}, tells all its "
+                       "neighbours there who do not know yet; a node that fails tries again at the "
+                       "next step.")
+        else:
+            out.append(f"A node tries only once, at the step after it heard the gossip: with "
+                       f"probability {q} it tells all its neighbours there who do not know yet, and "
+                       "otherwise it never passes it on.")
+        out.append("The run ends when nobody who can still pass it on has anyone left to tell. "
+                   "The spread factor f is the share of the neighbourhood that heard it; the "
+                   "spreading time is the step at which the last of them did.")
+        return out
     return None
 
 
@@ -146,6 +171,16 @@ def watch(spec: ModelSpec, rule: Any) -> list[str] | None:
             "At the end, the node data gives the camp of every node when the network is balanced, "
             "and the events list every link with its first and last sign.",
         ]
+    if isinstance(rule, TargetGossipRule):
+        return [
+            "informed: how many nodes know the gossip; informed share: their share of the "
+            "neighbourhood, which ends at the spread factor f.",
+            "The scalars give the victim, the originator, the victim's degree k, f and the spreading "
+            "time; the node data gives the step at which each node heard it (-1: never or outside "
+            "the neighbourhood).",
+            "Over many victims, the source finds the spreading time growing like log k and f lowest "
+            "at a middle degree on scale-free and school friendship networks.",
+        ]
     return None
 
 
@@ -177,6 +212,8 @@ def hints(spec: ModelSpec, graph: Any, params: dict[str, Any]) -> list[str]:
         else:
             out.append("With p at least 1/2 a complete graph ends with everyone friends (Antal et al. "
                        "2005, Sec. III).")
+    if isinstance(rule, TargetGossipRule) and float(params[rule.spread_param]) == 0.0:
+        out.append("With q = 0 only the originator knows: f = 1/k and the spreading time is 0.")
     if spec.id == "PM-534":
         from .analytic_chase import escape_lambda_c
 
@@ -214,4 +251,10 @@ def blocking(spec: ModelSpec, rule: Any, graph: Any, params: dict[str, Any],
     if (isinstance(rule, SecondOrderWalkRule) and getattr(graph, "kind", "") == "static"
             and graph.weights is not None and graph.weights.min(initial=1.0) <= 0):
         out.append(f"{spec.name} needs positive link weights.")
+    if isinstance(rule, TargetGossipRule) and getattr(graph, "kind", "") == "static":
+        if graph.weights is not None:
+            out.append(f"{spec.name} is defined for networks without link weights.")
+        elif graph.n_edges == 0:
+            out.append(f"{spec.name} needs a network with links: the originator is a neighbour of "
+                       "the victim.")
     return out

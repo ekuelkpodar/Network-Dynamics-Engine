@@ -291,6 +291,9 @@ RULE_ENGINES[("E1", "limited-imitation")] = LimitedImitationEngine()
 from .e1_balance import TriadBalanceEngine  # noqa: E402
 
 RULE_ENGINES[("E1", "triad-balance")] = TriadBalanceEngine()
+from .e1_gossip import TargetGossipEngine  # noqa: E402
+
+RULE_ENGINES[("E1", "target-gossip")] = TargetGossipEngine()
 
 
 def engine_for(code: str, rule: object) -> Engine:

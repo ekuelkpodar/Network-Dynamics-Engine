@@ -55,6 +55,10 @@ CASES: list[tuple[str, str, dict[str, Any], dict[str, Any], str]] = [
     ("PM-352", "complete", {"n": 20}, {"variant": "constrained", "params": {"rho0": 0.8}}, "absorbed"),
     ("PM-534", "barabasi_albert", {"n": 120, "m": 2}, {"initial": {"mode": "nodes", "nodes": [4, 5]}},
      "absorbed"),
+    ("PM-415", "barabasi_albert", {"n": 120, "m": 3}, {"initial": _ONE}, "absorbed"),
+    ("PM-415", "barabasi_albert", {"n": 120, "m": 3},
+     {"variant": "single-attempt", "params": {"q": 0.5}}, "absorbed"),
+    ("PM-415", "barabasi_albert", {"n": 120, "m": 3}, {"variant": "second-neighbours"}, "absorbed"),
 ]
 
 
@@ -112,12 +116,16 @@ def test_the_service_reports_what_the_models_cannot_run(client: TestClient) -> N
     out = client.post("/api/experiments/check",
                       json={"model": "PM-389", "network_id": net, "params": {"p": 0}}).json()
     assert not out["ok"]
+    out = client.post("/api/experiments/check",
+                      json={"model": "PM-415", "network_id": net, "params": {"q": 2}}).json()
+    assert not out["ok"]
 
 
 def test_rules_are_dispatched_to_their_engines() -> None:
     assert unde.models.get("PM-534").rule.kind == "compartmental"
     assert engine_for("E1", unde.models.get("PM-352").rule) is RULE_ENGINES["E1", "triad-balance"]
     assert engine_for("E1", unde.models.get("PM-386").rule) is RULE_ENGINES["E1", "limited-imitation"]
+    assert engine_for("E1", unde.models.get("PM-415").rule) is RULE_ENGINES["E1", "target-gossip"]
     for model, kind in (("PM-389", "second-order-walk"), ("PM-390", "elephant-walk")):
         spec = unde.models.get(model)
         assert engine_for("E1", spec.rule) is RULE_ENGINES["E1", kind]
