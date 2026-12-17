@@ -11,8 +11,9 @@ with the engine.
 
 from __future__ import annotations
 
+import itertools
 from fractions import Fraction
-from functools import lru_cache
+from functools import cache
 from math import exp, factorial
 
 import numpy as np
@@ -58,19 +59,19 @@ def _ever_type1(lam: Fraction, start: tuple[int, ...]) -> list[Fraction]:
         nb[x].append(y)
         nb[y].append(x)
 
-    @lru_cache(maxsize=None)
+    @cache
     def moves(s: tuple[int, ...]) -> tuple[tuple[tuple[int, ...], Fraction], ...]:
         out = []
         for k in range(_N):
             n1 = sum(1 for j in nb[k] if s[j] == 1)
             n2 = sum(1 for j in nb[k] if s[j] == 2)
             if s[k] == 0 and n1:
-                out.append((s[:k] + (1,) + s[k + 1:], Fraction(n1)))
+                out.append(((*s[:k], 1, *s[k + 1:]), Fraction(n1)))
             if s[k] in (0, 1) and n2:
-                out.append((s[:k] + (2,) + s[k + 1:], lam * n2))
+                out.append(((*s[:k], 2, *s[k + 1:]), lam * n2))
         return tuple(out)
 
-    @lru_cache(maxsize=None)
+    @cache
     def h(s: tuple[int, ...], k: int) -> Fraction:
         if s[k] == 1:
             return Fraction(1)
@@ -163,4 +164,4 @@ def test_escape_growth_profile_and_speeds_of_sections_3_and_4() -> None:
         a, b = analytic.richardson_speeds(d)
         gaps.append(abs(a * np.log(d) - 1))
         assert abs(b / d - np.e) < 1e-3
-    assert all(x > y for x, y in zip(gaps, gaps[1:], strict=False)) and gaps[-1] < 0.05
+    assert all(x > y for x, y in itertools.pairwise(gaps)) and gaps[-1] < 0.05
