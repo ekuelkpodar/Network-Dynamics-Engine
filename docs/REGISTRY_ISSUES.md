@@ -16374,3 +16374,24 @@ these fifteen models; each reason is in `unde.models.catalogue_b02`.
   every b where it survives from 90% cover. Also, well above the switch
   (b above about 0.6 for m = 0.1) a spanning patch forms and the other
   patches fall off faster than a power law, which Fig. 3 does not show.
+
+## 28. Batch B03: engine E1 models PM-371 to PM-557
+
+Batch B03 holds the eighteen new engine E1 rows of the third build wave,
+mostly distributed algorithms and protocols. ACM's PDF links refuse plain
+requests, so several sources were read from copies of the published text
+kept by the authors or for university courses; each spec names the copy.
+
+### 28.B.1 PM-371 Self-stabilizing token ring
+
+- Read from a scan of the published two pages (Comm. ACM 17, 643-644);
+  the rules were checked on the page image, as the text layer garbles
+  '+' and '!='.
+- The source leaves the daemon's choice open; the engine picks a present
+  privilege at random, and `token_ring_worst_case` checks every choice
+  exhaustively on small rings. N and K have no values in the source:
+  defaults N = 9, K = 10 are chosen. Starting states are random.
+- Reproduced: all three solutions stabilize from every state for every
+  daemon choice (exhaustive, up to 7 machines); K = N is enough for the
+  K-state solution (Note 1) while K = N - 1 can fail; in the legitimate
+  regime exactly one privilege stays and travels round the whole ring.

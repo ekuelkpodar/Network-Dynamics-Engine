@@ -344,6 +344,10 @@ from .e1_vegetation import VegetationEngine  # noqa: E402
 RULE_ENGINES[("E1", "vegetation-facilitation")] = VegetationEngine()
 
 
+from .e1_tokenring import TokenRingEngine  # noqa: E402
+
+RULE_ENGINES[("E1", "token-ring")] = TokenRingEngine()
+
 def engine_for(code: str, rule: object) -> Engine:
     """The implementation of engine ``code`` that executes ``rule``."""
     return RULE_ENGINES.get((code, getattr(rule, "kind", "")), ENGINES[code])

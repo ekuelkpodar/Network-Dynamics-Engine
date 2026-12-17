@@ -3868,6 +3868,18 @@ class VegetationFacilitationRule(_Frozen):
     degraded_param: str
 
 
+class TokenRingRule(_Frozen):
+    """Dijkstra's self-stabilizing token ring (1974; engine E1, no given
+    network).  Machines 0 to N on a ring hold K-state, three-state or
+    four-state values; at every move a central daemon picks one present
+    privilege at random and that machine moves."""
+
+    kind: Literal["token-ring"] = "token-ring"
+    machines_param: str
+    states_param: str
+    machine: Literal["k-state", "three-state", "four-state"] = "k-state"
+
+
 class HerdingClusterRule(_Frozen):
     """Agents that join information clusters by random links and trade as a
     whole cluster, after which the cluster breaks up (engine E1; no given
@@ -3952,7 +3964,8 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | TriadicPercolationRule
            | SchumpeterRule
            | DragonKingRule
-           | VegetationFacilitationRule)
+           | VegetationFacilitationRule
+           | TokenRingRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 

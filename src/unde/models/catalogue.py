@@ -4611,3 +4611,7 @@ SPECS = (*SPECS, *DRAGON_KING_SPECS)
 from .catalogue_vegetation import VEGETATION_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *VEGETATION_SPECS)
+
+from .catalogue_tokenring import TOKEN_RING_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *TOKEN_RING_SPECS)
