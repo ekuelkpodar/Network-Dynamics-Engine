@@ -43,7 +43,7 @@ versions, and gives the same result for any number of threads.
 
 ## What is in the catalogue
 
-The catalogue is a registry workbook of 323 models, bundled with the package.
+The catalogue is a registry workbook of 579 models, bundled with the package.
 Each model is implemented from its source paper and counts as done only when a
 test reproduces a known result: an exact solution, a closed form, or a number
 from the paper.
@@ -52,7 +52,7 @@ from the paper.
 |---|---|
 | Implemented and verified | 221 |
 | Blocked: the source could not be read, or disagrees with the registry | 102 |
-| Not started | 0 |
+| Not started: added to the registry on 2026-12-17, to be built in batches | 256 |
 
 A blocked model has no code at all. Nothing is filled in by guesswork;
 `docs/STATUS.md` gives the state of every model and the reason, and
@@ -97,7 +97,7 @@ and models that describe it.
 
 ### 1. Models
 
-Browse and search all 323 models, or narrow the list to the ones that can be
+Browse and search all 579 models, or narrow the list to the ones that can be
 run, and read about any one of them. A verified model shows its rule in plain language, its
 parameters with their meaning and limits, the paper it was implemented from,
 and how it was checked. A blocked model shows why it is blocked.
@@ -392,7 +392,7 @@ uv run --group docs mkdocs serve   # the documentation site
 
 - `docs/ARCHITECTURE.md` design, interfaces, phase plan
 - `docs/DECISIONS.md` library choices and other decisions, with reasons
-- `docs/STATUS.md` state of each of the 323 registry models (generated)
+- `docs/STATUS.md` state of each of the 579 registry models (generated)
 - `docs/REGISTRY_ISSUES.md` unreadable sources, registry/source disagreements
 - `docs/BENCHMARKS.md` measured performance
 - `docs/models.md` every implemented model: rule, parameters, source, tests (generated)

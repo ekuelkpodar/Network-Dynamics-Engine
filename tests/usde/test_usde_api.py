@@ -7,6 +7,8 @@ from pathlib import Path
 
 import numpy as np
 import pytest
+
+import unde
 from fastapi.testclient import TestClient
 
 from unde.api import create_app
@@ -26,7 +28,7 @@ def _csv() -> bytes:
 
 def test_usde_api_meta_still_served_and_usde_mounted(client: TestClient) -> None:
     meta = client.get("/api/meta")
-    assert meta.status_code == 200 and meta.json()["n_models"] == 323
+    assert meta.status_code == 200 and meta.json()["n_models"] == len(unde.load_registry().models)
     engines = client.get("/api/usde/discovery/engines").json()
     assert len(engines) == 40
     assert [e["id"] for e in engines if e["status"] == "implemented"] == ["D11", "D12", "D14", "D15", "D16", "D21", "D22", "D27"]

@@ -15920,3 +15920,42 @@ The package adds no model: both of its sources could not be read.
   rows as blocked with their reasons and refuses to run them). No engine,
   rule, explanation or analytic text was added, and no existing test was
   changed.
+
+## 25. Registry expanded to 579 rows (2026-12-17)
+
+The owner supplied an expanded workbook with 256 new rows, PM-324 to
+PM-579, in the same 26 families and 13 engines. Rows PM-001 to PM-323 are
+unchanged apart from Priority score, which the workbook recomputes when
+rows are added. None of the 102 blocked rows gained a new source.
+
+### 25.1 Static graph corrected on 27 rows
+
+Static graph was Yes on every new row, including models that have no
+network. With the owner's approval it was set to No in the workbook on 27
+rows that describe a whole population, one market or one system:
+PM-332, PM-343, PM-359, PM-362, PM-378, PM-397, PM-401, PM-402, PM-414,
+PM-421, PM-422, PM-426, PM-442, PM-444, PM-452, PM-463, PM-474, PM-481,
+PM-504, PM-515, PM-519, PM-524, PM-525, PM-542, PM-550, PM-553, PM-573.
+Borderline rows (for example the turbulence shell model, the hypercycle
+and iterated learning, which run on a chain or ring) were left as Yes. Each
+row's substrate is checked again against its source when it is built.
+
+### 25.2 Known gaps in the new rows
+
+- Absorbs, Known library, Draft priority rank, Interaction order, Scale
+  coupling and Causal measure are empty on all 256 new rows.
+- Description check is "Not checked" on all 256 new rows.
+- 53 new rows have Low substrate confidence.
+- Some rows are algorithms more than spreading processes (PM-405, PM-494,
+  PM-495, PM-496, PM-526, PM-560). They are kept.
+- The Reclassified tab still sends "Belief Propagation" (#145) to the
+  inference layer, while PM-289 is a registry row (older than this
+  expansion).
+
+### 25.3 Source access for the new rows
+
+Open-access status of the 256 new DOIs was looked up through the OpenAlex
+connector on 2026-12-17 and added to `source_access.json`. All 256 were
+found; 126 list an open copy and 130 do not. The connector gives open or
+not and a link, but not the open-access type or version, so those fields
+are empty for the new rows.

@@ -6,7 +6,7 @@ events on complex networks.
 
 One idea runs through it. A model is a small declarative **spec** (a
 dynamic), run on a **substrate** (a network, or none), by one of 13 generic
-**engines**. The catalogue of 323 models comes from the registry workbook that
+**engines**. The catalogue of 579 models comes from the registry workbook that
 ships with the package; a model is implemented only from a source paper that
 was actually read, and counts as verified only when its tests against known
 results pass.
@@ -17,7 +17,7 @@ results pass.
   network, run and compare experiments, follow a guided walkthrough.
 - [Implemented models](models.md): what each one does, its parameters and
   where every default comes from, its source and its verification tests.
-- [Status of all 323 models](STATUS.md): verified, blocked, or not started
+- [Status of all 579 models](STATUS.md): verified, blocked, or not started
   and why.
 - [Rare and extreme outcomes](extremes.md): heavy tails, return levels, early
   warning, basin stability, rare-event simulation.
