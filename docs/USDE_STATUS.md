@@ -132,8 +132,8 @@ Failures are listed there with the rest.
   No degree-corrected SBM; the nested SBM (graph-tool) is an interface only.
 * D16 compares only the seven WP-S2 generators: a graph from any other process is matched
   to the closest of them, or to none. The binomial acceptance count treats correlated
-  patterns as independent, so the true generator is sometimes rejected (2 of 30 in the
-  first benchmark run). Moving 5 % of edges breaks the random-regular and power-law
+  patterns as independent, so the true generator is sometimes rejected (2 of 30 noise-free
+  cases in the benchmark). Moving 5 % of edges breaks the random-regular and power-law
   fits (a regular graph is no longer regular), and those cases end with no generator
   accepted. A run at 500 nodes takes 1–20 minutes, mostly fingerprinting ensemble members
   and the SBM fit on heavy-tailed graphs.
@@ -159,10 +159,13 @@ Failures are listed there with the rest.
 | WP8 (empirical) and WP9 (docs) | 292 passed, 2 skipped (`pysr`) (`--collect-only`: 294 tests) | 886 passed, 487 deselected |
 | WP-S1 (structure fingerprint) | 340 passed, 2 skipped (`pysr`); `-m slow` fingerprint tests: 2 passed (1e5 edges under 300 s) | 886 passed, 487 deselected |
 | WP-S2 (generator fitting) | 381 passed, 2 skipped (`pysr`), slow deselected; the 24 n = 1000 recovery tests ran in the full suite | 886 passed, 487 deselected |
+| WP-S3 (D16 structure model selection) | 404 passed, 2 skipped (`pysr`), slow deselected; `-m slow` D16 tests: 6 passed | 886 passed, 487 deselected |
 
 WP-S1 full suite, at commit 19b01d3 (`uv run pytest`, slow tests included, OpenBLAS one thread): **3814 passed, 2 skipped (PySR), 0 failed** in 1 h 38 min.
 
 WP-S2 full suite, at commit cc5d704 (`uv run pytest`, slow tests included, OpenBLAS one thread): **3885 passed, 2 skipped (PySR), 0 failed** in 1 h 52 min.
+
+WP-S3 full suite, at commit 6b2b2ad (`uv run pytest`, slow tests included, OpenBLAS one thread): **3914 passed, 3 skipped, 0 failed** in 1 h 43 min. The skips are the 2 PySR tests and the D16 benchmark-gate test (marker `structure_gate`, opt-in). The gate itself was checked by `usde bench --structure` at the same commit: 28 of 30.
 
 Full suite, run once at commit 952cabe (`pytest tests`, OpenBLAS one thread): **3766 passed, 2 skipped, 0 failed** in 1 h 49 min; the 2 skips are the PySR tests (`-m pysr`). `main` (35c52b4) collects 3474 tests, this branch 3768.
 
