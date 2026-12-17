@@ -3775,6 +3775,113 @@ class GroupSplittingRule(_Frozen):
     migration: str
     initial_cooperators: str
 
+
+# ------------------------------------------ E1 rule: herding clusters (batch B02)
+class CoherentNoiseRule(_Frozen):
+    kind: Literal["coherent-noise"] = "coherent-noise"
+    agents_param: str
+    renewal_param: str
+    stress_param: str
+    types_param: str
+    stress: Literal["exponential", "gaussian"] = "exponential"
+
+
+class SpinMarketRule(_Frozen):
+    kind: Literal["spin-market"] = "spin-market"
+    coupling_param: str
+    global_param: str
+    temperature_param: str
+    strategy: Literal["tracked", "instant"] = "tracked"
+
+
+class BackgammonRule(_Frozen):
+    kind: Literal["backgammon"] = "backgammon"
+    particles_param: str
+    temperature_param: str
+    start: Literal["random", "ground"] = "random"
+
+
+class DependencyAgeingRule(_Frozen):
+    kind: Literal["dependency-ageing"] = "dependency-ageing"
+    nodes_param: str
+    failure_param: str
+    repair_param: str
+    damage_param: str
+    death_param: str
+    growth: Literal["neutral", "preferential"] = "neutral"
+
+
+class OperatorSpreadingRule(_Frozen):
+    kind: Literal["operator-spreading"] = "operator-spreading"
+    dimension_param: str
+    size_param: str
+    dims: Literal[1, 2] = 1
+
+
+class TriadicPercolationRule(_Frozen):
+    kind: Literal["triadic-percolation"] = "triadic-percolation"
+    positive_param: str
+    negative_param: str
+    retain_param: str
+    initial_param: str
+
+
+class SchumpeterRule(_Frozen):
+    kind: Literal["schumpeter"] = "schumpeter"
+    goods_param: str
+    production_param: str
+    destruction_param: str
+    innovation_param: str
+    initial_param: str
+
+
+class DragonKingRule(_Frozen):
+    """Self-organized dragon kings (Lin et al. 2018; engine E1, static
+    network).  Nodes are weak or strong; at each time step a random node is
+    picked: a strong one degrades to weak, a weak one fails and starts a
+    cascade (weak nodes fail when one neighbour has failed; in the
+    ``complex`` contagion strong nodes fail when two have, in the
+    ``inoculation`` model never).  All failed nodes are repaired and each
+    failed weak node becomes strong with probability ``reinforce_param``."""
+
+    kind: Literal["dragon-king"] = "dragon-king"
+    reinforce_param: str
+    contagion: Literal["complex", "inoculation"] = "complex"
+
+
+class VegetationFacilitationRule(_Frozen):
+    """Stochastic cellular automaton of arid vegetation (Kéfi et al. 2007;
+    engine E1, static network).  Cells are vegetated (+), empty (0) or
+    degraded (-).  Rates: colonisation of a 0-cell
+    (delta rho+ + (1 - delta) q+|0)(b - c rho+), death m, degradation d,
+    regeneration of a degraded cell r + f q+|-; asynchronous updates."""
+
+    kind: Literal["vegetation-facilitation"] = "vegetation-facilitation"
+    mortality_param: str
+    establishment_param: str
+    global_param: str
+    competition_param: str
+    degradation_param: str
+    regeneration_param: str
+    facilitation_param: str
+    initial_param: str
+    degraded_param: str
+
+
+class HerdingClusterRule(_Frozen):
+    """Agents that join information clusters by random links and trade as a
+    whole cluster, after which the cluster breaks up (engine E1; no given
+    network).  ``agents_param`` N agents; at every iteration a random agent
+    places an order with probability ``activation_param`` (a), taking its
+    cluster along, or otherwise links to another random agent; the price
+    moves by exp(order / ``liquidity_param``).
+    """
+
+    kind: Literal["herding-clusters"] = "herding-clusters"
+    agents_param: str
+    activation_param: str
+    liquidity_param: str
+
 AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProcessRule
            | BranchingRule | LoadRule | StructuralRule
            | TemporalOdeRule | GroupUpdateRule | AgentRule | AssignmentRule | NetworkSolveRule
@@ -3835,7 +3942,17 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | SecondOrderWalkRule | ElephantWalkRule
            | LimitedImitationRule | TriadBalanceRule
            | TargetGossipRule | SynergyRule | FalseEnforcementRule
-           | GroupSplittingRule)
+           | GroupSplittingRule
+           | HerdingClusterRule
+           | CoherentNoiseRule
+           | SpinMarketRule
+           | BackgammonRule
+           | DependencyAgeingRule
+           | OperatorSpreadingRule
+           | TriadicPercolationRule
+           | SchumpeterRule
+           | DragonKingRule
+           | VegetationFacilitationRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 

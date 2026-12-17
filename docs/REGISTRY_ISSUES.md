@@ -16120,3 +16120,257 @@ the others.
   the group-level Moran limit and the analytic conditions instead.
 - The registry lists this as a static-graph model; it has no network and
   runs on the 'none' substrate.
+
+## 27. Batch B02: engine E1 models PM-339 to PM-579
+
+Batch B02 holds the twenty-five new rows of the second build wave on engine
+E1. Ten sources could be read and their models are built; section 27.A
+lists the others.
+
+### 27.A Sources that could not be read
+
+Ekue chose, for batch B01, to record models with unreadable sources as
+blocked rather than build them from other texts; the same rule is applied
+here. Fetched on 2026-12-17 without sign-in. Nothing was implemented for
+these fifteen models; each reason is in `unde.models.catalogue_b02`.
+
+| ID | Model | Source (DOI) | What happened |
+|---|---|---|---|
+| PM-341 | Driven lattice gas (Katz-Lebowitz-Spohn) | 10.1007/BF01018556 | no text without sign-in; no open copy |
+| PM-345 | Life-like cellular automata | 10.1038/scientificamerican1070-120 | no text without sign-in; no open copy |
+| PM-360 | Infectious defaults | 10.1080/713665832 | no text without sign-in; no open copy |
+| PM-381 | Hierarchical gravity diffusion | 10.1017/S0047404500004358 | no text without sign-in; no open copy |
+| PM-408 | Probabilistic Boolean network | 10.1093/bioinformatics/18.2.261 | listed open, but a browser-check page came back |
+| PM-412 | Cellular Potts model | 10.1103/PhysRevLett.69.2013 | no text without sign-in; no open copy |
+| PM-424 | Search model of money | 10.1086/261634 | no text without sign-in; no open copy |
+| PM-439 | Incidence function metapopulation | 10.2307/5591 | no text without sign-in; no open copy |
+| PM-443 | Firing squad synchronization | 10.1016/0304-3975(87)90124-1 | listed open, but an HTML page came back |
+| PM-458 | Nucleosome modification spreading | 10.1016/j.cell.2007.02.053 | listed open, but a browser-check page came back |
+| PM-470 | Three-phase traffic model | 10.1088/0305-4470/35/3/102 | no text without sign-in; no open copy |
+| PM-488 | Lattice-gas automaton | 10.1103/PhysRevLett.56.1505 | listed open, but a browser-check page came back |
+| PM-553 | Edgeworth price cycle | 10.2307/1911701 | no text without sign-in; no open copy |
+| PM-570 | Sole-Manrubia extinction model | 10.1103/PhysRevE.54.R42 | no text without sign-in; no open copy |
+| PM-578 | Lottery model (storage effect) | 10.1086/283778 | no text without sign-in; no open copy |
+
+### 27.B.1 PM-339 Coalescence-fragmentation herding
+
+- Read from the authors' arXiv version (cond-mat/9908069v4).
+- There is no given network: the links are made and removed by the model
+  itself, so it runs on the 'none' substrate.
+- The source's "average connectivity" is read as the mean degree 2L/N; its
+  critical value c* = 1 is the random-graph percolation point. A new link
+  may join two agents that are already linked; it then adds a link but no
+  member.
+- The source gives no value of the liquidity lambda; lambda = N is a chosen
+  default (an order by every agent moves the log price by 1).
+- Reproduced: the mean connectivity at a = 0.01 is about 0.76 against the
+  source's 0.78 (Fig. 1), and at a = 0.1 the tail of the order sizes falls
+  with slope about -1.65 on a log-log histogram, near the source's 1.5
+  (Fig. 2). The exact two-agent chain is tested too.
+
+### 27.B.2 PM-379 Coherent-noise model
+
+- Read from the authors' arXiv version (cond-mat/9606066v1).
+- The source computes N = infinity directly; here N is finite (default
+  10^4, chosen). There is no network: the registry's other substrates do
+  not apply, and the lattice version that also removes neighbours is only
+  mentioned in the source and is not built.
+- "Gaussian" stresses are read as the density proportional to
+  exp(-(eta/sigma)^2) on eta >= 0 (variant 'gaussian'). For the M-stress
+  version of Sec. IV the source does not say how the M stresses are drawn;
+  here M independent levels are drawn at every step. The fraction f is
+  rounded to a whole number of agents.
+- The source's Eq. (5) balances the two steps as if they happened at once.
+  Taken in the order the steps are done, the exact time-averaged density is
+  (S + f(1 - e)) / (f + e - f e) with e = exp(-x/sigma); the tests check the
+  simulated density against it (within 5%) and its gap from Eq. (5).
+- Reproduced: with f = 10^-3 and sigma = 1/20 the avalanche exponent is
+  about 1.85 (source 1.9 +- 0.1) and 2.17 for Gaussian stresses (source
+  2.2 +- 0.1).
+- Not reproduced: the source says the exponent grows towards 3 as M grows.
+  Here the fitted slope depends on the size range: over the same range as
+  M = 1 it is shallower for M = 4 (about 1.4), and only at larger sizes is
+  it steeper (about 2.4 against 2.2). The test checks the exact
+  independent-stress law instead.
+
+### 27.B.3 PM-451 Spin model of markets
+
+- Read from the author's arXiv version (cond-mat/0105224v2). The main rule
+  tracks the strategy spins (Eqs. 2 and 3); the variant 'instant' is
+  Eq. (4). The text layer of the PDF drops the bars of |M| in Eq. (4); they
+  are visible on the page, and with them Eq. (4) and the tracked rule give
+  the same dynamics (tested).
+- The source uses a 32 x 32 square lattice; any network without link
+  weights can be given. Starting spins and strategies are not stated; here
+  both are random.
+- The return ln M(t) - ln M(t-1) is taken of |M|, since M can be negative,
+  and set to 0 when M is 0 at either end.
+- Reproduced: the Ising limit (alpha = 0, Onsager's magnetisation at
+  T = 1.5), fat-tailed returns with clustered volatility at the source's
+  parameters (Figs. 2 to 4), and more chartists in volatile phases
+  (Fig. 5). The power-law slope of Fig. 3 is not given as a number in the
+  source and is not tested.
+
+### 27.B.4 PM-473 Backgammon model
+
+- Read from the author's arXiv version (cond-mat/9504081v2).
+- There is no network: the boxes are not arranged in space (the source
+  calls it a mean-field model), so it runs on the 'none' substrate.
+- Not stated in the source: how a Metropolis trial picks the new box. Here
+  it is drawn uniformly from all N boxes. A run is at one fixed temperature;
+  the source's anneals (Fig. 1) are not built in. The default T = 0.2 is
+  chosen, near the specific-heat maximum the source reports.
+- Reproduced: the exact static energy of Eq. (8) at T = 0.3 to 5 (within
+  0.005), and the time to reach the ground state at T = 0, whose
+  <log tau> grows with slope about 0.65 in N against the source's 0.67.
+- Not reproduced: Eq. (10) for the energy decay at T = 0. Over the decade
+  from 10^3 to 10^4 sweeps (N = 20000) the measured time grows at about the
+  rate Eq. (10) gives, but it is about 6 times longer than Eq. (10); the
+  equation is an approximation with no fitted prefactor. The aging scaling
+  of Fig. 3 and the Vogel-Fulcher fit of Fig. 2 are not tested.
+
+### 27.B.5 PM-485 Interdependency model of ageing
+
+- Read from the authors' arXiv version (1301.6375v3, titled 'Increased
+  network interdependency leads to aging'), with its supplement.
+- The registry lists a dependency graph as a parameter. In the source every
+  organism grows its own network (step 1), so the model runs on the 'none'
+  substrate and grows a network at the start of each run: uniform choice
+  (main rule, the source's neutral scheme) or choice in proportion to the
+  total degree (variant 'preferential'; the source does not say whether
+  "degree" counts in- and out-links, here both).
+- "Majority" is read as strictly more than half of a part's providers.
+  The run stops at death (vitality at most eta = 1%) instead of when every
+  part is broken.
+- Reproduced: P(1) = 0.50 and <a> = 1.75 for the neutral networks; the
+  first-step decay <a> gamma0; collapse near phi_c = P(1); lifetimes of
+  about 40 to 85 steps at the Fig. 1 parameters; sharper lifetimes for
+  larger N; death even with gamma1 = gamma0.
+- Close but not exact: for the preferential networks P(1) is about 0.64
+  and <a> about 1.83 against the source's 0.6 and 1.80 (tests allow 0.04).
+- Not tested: the fits to mortality data (Fig. 2) and the event-size
+  distribution (Fig. 4c).
+
+### 27.B.6 PM-489 Random-circuit operator spreading
+
+- Read from the authors' arXiv version (1705.08975v2).
+- What is built is the source's classical Markov process for the
+  gate-averaged operator (Secs. II A and III A), which the source shows
+  gives the averaged OTOC exactly; the quantum circuit itself is not
+  simulated. It runs on an open chain (main rule) or square (variant '2d')
+  of side L with no given network, and stops when the operator reaches the
+  edge; the source's system is infinite.
+- In 1D the first layer pairs the origin with its left neighbour; with that
+  order the simulated profile matches the source's exact Eq. (48) at the
+  sites where its sums run to whole numbers, and lies in [-t, t - 1] as the
+  source states. At the other sites the half-integer limits of Eq. (48) are
+  not defined in the text; the profile there follows from the mirror
+  symmetry about x = -1/2.
+- Reproduced: v_B and D of Eqs. (5), (6) and (26) for q = 2 and 3; the
+  interior occupation (q^2 - 1)/q^2; in 2D the light-cone speed of the
+  front along an axis without roughening (Fig. 8, bottom).
+- Partly reproduced: along the diagonal the front roughens with a fitted
+  exponent of about 0.25 between 50 and 400 layers (80 runs), against the
+  source's 0.33 +- 0.03 fitted up to t = 1000. The test only asks for an
+  exponent between 0.1 and 0.42, below the 1D value 1/2.
+- Not built: the Clifford-circuit and entanglement parts (Secs. IV C, V).
+
+### 27.B.7 PM-567 Triadic percolation
+
+- Read from the open-access Nature Communications PDF (the supplement was
+  not read).
+- The regulatory network is drawn in each run, in the uncorrelated Poisson
+  case the source's figures use: each link gets Poisson(c+) positive and
+  Poisson(c-) negative regulators drawn uniformly from all nodes. The
+  source does not say whether a link's own end nodes may regulate it; here
+  they may. A node never regulates one link with both signs.
+- The "giant component" is the largest connected component of the active
+  links. Defaults are from Fig. 3 (c+ = 10, c- = 2.1, p = 0.8) and Fig. 5
+  (p0 = 0.1); the structural network is the one given.
+- Reproduced on a Poisson network with c = 30 (Fig. 4b, c parameters):
+  the fixed point of Eq. (2) at p = 0.85 and 0.95, extinction at p = 0.3,
+  the period-two orbit at p = 0.5 (0.94 and 0.28 against the map's 0.937 and
+  0.282), plain bond percolation when regulation is switched off, and the
+  steady state of Fig. 6 with positive regulators only.
+- Not built: the time-delay models, node percolation, and real-network
+  runs of Fig. 5. Chaos is not tested.
+
+### 27.B.8 PM-571 Schumpeterian creative-destruction model
+
+- Read from the authors' arXiv version (0909.3482v1), whose title differs
+  slightly from the published one ('... a quantifiable minimum model of
+  evolution').
+- Random rule tables as in Sec. 2.6: each of the C(N, 2) pairs of distinct
+  goods is a productive (destructive) pair for a given good with
+  probability r+ / C(N, 2) (r- / C(N, 2)). The source does not say whether
+  a pair may contain the good it acts on; here it may. The spontaneous flip
+  is applied right after the good's rule update.
+- Defaults are the Fig. 4 settings (N = 100, r+ = 10, r- = 15, p = 2e-4,
+  20 starting goods).
+- Reproduced: the three regimes of Fig. 6 (never settling at p = 0.01,
+  plateaus at 1e-4, frozen at 1e-6); the kurtosis of the diversity
+  increments, about 3.7 at p = 0.01 (Table 1: 3.77) and about 13 averaged
+  over 5 runs at 1e-4 (Table 1: 9.63; single runs range from 7 to 21);
+  low and high diversity when destruction or production dominates. With
+  production rules only the run ends in the exact closure of the start.
+- Not built: the variants of Sec. 4 and the active production network
+  analysis of Sec. 5.
+
+### 27.B.9 PM-579 Self-organized dragon kings
+
+- Read from the authors' arXiv version (1705.10831v3, the preprint of the
+  registry's Phys. Rev. E paper), supplement included.
+- The registry lists 'rate of weakening' as a parameter, but the source
+  has none: a strong node degrades only when it is the node picked in a
+  time step, so every node degrades at rate 1/N per time step. Only
+  epsilon is a parameter; the inoculation (IN) model is a variant of the
+  complex-contagion (CC) default.
+- One engine step is N time steps. Defaults: epsilon = 3.2e-4 (Fig. 1);
+  all nodes start weak, as in the source. The control strategy of Fig. 4
+  is not built.
+- Reproduced on random 3-regular graphs of 20 000 nodes (the source uses
+  10^6): IN failures stay in the weak-node cluster that was hit and the
+  reinforcement-degradation balance holds to 1%; the IN weak share is
+  about 0.61 for both epsilon = 1e-3 and 3.2e-4 (Fig. S6), the CC share
+  about 0.52; the CC model has dragon kings (more than 99.9% of nodes)
+  far above the failures between 30% and 99.9%; the small-failure
+  exponents are about -1.14 (IN, source -1.11) and -1.22 at epsilon =
+  1e-3 (CC, source -1.24 at 3.2e-4; at 3.2e-4 the 20 000-node graph gives
+  -1.39).
+- Gap in the source's theory: the birthday-problem estimate of a one-step
+  cascade (Eqs. S4, S5) counts only strong nodes with three weak
+  neighbours as bridges. A strong node with two weak neighbours also fails
+  when both are in the failing cluster; with those counted, N_eff =
+  N (1 - <p>) <k>^2 / (6 q + 2 q2), and Eq. S4 matches the simulated
+  chance in every cluster-size bin (within 0.03 or 10%). With Eq. S5 as
+  printed the chance comes out about 1.6 times too small (the source says
+  theory and simulation match well; its Fig. S8 could not be checked
+  numerically). `dragon_effective_days` takes q2 as an optional argument,
+  0 by default, which gives the printed Eq. S5.
+
+### 27.B.10 PM-377 Arid vegetation with local facilitation
+
+- Read from the authors' copy in the Utrecht repository (all pages with
+  the Methods); the online supplement was not read. Equation symbols were
+  checked on the page image, since the text extract garbles them.
+- The source lists c without defining it; from G(rho+) = epsilon - g rho+
+  and b = beta epsilon it is beta g. The Fig. 3 parameter list gives
+  'r = 0.9' and 'r = 0.0001'; the first is read as f = 0.9.
+- Not stated in the source and chosen here: the grid boundary (any
+  network can be given; the tests use a periodic 100 x 100 grid), the
+  starting state (cover0 vegetated, a share degraded0 of the rest
+  degraded), and the asynchronous scheme (k rounds of N random picks per
+  time unit, each change with probability rate / k).
+- Reproduced: the well-mixed limit (delta = 1, f = 0) settles at the
+  equilibrium of the rate equations derived from the source's rates; the
+  power laws of Fig. 2a and 2d (exponents about 1.85 and 1.76; source
+  1.77 and 1.75); truncation with weaker facilitation (Fig. 2c) and with
+  more grazing (Figs. 2e, f); the switch from power law to truncated power
+  law just before the desert, at b = 0.34 for m = 0.05 (source 0.34) and
+  between b = 0.50 and 0.52 for m = 0.1 (source 0.50).
+- Not reproduced: the bistability of Fig. 3b. The source draws it from a
+  correlation (pair) approximation; in the stochastic simulation with
+  m = 0.1 the vegetation regrows from 2% cover on fully degraded soil at
+  every b where it survives from 90% cover. Also, well above the switch
+  (b above about 0.6 for m = 0.1) a spanning patch forms and the other
+  patches fall off faster than a power law, which Fig. 3 does not show.

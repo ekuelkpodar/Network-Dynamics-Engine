@@ -303,6 +303,45 @@ RULE_ENGINES[("E1", "false-enforcement")] = FalseEnforcementEngine()
 from .e1_multilevel import GroupSplittingEngine  # noqa: E402
 
 RULE_ENGINES[("E1", "group-splitting")] = GroupSplittingEngine()
+from .e1_herding import HerdingClusterEngine  # noqa: E402
+
+RULE_ENGINES[("E1", "herding-clusters")] = HerdingClusterEngine()
+
+from .e1_coherent import CoherentNoiseEngine  # noqa: E402
+
+RULE_ENGINES[("E1", "coherent-noise")] = CoherentNoiseEngine()
+
+from .e1_spinmarket import SpinMarketEngine  # noqa: E402
+
+RULE_ENGINES[("E1", "spin-market")] = SpinMarketEngine()
+
+from .e1_backgammon import BackgammonEngine  # noqa: E402
+
+RULE_ENGINES[("E1", "backgammon")] = BackgammonEngine()
+
+from .e1_ageing import DependencyAgeingEngine  # noqa: E402
+
+RULE_ENGINES[("E1", "dependency-ageing")] = DependencyAgeingEngine()
+
+from .e1_operator import OperatorSpreadingEngine  # noqa: E402
+
+RULE_ENGINES[("E1", "operator-spreading")] = OperatorSpreadingEngine()
+
+from .e1_triadic import TriadicPercolationEngine  # noqa: E402
+
+RULE_ENGINES[("E1", "triadic-percolation")] = TriadicPercolationEngine()
+
+from .e1_schumpeter import SchumpeterEngine  # noqa: E402
+
+RULE_ENGINES[("E1", "schumpeter")] = SchumpeterEngine()
+
+from .e1_dragonking import DragonKingEngine  # noqa: E402
+
+RULE_ENGINES[("E1", "dragon-king")] = DragonKingEngine()
+
+from .e1_vegetation import VegetationEngine  # noqa: E402
+
+RULE_ENGINES[("E1", "vegetation-facilitation")] = VegetationEngine()
 
 
 def engine_for(code: str, rule: object) -> Engine:

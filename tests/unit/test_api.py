@@ -41,8 +41,8 @@ def test_catalogue_lists_all_models_with_states(client: TestClient) -> None:
         by_state[r["state"]] = by_state.get(r["state"], 0) + 1
     assert by_state == meta["state_counts"]
     # Rows PM-001 to PM-323 are all implemented or blocked; the 256 rows added on
-    # 2026-12-17 (PM-324 to PM-579) start out not started.
-    assert by_state["blocked"] == 102
+    # 2026-12-17 (PM-324 to PM-579) start out not started; batch B02 blocked 15 of them.
+    assert by_state["blocked"] == 117
     assert by_state.get("not started", 0) == sum(1 for r in rows if int(r["id"][3:]) > 323
                                                  and r["state"] == "not started")
     assert all(r["state"] != "not started" for r in rows if int(r["id"][3:]) <= 323)

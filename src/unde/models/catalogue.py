@@ -4545,6 +4545,9 @@ BLOCKED.update(BLOCKED_PARTNERS)
 from .catalogue_agents import BLOCKED_AGENTS  # noqa: E402
 
 BLOCKED.update(BLOCKED_AGENTS)
+from .catalogue_b02 import BLOCKED_B02  # noqa: E402
+
+BLOCKED.update(BLOCKED_B02)
 from .catalogue_memorywalk import MEMORYWALK_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *MEMORYWALK_SPECS)
@@ -4569,3 +4572,42 @@ SPECS = (*SPECS, *ENFORCEMENT_SPECS)
 from .catalogue_multilevel import MULTILEVEL_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *MULTILEVEL_SPECS)
+from .catalogue_herding import HERDING_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *HERDING_SPECS)
+
+from .catalogue_coherent import COHERENT_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *COHERENT_SPECS)
+
+from .catalogue_spinmarket import SPIN_MARKET_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *SPIN_MARKET_SPECS)
+
+from .catalogue_backgammon import BACKGAMMON_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *BACKGAMMON_SPECS)
+
+from .catalogue_ageing import AGEING_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *AGEING_SPECS)
+
+from .catalogue_operator import OPERATOR_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *OPERATOR_SPECS)
+
+from .catalogue_triadic import TRIADIC_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *TRIADIC_SPECS)
+
+from .catalogue_schumpeter import SCHUMPETER_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *SCHUMPETER_SPECS)
+
+from .catalogue_dragonking import DRAGON_KING_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *DRAGON_KING_SPECS)
+
+from .catalogue_vegetation import VEGETATION_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *VEGETATION_SPECS)
