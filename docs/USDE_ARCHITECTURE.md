@@ -26,7 +26,9 @@ src/usde/
                     generators.py, sbm.py, ensemble.py (generator fits, bootstrap and
                     ensembles, WP-S2, D-22); selection.py (acceptance and parsimony),
                     abc_rf.py (ABC random-forest second opinion), graph_tool_nsbm.py
-                    (optional nested SBM) (WP-S3, D-23)
+                    (optional nested SBM) (WP-S3, D-23); growth.py (growth processes),
+                    growth_gp.py (genetic programming of growth rules), growth_select.py
+                    (behavioural equivalence, known forms, pattern check) (WP-S5, D-25)
   reference/        reference systems with exact properties (systems.py) and
                     UNDE-backed trajectories (unde_systems.py)
   synthetic/        synthetic datasets with hidden manifests (generator.py)
@@ -42,7 +44,8 @@ src/usde/
                     delay embedding)
     network/        D14 network dynamics (dynamics.py), D15 reconstruction
                     (reconstruction.py), shared code (common.py), ND2 interface (nd2.py)
-    structure/      D16 structure model selection (engine.py)
+    structure/      D16 structure model selection (engine.py) and growth-rule discovery
+                    (growth_engine.py, task growth-rule-discovery)
   inference/
     compatibility.py  D21: which UNDE models the data could be compared with
     calibration/    D22: model adapters, fitting, profiles and identifiability, engine
@@ -60,7 +63,7 @@ src/usde/
   api.py            FastAPI router mounted at /api/usde
   cli.py            the `usde` command
   benchmarks/       recovery benchmarks with known answers (symbolic, dynamics, network,
-                    structure fingerprint, generators, D16, D24 coverage)
+                    structure fingerprint, generators, D16, D24 coverage, growth rules)
 ```
 
 ## Data flow

@@ -241,6 +241,33 @@ which builds one graph and prints its patterns). Run it with
 run takes about 1–6 minutes; the ABC reference table is cached under the data root and
 reused. The benchmark is in [BENCHMARKS_DISCOVERY.md](BENCHMARKS_DISCOVERY.md).
 
+## Growth-rule discovery (D16 task `growth-rule-discovery`, WP-S5)
+
+D16's second task (USDE decision D-25) asks which *growth rule* could have produced an
+observed network. A rule is a weight w written as an expression tree. Two processes use it:
+
+* `growth`: nodes arrive one by one, as in igraph's Barabási–Albert generator, and each
+  adds m edges to existing nodes chosen with probability ∝ w(`deg`, `age`, `dist`);
+* `edge`: a fixed set of n nodes; each step joins a uniformly chosen node a to a node b
+  chosen with probability ∝ w(`deg_a`, `deg_b`, `dist`) (the form of Menezes & Roth 2014).
+
+For each process a seeded genetic program searches for w. Its fitness is the mean
+earth-mover distance between simulated and observed distributions of degree, clustering,
+distance and neighbour degree. The best rule of each process is then described by how it
+behaves: is it equivalent to a constant, to linear preferential attachment (deg + a), or
+to deg^α? It is also checked against the full fingerprint by the D16 pattern rule. The
+recommendation is the accepted rule with the fewest nodes within 5 % of the best distance.
+
+The best rules become `growth-rule` candidate models, which can be stored
+(`usde candidates add EXPERIMENT --candidate growth`) and simulated
+(`usde candidates simulate ID --seed 3`). Run it with `usde discover growth ID --jobs 4`,
+or as a job with task `growth-rule-discovery` and engine `D16`. The benchmark is in
+[BENCHMARKS_DISCOVERY.md](BENCHMARKS_DISCOVERY.md).
+
+A static graph does not show the order in which its nodes and edges arrived, so the two
+processes are hypotheses, and rules that differ only in how they use arrival order can fit
+equally well (for example `age`-based and degree-based attachment).
+
 ## Evidence statuses
 
 - D14: candidate models and equations have `evidence_status = "candidate"` (as D11 and

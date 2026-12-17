@@ -42,7 +42,7 @@ _ROWS: list[tuple[str, str, str, list[DataKind], str]] = [
     ("D13", "ODE and PDE discovery", "dynamics", _TS, "Governing equations of ordinary and partial differential systems."),
     ("D14", "Network dynamics discovery", "networks", _NTS, "Known network, unknown dynamics: f and g in dx_i/dt = f(x_i) + sum_j A_ij g(x_i, x_j)."),
     ("D15", "Network reconstruction", "networks", _TS, "Known dynamics, unknown network: infer links from node time series."),
-    ("D16", "Community and structure inference", "networks", _N, "Which graph generator could have produced a network; block structure."),
+    ("D16", "Community and structure inference", "networks", _N, "Which graph generator or growth rule could have produced a network; block structure."),
     ("D17", "Temporal network inference", "networks", _NTS, "Time-varying links."),
     ("D18", "Higher-order interaction inference", "networks", _NTS, "Interactions among groups of more than two nodes."),
     ("D19", "Source localisation", "networks", _NTS, "Where and when a spreading process started."),
@@ -83,7 +83,9 @@ _STATUS: dict[str, tuple[EngineStatus, str]] = {
                            "(several runs) and Kuramoto (Erdos-Renyi)."),
     "D16": ("implemented", "structure model selection over seven fitted generators: pattern-oriented acceptance, "
                            "parsimony and an ABC random-forest second opinion; tested on six undirected generators "
-                           "at n = 500; graph-tool nested SBM is an interface only (unavailable)."),
+                           "at n = 500; graph-tool nested SBM is an interface only (unavailable); growth-rule GP "
+                           "(task growth-rule-discovery) recovered a constant rule on 5 of 5 ER graphs but linear "
+                           "preferential attachment on only 3 of 5 BA graphs: its gate failed."),
     "D21": ("implemented", "four written rules over registry rows, ModelSpecs and the data profile; tested."),
     "D22": ("implemented", "deterministic and stochastic calibration tested on synthetic epidemics (known network, "
                            "mean-field, early-epidemic identifiability)."),

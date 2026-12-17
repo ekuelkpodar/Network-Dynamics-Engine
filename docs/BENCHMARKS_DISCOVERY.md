@@ -709,3 +709,51 @@ D22 profile-likelihood 95 % intervals (mean of 20 realisations, not gated) on 10
 Run time: reference_table 36 s, abc_rejection 2 s, abc_smc 6014 s, d22 197 s, npe 63 s.
 
 **Gate: failed.**
+
+## Growth-rule discovery (WP-S5, D16)
+
+This section was generated separately, by `usde bench --growth --no-symbolic --jobs 4` on 2026-12-17 (git commit `a765c27`, Python 3.13.18, Linux-6.18.44-fc-v2771-x86_64-with-glibc2.39). Every number below comes from that run; nothing is typed by hand.
+
+**Note on the verdict.** The scoring code counts a BA graph as passing only when linear preferential attachment is the *closest* of the three known forms. That is stricter than the criterion as written above (any w = deg + a within 0.05). Seeds 3 and 4 are within 0.047 and 0.038 of plain deg, but closer still to deg^0.9. The same numbers read differently by criterion:
+* as scored: BA 3 of 5 (gate failed);
+* as written: BA 5 of 5;
+* by the plan's original "w proportional to deg" (at most 0.05 from plain deg): BA 4 of 5.
+
+The verdict recorded is the one the code produced (USDE decision D-25).
+
+Graphs of 500 nodes from UNDE's Barabási–Albert generator (m = 3; igraph's Barabasi, whose
+attachment weight is deg + 1) and Erdős–Rényi generator with the same expected edge count
+(mean degree 5.976), seeds 0-4, are given to D16's growth-rule discovery with its default
+options (both processes; GP population 150, at most 30 generations; 2 simulations per rule;
+30 graphs per pattern check). The recommended process and the behaviour of its rule are
+compared with the generator that made the graph.
+
+* **BA passes** when the recommended rule is of the growth (node-arrival) process and
+  behaves like linear preferential attachment, w = deg + a with a in [0, 2] (mean total
+  variation of the choice probabilities at most 0.05); this covers w proportional to deg
+  (a = 0) and igraph's deg + 1. The distance to w = deg itself is reported.
+* **ER passes** when the recommended rule is of the edge (fixed node set) process and
+  behaves like a constant.
+* **Gate (fixed before the run, USDE decision D-25): at least 4 of 5 BA graphs and at least
+  4 of 5 ER graphs pass.**
+* Not gated, for information: one Watts–Strogatz graph (k = 6, p = 0.1) and one two-block
+  SBM (p_in = 0.04, p_out = 0.004), which neither process was built for.
+
+| graph | seed | recommended | growth rule | its form | edge rule | its form | TV to deg (growth) | TV to constant (edge) | accepted | pass | warnings | seconds |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| BA | 0 | growth | `1.5446 + deg` | w = deg + 1.5 | `log(deg_b + deg_a) + deg_b` | none | 0.052 | 0.406 | growth | **pass** |  | 119 |
+| BA | 1 | growth | `0.483 + deg + log(deg)` | w = deg + 1 | `0.4583 + deg_b + deg_a + deg_b - 0.5049/(deg_b + deg_a)` | none | 0.042 | 0.327 | growth | **pass** |  | 259 |
+| BA | 2 | growth | `age + 1.1208 + deg` | w = deg + 1.3 | `deg_b + deg_a - deg_a*deg_b*(deg_a - 6.6335) - deg_b*(deg_a - 6.2767 - exp(1.3669))` | none | 0.045 | 0.449 | growth | **pass** |  | 208 |
+| BA | 3 | growth | `log(deg + 0.7355)*log(exp(log(deg)))` | w = deg^0.9 | `deg_b + deg_b + deg_b**0.908` | w = deg_b + 0 | 0.047 | 0.490 | growth | fail | not-converged | 211 |
+| BA | 4 | growth | `deg + 0.18 + exp(age*age)` | w = deg^0.9 | `deg_b + deg_a*0.074*log(dist) + deg_a*0.0247*abs(deg_a)` | none | 0.038 | 0.379 | growth | fail |  | 241 |
+| ER | 0 | edge | `0.6285 - 0.1702 - log(age)` | none | `1.2437**(((0.8635**dist)**(1.2437**0.6972))**dist)` | w = 1 | 0.370 | 0.005 | edge | **pass** | not-converged | 235 |
+| ER | 1 | edge | `dist/(age + 0.139)` | none | `(deg_a + dist)*(1.665 + 1.266) - dist` | w = 1 | 0.373 | 0.022 | edge | **pass** |  | 106 |
+| ER | 2 | edge | `log(dist) + log(0.2979/age)` | none | `-0.0091` | w = 1 | 0.414 | 0.000 | edge | **pass** | disconnected, rule-not-unique | 190 |
+| ER | 3 | edge | `exp(exp(dist)/age**age)` | none | `(dist/0.9368 + deg_a - 1.054)/1.7431 + deg_a - 1.756` | w = 1 | 0.930 | 0.023 | edge | **pass** | disconnected, not-converged | 183 |
+| ER | 4 | edge | `(dist + dist**0.327)/0.817 - (deg*age)**age` | none | `0.017/dist*(1.319 + dist)` | w = 1 | 0.347 | 0.014 | edge | **pass** |  | 245 |
+| WS | 0 | none | `(0.7714**deg/age + (dist + dist)*age)/((log(dist) + deg)*age)` | none | `(0.5376/dist)**(exp(1.0511) + deg_b)` | none | 0.781 | 0.682 | none | — | no-rule-accepted, not-converged, rule-not-unique | 431 |
+| SBM | 0 | none | `0.0501/(log(0.902) + age/0.7758)` | none | `0.1439/(0.157 + dist + dist)` | none | 0.567 | 0.069 | none | — | no-rule-accepted | 939 |
+
+BA: 3 of 5 pass; ER: 5 of 5 pass (gate: at least 4 of 5 each).
+
+**Gate: failed.**

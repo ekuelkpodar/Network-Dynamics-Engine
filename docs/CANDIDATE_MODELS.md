@@ -12,10 +12,12 @@ candidate carries the label **candidate (not a verified UNDE model)**, and its
 | field | meaning |
 |---|---|
 | `id` | `cand-` followed by 12 hex digits |
-| `kind` | `algebraic` (target = f(inputs)), `ode` (one right-hand side per state) or `network-ode` (node term f and coupling term g per state) |
+| `kind` | `algebraic` (target = f(inputs)), `ode` (one right-hand side per state), `network-ode` (node term f and coupling term g per state), `graph-generator` (a fitted generator spec, from D16) or `growth-rule` (a growth process and its weight tree, from D16's growth-rule discovery) |
 | `states`, `inputs` | names; for `algebraic` the single target and its inputs |
 | `equations` | expression trees (`algebraic`, `ode`) |
 | `node_terms`, `coupling_terms` | expression trees (`network-ode`): dx_i/dt = f(x_i) + Σ_j w_ij g(x_i, x_j); g sees `x_i` and `x_j` |
+| `generator_spec` | `graph-generator`: `{generator, args, seed}` |
+| `growth_rule` | `growth-rule`: `{process, n, m` or `n_edges, weight` (a tree over the process's variables)`, variables}` |
 | `parameters` | name, value (a number, or one value per node), interval, unit |
 | `source_experiment`, `source_candidate` | where it came from |
 | `evidence_status`, `label` | fixed: `candidate`, "candidate (not a verified UNDE model)" |

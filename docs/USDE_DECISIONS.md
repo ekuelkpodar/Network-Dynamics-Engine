@@ -594,3 +594,112 @@ added to UNDE. D23 (Bayes with a likelihood) stays `proposed`. Choices:
 * Reason: rejection and NPE amortise one reference table over many datasets, which makes a
   100-dataset coverage check feasible; SBC tests the claim that the intervals mean what
   they say, which is the thing a posterior adds over D22.
+
+## D-25 Growth-rule discovery by genetic programming (WP-S5, capability D16)
+
+`usde.discovery.structure.growth_engine.GrowthRuleEngine` answers D16's question with
+rules instead of fixed generators: which *growth rule* could have produced an observed
+network (after Menezes & Roth 2014, *Symbolic regression of generative network models*).
+D16's engine dispatches on the task: `structure-selection` as before, and the new
+`growth-rule-discovery`. The catalogue's D01–D40 rows are a fixed list, so no new row was
+added. Every rule is a candidate (`evidence_status = "candidate"`), stored as a
+`growth-rule` candidate model; nothing is added to UNDE. Choices:
+
+* **A rule is an expression tree** w ≥ 0 over named variables (`usde.expressions`),
+  evaluated with the safe evaluator. Negative, NaN and infinite weights count as 0. Weights
+  that overflow are rescaled. If every allowed weight is 0, the choice is uniform, as in
+  the paper. No self-loops or multi-edges are created.
+* **Two processes** (`usde.structure.growth`), where the plan of the paper has one:
+  * `growth` (node arrival), built like `igraph.Graph.Barabasi`, which UNDE's BA
+    generator calls: node 0 starts alone, and node k adds min(k, m) edges. Variables:
+    `deg`, `age` (arrival rank, the oldest = 1) and `dist` (from the arriving node, capped
+    at 6, computed only when the rule uses it). The edge count is exactly
+    m(n − m) + m(m − 1)/2, as BA's.
+  * `edge` (fixed node set, the paper's form): n isolated nodes; each step joins a uniform
+    origin a to a partner b chosen ∝ w(`deg_a`, `deg_b`, `dist`). w = 1 is exactly
+    G(n, M).
+  * Why two: a static graph has no arrival order. BA cannot come from the edge process
+    (it has no minimum degree m), and ER cannot come from the growth process (it has nodes
+    of degree below m). With the edge process alone, the BA half of the gate could not be
+    met by w ∝ deg.
+* **Fitness** (`usde.structure.growth_gp`): the mean, over four distributions and two
+  common-seed simulations, of the earth-mover distance between simulated and observed
+  distributions of degree, local clustering, shortest-path distance (50 seeded sources)
+  and neighbour degree (relative to the mean degree). The full fingerprint costs about a
+  second per graph, too slow for the inner loop.
+  * The plan normalised each distance by the distance of an Erdős–Rényi graph with the
+    same n and M, as in the paper. That reference is near zero when the observed graph is
+    itself Erdős–Rényi. Before any gate run, each distance is therefore divided instead by
+    the observed distribution's standard deviation (at least 0.001).
+* **GP**: population 150 (ramped half-and-half over depths 0–5); trees of depth at most
+  5 and at most 25 nodes; operators add, sub, mul, div, pow, exp, log, abs; constants in
+  [0, 2].
+  * Variation: tournament of 5 (ties broken by size), subtree crossover 0.7, subtree
+    mutation 0.2, constant mutation 0.1, elitism 2.
+  * Stopping: at most 30 generations, or 8 without improvement.
+  * Fitness is cached by canonical form with constant values. Evaluations can run in
+    spawned workers (`jobs`), with the result unchanged. Seed streams 707 (variation),
+    708 (simulation seeds) and 709 (probe states).
+  * Choice per process: the fewest nodes among the rules within 2 % of the best fitness
+    (the paper's bloat control).
+* **Behavioural equivalence** (`usde.structure.growth_select`). Rules are compared by
+  what they do, not by their text: the mean total variation of their normalised choice
+  probabilities, over 3 × 60 choice states recorded while simulating the rule described,
+  at most 0.05. Known forms:
+  * `constant`;
+  * linear preferential attachment w = deg + a, a in [0, 2];
+  * power w = deg^α, α in [0.1, 3].
+
+  On these states, w = deg and w = deg + 1 differ by 0.039, and w = deg and a constant by
+  about 0.27.
+* **Pattern check and recommendation.** The best rule of each process is simulated 30
+  times and judged by the WP-S3 acceptance rule (D-23). The recommendation is the
+  accepted rule with the fewest nodes within 5 % of the best fingerprint distance.
+  Warnings:
+  * `no-rule-accepted`;
+  * `rule-not-unique` (a rule within 2 % fitness that behaves differently);
+  * `not-converged`;
+  * `disconnected`;
+  * `weights-ignored`.
+
+  Directed graphs, graphs under 50 nodes and graphs over 5,000 nodes are refused.
+* **`growth-rule` candidates.** `CandidateModel.growth_rule` holds
+  `{process, n, m | n_edges, weight, variables}`. It is validated by `rule_from_spec`
+  (known process, variables of that process, tree limits, sizes). It is simulated by
+  `usde candidates simulate` and `POST /api/usde/candidates/{id}/simulate`.
+  * D21 no longer lists `graph-generator` or `growth-rule` candidates as compatible with
+    a time series: they fail R1. Before this change a stored D16 generator candidate
+    passed R1 and R2 like an ODE candidate (a bug found while adding the kind).
+* **Gate** (`usde bench --growth`): BA(500, 3) and ER with the same expected edge count
+  (mean degree 5.976), seeds 0–4. A BA graph passes when the growth process is
+  recommended and its rule is linear preferential attachment. An ER graph passes when the
+  edge process is recommended and its rule is constant. The gate needs at least 4 of 5 for
+  each. A Watts–Strogatz and an SBM graph are reported, not gated.
+  * The plan said "equivalent to w ∝ deg". igraph's Barabasi, behind UNDE's BA, attaches
+    with weight deg + 1 (zero appeal 1). A rule recovering the true mechanism can
+    therefore sit at the 0.05 boundary from plain deg. A development run on the seed-0 BA
+    graph found w = deg + 1.49, at 0.053 from deg. The BA criterion was then stated as
+    "linear preferential attachment, deg + a with a in [0, 2]", which includes both deg
+    and igraph's deg + 1, and the distance to plain deg is reported beside it. This
+    change was made after that one development run on a gate graph. Later development
+    runs, and the quick benchmark, use graph seed 100.
+  * In the scoring code a BA graph passes only when linear preferential attachment is the
+    *closest* of the three known forms (constant, deg + a, deg^α), which is stricter than
+    the sentence above.
+* **Outcome (commit a765c27, `usde bench --growth --no-symbolic --jobs 4`): gate failed.**
+  * ER: 5 of 5 pass (edge process, constant rule; total variation to a constant 0.000–0.023).
+  * BA: 3 of 5 pass. Seeds 0–2 gave deg + 1.5, deg + 1 and deg + 1.3. Seeds 3 and 4 gave
+    `log(deg + 0.7355)·log(exp(log(deg)))` and `deg + 0.18 + exp(age·age)`. Both are within
+    0.05 of plain deg (0.047 and 0.038) but closer still to deg^0.9, so they were scored
+    as power attachment; seed 3 also stopped while still improving (`not-converged`).
+  * Read against the criterion as written (any deg + a within 0.05), BA would be 5 of 5,
+    and against the plan's "w ∝ deg" 4 of 5 (seed 0 is at 0.052). The verdict recorded is
+    the one the code produced. The search was not re-tuned and the gate was not re-run.
+  * Watts–Strogatz and SBM (information only): `no-rule-accepted` for both.
+  * Every growth-rule result carries the warning `growth-gate-failed`; the opt-in gate test
+    asserts ER and marks BA as an expected failure.
+* Alternatives:
+  * gplearn or PySR: they fit y = f(x) to rows, while this fitness needs a simulation.
+  * Score rules by their text: equal behaviour has many spellings (deg, 2 deg,
+    deg + 0.01).
+  * One process: it cannot express both BA and ER.

@@ -158,7 +158,9 @@ class StructureSelectionEngine:
             limitations=list(LIMITATIONS) + [f"growth-rule-discovery: {x}" for x in growth.LIMITATIONS],
             status_reason="tested on graphs from six undirected generators at n = 500 (docs/BENCHMARKS_DISCOVERY.md, "
                           "structure model selection); growth-rule discovery (task growth-rule-discovery) is "
-                          "benchmarked on BA and ER graphs (docs/BENCHMARKS_DISCOVERY.md, growth rules)")
+                          "benchmarked: a constant rule on 5 of 5 ER graphs, linear preferential attachment on 3 of 5 BA "
+                          "graphs, so its gate (4 of 5 each) failed; results carry warning growth-gate-failed "
+                          "(docs/BENCHMARKS_DISCOVERY.md, growth rules)")
 
     def check_compatibility(self, data: LoadedData, config: DiscoveryConfiguration) -> Compatibility:
         if config.objective.task == "growth-rule-discovery":

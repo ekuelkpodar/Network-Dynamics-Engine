@@ -257,6 +257,11 @@ class GrowthRuleEngine:
             warns.append(DiscoveryWarning(code="no-rule-accepted", severity="serious", message=(
                 "no best rule reproduces the observed patterns within its ensemble bands; the ranking by distance is "
                 "shown for information")))
+        warns.append(DiscoveryWarning(code="growth-gate-failed", message=(
+            "the WP-S5 benchmark gate failed: on five BA graphs (n = 500, m = 3) the recommended rule was "
+            "classified as linear preferential attachment in 3 (gate: 4); the other two were closer to deg^0.9, "
+            "though within 0.05 total variation of w = deg. A constant rule was recovered on 5 of 5 ER graphs "
+            "(usde bench --growth; docs/BENCHMARKS_DISCOVERY.md)")))
         graph_hash = g.fingerprint()
         keep = [r for r in rows if r["accepted"]] or rows
         models = [candidate_model(results[r["process"]], r, graph_hash, seed) for r in keep]
