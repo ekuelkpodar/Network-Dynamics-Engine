@@ -83,7 +83,6 @@ def test_usde_joint_refusals_and_cancellation(diffusion: tuple[Any, set[tuple[st
         with pytest.raises(ValueError, match="cannot run"):
             ENGINE.run(data, _cfg({"trajectory_column": "run", **opts}), RunContext())
     import unde
-
     from usde.ingestion.readers import read
     from usde.schemas import ReaderConfig
 

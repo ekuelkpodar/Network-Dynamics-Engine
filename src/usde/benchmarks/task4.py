@@ -76,6 +76,7 @@ class Row:
 def simulate(system: str, seed: int, noise: float = 0.0) -> tuple[Any, set[tuple[str, str]]]:
     """Node series of one case as loaded data, and the true undirected edges."""
     import pandas as pd
+
     import unde
 
     from ..expressions import parse
@@ -135,7 +136,7 @@ def _case(system: str, seed: int, noise: float) -> Row:
         row.coupling_expr, row.node_term = d.get("coupling_term"), d.get("node_term")
         row.rounds, row.converged = d["rounds"], d["converged"]
         row.warnings = sorted({w.code for w in res.warnings if w.severity != "info"})
-    except Exception as e:  # noqa: BLE001 - a failed case is a row, not a crash
+    except Exception as e:
         row.error = f"{type(e).__name__}: {e}"
     row.seconds = time.perf_counter() - t0
     return row

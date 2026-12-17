@@ -87,6 +87,7 @@ from ..base import RunContext, opt_float, opt_int, opt_list, opt_str
 from ..dynamics import builtin
 from ..dynamics.engine import ABS_TOL, REL_TOL, THRESHOLDS, SystemIdentificationEngine, recommend
 from ..dynamics.library import Term, fourier_term, monomial, polynomial_powers
+from . import gnn_sr
 from .common import (
     DEFAULT_MAX_NODES,
     MAX_NODES_CEILING,
@@ -100,9 +101,9 @@ from .common import (
     prepare,
     select,
 )
+from .joint import LIMITATIONS as JOINT_LIMITATIONS
 from .joint import OPTIONS as JOINT_OPTIONS
 from .joint import TASK as JOINT_TASK
-from .joint import LIMITATIONS as JOINT_LIMITATIONS
 from .joint import JointNetworkDynamicsEngine
 from .nd2 import ND2Adapter
 from .reconstruction import trajectory_option
@@ -114,7 +115,7 @@ ENGINE_ID = "D14"
 TASKS: tuple[str, ...] = ("network", "network-dynamics", "network-and-dynamics")
 DERIVATIVES: tuple[str, ...] = ("savgol", "spline", "fd", "tv")
 NODE_LIBRARIES: tuple[str, ...] = ("constant", "polynomial", "fourier")
-BACKENDS: tuple[str, ...] = ("builtin-stlsq", "nd2")
+BACKENDS: tuple[str, ...] = ("builtin-stlsq", "nd2", "gnn-sr")
 #: warnings
 FEW_NODES = 5
 SAMPLES_PER_TERM = 10
@@ -299,7 +300,8 @@ class NetworkDynamicsEngine:
             summary="Known network, unknown dynamics: sparse candidate node terms f(x_i) and coupling terms "
                     "g(x_i, x_j) shared by all nodes, ranked by forward simulation on the graph.",
             data_kinds=["network", "time-series"],
-            backends=["builtin-stlsq", "nd2 (available)" if ok else f"nd2 (unavailable: {why})"],
+            backends=["builtin-stlsq", "nd2 (available)" if ok else f"nd2 (unavailable: {why})",
+                      "gnn-sr (available)" if gnn_sr.available()[0] else f"gnn-sr (unavailable: {gnn_sr.available()[1]})"],
             options={**OPTIONS, **{k: v for k, v in JOINT_OPTIONS.items() if k not in OPTIONS}},
             limitations=list(LIMITATIONS) + [f"network-and-dynamics: {x}" for x in JOINT_LIMITATIONS],
             status_reason="tested on graph diffusion and Kuramoto on Erdos-Renyi graphs (see "
@@ -326,13 +328,19 @@ class NetworkDynamicsEngine:
             return Compatibility(engine_id=ENGINE_ID, compatible=False, reasons=[*reasons, str(e)])
         if self._graph is None and opts.graph_dataset is None and opts.edges is None:
             reasons.append("D14 needs the known graph: give option graph_dataset (a stored graph dataset) or edges")
-        if "builtin-stlsq" not in opts.backends:
+        if "nd2" in opts.backends and not ({"builtin-stlsq", "gnn-sr"} & set(opts.backends)):
             ok, why = ND2Adapter(opts.nd2_checkpoint).available()
             if not ok:
                 reasons.append(f"backend nd2 is unavailable: {why}")
+        if "gnn-sr" in opts.backends and "builtin-stlsq" not in opts.backends:
+            ok, why = gnn_sr.available()
+            if not ok:
+                reasons.append(f"backend gnn-sr is unavailable: {why}")
         if data.kind in ("time-series", "table"):
             _, states, nodes, r = select(data, config, opts.max_nodes, opts.trajectory_column)
             reasons += r
+            if states and "gnn-sr" in opts.backends and len(states) > 1:
+                reasons.append("backend gnn-sr models one state only")
             if states:
                 try:
                     build_libraries(states, opts)
@@ -433,6 +441,34 @@ class NetworkDynamicsEngine:
 
         # ------------------------------------------------------------ library
         node_terms, coup_terms = build_libraries(states, opts)
+        gnn_details: dict[str, Any] | None = None
+        if "gnn-sr" in opts.backends:
+            ok, why = gnn_sr.available()
+            t_g = time.monotonic()
+            if not ok:
+                runs.append(BackendRun(backend="gnn-sr", status="unavailable", message=why))
+                gnn_details = {"status": "unavailable", "reason": why}
+            else:
+                ctx.report(0.1, "training the graph network (gnn-sr)")
+                gres = gnn_sr.propose(x_tr[:, 0, :], xdot[:, 0, :], graph, states[0], per_node=opts.per_node,
+                                      seed=config.seed, check=ctx.check)
+                gnn_details = {"status": "ok", **gres.as_dict()}
+                for code, msg in gres.warnings:
+                    warnings.append(DiscoveryWarning(code=code, message=f"gnn-sr: {msg}"))
+                proposed: list[Term] = []
+                if gres.proposal is not None and gres.proposal_expr is not None:
+                    pexpr = parse(gres.proposal, variables={f"{states[0]}_i", f"{states[0]}_j"})
+                    if to_infix(pexpr) not in {to_infix(tm.expr) for tm in coup_terms}:
+                        proposed = [Term(gres.proposal, pexpr, "coupling")]
+                    gnn_details["in_library_already"] = not proposed
+                coup_terms = (coup_terms if "builtin-stlsq" in opts.backends else []) + proposed
+                if not coup_terms and gres.proposal is not None:  # gnn-sr alone, proposal already standard
+                    pexpr = parse(gres.proposal, variables={f"{states[0]}_i", f"{states[0]}_j"})
+                    coup_terms = [Term(gres.proposal, pexpr, "coupling")]
+                runs.append(BackendRun(backend="gnn-sr", status="ok", seconds=time.monotonic() - t_g,
+                                       n_candidates=1 if gres.proposal else 0,
+                                       message=f"proposed coupling term {gres.proposal!r}" if gres.proposal
+                                       else "no proposal"))
         terms = node_terms + coup_terms
         theta = self._theta(node_terms, coup_terms, states, x_tr, t_tr, graph)
         if not np.all(np.isfinite(theta)):
@@ -579,6 +615,10 @@ class NetworkDynamicsEngine:
                      "policy": "test block scored once, recommendation only, after ranking"},
             "ranking_metric": "forward-simulation normalised RMSE on the validation block (all nodes)",
         }
+        if gnn_details is not None:
+            rec_coup = rec_terms[states[0]]["coupling"]
+            gnn_details["proposal_selected"] = gnn_details.get("proposal") in rec_coup
+            details["gnn_sr"] = gnn_details
         if opts.per_node and rec.intercepts is not None:
             details["per_node_constants"] = {s: {series.node_ids[i]: float(rec.intercepts[a, i]) for i in range(n)}
                                              for a, s in enumerate(states)}

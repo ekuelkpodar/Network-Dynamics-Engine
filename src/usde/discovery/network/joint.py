@@ -169,11 +169,11 @@ class JointNetworkDynamicsEngine:
         o = _options(config)
         opt = config.options
         s, n = _state(data, config, o["max_nodes"], o["trajectory_column"])
-        common = {k: opt[k] for k in ("derivative", "resample", "trajectory_column") if k in opt}
+        common: dict[str, Any] = {k: opt[k] for k in ("derivative", "resample", "trajectory_column") if k in opt}
         common["max_nodes"] = o["max_nodes"]
-        d15_base = {**common, "target_state": s, "symmetrise": o["symmetrise"],
+        d15_base: dict[str, Any] = {**common, "target_state": s, "symmetrise": o["symmetrise"],
                     "node_intercept": o["per_node"], "threshold": o["threshold"]}
-        d14_base = {**common, "directed": not o["symmetrise"],
+        d14_base: dict[str, Any] = {**common, "directed": not o["symmetrise"],
                     "node_intercepts": "per-node" if o["per_node"] else "shared",
                     **{k: opt[k] for k in ("node_library", "node_degree", "coupling_terms") if k in opt}}
         d14, d15 = NetworkDynamicsEngine(), NetworkReconstructionEngine()
@@ -201,12 +201,12 @@ class JointNetworkDynamicsEngine:
         def edge_set(res: DiscoveryResult) -> list[list[Any]]:
             out = [[e["source"], e["target"], 1.0] for e in res.details["inferred_edges"]]
             if o["symmetrise"]:
-                out = [sorted(e[:2]) + [1.0] for e in out]
+                out = [[*sorted(e[:2]), 1.0] for e in out]
             return sorted(out)
 
         g0 = str(opt.get("initial_coupling", f"{s}_j - {s}_i"))
         f0 = str(opt.get("initial_node_term", s))
-        start = {"coupling_term": g0}
+        start: dict[str, Any] = {"coupling_term": g0}
         if f0 != "none":
             start |= {"node_term": f0, "fit_node_term": True}
         first = recon(start, 0.02)
