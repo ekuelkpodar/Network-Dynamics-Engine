@@ -11,6 +11,7 @@ from typing import Any
 from .spec import (
     ApproximateMajorityRule,
     BroadcastStormRule,
+    ChangRobertsRule,
     ColourRefinementRule,
     DeferredAcceptanceRule,
     DiffusingComputationRule,
@@ -215,6 +216,25 @@ def how(spec: ModelSpec, rule: Any) -> list[str] | None:
             "start forwarding only after a delay of 3 MAX-AGE and stop after 2 MAX-AGE, so loops do not form "
             "while news spreads.",
         ]
+    if isinstance(rule, ChangRobertsRule):
+        n, m = _sym(spec, rule.processes_param), _sym(spec, rule.initiators_param)
+        order = {"random": "in random order", "increasing": "increasing in the direction of travel",
+                 "decreasing": "decreasing in the direction of travel"}[rule.order]
+        steps = [f"{n} processes numbered 1 to {n} ({order}) sit on a one-way ring; a message crosses one "
+                 "link per step.",
+                 f"{m} processes start by sending their own number; a process that receives a message before "
+                 "starting joins in and sends its own number too."]
+        if rule.variant == "lelann":
+            steps.append("Every number is passed all the way round (LeLann's method); the highest is elected "
+                         "when its number comes back.")
+        else:
+            steps.append("A process passes on a number above its own and throws away one below; a process "
+                         "whose own number comes back is the highest and is elected.")
+        if rule.variant == "suppress":
+            steps.append("A process that has already seen a higher number does not send its own.")
+        if rule.variant == "voluntary":
+            steps.append("A process reached before it started stays out and passes every message on.")
+        return steps
     return None
 
 
@@ -309,6 +329,13 @@ def watch(spec: ModelSpec, rule: Any) -> list[str] | None:
             "loop is 1 in any tick where links carrying data form a cycle; it should stay 0.",
             "The scalars report the Root, when the tree was computed and settled, and whether the "
             "forwarding links form a tree over every LAN.",
+        ]
+    if isinstance(rule, ChangRobertsRule):
+        return [
+            "messages in transit: how many numbers are still travelling; it falls as lower numbers are "
+            "thrown away, and reaches zero after the election.",
+            "The scalar passes counts every send; for a random ring it is about n times the n-th harmonic "
+            "number.",
         ]
     return None
 

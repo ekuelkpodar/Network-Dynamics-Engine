@@ -388,6 +388,10 @@ from .e1_spanning_tree import SpanningTreeEngine  # noqa: E402
 
 RULE_ENGINES[("E1", "spanning-tree")] = SpanningTreeEngine()
 
+from .e1_chang_roberts import ChangRobertsEngine  # noqa: E402
+
+RULE_ENGINES[("E1", "chang-roberts")] = ChangRobertsEngine()
+
 def engine_for(code: str, rule: object) -> Engine:
     """The implementation of engine ``code`` that executes ``rule``."""
     return RULE_ENGINES.get((code, getattr(rule, "kind", "")), ENGINES[code])

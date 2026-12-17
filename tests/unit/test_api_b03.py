@@ -64,11 +64,13 @@ CASES: list[tuple[str, str, dict[str, Any], dict[str, Any], str]] = [
     ("PM-496", "erdos_renyi", {"n": 30, "mean_degree": 6}, {"variant": "two-dimensional"}, "absorbed"),
     ("PM-527", "barabasi_albert", {"n": 30, "m": 2}, {}, "absorbed"),
     ("PM-527", "barabasi_albert", {"n": 30, "m": 2}, {"variant": "random-ids", "params": {"fail": 100}}, "absorbed"),
+    ("PM-528", "none", {}, {}, "absorbed"),
+    ("PM-528", "none", {}, {"variant": "lelann", "params": {"n": 30, "m": 30}}, "absorbed"),
 ]
 # the time axis of each model's engine
-TIME: dict[str, str] = {"PM-371": "Move", "PM-372": "Action", "PM-391": "Step", "PM-405": "Stage", "PM-427": "Round", "PM-429": "Parallel time", "PM-456": "Broadcast", "PM-492": "Cycle", "PM-493": "Step", "PM-496": "Round", "PM-527": "Tick"}
+TIME: dict[str, str] = {"PM-371": "Move", "PM-372": "Action", "PM-391": "Step", "PM-405": "Stage", "PM-427": "Round", "PM-429": "Parallel time", "PM-456": "Broadcast", "PM-492": "Cycle", "PM-493": "Step", "PM-496": "Round", "PM-527": "Tick", "PM-528": "Step"}
 # each model's rule kind
-KINDS: dict[str, str] = {"PM-371": "token-ring", "PM-372": "diffusing-computation", "PM-391": "search-walk", "PM-405": "deferred-acceptance", "PM-427": "directed-diffusion", "PM-429": "approximate-majority", "PM-456": "broadcast-storm", "PM-492": "peer-sampling", "PM-493": "resilient-consensus", "PM-496": "colour-refinement", "PM-527": "spanning-tree"}
+KINDS: dict[str, str] = {"PM-371": "token-ring", "PM-372": "diffusing-computation", "PM-391": "search-walk", "PM-405": "deferred-acceptance", "PM-427": "directed-diffusion", "PM-429": "approximate-majority", "PM-456": "broadcast-storm", "PM-492": "peer-sampling", "PM-493": "resilient-consensus", "PM-496": "colour-refinement", "PM-527": "spanning-tree", "PM-528": "chang-roberts"}
 
 
 @pytest.mark.parametrize(("model", "gen", "args", "fields", "why"), CASES,

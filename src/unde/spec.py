@@ -4052,6 +4052,28 @@ class SpanningTreeRule(_Frozen):
     ids: Literal["index", "random"] = "index"
 
 
+class ChangRobertsRule(_Frozen):
+    """Chang and Roberts' election of the highest-numbered process on a
+    one-way ring (CACM 22(5), 1979; engine E1, no given network).
+    ``processes_param`` n processes numbered 1..n around the ring (``order``
+    random, increasing or decreasing clockwise); ``initiators_param`` of
+    them start an election.  A message travels one link per step; a process
+    passes a higher number, discards a lower one and is elected when its
+    own comes back.  ``variant`` 'lelann' passes every message all the way
+    round (LeLann's method); 'suppress' lets a process that has already
+    seen a higher number stay silent; 'voluntary' leaves out processes that
+    had not started when the first message reached them.  ``starters``:
+    random initiators, the ones just past the highest, or the highest and
+    the ones after it."""
+
+    kind: Literal["chang-roberts"] = "chang-roberts"
+    processes_param: str
+    initiators_param: str
+    order: Literal["random", "increasing", "decreasing"] = "random"
+    variant: Literal["standard", "lelann", "suppress", "voluntary"] = "standard"
+    starters: Literal["random", "after-highest", "highest"] = "random"
+
+
 class HerdingClusterRule(_Frozen):
     """Agents that join information clusters by random links and trade as a
     whole cluster, after which the cluster breaks up (engine E1; no given
@@ -4147,7 +4169,8 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | PeerSamplingRule
            | ResilientConsensusRule
            | ColourRefinementRule
-           | SpanningTreeRule)
+           | SpanningTreeRule
+           | ChangRobertsRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 

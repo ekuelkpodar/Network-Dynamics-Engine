@@ -16604,3 +16604,18 @@ kept by the authors or for university courses; each spec names the copy.
   HELLOs lost.
 - Not included: simple bridges and the own-HELLO loop check, one-way links,
   priorities and link costs (Extensions), the station forwarding database.
+
+### 28.B.12 PM-528 Chang-Roberts ring election
+
+- Read from a scan of the CACM article (all three pages). The catalogue
+  links the registry DOI.
+- Chosen: messages move in lockstep, one link per step; a message pass is
+  one send; n = 100 with every process starting.
+- Reproduced: one and only one process, the highest, is elected (any set
+  of initiators, start-up rule); 2n - 1 passes for increasing order and
+  n (n + 1) / 2 for decreasing; mean passes n H_n on random rings (within
+  3 %); the pass distribution P(i, k); election after n steps when all
+  start and 2n - 1 for one initiator just past the highest; LeLann's
+  method needs n^2 passes; the suppression variant needs n passes when only
+  the highest starts; voluntary start-up elects the highest participant.
+- Not included: node failure (concluding comments).
