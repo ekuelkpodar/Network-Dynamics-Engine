@@ -307,6 +307,10 @@ from .e1_herding import HerdingClusterEngine  # noqa: E402
 
 RULE_ENGINES[("E1", "herding-clusters")] = HerdingClusterEngine()
 
+from .e1_coherent import CoherentNoiseEngine  # noqa: E402
+
+RULE_ENGINES[("E1", "coherent-noise")] = CoherentNoiseEngine()
+
 
 def engine_for(code: str, rule: object) -> Engine:
     """The implementation of engine ``code`` that executes ``rule``."""

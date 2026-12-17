@@ -3777,6 +3777,15 @@ class GroupSplittingRule(_Frozen):
 
 
 # ------------------------------------------ E1 rule: herding clusters (batch B02)
+class CoherentNoiseRule(_Frozen):
+    kind: Literal["coherent-noise"] = "coherent-noise"
+    agents_param: str
+    renewal_param: str
+    stress_param: str
+    types_param: str
+    stress: Literal["exponential", "gaussian"] = "exponential"
+
+
 class HerdingClusterRule(_Frozen):
     """Agents that join information clusters by random links and trade as a
     whole cluster, after which the cluster breaks up (engine E1; no given
@@ -3852,7 +3861,8 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | LimitedImitationRule | TriadBalanceRule
            | TargetGossipRule | SynergyRule | FalseEnforcementRule
            | GroupSplittingRule
-           | HerdingClusterRule)
+           | HerdingClusterRule
+           | CoherentNoiseRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 

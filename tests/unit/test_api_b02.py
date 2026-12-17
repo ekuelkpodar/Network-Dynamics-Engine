@@ -42,9 +42,11 @@ def _play(client: TestClient, run_id: str) -> tuple[dict[str, Any], int, dict[st
 # model, network generator and args, request fields, stop reason
 CASES: list[tuple[str, str, dict[str, Any], dict[str, Any], str]] = [
     ("PM-339", "none", {}, {"params": {"N": 200, "a": 0.1}, "max_steps": 40}, "step-limit"),
+    ("PM-379", "none", {}, {"max_steps": 50}, "step-limit"),
+    ("PM-379", "none", {}, {"variant": "gaussian", "params": {"M": 2}, "max_steps": 50}, "step-limit"),
 ]
 # the time axis of each model's engine
-TIME = {"PM-339": "Iteration"}
+TIME = {"PM-339": "Iteration", "PM-379": "Step"}
 
 
 @pytest.mark.parametrize(("model", "gen", "args", "fields", "why"), CASES,
@@ -95,10 +97,12 @@ def test_model_through_the_service(client: TestClient, model: str, gen: str, arg
 def test_the_service_reports_what_the_models_cannot_run(client: TestClient) -> None:
     out = client.post("/api/experiments/check", json={"model": "PM-339", "params": {"a": 0}}).json()
     assert not out["ok"]
+    out = client.post("/api/experiments/check", json={"model": "PM-379", "params": {"sigma": 0}}).json()
+    assert not out["ok"]
 
 
 def test_rules_are_dispatched_to_their_engines() -> None:
-    for model, kind in (("PM-339", "herding-clusters"),):
+    for model, kind in (("PM-339", "herding-clusters"), ("PM-379", "coherent-noise")):
         spec = unde.models.get(model)
         assert engine_for("E1", spec.rule) is RULE_ENGINES["E1", kind]
         assert spec.verification and all(hasattr(unde.analytic, name) for name in spec.analytic)

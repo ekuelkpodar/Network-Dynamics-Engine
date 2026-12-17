@@ -4572,3 +4572,7 @@ SPECS = (*SPECS, *MULTILEVEL_SPECS)
 from .catalogue_herding import HERDING_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *HERDING_SPECS)
+
+from .catalogue_coherent import COHERENT_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *COHERENT_SPECS)

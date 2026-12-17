@@ -16142,3 +16142,28 @@ lists the others.
   source's 0.78 (Fig. 1), and at a = 0.1 the tail of the order sizes falls
   with slope about -1.65 on a log-log histogram, near the source's 1.5
   (Fig. 2). The exact two-agent chain is tested too.
+
+### 27.B.2 PM-379 Coherent-noise model
+
+- Read from the authors' arXiv version (cond-mat/9606066v1).
+- The source computes N = infinity directly; here N is finite (default
+  10^4, chosen). There is no network: the registry's other substrates do
+  not apply, and the lattice version that also removes neighbours is only
+  mentioned in the source and is not built.
+- "Gaussian" stresses are read as the density proportional to
+  exp(-(eta/sigma)^2) on eta >= 0 (variant 'gaussian'). For the M-stress
+  version of Sec. IV the source does not say how the M stresses are drawn;
+  here M independent levels are drawn at every step. The fraction f is
+  rounded to a whole number of agents.
+- The source's Eq. (5) balances the two steps as if they happened at once.
+  Taken in the order the steps are done, the exact time-averaged density is
+  (S + f(1 - e)) / (f + e - f e) with e = exp(-x/sigma); the tests check the
+  simulated density against it (within 5%) and its gap from Eq. (5).
+- Reproduced: with f = 10^-3 and sigma = 1/20 the avalanche exponent is
+  about 1.85 (source 1.9 +- 0.1) and 2.17 for Gaussian stresses (source
+  2.2 +- 0.1).
+- Not reproduced: the source says the exponent grows towards 3 as M grows.
+  Here the fitted slope depends on the size range: over the same range as
+  M = 1 it is shallower for M = 4 (about 1.4), and only at larger sizes is
+  it steeper (about 2.4 against 2.2). The test checks the exact
+  independent-stress law instead.
