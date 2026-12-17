@@ -4001,6 +4001,23 @@ class PeerSamplingRule(_Frozen):
     start: Literal["random", "lattice", "growing"] = "random"
 
 
+class ResilientConsensusRule(_Frozen):
+    """Resilient asymptotic consensus with W-MSR (LeBlanc, Zhang,
+    Koutsoukos, Sundaram 2013; engine E1, static network).  Each normal
+    node discards up to F neighbour values above and F below its own and
+    averages the rest; malicious nodes follow ``attack``.  ``update='lcp'``
+    is the plain linear consensus protocol for comparison."""
+
+    kind: Literal["resilient-consensus"] = "resilient-consensus"
+    trim_param: str
+    adversaries_param: str
+    drift_param: str
+    drop_param: str
+    update: Literal["wmsr", "lcp"] = "wmsr"
+    attack: Literal["ramp", "constant"] = "ramp"
+    placement: Literal["top-degree", "random"] = "top-degree"
+
+
 class HerdingClusterRule(_Frozen):
     """Agents that join information clusters by random links and trade as a
     whole cluster, after which the cluster breaks up (engine E1; no given
@@ -4093,7 +4110,8 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | DirectedDiffusionRule
            | ApproximateMajorityRule
            | BroadcastStormRule
-           | PeerSamplingRule)
+           | PeerSamplingRule
+           | ResilientConsensusRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 

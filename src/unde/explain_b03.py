@@ -16,6 +16,7 @@ from .spec import (
     DirectedDiffusionRule,
     ModelSpec,
     PeerSamplingRule,
+    ResilientConsensusRule,
     SearchWalkRule,
     TokenRingRule,
 )
@@ -168,6 +169,21 @@ def how(spec: ModelSpec, rule: Any) -> list[str] | None:
             f"Each node merges what it received, keeps the newest entry per node, then trims back to {c} "
             f"entries: first up to {h} of the oldest, then up to {s} of those it just sent, then at random.",
         ]
+    if isinstance(rule, ResilientConsensusRule):
+        f, k, drift = (_sym(spec, p) for p in (rule.trim_param, rule.adversaries_param, rule.drift_param))
+        upd = (f"Each normal node lists its neighbours' values, throws away the {f} highest above its own "
+               f"and the {f} lowest below its own (or all of them if there are fewer), and takes the "
+               "average of its own value and the rest (W-MSR)."
+               if rule.update == "wmsr" else
+               "Each normal node takes the plain average of its own value and all its neighbours' values.")
+        who = ("the best-connected nodes" if rule.placement == "top-degree" else "random nodes")
+        act = (f"raise their value by {drift} every step" if rule.attack == "ramp" else
+               "keep their starting value")
+        return [
+            "Every node starts with a value between 0 and 1.",
+            f"{k} malicious nodes ({who}) send the same value to all neighbours and {act}.",
+            upd,
+        ]
     return None
 
 
@@ -239,6 +255,14 @@ def watch(spec: ModelSpec, rule: Any) -> list[str] | None:
             "dead links (%): entries pointing at failed nodes; healing (H) clears them fast.",
             "The scalars give the clustering coefficient and average path length of the overlay "
             "(undirected), and how many live nodes are cut off from the largest cluster.",
+        ]
+    if isinstance(rule, ResilientConsensusRule):
+        return [
+            "normal max and normal min: the honest nodes' range; they close in on each other when "
+            "consensus is reached.",
+            "adversary mean: what the malicious nodes are pushing.",
+            "The scalars report the final spread and how many steps the honest values spent outside "
+            "their starting range (zero for W-MSR on a robust network).",
         ]
     return None
 

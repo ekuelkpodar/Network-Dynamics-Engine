@@ -4643,3 +4643,7 @@ SPECS = (*SPECS, *BROADCAST_SPECS)
 from .catalogue_peer_sampling import PEER_SAMPLING_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *PEER_SAMPLING_SPECS)
+
+from .catalogue_resilient import RESILIENT_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *RESILIENT_SPECS)

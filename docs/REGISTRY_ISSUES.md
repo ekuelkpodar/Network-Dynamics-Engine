@@ -16543,3 +16543,22 @@ kept by the authors or for university courses; each spec names the copy.
 - Gap: of the other push protocols in Table II, the source partitions some
   runs (for example 97% of (tail, swapper, push)); at N = 2000 none of
   three runs partitioned here.
+
+### 28.B.9 PM-493 Resilient consensus
+
+- Read from the authors' copy of the JSAC article (all pages).
+- Chosen: malicious nodes either ramp their value up by a fixed amount per
+  step or stay constant (the source allows any behaviour); initial values
+  uniform on [0, 1]; the plain-average weights of Section VI. The source's
+  14-node example network (Fig. 6) is not legible in the read copy, so the
+  tests use networks built by its Theorem 5 construction (complete start,
+  preferential attachment with r + s - 1 links), checked to be
+  (r, s)-robust by enumeration on small instances.
+- Reproduced: Proposition 1 (5-connected two-clique graph on which W-MSR
+  with F = 2 never mixes); Theorem 1 sufficiency with F = 1 and 2 (ramping,
+  constant and random-placed adversaries), with the linear protocol dragged
+  out of range as in Fig. 7; necessity on a non-robust graph; Proposition 2
+  (2F-robust but blocked by an F-local set); the time-varying case of
+  Fig. 8(b) (consensus, only slower).
+- The f-fraction local model and Byzantine (two-faced) adversaries are not
+  included.

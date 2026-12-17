@@ -376,6 +376,10 @@ from .e1_peer_sampling import PeerSamplingEngine  # noqa: E402
 
 RULE_ENGINES[("E1", "peer-sampling")] = PeerSamplingEngine()
 
+from .e1_resilient import ResilientConsensusEngine  # noqa: E402
+
+RULE_ENGINES[("E1", "resilient-consensus")] = ResilientConsensusEngine()
+
 def engine_for(code: str, rule: object) -> Engine:
     """The implementation of engine ``code`` that executes ``rule``."""
     return RULE_ENGINES.get((code, getattr(rule, "kind", "")), ENGINES[code])
