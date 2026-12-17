@@ -1,7 +1,7 @@
 """Explanations for the models of batch B01 on engine E1: the node2vec walk
 (PM-389), the elephant random walk (PM-390), limited imitation (PM-386),
-social balance (PM-352), target-centred gossip (PM-415) and synergistic
-contagion (PM-384).
+social balance (PM-352), target-centred gossip (PM-415), synergistic
+contagion (PM-384) and the Emperor's dilemma (PM-417).
 
 :mod:`unde.explain` asks this module first; each function returns ``None``
 (or nothing) for every other model.
@@ -15,6 +15,7 @@ import numpy as np
 
 from .spec import (
     ElephantWalkRule,
+    FalseEnforcementRule,
     LimitedImitationRule,
     ModelSpec,
     SecondOrderWalkRule,
@@ -159,6 +160,22 @@ def how(spec: ModelSpec, rule: Any) -> list[str] | None:
         out.append("The rates change at every infection and removal; the run ends when no host is "
                    "infected.")
         return out
+    if isinstance(rule, FalseEnforcementRule):
+        k, smax = _sym(spec, rule.cost_param), _sym(spec, rule.conviction_param)
+        return [
+            "The initial nodes are true believers in a norm, with full conviction (S = 1). Everyone "
+            f"else privately rejects it, with a conviction S drawn between 0 and {smax}.",
+            "At the start everyone acts on their belief and nobody enforces anything.",
+            "Pressure on an agent is the share of its neighbours enforcing against its belief minus "
+            "the share enforcing for it. If the pressure is above S the agent complies against its "
+            f"belief; if it is also above S + {k} (the extra cost of enforcing) it enforces the norm "
+            "on others too, to look sincere.",
+            "An agent acting on its belief enforces it when S times the share of neighbours "
+            f"behaving against its belief is above {k}.",
+            "Agents decide one at a time in a random order at every step" if rule.updating
+            == "asynchronous" else "All agents decide at the same time at every step",
+            "The run ends when a step changes nothing.",
+        ]
     return None
 
 
@@ -213,6 +230,14 @@ def watch(spec: ModelSpec, rule: Any) -> list[str] | None:
             "it, which draws the tree of transmissions (dense with helping synergy, sparse and "
             "branching with interfering synergy, as in the source's Fig. 3).",
         ]
+    if isinstance(rule, FalseEnforcementRule):
+        return [
+            "disbelievers complying: the share of agents who reject the norm but follow it in "
+            "public; near 1 means the unpopular norm has taken over (the source's Fig. 1).",
+            "enforcing compliance / enforcing deviance: shares of agents pressuring others each way; "
+            "false enforcers: agents enforcing a norm they privately reject.",
+            "The node data gives each agent's belief, conviction, choice and enforcement.",
+        ]
     return None
 
 
@@ -250,6 +275,10 @@ def hints(spec: ModelSpec, graph: Any, params: dict[str, Any]) -> list[str]:
         out.append("With beta = 0 there is no synergy: each infected host passes infection to each "
                    "neighbour with probability 1 - exp(-alpha tau), and on a square lattice "
                    "outbreaks become large above alpha tau = ln 2 (about 0.69).")
+    if isinstance(rule, FalseEnforcementRule):
+        out.append("Choose the true believers as initial nodes: a few placed close together can "
+                   "start a cascade on a lattice where the same number scattered at random "
+                   "usually cannot.")
     if spec.id == "PM-534":
         from .analytic_chase import escape_lambda_c
 
@@ -294,5 +323,8 @@ def blocking(spec: ModelSpec, rule: Any, graph: Any, params: dict[str, Any],
             out.append(f"{spec.name} needs a network with links: the originator is a neighbour of "
                        "the victim.")
     if isinstance(rule, SynergyRule) and getattr(graph, "kind", "") == "static" and graph.weights is not None:
+        out.append(f"{spec.name} is defined for networks without link weights.")
+    if (isinstance(rule, FalseEnforcementRule) and getattr(graph, "kind", "") == "static"
+            and graph.weights is not None):
         out.append(f"{spec.name} is defined for networks without link weights.")
     return out

@@ -3019,6 +3019,7 @@ from .analytic_ecology import *  # noqa: E402, F403  (results for PM-175, PM-267
 from .analytic_ecology2 import *  # noqa: E402, F403  (results for PM-160 and PM-309)
 from .analytic_economy import *  # noqa: E402, F403  (results for PM-140)
 from .analytic_editwar import *  # noqa: E402, F403  (exact results for PM-315)
+from .analytic_enforcement import *  # noqa: E402, F403  (results for PM-417)
 from .analytic_epidemic2 import *  # noqa: E402, F403  (results for PM-010 and PM-266)
 from .analytic_evolution import *  # noqa: E402, F403  (results for PM-286, PM-210 and PM-209)
 from .analytic_evolution2 import *  # noqa: E402, F403  (results for PM-057, PM-274 and PM-054)

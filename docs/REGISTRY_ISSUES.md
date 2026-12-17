@@ -16079,3 +16079,22 @@ the others.
   pure-birth master equation for a donor star) all agree.
 - Invasion is defined for the lattice only and is not reported by the
   engine; the number of hosts ever infected is.
+
+### 26.B.8 PM-417 Emperor's dilemma
+
+- Read from the published article (University of Pennsylvania repository
+  copy). Eq. 1 to 3 with asynchronous updating in random order; the
+  synchronous variant is the source's robustness check (n. 7).
+- True believers are the run's initial nodes, so 'random' and 'nodes'
+  give the source's dispersed and clustered believers.
+- Not offered: conversion of false enforcers (Eq. 4, 5), the stochastic
+  logistic decisions (slope not given) and the 'diehard' disbelievers.
+- Fig. 1 on the 40 x 25 Moore torus, reproduced here: five random
+  believers leave the population deviant in about 89 of 100 runs; in the
+  other 11 two or more land close enough together to start a cascade (the
+  source's dark line, averaged over 100 runs, shows no cascade at five). A
+  3 x 3 block of believers cascades in 38 of 40 runs; 50 random believers
+  cascade; a fully connected population gives the U shape (about 1% of
+  disbelievers comply with 5 believers, all with 333, fewer with 600). The
+  1% at 5 global believers are the disbelievers with conviction below
+  5/999; the source says none are compelled.

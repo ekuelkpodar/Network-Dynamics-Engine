@@ -4563,3 +4563,6 @@ SPECS = (*SPECS, *GOSSIP_SPECS)
 from .catalogue_synergy import SYNERGY_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *SYNERGY_SPECS)
+from .catalogue_enforcement import ENFORCEMENT_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *ENFORCEMENT_SPECS)

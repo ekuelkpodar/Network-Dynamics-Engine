@@ -3734,6 +3734,28 @@ class SynergyRule(_Frozen):
     synergy_param: str
     period_param: str
 
+
+# ------------------------------------------ E1 rule: Emperor's Dilemma (batch B01)
+class FalseEnforcementRule(_Frozen):
+    """Compliance with and enforcement of a norm under social pressure, with
+    true believers and disbelievers (engine E1; undirected graph without
+    weights).  The initial nodes are the true believers (conviction 1);
+    disbelievers draw their conviction uniformly on (0, ``conviction_param``].
+
+    Each agent complies against its belief when the share of neighbours
+    enforcing against its belief, net of those enforcing for it, exceeds its
+    conviction S; enforces falsely when it complies against its belief and
+    that pressure exceeds S + K (K = ``cost_param``); enforces truly when it
+    acts on its belief and S times the share of neighbours acting against its
+    belief exceeds K.  ``asynchronous``: agents update one at a time in random
+    order; ``synchronous``: all at once.
+    """
+
+    kind: Literal["false-enforcement"] = "false-enforcement"
+    updating: Literal["asynchronous", "synchronous"]
+    cost_param: str
+    conviction_param: str
+
 AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProcessRule
            | BranchingRule | LoadRule | StructuralRule
            | TemporalOdeRule | GroupUpdateRule | AgentRule | AssignmentRule | NetworkSolveRule
@@ -3793,7 +3815,7 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | OrderUpToRule | AdaptiveWalkRule
            | SecondOrderWalkRule | ElephantWalkRule
            | LimitedImitationRule | TriadBalanceRule
-           | TargetGossipRule | SynergyRule)
+           | TargetGossipRule | SynergyRule | FalseEnforcementRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 

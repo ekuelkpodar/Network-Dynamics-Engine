@@ -297,6 +297,9 @@ RULE_ENGINES[("E1", "target-gossip")] = TargetGossipEngine()
 from .e1_synergy import SynergyEngine  # noqa: E402
 
 RULE_ENGINES[("E1", "synergy-sir")] = SynergyEngine()
+from .e1_enforcement import FalseEnforcementEngine  # noqa: E402
+
+RULE_ENGINES[("E1", "false-enforcement")] = FalseEnforcementEngine()
 
 
 def engine_for(code: str, rule: object) -> Engine:
