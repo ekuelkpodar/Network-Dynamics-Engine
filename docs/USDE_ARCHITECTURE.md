@@ -19,6 +19,14 @@ src/usde/
   ingestion/        readers for tables, arrays and networks, with size and safety limits
   datasets.py       DatasetStore: content-addressed versions, metadata, previews
   profiling/        DataProfile: quality findings, relations, time and network structure
+  structure/        structure fingerprint of a graph (WP-S1, D-21): fingerprint.py (record,
+                    pattern vector, distance), tails.py (degree tails incl. truncated power
+                    law), motifs.py (triads, graphlets, rewired nulls, rich club), netlsd.py
+                    (heat trace), store.py (cache per dataset version), _graph.py (igraph);
+                    generators.py, sbm.py, ensemble.py (generator fits, bootstrap and
+                    ensembles, WP-S2, D-22); selection.py (acceptance and parsimony),
+                    abc_rf.py (ABC random-forest second opinion), graph_tool_nsbm.py
+                    (optional nested SBM) (WP-S3, D-23)
   reference/        reference systems with exact properties (systems.py) and
                     UNDE-backed trajectories (unde_systems.py)
   synthetic/        synthetic datasets with hidden manifests (generator.py)
@@ -34,6 +42,7 @@ src/usde/
                     delay embedding)
     network/        D14 network dynamics (dynamics.py), D15 reconstruction
                     (reconstruction.py), shared code (common.py), ND2 interface (nd2.py)
+    structure/      D16 structure model selection (engine.py)
   inference/
     compatibility.py  D21: which UNDE models the data could be compared with
     calibration/    D22: model adapters, fitting, profiles and identifiability, engine
@@ -46,7 +55,8 @@ src/usde/
   reports.py        Markdown / JSON / escaped HTML reports
   api.py            FastAPI router mounted at /api/usde
   cli.py            the `usde` command
-  benchmarks/       recovery benchmarks with known answers (symbolic, dynamics, network)
+  benchmarks/       recovery benchmarks with known answers (symbolic, dynamics, network,
+                    structure fingerprint)
 ```
 
 ## Data flow

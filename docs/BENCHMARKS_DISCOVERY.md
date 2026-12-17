@@ -426,3 +426,241 @@ Scores:
 | D14 | unde-kuramoto | barabasi_albert | 30 | 0.01 | 1 | 6 | n/a | n/a | n/a | n/a | n/a | n/a | n/a | yes | - | sin(theta_j - theta_i) | 0.000363 | 0.0112 | 0.00349 |  | 0.64 | n/a |
 | D15 | unde-kuramoto | barabasi_albert | 30 | 0.01 | 2 | 6 | 1 | 1 | 1 | 1 | 114 | 114 | 0.318 | n/a | n/a | n/a | n/a | n/a | n/a | inferred-not-observed, partial-observation | 1.59 | n/a |
 | D14 | unde-kuramoto | barabasi_albert | 30 | 0.01 | 2 | 6 | n/a | n/a | n/a | n/a | n/a | n/a | n/a | yes | - | sin(theta_j - theta_i) | 0.000919 | 0.0259 | 0.00421 |  | 0.67 | n/a |
+
+## Structure fingerprint (WP-S1)
+
+This section was generated separately, by `usde bench --fingerprint --no-symbolic` on 2026-12-16 (git commit `242160942abf`, Python 3.13.18, Linux-6.18.44-fc-v2641-x86_64-with-glibc2.39). Every number below comes from that run; nothing is typed by hand.
+
+Two parts. First, the fingerprint of graphs whose patterns have closed forms (ring,
+periodic square lattice, complete graph, star) is compared with those forms: spectral
+radius, algebraic connectivity, clustering, diameter, mean shortest path, maximum core,
+triangle counts and the NetLSD heat trace. A check passes when the value agrees to a
+relative 1e-9 (absolute 1e-9 near zero). Second, the fingerprint is computed with default
+settings (20 rewired nulls, 100 bootstrap samples, NetLSD with 150 eigenvalues from each
+end above 2,000 nodes) on seeded Erdős–Rényi (mean degree 10) and Barabási–Albert
+(``m = 5``) graphs with about 1e3, 1e4 and 1e5 edges, seeds 0–2, and the time of each part
+is reported, with the degree-tail verdict and any part that was not run. Times are wall
+clock on one machine with ``OPENBLAS_NUM_THREADS`` as set by the caller.
+
+### Closed-form checks
+
+| graph | nodes | edges | checks passed | failed |
+|---|---|---|---|---|
+| ring | 50 | 50 | 12/12 | — |
+| lattice | 100 | 200 | 11/11 | — |
+| complete | 20 | 190 | 14/14 | — |
+| star | 30 | 29 | 12/12 | — |
+
+### Timings (seconds, default settings)
+
+| graph | seed | nodes | edges | degree | spectral | heat_trace | local | paths | communities | nulls | total | degree-tail verdict (alpha) | not run |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Erdős–Rényi <k>=10 | 0 | 200 | 1000 | 0.65 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.55 | 1.22 | power law not ruled out; not distinguishable from: lognormal, exponential, truncated_power_law (7.12) | — |
+| Erdős–Rényi <k>=10 | 1 | 200 | 1000 | 0.70 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.53 | 1.24 | power law not ruled out; not distinguishable from: lognormal, exponential, truncated_power_law (9.51) | — |
+| Erdős–Rényi <k>=10 | 2 | 200 | 1000 | 0.47 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.59 | 1.07 | ruled out (p < 0.1) (6.24) | — |
+| Barabási–Albert m=5 | 0 | 200 | 985 | 0.84 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 1.11 | 1.96 | alternative preferred: truncated_power_law (2.69) | — |
+| Barabási–Albert m=5 | 1 | 200 | 985 | 1.06 | 0.01 | 0.00 | 0.00 | 0.00 | 0.00 | 1.13 | 2.21 | alternative preferred: truncated_power_law (2.65) | — |
+| Barabási–Albert m=5 | 2 | 200 | 985 | 0.73 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 1.00 | 1.75 | alternative preferred: truncated_power_law (2.67) | — |
+| Erdős–Rényi <k>=10 | 0 | 2000 | 10000 | 0.69 | 0.07 | 0.74 | 0.00 | 0.09 | 0.03 | 5.52 | 7.14 | power law not ruled out; not distinguishable from: lognormal, exponential, truncated_power_law (12.60) | — |
+| Erdős–Rényi <k>=10 | 1 | 2000 | 10000 | 0.70 | 0.07 | 0.81 | 0.00 | 0.11 | 0.04 | 5.50 | 7.23 | power law not ruled out; not distinguishable from: lognormal, exponential, truncated_power_law (14.65) | — |
+| Erdős–Rényi <k>=10 | 2 | 2000 | 10000 | 0.78 | 0.10 | 0.77 | 0.00 | 0.09 | 0.06 | 5.40 | 7.20 | power law not ruled out; not distinguishable from: lognormal, exponential, truncated_power_law (17.71) | — |
+| Barabási–Albert m=5 | 0 | 2000 | 9985 | 1.72 | 0.22 | 0.75 | 0.00 | 0.10 | 0.10 | 36.00 | 38.90 | power law not ruled out; not distinguishable from: lognormal, truncated_power_law (3.07) | — |
+| Barabási–Albert m=5 | 1 | 2000 | 9985 | 2.28 | 0.26 | 0.77 | 0.00 | 0.09 | 0.05 | 39.90 | 43.36 | alternative preferred: truncated_power_law (2.80) | — |
+| Barabási–Albert m=5 | 2 | 2000 | 9985 | 2.60 | 0.26 | 0.79 | 0.00 | 0.09 | 0.04 | 40.41 | 44.19 | alternative preferred: truncated_power_law (2.78) | — |
+| Erdős–Rényi <k>=10 | 0 | 20000 | 100000 | 1.53 | 1.12 | 60.71 | 0.05 | 1.33 | 1.51 | 65.16 | 131.50 | alternative preferred: lognormal (30.00) | — |
+| Erdős–Rényi <k>=10 | 1 | 20000 | 100000 | 1.10 | 0.61 | 52.77 | 0.03 | 1.22 | 1.53 | 62.78 | 120.10 | power law not ruled out; not distinguishable from: lognormal, exponential, truncated_power_law (14.65) | — |
+| Erdős–Rényi <k>=10 | 2 | 20000 | 100000 | 1.12 | 1.50 | 62.26 | 0.04 | 1.55 | 2.99 | 71.05 | 140.57 | alternative preferred: truncated_power_law (13.27) | — |
+| Barabási–Albert m=5 | 0 | 20000 | 99985 | 8.65 | 2.90 | 61.30 | 0.02 | 1.18 | 0.76 | 11.25 | 86.12 | alternative preferred: truncated_power_law (2.92) | 4-node graphlets |
+| Barabási–Albert m=5 | 1 | 20000 | 99985 | 4.76 | 2.83 | 54.12 | 0.02 | 1.20 | 1.69 | 11.23 | 75.90 | power law not ruled out; not distinguishable from: lognormal, truncated_power_law (3.08) | 4-node graphlets |
+| Barabási–Albert m=5 | 2 | 20000 | 99985 | 5.07 | 1.97 | 49.45 | 0.03 | 1.22 | 1.80 | 11.05 | 70.63 | power law not ruled out; not distinguishable from: lognormal, truncated_power_law (3.03) | 4-node graphlets |
+
+## Generator fitting (WP-S2)
+
+This section was generated separately, by `usde bench --generators --no-symbolic` on 2026-12-16 (git commit `4bd9e1ff2aa1`, Python 3.13.18, Linux-6.18.44-fc-v2641-x86_64-with-glibc2.39). Every number below comes from that run; nothing is typed by hand.
+
+Each case simulates a graph from a generator with known arguments (UNDE's generators, and
+USDE's ``power_law_configuration_es``), fits the same generator with
+``usde.structure.generators.fit_generator`` (parametric bootstrap of 30 graphs), and
+checks the estimate against the truth with a pass condition fixed before the run (USDE
+decision D-22):
+
+* Erdős–Rényi (mean degree 6), Barabási–Albert (m = 3), random regular (k = 4): exact;
+* directed random (mean degree 4): within 2 bootstrap standard errors and within 5 %;
+* Watts–Strogatz (k = 6, p = 0.1): k exact, p within 0.03;
+* power-law configuration (gamma = 2.5, k_min = 2): k_min exact, gamma within 0.15 at
+  n = 1000 and 0.3 at n = 200;
+* stochastic block model, 2 and 3 equal blocks, p_in = 0.1, p_out = 0.01 at n = 200 and
+  p_in = 0.03, p_out = 0.003 at n = 1000: K exact, block-label agreement at least 0.95
+  after matching, every block density within 3 bootstrap standard errors.
+
+48 of 48 cases pass.
+
+| generator | n | seed | recovered | estimate | warnings | seconds |
+|---|---|---|---|---|---|---|
+| Erdős–Rényi | 200 | 0 | yes | mean_degree = 6 (truth 6.0) | — | 0.0 |
+| Erdős–Rényi | 200 | 1 | yes | mean_degree = 6 (truth 6.0) | — | 0.0 |
+| Erdős–Rényi | 200 | 2 | yes | mean_degree = 6 (truth 6.0) | — | 0.0 |
+| Barabási–Albert | 200 | 0 | yes | m = 3 (truth 3) | — | 0.0 |
+| Barabási–Albert | 200 | 1 | yes | m = 3 (truth 3) | — | 0.0 |
+| Barabási–Albert | 200 | 2 | yes | m = 3 (truth 3) | — | 0.0 |
+| random regular | 200 | 0 | yes | k = 4 (truth 4) | — | 0.0 |
+| random regular | 200 | 1 | yes | k = 4 (truth 4) | — | 0.0 |
+| random regular | 200 | 2 | yes | k = 4 (truth 4) | — | 0.0 |
+| directed random | 200 | 0 | yes | mean degree 4.175, SE 0.138 | — | 0.0 |
+| directed random | 200 | 1 | yes | mean degree 3.935, SE 0.112 | — | 0.0 |
+| directed random | 200 | 2 | yes | mean degree 4.02, SE 0.114 | — | 0.0 |
+| Watts–Strogatz | 200 | 0 | yes | k = 6, p = 0.1218 | — | 2.9 |
+| Watts–Strogatz | 200 | 1 | yes | k = 6, p = 0.1042 | — | 2.9 |
+| Watts–Strogatz | 200 | 2 | yes | k = 6, p = 0.0976 | — | 2.0 |
+| power-law configuration (USDE) | 200 | 0 | yes | gamma = 2.2806 (tol 0.3), k_min = 2 | — | 0.1 |
+| power-law configuration (USDE) | 200 | 1 | yes | gamma = 2.5211 (tol 0.3), k_min = 2 | — | 0.1 |
+| power-law configuration (USDE) | 200 | 2 | yes | gamma = 2.4958 (tol 0.3), k_min = 2 | — | 0.1 |
+| SBM, 2 blocks | 200 | 0 | yes | K = 2, label agreement 1.000, worst abs(p - truth) / SE 1.64 | — | 8.9 |
+| SBM, 2 blocks | 200 | 1 | yes | K = 2, label agreement 1.000, worst abs(p - truth) / SE 0.63 | — | 9.8 |
+| SBM, 2 blocks | 200 | 2 | yes | K = 2, label agreement 1.000, worst abs(p - truth) / SE 1.51 | — | 12.2 |
+| SBM, 3 blocks | 200 | 0 | yes | K = 3, label agreement 0.990, worst abs(p - truth) / SE 1.61 | — | 15.0 |
+| SBM, 3 blocks | 200 | 1 | yes | K = 3, label agreement 0.995, worst abs(p - truth) / SE 2.69 | — | 18.3 |
+| SBM, 3 blocks | 200 | 2 | yes | K = 3, label agreement 0.990, worst abs(p - truth) / SE 0.52 | — | 16.7 |
+| Erdős–Rényi | 1000 | 0 | yes | mean_degree = 6 (truth 6.0) | — | 0.1 |
+| Erdős–Rényi | 1000 | 1 | yes | mean_degree = 6 (truth 6.0) | — | 0.1 |
+| Erdős–Rényi | 1000 | 2 | yes | mean_degree = 6 (truth 6.0) | — | 0.1 |
+| Barabási–Albert | 1000 | 0 | yes | m = 3 (truth 3) | — | 0.1 |
+| Barabási–Albert | 1000 | 1 | yes | m = 3 (truth 3) | — | 0.1 |
+| Barabási–Albert | 1000 | 2 | yes | m = 3 (truth 3) | — | 0.1 |
+| random regular | 1000 | 0 | yes | k = 4 (truth 4) | — | 0.1 |
+| random regular | 1000 | 1 | yes | k = 4 (truth 4) | — | 0.1 |
+| random regular | 1000 | 2 | yes | k = 4 (truth 4) | — | 0.1 |
+| directed random | 1000 | 0 | yes | mean degree 4.078, SE 0.0565 | — | 0.0 |
+| directed random | 1000 | 1 | yes | mean degree 3.965, SE 0.0507 | — | 0.0 |
+| directed random | 1000 | 2 | yes | mean degree 4.007, SE 0.0673 | — | 0.0 |
+| Watts–Strogatz | 1000 | 0 | yes | k = 6, p = 0.0970 | — | 11.2 |
+| Watts–Strogatz | 1000 | 1 | yes | k = 6, p = 0.1015 | — | 9.6 |
+| Watts–Strogatz | 1000 | 2 | yes | k = 6, p = 0.0926 | — | 9.1 |
+| power-law configuration (USDE) | 1000 | 0 | yes | gamma = 2.4518 (tol 0.15), k_min = 2 | — | 0.5 |
+| power-law configuration (USDE) | 1000 | 1 | yes | gamma = 2.4701 (tol 0.15), k_min = 2 | — | 0.5 |
+| power-law configuration (USDE) | 1000 | 2 | yes | gamma = 2.4926 (tol 0.15), k_min = 2 | — | 0.5 |
+| SBM, 2 blocks | 1000 | 0 | yes | K = 2, label agreement 1.000, worst abs(p - truth) / SE 1.59 | — | 73.9 |
+| SBM, 2 blocks | 1000 | 1 | yes | K = 2, label agreement 1.000, worst abs(p - truth) / SE 2.24 | — | 73.4 |
+| SBM, 2 blocks | 1000 | 2 | yes | K = 2, label agreement 1.000, worst abs(p - truth) / SE 1.16 | — | 48.3 |
+| SBM, 3 blocks | 1000 | 0 | yes | K = 3, label agreement 1.000, worst abs(p - truth) / SE 1.99 | — | 62.7 |
+| SBM, 3 blocks | 1000 | 1 | yes | K = 3, label agreement 0.996, worst abs(p - truth) / SE 1.68 | — | 68.8 |
+| SBM, 3 blocks | 1000 | 2 | yes | K = 3, label agreement 0.999, worst abs(p - truth) / SE 1.01 | biased-estimator | 77.4 |
+
+## Structure model selection (WP-S3, D16)
+
+This section was generated separately, by `usde bench --structure --jobs 4 --no-symbolic` on 2026-12-17 (git commit `6b2b2adc653b`, Python 3.13.18, Linux-6.18.44-fc-v2771-x86_64-with-glibc2.39). Every number below comes from that run; nothing is typed by hand. Cases that were not recovered are listed like the others. A first run at commit `9cd2643` gave the same recommendations; its ABC summaries included the raw mean degree, which was then removed (USDE decision D-23).
+
+Graphs of 500 nodes are simulated from six undirected generators with known arguments,
+seeds 0-4 (30 cases), and given to the D16 engine with its default options (30 ensemble
+members, 10 bootstrap graphs, 10 rewirings, ABC reference table of 200 graphs per
+generator). The engine's recommendation is compared with the generator that made the
+graph, giving a confusion matrix (a "none" column counts runs in which no generator was
+accepted). The ABC random forest's choice is scored beside it.
+
+* Erdős–Rényi, mean degree 6; Barabási–Albert, m = 3; Watts–Strogatz, k = 6, p = 0.1;
+  random regular, k = 4; power-law configuration (USDE), gamma = 2.5, k_min = 2;
+  stochastic block model, 2 equal blocks, p_in = 0.04, p_out = 0.004.
+* **Gate (fixed before the run, USDE decision D-23): at least 27 of the 30 noise-free cases
+  correct (90 %).**
+* Not gated, for information: the same 30 graphs with 5 % of their edges moved to random
+  non-adjacent pairs (seeded), and one directed random graph (mean degree 4), which only the
+  directed generator can fit.
+
+**Gate: 28 of 30 noise-free cases correct (passed; the gate is at least 27 of 30).** The ABC random forest chose correctly in 25 of 30.
+
+Recommendation (rows: generator that made the graph; columns: generator recommended):
+
+| truth \ chosen | ER | BA | WS | RR | PL | SBM | none | correct |
+|---|---|---|---|---|---|---|---|---|
+| Erdős–Rényi | 4 | 0 | 0 | 0 | 0 | 0 | 1 | 4 of 5 |
+| Barabási–Albert | 0 | 5 | 0 | 0 | 0 | 0 | 0 | 5 of 5 |
+| Watts–Strogatz | 0 | 0 | 5 | 0 | 0 | 0 | 0 | 5 of 5 |
+| random regular | 0 | 0 | 0 | 5 | 0 | 0 | 0 | 5 of 5 |
+| power-law configuration | 0 | 0 | 0 | 0 | 4 | 0 | 1 | 4 of 5 |
+| SBM, 2 blocks | 0 | 0 | 0 | 0 | 0 | 5 | 0 | 5 of 5 |
+
+ABC random-forest choice on the same graphs:
+
+| truth \ chosen | ER | BA | WS | RR | PL | SBM | none | correct |
+|---|---|---|---|---|---|---|---|---|
+| Erdős–Rényi | 0 | 0 | 5 | 0 | 0 | 0 | 0 | 0 of 5 |
+| Barabási–Albert | 0 | 5 | 0 | 0 | 0 | 0 | 0 | 5 of 5 |
+| Watts–Strogatz | 0 | 0 | 5 | 0 | 0 | 0 | 0 | 5 of 5 |
+| random regular | 0 | 0 | 0 | 5 | 0 | 0 | 0 | 5 of 5 |
+| power-law configuration | 0 | 0 | 0 | 0 | 5 | 0 | 0 | 5 of 5 |
+| SBM, 2 blocks | 0 | 0 | 0 | 0 | 0 | 5 | 0 | 5 of 5 |
+
+With 5% of edges moved (not gated): 15 of 30 correct.
+
+| truth \ chosen | ER | BA | WS | RR | PL | SBM | none | correct |
+|---|---|---|---|---|---|---|---|---|
+| Erdős–Rényi | 4 | 0 | 0 | 0 | 0 | 0 | 1 | 4 of 5 |
+| Barabási–Albert | 0 | 3 | 0 | 0 | 0 | 1 | 1 | 3 of 5 |
+| Watts–Strogatz | 0 | 0 | 3 | 0 | 0 | 0 | 2 | 3 of 5 |
+| random regular | 0 | 0 | 0 | 0 | 0 | 0 | 5 | 0 of 5 |
+| power-law configuration | 0 | 0 | 0 | 0 | 0 | 0 | 5 | 0 of 5 |
+| SBM, 2 blocks | 0 | 0 | 0 | 0 | 0 | 5 | 0 | 5 of 5 |
+
+| truth | seed | edges moved | recommended | accepted | ABC choice (posterior) | distance to the truth's ensemble | warnings | seconds |
+|---|---|---|---|---|---|---|---|---|
+| ER | 0 | 0% | ER | ER, WS | WS (0.99) | 0.56 | biased-estimator, bootstrap-failures, boundary-estimate, ensemble-failed, methods-disagree, nested-sbm-unavailable, not-exact | 90 |
+| ER | 1 | 0% | ER | ER | WS (0.91) | 0.72 | biased-estimator, bootstrap-failures, boundary-estimate, disconnected, ensemble-failed, methods-disagree, nested-sbm-unavailable, not-exact | 113 |
+| ER | 2 | 0% | none ✗ | — | WS (1.00) | 1.16 | biased-estimator, bootstrap-failures, boundary-estimate, disconnected, member-failed, nested-sbm-unavailable, no-generator-accepted, not-exact | 113 |
+| ER | 3 | 0% | ER | ER, WS | WS (0.88) | 1.01 | biased-estimator, bootstrap-failures, disconnected, member-failed, methods-disagree, nested-sbm-unavailable, not-exact | 108 |
+| ER | 4 | 0% | ER | ER, WS | WS (0.88) | 0.76 | bootstrap-failures, boundary-estimate, disconnected, member-failed, methods-disagree, nested-sbm-unavailable, not-exact | 114 |
+| BA | 0 | 0% | BA | BA | BA (1.00) | 0.60 | biased-estimator, nested-sbm-unavailable | 457 |
+| BA | 1 | 0% | BA | BA | BA (1.00) | 0.61 | nested-sbm-unavailable | 493 |
+| BA | 2 | 0% | BA | BA | BA (1.00) | 0.54 | biased-estimator, nested-sbm-unavailable | 382 |
+| BA | 3 | 0% | BA | BA, PL | BA (1.00) | 0.77 | nested-sbm-unavailable | 355 |
+| BA | 4 | 0% | BA | BA | BA (1.00) | 0.83 | biased-estimator, nested-sbm-unavailable | 318 |
+| WS | 0 | 0% | WS | WS | WS (1.00) | 0.75 | boundary-estimate, nested-sbm-unavailable, not-exact | 494 |
+| WS | 1 | 0% | WS | WS | WS (1.00) | 0.32 | biased-estimator, boundary-estimate, nested-sbm-unavailable, not-exact | 146 |
+| WS | 2 | 0% | WS | WS | WS (1.00) | 1.07 | biased-estimator, nested-sbm-unavailable, not-exact | 476 |
+| WS | 3 | 0% | WS | WS | WS (1.00) | 0.53 | biased-estimator, boundary-estimate, nested-sbm-unavailable, not-exact | 642 |
+| WS | 4 | 0% | WS | WS | WS (1.00) | 0.53 | boundary-estimate, nested-sbm-unavailable, not-exact | 591 |
+| RR | 0 | 0% | RR | RR | RR (1.00) | 0.60 | biased-estimator, boundary-estimate, nested-sbm-unavailable, not-exact | 85 |
+| RR | 1 | 0% | RR | RR | RR (1.00) | 0.50 | boundary-estimate, nested-sbm-unavailable, not-exact | 87 |
+| RR | 2 | 0% | RR | RR | RR (1.00) | 0.51 | nested-sbm-unavailable, not-exact | 85 |
+| RR | 3 | 0% | RR | RR | RR (1.00) | 0.56 | biased-estimator, boundary-estimate, nested-sbm-unavailable, not-exact | 85 |
+| RR | 4 | 0% | RR | RR | RR (1.00) | 0.49 | biased-estimator, boundary-estimate, nested-sbm-unavailable, not-exact | 86 |
+| PL | 0 | 0% | PL | PL | PL (0.99) | 0.91 | biased-estimator, nested-sbm-unavailable, not-exact | 436 |
+| PL | 1 | 0% | PL | PL | PL (1.00) | 0.68 | nested-sbm-unavailable, not-exact | 281 |
+| PL | 2 | 0% | none ✗ | — | PL (1.00) | 1.77 | nested-sbm-unavailable, no-generator-accepted, not-exact | 1461 |
+| PL | 3 | 0% | PL | PL | PL (1.00) | 1.08 | nested-sbm-unavailable, not-exact | 599 |
+| PL | 4 | 0% | PL | PL | PL (1.00) | 0.99 | biased-estimator, nested-sbm-unavailable, not-exact | 285 |
+| SBM | 0 | 0% | SBM | SBM | SBM (1.00) | 0.56 | biased-estimator, nested-sbm-unavailable, not-exact | 296 |
+| SBM | 1 | 0% | SBM | ER, SBM | SBM (1.00) | 0.47 | biased-estimator, bootstrap-failures, member-failed, nested-sbm-unavailable, not-exact | 256 |
+| SBM | 2 | 0% | SBM | SBM | SBM (1.00) | 0.71 | biased-estimator, boundary-estimate, nested-sbm-unavailable, not-exact | 313 |
+| SBM | 3 | 0% | SBM | SBM | SBM (1.00) | 0.83 | biased-estimator, bootstrap-failures, member-failed, nested-sbm-unavailable, not-exact | 256 |
+| SBM | 4 | 0% | SBM | SBM | SBM (1.00) | 0.53 | biased-estimator, bootstrap-failures, member-failed, nested-sbm-unavailable, not-exact | 243 |
+| ER | 0 | 5% | ER | ER, WS | WS (0.99) | 0.87 | biased-estimator, bootstrap-failures, boundary-estimate, ensemble-failed, methods-disagree, nested-sbm-unavailable, not-exact | 39 |
+| ER | 1 | 5% | ER | ER | WS (0.88) | 0.88 | biased-estimator, bootstrap-failures, boundary-estimate, disconnected, ensemble-failed, methods-disagree, nested-sbm-unavailable, not-exact | 56 |
+| ER | 2 | 5% | none ✗ | — | WS (1.00) | 1.00 | bootstrap-failures, boundary-estimate, disconnected, ensemble-failed, nested-sbm-unavailable, no-generator-accepted, not-exact | 93 |
+| ER | 3 | 5% | ER | ER, WS | WS (1.00) | 0.87 | bootstrap-failures, disconnected, member-failed, methods-disagree, nested-sbm-unavailable, not-exact | 42 |
+| ER | 4 | 5% | ER | ER | WS (0.87) | 0.80 | bootstrap-failures, boundary-estimate, disconnected, ensemble-failed, methods-disagree, nested-sbm-unavailable, not-exact | 97 |
+| BA | 0 | 5% | SBM ✗ | SBM | BA (1.00) | 4.19 | biased-estimator, bootstrap-failures, ensemble-failed, methods-disagree, nested-sbm-unavailable | 135 |
+| BA | 1 | 5% | BA | BA | PL (1.00) | 5.06 | biased-estimator, bootstrap-failures, member-failed, methods-disagree, nested-sbm-unavailable | 72 |
+| BA | 2 | 5% | BA | BA | PL (1.00) | 3.72 | biased-estimator, methods-disagree, nested-sbm-unavailable | 300 |
+| BA | 3 | 5% | BA | BA | PL (1.00) | 3.43 | biased-estimator, methods-disagree, nested-sbm-unavailable | 268 |
+| BA | 4 | 5% | none ✗ | — | PL (1.00) | 3.57 | biased-estimator, nested-sbm-unavailable, no-generator-accepted | 213 |
+| WS | 0 | 5% | WS | WS | WS (1.00) | 0.90 | nested-sbm-unavailable, not-exact | 473 |
+| WS | 1 | 5% | WS | WS | WS (1.00) | 0.58 | biased-estimator, nested-sbm-unavailable, not-exact | 99 |
+| WS | 2 | 5% | none ✗ | — | WS (0.99) | 1.26 | biased-estimator, nested-sbm-unavailable, no-generator-accepted, not-exact | 98 |
+| WS | 3 | 5% | WS | WS | WS (1.00) | 0.75 | biased-estimator, boundary-estimate, nested-sbm-unavailable, not-exact | 178 |
+| WS | 4 | 5% | none ✗ | — | WS (1.00) | 1.04 | biased-estimator, nested-sbm-unavailable, no-generator-accepted, not-exact | 658 |
+| RR | 0 | 5% | none ✗ | — | WS (1.00) | — | biased-estimator, boundary-estimate, nested-sbm-unavailable, no-generator-accepted, not-exact | 480 |
+| RR | 1 | 5% | none ✗ | — | WS (1.00) | — | biased-estimator, bootstrap-failures, boundary-estimate, member-failed, nested-sbm-unavailable, no-generator-accepted, not-exact | 154 |
+| RR | 2 | 5% | none ✗ | — | WS (1.00) | — | nested-sbm-unavailable, no-generator-accepted, not-exact | 510 |
+| RR | 3 | 5% | none ✗ | — | WS (1.00) | — | biased-estimator, boundary-estimate, nested-sbm-unavailable, no-generator-accepted, not-exact | 684 |
+| RR | 4 | 5% | none ✗ | — | WS (0.89) | — | biased-estimator, boundary-estimate, nested-sbm-unavailable, no-generator-accepted, not-exact | 602 |
+| PL | 0 | 5% | none ✗ | — | PL (0.83) | 5.98 | biased-estimator, bootstrap-failures, disconnected, member-failed, nested-sbm-unavailable, no-generator-accepted, not-exact | 490 |
+| PL | 1 | 5% | none ✗ | — | PL (0.60) | 4.43 | biased-estimator, bootstrap-failures, disconnected, member-failed, nested-sbm-unavailable, no-generator-accepted, not-exact | 588 |
+| PL | 2 | 5% | none ✗ | — | PL (0.82) | 3.89 | biased-estimator, disconnected, nested-sbm-unavailable, no-generator-accepted, not-exact | 1535 |
+| PL | 3 | 5% | none ✗ | — | PL (1.00) | 3.94 | biased-estimator, member-failed, nested-sbm-unavailable, no-generator-accepted, not-exact | 907 |
+| PL | 4 | 5% | none ✗ | — | PL (1.00) | 5.14 | biased-estimator, bootstrap-failures, member-failed, nested-sbm-unavailable, no-generator-accepted, not-exact | 420 |
+| SBM | 0 | 5% | SBM | SBM | SBM (0.98) | 0.45 | biased-estimator, boundary-estimate, nested-sbm-unavailable, not-exact | 209 |
+| SBM | 1 | 5% | SBM | ER, SBM | SBM (1.00) | 0.46 | biased-estimator, bootstrap-failures, member-failed, nested-sbm-unavailable, not-exact | 157 |
+| SBM | 2 | 5% | SBM | SBM | SBM (0.90) | 0.80 | biased-estimator, boundary-estimate, nested-sbm-unavailable, not-exact | 213 |
+| SBM | 3 | 5% | SBM | SBM | SBM (1.00) | 0.82 | biased-estimator, nested-sbm-unavailable, not-exact | 164 |
+| SBM | 4 | 5% | SBM | SBM | SBM (1.00) | 0.46 | biased-estimator, bootstrap-failures, member-failed, nested-sbm-unavailable, not-exact | 155 |
+| DR | 0 | 0% | DR | DR | — | 0.76 | nested-sbm-unavailable | 7 |

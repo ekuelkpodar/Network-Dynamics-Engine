@@ -9,7 +9,10 @@ Kinds:
 * ``algebraic``: ``target = f(inputs)`` (from D11);
 * ``ode``: one right-hand side per state (from D12 or written by hand);
 * ``network-ode``: per state a node term ``f(x_i)`` and a coupling term ``g(x_i, x_j)``
-  summed over the neighbours (see :mod:`usde.simulation.ode`).
+  summed over the neighbours (see :mod:`usde.simulation.ode`);
+* ``graph-generator``: a fitted graph generator (from D16), stored as a generator spec
+  (``{"generator", "args"}``) that :func:`usde.structure.generators.build_from_spec`
+  rebuilds; it has no equations.
 
 Expressions are stored as validated tree dictionaries (:func:`usde.expressions.to_dict`)
 and re-validated every time a candidate is loaded.
@@ -28,7 +31,7 @@ from .expressions import Expr, ExpressionError, from_dict, to_infix, variables
 from .schemas import Num, Record, utcnow
 
 CANDIDATE_LABEL: Final = "candidate (not a verified UNDE model)"
-CandidateKind = Literal["algebraic", "ode", "network-ode"]
+CandidateKind = Literal["algebraic", "ode", "network-ode", "graph-generator"]
 
 
 class CandidateParameter(Record):
@@ -55,6 +58,8 @@ class CandidateModel(Record):
     node_terms: dict[str, dict[str, Any]] = Field(default_factory=dict)
     coupling_terms: dict[str, dict[str, Any]] = Field(default_factory=dict)
     parameters: list[CandidateParameter] = Field(default_factory=list)
+    #: graph-generator: {"generator", "args", "seed"} (see usde.structure.generators.check_spec)
+    generator_spec: dict[str, Any] = Field(default_factory=dict)
     source_experiment: str | None = None
     source_candidate: str | None = None
     evidence_status: Literal["candidate"] = "candidate"
@@ -88,6 +93,9 @@ class CandidateModel(Record):
     def describe(self) -> dict[str, str]:
         """Infix text of every equation (display only)."""
         out: dict[str, str] = {}
+        if self.kind == "graph-generator":
+            args = ", ".join(f"{k}={v}" for k, v in self.generator_spec.get("args", {}).items())
+            out["graph"] = f"{self.generator_spec.get('generator')}({args})"
         for k, e in self.trees().items():
             out[f"d{k}/dt" if self.kind == "ode" else k] = to_infix(e)
         for k, e in self.node_trees().items():
@@ -107,6 +115,18 @@ def validate(model: CandidateModel) -> None:
         if not n.isidentifier() or n in ("t",) or n.endswith(("_i", "_j")):
             raise ExpressionError(f"invalid name {n!r}")
     params = {p.name for p in model.parameters}
+    if model.kind != "graph-generator" and model.generator_spec:
+        raise ExpressionError("only a graph-generator candidate has a generator spec")
+    if model.kind == "graph-generator":
+        if model.equations or model.node_terms or model.coupling_terms or model.inputs or model.states:
+            raise ExpressionError("a graph-generator candidate has a generator spec and parameters only")
+        from .structure.generators import check_spec
+
+        try:
+            check_spec(model.generator_spec)
+        except ValueError as e:
+            raise ExpressionError(str(e)) from e
+        return
     if model.kind == "algebraic":
         if len(model.states) != 1 or set(model.equations) != set(model.states):
             raise ExpressionError("an algebraic candidate has one target and one equation for it")
@@ -186,6 +206,17 @@ class CandidateStore:
 
         exp = experiments.get(exp_id)
         res = experiments.result(exp_id)
+        if res.engine_id == "D16":
+            want16 = candidate_id or res.recommended_id
+            models = [dict(m) for m in res.details.get("candidate_models", [])]
+            pick = next((m for m in models if m.get("id") == want16
+                         or m.get("generator_spec", {}).get("generator") == want16), None)
+            if pick is None:
+                raise CandidateNotFound(f"experiment {exp_id} has no generator candidate {want16!r}"
+                                        + ("" if models else " (no generator was fitted)"))
+            pick.update(id=new_id(), name=name or pick.get("name", ""), source_experiment=exp_id,
+                        source_candidate=pick.get("generator_spec", {}).get("generator"), created=utcnow())
+            return self.save(CandidateModel.model_validate(pick))
         if res.engine_id == "D12" and "candidate_model" in res.details:
             cm = dict(res.details["candidate_model"])
             cm.update(id=new_id(), name=name or cm.get("name", ""), source_experiment=exp_id)

@@ -36,6 +36,8 @@ class _SimulateRequest(BaseModel):
     inputs: dict[str, list[float]] | None = None
     #: network-ode candidates: a dataset holding the graph
     graph_dataset: str | None = None
+    #: graph-generator candidates: the seed of the generated graph
+    seed: int = Field(0, ge=0, le=2**32 - 1)
 
 
 class _FromExperiment(BaseModel):
@@ -127,6 +129,39 @@ def create_router(root: Path | None = None) -> APIRouter:
         prof = profile(data, seed=0)
         out: dict[str, Any] = prof.model_dump(mode="json")
         out["markdown"] = prof.to_markdown()
+        return out
+
+    @r.get("/datasets/{dataset_id}/fingerprint")
+    def fingerprint_dataset(dataset_id: str, version: str | None = None,
+                            seed: int = Query(0, ge=0, le=2**31 - 1),
+                            n_null: int = Query(20, ge=0, le=200)) -> dict[str, Any]:
+        from .structure.store import dataset_fingerprint
+
+        _dataset(dataset_id)
+        try:
+            fp, ver, cached = dataset_fingerprint(datasets, base, dataset_id, version, seed=seed, n_null=n_null)
+        except (KeyError, ValueError) as e:
+            raise HTTPException(422, str(e)) from e
+        out: dict[str, Any] = fp.model_dump(mode="json")
+        out["dataset_version"] = ver
+        out["cached"] = cached
+        return out
+
+    @r.get("/datasets/{dataset_id}/generator-fits")
+    def generator_fits(dataset_id: str, version: str | None = None, generators: str | None = None,
+                       n_boot: int = Query(30, ge=0, le=50), seed: int = Query(0, ge=0, le=2**31 - 1)) -> dict[str, Any]:
+        from .structure.store import dataset_generator_fits
+
+        _dataset(dataset_id)
+        names = [x for x in (generators or "").split(",") if x.strip()] or None
+        try:
+            fits, ver, cached = dataset_generator_fits(datasets, base, dataset_id, version, generators=names,
+                                                       n_boot=n_boot, seed=seed)
+        except (KeyError, ValueError) as e:
+            raise HTTPException(422, str(e)) from e
+        out: dict[str, Any] = fits.model_dump(mode="json")
+        out["dataset_version"] = ver
+        out["cached"] = cached
         return out
 
     # ---------------------------------------------------------- discovery
@@ -253,6 +288,13 @@ def create_router(root: Path | None = None) -> APIRouter:
             c = candidates.get(cand_id)
         except (CandidateNotFound, ValueError) as e:
             raise _404(f"candidate {cand_id!r}") from e
+        if c.kind == "graph-generator":
+            from .simulation.candidate import simulate_generator
+
+            try:
+                return simulate_generator(c, seed=req.seed)
+            except ValueError as e:
+                raise HTTPException(422, str(e)) from e
         try:
             graph = None
             if c.kind == "network-ode":

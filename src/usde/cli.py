@@ -85,18 +85,129 @@ def dataset_list(data_dir: DataDir = None) -> None:
 
 @dataset_app.command("profile")
 def dataset_profile(dataset_id: str, version: Annotated[str | None, typer.Option()] = None,
-                    as_json: Annotated[bool, typer.Option("--json")] = False, data_dir: DataDir = None) -> None:
+                    as_json: Annotated[bool, typer.Option("--json")] = False,
+                    fingerprint: Annotated[bool, typer.Option("--fingerprint/--no-fingerprint",
+                                                              help="Add the structure fingerprint of a "
+                                                                   "network dataset.")] = True,
+                    n_null: Annotated[int, typer.Option("--n-null", min=0, max=200,
+                                                        help="Rewired nulls for the fingerprint.")] = 20,
+                    data_dir: DataDir = None) -> None:
     """Profile a dataset: quality findings, relations, time and network structure."""
     from .datasets import DatasetStore
     from .profiling import profile
 
-    store = DatasetStore(_root(data_dir) / "datasets")
+    root = _root(data_dir)
+    store = DatasetStore(root / "datasets")
     try:
         data = store.load(dataset_id, version)
     except (KeyError, ValueError) as e:
         _fail(str(e))
     prof = profile(data, seed=0)
-    typer.echo(prof.model_dump_json(indent=2) if as_json else prof.to_markdown())
+    fp = None
+    if fingerprint and data.kind == "network":
+        from .structure.store import dataset_fingerprint
+
+        try:
+            fp, _, _ = dataset_fingerprint(store, root, dataset_id, version, seed=0, n_null=n_null)
+        except ValueError as e:
+            typer.echo(f"fingerprint not computed: {e}", err=True)
+    if as_json:
+        out = prof.model_dump(mode="json")
+        if fp is not None:
+            out["structure_fingerprint"] = fp.model_dump(mode="json")
+        typer.echo(json.dumps(out, indent=2))
+        return
+    typer.echo(prof.to_markdown())
+    if fp is not None:
+        from .structure.fingerprint import to_markdown
+
+        typer.echo(to_markdown(fp))
+
+
+@dataset_app.command("fingerprint")
+def dataset_fingerprint_cmd(dataset_id: str, version: Annotated[str | None, typer.Option()] = None,
+                            seed: Annotated[int, typer.Option(min=0)] = 0,
+                            n_null: Annotated[int, typer.Option("--n-null", min=0, max=200)] = 20,
+                            as_json: Annotated[bool, typer.Option("--json")] = False,
+                            data_dir: DataDir = None) -> None:
+    """The structure fingerprint of a network dataset (cached per version and settings)."""
+    from .datasets import DatasetStore
+    from .structure.fingerprint import to_markdown
+    from .structure.store import dataset_fingerprint
+
+    root = _root(data_dir)
+    try:
+        fp, _, _ = dataset_fingerprint(DatasetStore(root / "datasets"), root, dataset_id, version,
+                                       seed=seed, n_null=n_null)
+    except (KeyError, ValueError) as e:
+        _fail(str(e))
+    typer.echo(fp.model_dump_json(indent=2) if as_json else to_markdown(fp))
+
+
+@dataset_app.command("fit-generators")
+def dataset_fit_generators(dataset_id: str, version: Annotated[str | None, typer.Option()] = None,
+                           generators: Annotated[str | None, typer.Option(help="Comma-separated: er, ba, ws, rr, "
+                                                                               "pl, sbm, dr (default: all).")] = None,
+                           n_boot: Annotated[int, typer.Option("--n-boot", min=0, max=500)] = 30,
+                           ensemble: Annotated[int, typer.Option("--ensemble", min=0, max=500,
+                                                                 help="Also simulate N graphs from each fit and "
+                                                                      "compare the fingerprints.")] = 0,
+                           seed: Annotated[int, typer.Option(min=0)] = 0,
+                           as_json: Annotated[bool, typer.Option("--json")] = False,
+                           data_dir: DataDir = None) -> None:
+    """Fit graph generators to a network dataset (candidates, never UNDE models)."""
+    from .datasets import DatasetStore
+    from .structure.store import dataset_generator_fits
+
+    root = _root(data_dir)
+    store = DatasetStore(root / "datasets")
+    names = [x for x in (generators or "").split(",") if x.strip()] or None
+    try:
+        fits, ver, _ = dataset_generator_fits(store, root, dataset_id, version, generators=names, n_boot=n_boot,
+                                              seed=seed)
+    except (KeyError, ValueError) as e:
+        _fail(str(e))
+    ensembles = []
+    if ensemble >= 2:
+        from .structure.ensemble import FINGERPRINT_SETTINGS, generator_ensemble
+        from .structure.fingerprint import compute_fingerprint
+
+        graph = store.load(dataset_id, ver).graph
+        assert graph is not None
+        obs = compute_fingerprint(graph, seed=seed, **FINGERPRINT_SETTINGS)
+        for f in fits.fits:
+            if f.status == "fitted":
+                typer.echo(f"ensemble of {ensemble} graphs from {f.generator} ...", err=True)
+                ensembles.append(generator_ensemble(obs, f, n_members=ensemble, seed=seed))
+    if as_json:
+        out = fits.model_dump(mode="json")
+        if ensembles:
+            out["ensembles"] = [e.model_dump(mode="json") for e in ensembles]
+        typer.echo(json.dumps(out, indent=2))
+        return
+    lines = [f"## Generator fits of {dataset_id}@{ver[:12]} (candidates; bootstrap {fits.n_boot}, seed {fits.seed})",
+             "", "| generator | status | parameters (estimate, bootstrap SE, 95 % interval) | warnings |",
+             "|---|---|---|---|"]
+    for f in fits.fits:
+        if f.status != "fitted":
+            lines.append(f"| {f.generator} | not applicable | {f.reason} | |")
+            continue
+        ps = "; ".join(f"{p.name} = {p.value:.4g}" if isinstance(p.value, float) else f"{p.name} = {p.value}"
+                       for p in f.params if p.kind in ("integer", "real"))
+        unc = "; ".join(f"{p.name}: SE {p.se:.2g}, [{p.ci_low:.4g}, {p.ci_high:.4g}]" for p in f.params
+                        if p.kind == "real" and p.se is not None and p.ci_low is not None and p.ci_high is not None)
+        lines.append(f"| {f.generator} | fitted | {ps}{' (' + unc + ')' if unc else ''} | "
+                     f"{', '.join(w.code for w in f.warnings) or '—'} |")
+    if ensembles:
+        lines += ["", "| generator | ensemble members | distance to ensemble mean | patterns inside 2.5–97.5 % |",
+                  "|---|---|---|---|"]
+        for ens in ensembles:
+            inside = sum(1 for k, p in ens.observed_percentile.items()
+                         if p is not None and 0.025 <= p <= 0.975)
+            dist = "—" if ens.distance is None else f"{ens.distance:.3g}"
+            lines.append(f"| {ens.fit_spec['generator']} | {ens.n_members} | {dist} | {inside} of "
+                         f"{len(ens.observed_percentile)} |")
+    typer.echo("\n".join(lines))
 
 
 # ------------------------------------------------------------------ engines
@@ -181,6 +292,34 @@ def discover_symbolic(dataset_id: str, target: Annotated[str, typer.Option()],
         objective=DiscoveryObjective(task="symbolic-regression", target=target, inputs=list(inputs or [])),
         backends=list(backends or []), split=split, split_variable=split_variable, seed=seed,
         time_limit_s=time_limit)
+    _run_config(cfg, name, data_dir, as_json)
+
+
+@discover_app.command("structure")
+def discover_structure(dataset_id: str,
+                       generators: Annotated[list[str] | None, typer.Option("--generator", help="repeatable; "
+                                             "default all that apply (er, ba, ws, rr, pl, sbm, dr)")] = None,
+                       members: Annotated[int, typer.Option(help="ensemble graphs per generator")] = 30,
+                       n_boot: Annotated[int, typer.Option(help="bootstrap graphs per fit")] = 10,
+                       abc: Annotated[bool, typer.Option("--abc/--no-abc", help="ABC random-forest second "
+                                                                                "opinion")] = True,
+                       abc_reference: Annotated[int, typer.Option(help="ABC reference graphs per generator")] = 200,
+                       version: Annotated[str | None, typer.Option()] = None,
+                       seed: Annotated[int, typer.Option()] = 0,
+                       time_limit: Annotated[float, typer.Option()] = 1800.0,
+                       name: Annotated[str, typer.Option()] = "",
+                       as_json: Annotated[bool, typer.Option("--json")] = False,
+                       data_dir: DataDir = None) -> None:
+    """Structure model selection (D16): which graph generator could have produced a network dataset."""
+    from .schemas import DatasetRef, DiscoveryConfiguration, DiscoveryObjective
+
+    options: dict[str, object] = {"n_members": members, "n_boot": n_boot, "abc": abc, "abc_reference": abc_reference}
+    if generators:
+        options["generators"] = list(generators)
+    cfg = DiscoveryConfiguration(
+        engine_id="D16", dataset=DatasetRef(dataset_id=dataset_id, version=version or ""),
+        objective=DiscoveryObjective(task="structure-selection"), seed=seed, time_limit_s=time_limit,
+        options=options)
     _run_config(cfg, name, data_dir, as_json)
 
 
@@ -407,6 +546,13 @@ def bench(quick: Annotated[bool, typer.Option(help="Fewer cases and smaller sear
                                                                   "benchmark.")] = False,
           symbolic: Annotated[bool, typer.Option("--symbolic/--no-symbolic", help="Run the D11 symbolic-"
                                                                                   "regression benchmark.")] = True,
+          fingerprint: Annotated[bool, typer.Option("--fingerprint", help="Run the structure-fingerprint "
+                                                                          "benchmark (WP-S1).")] = False,
+          generators: Annotated[bool, typer.Option("--generators", help="Run the generator-fitting recovery "
+                                                                        "benchmark (WP-S2).")] = False,
+          structure: Annotated[bool, typer.Option("--structure", help="Run the D16 structure model-selection "
+                                                                      "benchmark (WP-S3).")] = False,
+          jobs: Annotated[int, typer.Option(help="Cases run at once by the --structure benchmark.")] = 1,
           output: Annotated[Path | None, typer.Option("--output", "-o",
                                                       help="Write the Markdown tables here.")] = None) -> None:
     """Benchmark the discovery engines on problems with known answers."""
@@ -417,6 +563,8 @@ def bench(quick: Annotated[bool, typer.Option(help="Fewer cases and smaller sear
 
     prov = provenance()
     flags = " ".join(f for f, on in (("--quick", quick), ("--dynamics", dynamics), ("--network", network),
+                                     ("--fingerprint", fingerprint), ("--generators", generators),
+                                     ("--structure", structure),
                                      ("--no-symbolic", not symbolic)) if on)
     md = ("# Discovery benchmarks\n\n"
           f"Generated by `usde bench{' ' + flags if flags else ''}` on {prov.created[:10]} "
@@ -441,6 +589,27 @@ def bench(quick: Annotated[bool, typer.Option(help="Fewer cases and smaller sear
         md += ("\n## Network discovery (D14, D15)\n\n"
                + (network_recovery.__doc__ or "").split("\n\n", 1)[1].split("Run ``python")[0]
                + network_recovery.to_markdown(nrows))
+    if fingerprint:
+        from .benchmarks import fingerprint as fingerprint_bench
+
+        frows = fingerprint_bench.run(quick=quick, progress=say)
+        md += ("\n## Structure fingerprint (WP-S1)\n\n"
+               + (fingerprint_bench.__doc__ or "").split("\n\n", 1)[1].split("Run ``python")[0]
+               + fingerprint_bench.to_markdown(frows))
+    if generators:
+        from .benchmarks import generators as generators_bench
+
+        grows = generators_bench.run(quick=quick, progress=say)
+        md += ("\n## Generator fitting (WP-S2)\n\n"
+               + (generators_bench.__doc__ or "").split("\n\n", 1)[1].split("Run ``python")[0]
+               + generators_bench.to_markdown(grows))
+    if structure:
+        from .benchmarks import structure as structure_bench
+
+        srows = structure_bench.run(quick=quick, jobs=jobs, progress=say)
+        md += ("\n## Structure model selection (WP-S3, D16)\n\n"
+               + (structure_bench.__doc__ or "").split("\n\n", 1)[1].split("Run ``python")[0]
+               + structure_bench.to_markdown(srows))
     if output is not None:
         from .storage import atomic_write_bytes
 
@@ -573,9 +742,11 @@ def candidates_simulate(cand_id: str, t_end: Annotated[float, typer.Option()] = 
                         y0: Annotated[list[str] | None, typer.Option("--y0", help="STATE=VALUE")] = None,
                         param: Annotated[list[str] | None, typer.Option("--param", help="NAME=VALUE")] = None,
                         graph_dataset: Annotated[str | None, typer.Option()] = None,
+                        seed: Annotated[int, typer.Option(help="graph-generator candidates: seed of the graph")] = 0,
                         output: Annotated[Path | None, typer.Option("--output", "-o", help="CSV file")] = None,
                         data_dir: DataDir = None) -> None:
-    """Simulate an ode or network-ode candidate (the right-hand side is evaluated as a tree, never as code)."""
+    """Simulate an ode or network-ode candidate (the right-hand side is evaluated as a tree, never as code),
+    or build one graph from a graph-generator candidate and print its patterns as JSON."""
     import numpy as np
 
     from .candidates import CandidateNotFound, CandidateStore
@@ -589,6 +760,11 @@ def candidates_simulate(cand_id: str, t_end: Annotated[float, typer.Option()] = 
         graph = DatasetStore(root / "datasets").load(graph_dataset).graph if graph_dataset else None
         if c.kind == "algebraic":
             _fail("an algebraic candidate is evaluated, not simulated: use the API or the Discover page")
+        if c.kind == "graph-generator":
+            from .simulation.candidate import simulate_generator
+
+            typer.echo(json.dumps(simulate_generator(c, seed=seed), indent=2))
+            return
         tr = simulate_candidate(c, np.linspace(0.0, t_end, n_points), y0=_kv(y0), params=_kv(param), graph=graph)
     except (CandidateNotFound, ValueError, KeyError) as e:
         _fail(str(e))

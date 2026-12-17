@@ -38,8 +38,13 @@ io = [
 dynamics = [
     "pysindy>=2.1",
 ]
+# NetLSD (MIT, numpy and scipy only): an optional second backend for the heat-trace signature
+# of usde.structure; the built-in implementation needs nothing extra
+structure = [
+    "netlsd>=1.0",
+]
 usde = [
-    "unde[api,symbolic,io,dynamics]",
+    "unde[api,symbolic,io,dynamics,structure]",
 ]
 
 [project.scripts]
@@ -73,6 +78,7 @@ testpaths = ["tests"]
 markers = [
     "slow: long-running verification or benchmark",
     "pysr: needs PySR and a working Julia (excluded by default)",
+    "structure_gate: the D16 structure-selection benchmark gate, about 2 h (excluded by default)",
 ]
 addopts = "-q"
 
@@ -92,5 +98,5 @@ disallow_untyped_decorators = false
 warn_unused_ignores = true
 
 [[tool.mypy.overrides]]
-module = ["numba.*", "igraph.*", "networkx.*", "gplearn.*", "sklearn.*", "pysr.*", "pyarrow.*", "sympy.*", "pysindy.*", "optuna.*"]
+module = ["numba.*", "igraph.*", "networkx.*", "gplearn.*", "sklearn.*", "pysr.*", "pyarrow.*", "sympy.*", "pysindy.*", "optuna.*", "netlsd.*", "graph_tool.*"]
 ignore_missing_imports = true

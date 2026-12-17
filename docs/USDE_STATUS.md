@@ -44,7 +44,10 @@ built), **blocked** (needs something unavailable).
 | data root of engines (`RunContext.data_root`) | implemented | `test_usde_data_root.py` (an engine reads datasets only under the experiment store's root; an option pointing elsewhere is refused) |
 | ND2 adapter (`discovery/network/nd2.py`) | proposed (interface only) | reports `unavailable` without a checkpoint (`USDE_ND2_CHECKPOINT`); no checkpoint was downloaded (needs the owner's approval); test checks it never downloads |
 | `usde discover dynamics`, `usde bench --dynamics`, Dynamics mode on the Discover page | implemented | browser flow above; the benchmark file was produced by `usde bench --dynamics` |
-| capability catalogue D01–D40 | implemented as a list | D11, D12, D14, D15, D21, D22, D27 have status `implemented`; all others are `proposed` |
+| structure fingerprint (`structure/`, `usde dataset fingerprint`, `GET /api/usde/datasets/{id}/fingerprint`, fingerprint section of `usde dataset profile`, `usde bench --fingerprint`; WP-S1, decision D-21) | implemented | `test_usde_fingerprint.py` (closed forms on ring, periodic lattice, complete graph and star, to 1e-9; hand-counted triads and graphlets; sparse solvers against dense; same record for the same seed and across 1 and 4 BLAS threads; distance properties; refusals and cancellation; API cache and 422 for non-network data; CLI), `test_usde_fingerprint_tails.py`, `test_usde_netlsd.py` (closed-form heat traces; interpolation within 5 % of exact on 3,000 nodes; `netlsd` package backend agrees to 1e-10); `slow` test: 1e5 edges within 300 s; benchmark in [BENCHMARKS_DISCOVERY.md](BENCHMARKS_DISCOVERY.md). Not an engine; D16 (below) uses it |
+| generator fitting and ensembles (`structure/generators.py`, `structure/sbm.py`, `structure/ensemble.py`, `usde dataset fit-generators`, `GET /api/usde/datasets/{id}/generator-fits`, `usde bench --generators`; WP-S2, decision D-22) | implemented | `test_usde_generator_fit.py` (recovery of ER, BA, WS, random regular, power-law configuration, 2- and 3-block SBM and directed random at n = 200 with seeds 0–2, and at n = 1000 under marker `slow`; the BA edge-count formula; refusals; each named warning; bootstrap summaries; same fits for the same seed and across 1 and 4 BLAS threads; ensembles; cache, API and CLI), `test_usde_sbm.py` (hand-computed likelihood, refinement, ICL, matching); benchmark in [BENCHMARKS_DISCOVERY.md](BENCHMARKS_DISCOVERY.md). Fits are candidates; D16 stores them as `graph-generator` candidates |
+| D16 structure model selection (`discovery/structure/engine.py`, `structure/selection.py`, `structure/abc_rf.py`, `structure/graph_tool_nsbm.py`, `usde discover structure`, job task `structure-selection`, `usde bench --structure`; `graph-generator` candidates; WP-S3, decision D-23) | implemented | `test_usde_structure_engine.py` (band miss rate and binomial threshold; acceptance lists failed patterns; parsimony within 5 %; free parameters; ER told from BA; `no-generator-accepted`; one-block SBM not contested; refusals; cancellation and deadline; same result for the same seed; spec checks; `graph-generator` candidates; job API, stored candidate and simulation; CLI; no synthetic imports; under marker `slow` one small graph per generator), `test_usde_abc_rf.py` (deterministic reference table; cache hit; damaged, altered or pickled cache rebuilt; clear choices; posterior in [0, 1]; `unavailable` without scikit-learn); benchmark in [BENCHMARKS_DISCOVERY.md](BENCHMARKS_DISCOVERY.md) (gate: at least 27 of 30 noise-free cases). The graph-tool nested SBM is an interface only (`unavailable`; graph-tool is not installed) |
+| capability catalogue D01–D40 | implemented as a list | D11, D12, D14, D15, D16, D21, D22, D27 have status `implemented`; all others are `proposed` |
 
 ## MVP checklist (brief §28, items 1–16)
 
@@ -115,6 +118,29 @@ Failures are listed there with the rest.
   factory simulates SIR only on a complete graph.
 * The arena ranks on one dataset and one split; its result is a comparison on that
   dataset, not evidence that the winning model is the mechanism.
+* Structure fingerprint: 4-node graphlets are skipped (not sampled) above a work budget,
+  which excludes hub-dominated graphs from about 5,000 nodes (BA, m = 5). Directed 4-node
+  motifs are not computed. Above 2,000 nodes the NetLSD trace is interpolated (3.1 % from
+  exact on the tested graph). Weighted graphs are fingerprinted by their topology only
+  (warning `weights-ignored`).
+* UNDE's `power_law_configuration` generator can hang: its rejection sampler
+  (`configuration_simple`) does not finish on some degree draws (n = 200, gamma = 2.5,
+  k_min = 2, seed 0). It is unchanged (owner's decision); USDE fits and simulates its own
+  edge-switching version, `power_law_configuration_es` (decision D-22).
+* Generator fitting: SBM fits cost seconds per K, and the bootstrap refits search K only
+  within 1 of the fit. Watts–Strogatz p is calibrated by simulation around a start value.
+  No degree-corrected SBM; the nested SBM (graph-tool) is an interface only.
+* D16 compares only the seven WP-S2 generators: a graph from any other process is matched
+  to the closest of them, or to none. The binomial acceptance count treats correlated
+  patterns as independent, so the true generator is sometimes rejected (2 of 30 noise-free
+  cases in the benchmark). Moving 5 % of edges breaks the random-regular and power-law
+  fits (a regular graph is no longer regular), and those cases end with no generator
+  accepted. A run at 500 nodes takes 1–20 minutes, mostly fingerprinting ensemble members
+  and the SBM fit on heavy-tailed graphs.
+* The ABC second opinion of D16 depends on its priors. It prefers Watts–Strogatz for
+  connected Erdős–Rényi graphs, because Watts–Strogatz with p near 1 is a connected
+  random graph, and its posterior probability is overconfident there (see D-23 and the
+  benchmark). It never changes the recommendation.
 * Phases 1–2 were rebuilt from the written specification because the original patch
   was not available (USDE decision D-1).
 
@@ -131,6 +157,15 @@ Failures are listed there with the rest.
 | WP6 (D14, D15) | 242 passed, 2 skipped (`pysr`) | 886 passed, 487 deselected |
 | WP4 (observation, D21, D22, D27 arena) | 289 passed, 2 skipped (`pysr`) | 886 passed, 487 deselected |
 | WP8 (empirical) and WP9 (docs) | 292 passed, 2 skipped (`pysr`) (`--collect-only`: 294 tests) | 886 passed, 487 deselected |
+| WP-S1 (structure fingerprint) | 340 passed, 2 skipped (`pysr`); `-m slow` fingerprint tests: 2 passed (1e5 edges under 300 s) | 886 passed, 487 deselected |
+| WP-S2 (generator fitting) | 381 passed, 2 skipped (`pysr`), slow deselected; the 24 n = 1000 recovery tests ran in the full suite | 886 passed, 487 deselected |
+| WP-S3 (D16 structure model selection) | 404 passed, 2 skipped (`pysr`), slow deselected; `-m slow` D16 tests: 6 passed | 886 passed, 487 deselected |
+
+WP-S1 full suite, at commit 19b01d3 (`uv run pytest`, slow tests included, OpenBLAS one thread): **3814 passed, 2 skipped (PySR), 0 failed** in 1 h 38 min.
+
+WP-S2 full suite, at commit cc5d704 (`uv run pytest`, slow tests included, OpenBLAS one thread): **3885 passed, 2 skipped (PySR), 0 failed** in 1 h 52 min.
+
+WP-S3 full suite, at commit 6b2b2ad (`uv run pytest`, slow tests included, OpenBLAS one thread): **3914 passed, 3 skipped, 0 failed** in 1 h 43 min. The skips are the 2 PySR tests and the D16 benchmark-gate test (marker `structure_gate`, opt-in). The gate itself was checked by `usde bench --structure` at the same commit: 28 of 30.
 
 Full suite, run once at commit 952cabe (`pytest tests`, OpenBLAS one thread): **3766 passed, 2 skipped, 0 failed** in 1 h 49 min; the 2 skips are the PySR tests (`-m pysr`). `main` (35c52b4) collects 3474 tests, this branch 3768.
 

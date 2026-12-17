@@ -68,3 +68,24 @@ def simulate_candidate(model: CandidateModel, t: FloatArray, *, y0: Mapping[str,
     f = network_rhs(terms, model.states, p, graph)
     return integrate(f, vec, t, model.states, n_nodes=n, rtol=rtol, atol=atol,
                      provenance={**prov, "n_nodes": n, "n_edges": int(graph.n_edges)})
+
+
+def simulate_generator(model: CandidateModel, *, seed: int = 0, n_null: int = 0) -> dict[str, Any]:
+    """Build one seeded graph from a ``graph-generator`` candidate and summarise it.
+
+    Returns the node and edge counts, the graph's content hash and its fingerprint pattern
+    vector (``n_null`` rewirings, no tail bootstrap). Nothing is evaluated from text: the
+    spec is checked and handed to the generator function it names.
+    """
+    from ..structure.fingerprint import compute_fingerprint, pattern_vector
+    from ..structure.generators import build_from_spec, check_spec
+
+    if model.kind != "graph-generator":
+        raise ValueError(f"candidate {model.id} is a {model.kind} candidate, not a graph generator")
+    spec = {**model.generator_spec, "seed": int(seed)}
+    check_spec(spec)
+    g = build_from_spec(spec)
+    fp = compute_fingerprint(g, seed=int(seed), n_null=n_null, n_boot=0)
+    return {"candidate": model.id, "label": model.label, "kind": model.kind, "spec": spec, "n_nodes": g.n_nodes,
+            "n_edges": g.n_edges, "directed": g.directed, "graph_hash": g.fingerprint(),
+            "patterns": pattern_vector(fp)}

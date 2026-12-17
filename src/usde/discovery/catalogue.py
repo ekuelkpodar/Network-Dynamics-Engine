@@ -42,7 +42,7 @@ _ROWS: list[tuple[str, str, str, list[DataKind], str]] = [
     ("D13", "ODE and PDE discovery", "dynamics", _TS, "Governing equations of ordinary and partial differential systems."),
     ("D14", "Network dynamics discovery", "networks", _NTS, "Known network, unknown dynamics: f and g in dx_i/dt = f(x_i) + sum_j A_ij g(x_i, x_j)."),
     ("D15", "Network reconstruction", "networks", _TS, "Known dynamics, unknown network: infer links from node time series."),
-    ("D16", "Community and structure inference", "networks", _N, "Communities, roles and block structure."),
+    ("D16", "Community and structure inference", "networks", _N, "Which graph generator could have produced a network; block structure."),
     ("D17", "Temporal network inference", "networks", _NTS, "Time-varying links."),
     ("D18", "Higher-order interaction inference", "networks", _NTS, "Interactions among groups of more than two nodes."),
     ("D19", "Source localisation", "networks", _NTS, "Where and when a spreading process started."),
@@ -71,7 +71,8 @@ _ROWS: list[tuple[str, str, str, list[DataKind], str]] = [
 
 #: capabilities with an engine, and their status and reason; everything else is "proposed"
 _STATUS: dict[str, tuple[EngineStatus, str]] = {
-    "D01": ("proposed", "no engine; profiling is built as the function usde.profiling.profile (`usde dataset profile`)."),
+    "D01": ("proposed", "no engine; profiling is built as the function usde.profiling.profile (`usde dataset profile`), "
+                        "with the structure fingerprint of network data (usde.structure)."),
     "D36": ("proposed", "no engine; the synthetic factory is built as usde.synthetic (`usde synthetic generate`)."),
     "D11": ("implemented", "templates, sparse and gplearn backends tested; PySR backend tested by the pysr integration test (needs Julia)."),
     "D12": ("implemented", "PySINDy and built-in STLSQ backends tested on Lotka-Volterra, SIR and Lorenz-63; "
@@ -80,6 +81,9 @@ _STATUS: dict[str, tuple[EngineStatus, str]] = {
                            "ND2 foundation-model backend is an interface only (unavailable)."),
     "D15": ("implemented", "per-node sequential thresholding with survival scores, tested on graph diffusion "
                            "(several runs) and Kuramoto (Erdos-Renyi)."),
+    "D16": ("implemented", "structure model selection over seven fitted generators: pattern-oriented acceptance, "
+                           "parsimony and an ABC random-forest second opinion; tested on six undirected generators "
+                           "at n = 500; graph-tool nested SBM is an interface only (unavailable)."),
     "D21": ("implemented", "four written rules over registry rows, ModelSpecs and the data profile; tested."),
     "D22": ("implemented", "deterministic and stochastic calibration tested on synthetic epidemics (known network, "
                            "mean-field, early-epidemic identifiability)."),
@@ -93,6 +97,7 @@ _FACTORIES: dict[str, str] = {
     "D12": "usde.discovery.dynamics.engine:SystemIdentificationEngine",
     "D14": "usde.discovery.network.dynamics:NetworkDynamicsEngine",
     "D15": "usde.discovery.network.reconstruction:NetworkReconstructionEngine",
+    "D16": "usde.discovery.structure.engine:StructureSelectionEngine",
     "D21": "usde.inference.compatibility:CompatibilityEngine",
     "D22": "usde.inference.calibration.engine:CalibrationEngine",
     "D27": "usde.arena:ModelArenaEngine",

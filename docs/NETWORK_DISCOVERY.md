@@ -185,6 +185,62 @@ D15 lists full observation among every edge's assumptions, because an unobserved
 node's influence is attributed to observed nodes that correlate with it (spurious
 edges).
 
+## Structure fingerprint (WP-S1)
+
+Before any structure model is proposed, a graph's structure is summarised as a set of
+tested patterns: `usde.structure.compute_fingerprint` (USDE decision D-21). It covers:
+
+* a degree-tail test: the power law against lognormal, exponential and truncated power
+  law, with a stated verdict rule;
+* triad and graphlet significance profiles against seeded degree-preserving nulls;
+* the NetLSD heat trace;
+* the spectral radius, spectral gap and algebraic connectivity;
+* the clustering spectrum C(k), assortativity, k-cores and the normalised rich club;
+* sampled shortest paths;
+* Louvain modularity.
+
+`fingerprint_distance` compares two fingerprints, with each pattern scaled by the spread
+of an ensemble. The fingerprint proposes no model; structure model selection (D16,
+below) uses it. Use it from the command line with
+`usde dataset fingerprint ID`, or over HTTP with
+`GET /api/usde/datasets/{id}/fingerprint`.
+
+## Generator fits and ensembles (WP-S2)
+
+`usde.structure.generators.fit_generator` (USDE decision D-22) estimates the arguments of
+a generator from an observed graph, with a seeded parametric bootstrap. The generators are
+Erdős–Rényi, Barabási–Albert, Watts–Strogatz, random regular, a power-law configuration
+model, a stochastic block model with K chosen by ICL, and directed random graphs.
+`generator_ensemble` simulates graphs from a fit and places the observed fingerprint among
+theirs, giving per-pattern percentiles, 2.5–97.5 % bands and a distance. Fits are
+candidates. Choosing between generators is D16 (below). Use it from the command line with
+`usde dataset fit-generators ID --ensemble 30`, or over HTTP with
+`GET /api/usde/datasets/{id}/generator-fits`.
+
+## Structure model selection (D16, WP-S3)
+
+D16 (USDE decision D-23) asks which generator could have produced an observed network.
+
+1. It fits every generator that applies and simulates 30 graphs from each fit.
+2. It checks every fingerprint pattern of the observed graph against the ensemble's
+   2.5–97.5 % band. A generator is *accepted* when its failed patterns are no more than a
+   binomial count allows.
+3. The recommendation is the accepted generator with the fewest free parameters whose
+   distance is within 5 % of the best. When none is accepted there is no recommendation
+   (warning `no-generator-accepted`).
+4. An ABC random forest (Pudlo et al. 2016) gives a second opinion, with a posterior
+   probability. It never overrides the recommendation; a different choice raises
+   `methods-disagree`.
+5. A graph-tool nested SBM is reported when graph-tool is installed (it is not, by
+   default).
+
+The accepted generators become `graph-generator` candidate models, which can be stored
+(`usde candidates add EXPERIMENT`) and simulated (`usde candidates simulate ID --seed 3`,
+which builds one graph and prints its patterns). Run it with
+`usde discover structure ID`, or as a job with task `structure-selection`. At 500 nodes a
+run takes about 1–6 minutes; the ABC reference table is cached under the data root and
+reused. The benchmark is in [BENCHMARKS_DISCOVERY.md](BENCHMARKS_DISCOVERY.md).
+
 ## Evidence statuses
 
 - D14: candidate models and equations have `evidence_status = "candidate"` (as D11 and

@@ -231,3 +231,250 @@ D11 (20) and D12 (30) need; they are also run on the full 173-week series, label
   data (this dataset is weekly); lowering D11/D12's minimum rows.
 * Reason: report only what the data determine, without an external number that could not
   be checked; keep the engines' own refusal rules.
+
+## D-21 Structure fingerprint (WP-S1)
+
+`usde.structure.compute_fingerprint` turns a `StaticGraph` into a versioned
+`StructureFingerprint` (`FINGERPRINT_VERSION = 1`, `usde/schemas.py`). It is a set of
+tested patterns, not a model: nothing is added to UNDE's registry, and capability D16 stays
+`proposed` until structure model selection (WP-S3) exists. Choices:
+
+* **Degree tail.** The power law is fitted by `unde.extremes.tails` (Clauset, Shalizi and
+  Newman 2009: discrete MLE, KS-chosen `xmin`, bootstrap goodness of fit with `n_boot`
+  samples) and compared with lognormal and exponential by Vuong's test, unchanged. The
+  **truncated power law** `k^-alpha e^-lambda k` is not in UNDE; it is fitted in USDE
+  (`usde/structure/tails.py`), discrete only. Its normaliser is a direct sum up to
+  `ceil(40/lambda)` terms (at most 1e4) plus an integral over `u = log x` for the rest
+  (agreement with a 3e7-term sum to 1e-6 relative, tested). Being nested, it is compared by
+  `p = erfc(sqrt(|R|))` (Appendix C of the paper); an optimiser result worse than the power
+  law is clamped to `lambda = 0, R = 0`. The verdict follows a stated rule (recorded in each
+  record) and is never drawn from a log-log slope.
+* **Nulls.** Degree-preserving rewiring (igraph `rewire`, 10 × m swaps, simple graphs; in-
+  and out-degrees kept for directed graphs), 20 by default, seeds spawned from
+  `numpy.random.SeedSequence(seed)`. The same nulls give the Z-scores, the significance
+  profile `Z/|Z|` (Milo et al. 2004) and the rich-club ratio `rho = phi/phi_null`
+  (Colizza et al. 2006) at the 50th–99th degree percentiles. A Z-score whose null standard
+  deviation is 0 is `null`, not infinite. Fewer than 2 nulls: `cannot_assess`.
+* **Subgraphs.** Directed graphs: the 13 connected triad classes. Undirected: open triads
+  and triangles (exact), and the 6 connected 4-node graphlets only when the estimated work
+  `sum C(k,3) + sum_edges (k_u - 1)(k_v - 1)` is at most `graphlet_budget = 2e7`.
+  Measured here: Barabási–Albert (BA) with 2,000 nodes and m = 5, 7.1e6 work, 2.3 s per count;
+  BA with 5,000 nodes, 2.5e7, 9.9 s; Erdős–Rényi (ER) with 1e5 edges, 1.3e7, 3.1 s; BA with
+  20,000 nodes, 1.5e8, 74 s. With 21 counts per fingerprint, the last would take about
+  26 minutes. Above the budget the graphlets are `not_run`, with the numbers, rather than
+  sampled. Directed 4-node motifs are not computed.
+* **NetLSD** (Tsitsulin et al., KDD 2018, read in the paper): the normalized Laplacian,
+  `h_t = sum exp(-t lambda_j)`, 250 times log-spaced in [1e-2, 1e2]. Exact eigenvalues are
+  used up to 2,000 nodes. Above that, 150 eigenvalues are taken from each end (ARPACK, fixed
+  start vector), with the interior linearly interpolated (Sec. 4.2). Zero eigenvalues are set
+  from the component count. On a 3,000-node BA graph the interpolated trace is within 3.1 %
+  of the exact one (the test allows 5 %). Two normalisation notes:
+  * The empty graph's trace is `n`, since all its eigenvalues are 0, so the empty
+    normalisation is `h/n`. The extracted paper text was garbled at that formula.
+  * The complete-graph normalisation keeps the paper's `1 + (n-1) e^-t`, although the exact
+    nonzero eigenvalue of `K_n` is `n/(n-1)`. The tests check the exact eigenvalues
+    separately.
+
+  The `netlsd` package (MIT, optional extra `structure`) is a second backend on request.
+  It agrees with the builtin to 1e-10 in the test. It is not seeded (ARPACK without
+  `v0`), so it is not the default.
+* **Spectral solvers.** Dense below 1,500 nodes. Above that, the adjacency spectrum uses
+  ARPACK with a fixed start vector, and the algebraic connectivity uses LOBPCG orthogonal to
+  the constant vector, with a Jacobi preconditioner, a fixed start block and a residual
+  check (`null` plus `cannot_assess` if the check fails). Shift-invert ARPACK was tried
+  first and dropped: its sparse LU took 794 s on a BA graph with 1e5 edges, against 2.4 s for
+  LOBPCG. Both sparse solvers match the dense ones in a test (relative 1e-9 and 1e-7).
+* **Paths.** BFS on the largest component from 500 seeded sources (exact when the
+  component is smaller). The largest distance found is reported as a diameter lower bound.
+* **Distance.** `fingerprint_distance` is the root mean square of
+  `w_k (a_k - b_k) / s_k` over the named scalar patterns (`pattern_vector`) that both
+  records and the spread define. `ensemble_spread` is the per-pattern standard deviation
+  over an ensemble, floored at `0.01 × max(1, |mean|)`. Without the floor, a pattern that
+  is constant over a fixed-size ensemble, such as the mean degree, turned a 1 % difference
+  into a distance of 3e7 (seen in development).
+* **Determinism.** Every random step takes `seed`. Integers are equal and floats agree to
+  relative 1e-9 across runs and across 1 and 4 BLAS threads (tested in subprocesses).
+* **Time.** With defaults and one BLAS thread, graphs with about 1e5 edges took the following
+  in the benchmark (seeds 0–2, [BENCHMARKS_DISCOVERY.md](BENCHMARKS_DISCOVERY.md)):
+  * BA with 20,000 nodes and m = 5: 71–86 s, mostly the heat trace (49–61 s); the 4-node
+    graphlets are over budget.
+  * ER with mean degree 10: 120–141 s, of which the nulls with graphlets take 63–71 s and the
+    heat trace 53–62 s.
+
+  The stated limit, checked by a `slow` test, is **300 s for 1e5 edges**.
+* **Cache.** `GET /api/usde/datasets/{id}/fingerprint` and `usde dataset fingerprint` store
+  results under `<data root>/fingerprints/<dataset version>-<settings hash>.json`. The hash
+  includes `FINGERPRINT_VERSION`. A file that does not validate is recomputed.
+
+* Alternatives: sampled graphlet counts (for example ORCA or random walks); the `netlsd`
+  package as the default; configuration-model nulls with multi-edges; Hill or
+  log-binned slope estimators for tails.
+* Reason: exact counts within a stated budget, a seeded and deterministic spectrum, and a
+  null that keeps the graph simple are reproducible and checkable against closed forms. A
+  slope is not evidence of a power law.
+
+## D-22 Generator fitting and ensembles (WP-S2)
+
+`usde.structure.generators.fit_generator` estimates the arguments of one graph generator
+from an observed graph. `usde.structure.ensemble.generator_ensemble` simulates graphs from
+the fit and compares their fingerprints (D-21) with the observed one. A fit is a candidate
+(`evidence_status = "candidate"`): nothing is added to UNDE, and D16 stays `proposed`
+until model selection (WP-S3). Choices:
+
+* **Estimators.** A closed form is used wherever the generator has one:
+  * Erdős–Rényi: mean degree 2m/n. The generator is G(n, m), so this is exact.
+  * Barabási–Albert: igraph's `Barabasi(n, m)` has exactly m(n − m) + m(m − 1)/2 edges
+    (tested), so m solves that equation. A graph with no integer solution gets warning
+    `not-exact`.
+  * Random regular: the common degree. Unequal degrees make the fit not applicable.
+  * Directed random: m/n.
+  * Power-law configuration: k_min is the minimum degree, and gamma is the discrete maximum
+    likelihood estimate with xmin = k_min.
+* **Watts–Strogatz p.** igraph rewires each edge *endpoint* with probability p. A ring
+  triangle therefore survives with probability about (1 − p)^6, not the (1 − p)^3 of
+  Barrat and Weigt (2000), whose model rewires one end. With the exponent 3 the estimate
+  was 0.22 for a true p of 0.1, which is how this was noticed. The start value
+  p0 = 1 − (C/C0)^(1/6) is refined by simulation calibration: the mean transitivity of 6
+  seeded graphs at each of 11 values of p within p0 ± 0.1 is interpolated at the observed
+  transitivity.
+* **Stochastic block model** (`usde/structure/sbm.py`):
+  * Bernoulli likelihood with hard labels.
+  * The start is a seeded k-means (`scipy.cluster.vq.kmeans2`) of the K leading adjacency
+    eigenvectors, taken by largest magnitude so disassortative blocks are seen too.
+  * Greedy single-node moves follow, in node order, until a sweep changes nothing.
+  * K is chosen by ICL (Daudin, Picard and Robin 2008), searched upward from 1. The search
+    stops after two successive drops or at K = 8.
+  * No scikit-learn, so the fit is part of core.
+* **Power-law configuration is a USDE generator.** UNDE's `power_law_configuration` uses
+  igraph's rejection sampler `configuration_simple`. It does not finish on some draws:
+  n = 200, gamma = 2.5 with k_min = 2 at seed 0, and with k_min = 1 at seed 1. On the
+  owner's decision, UNDE is unchanged. USDE's `power_law_configuration_es` draws degrees
+  in the same way, redraws non-graphical sequences (Erdős–Gallai, at most 100 times) and
+  wires them with igraph's `edge_switching_simple`, which always terminates. Its graphs
+  therefore differ from UNDE's for the same seed.
+* **Uncertainty.** The parametric bootstrap uses 30 graphs by default, simulated from the
+  fit with seeds from `SeedSequence([seed, generator index])` and refitted. It gives the
+  standard error, the 2.5–97.5 % percentile interval and the bias, and for integer
+  parameters the share of refits that return the same value. SBM refits search K within 1
+  of the fit, with 2 k-means starts instead of 4, and their block densities are matched to
+  the simulated blocks before they are pooled. These two shortcuts keep the cost down;
+  they are recorded in each fit's `method`.
+* **Warnings:**
+  * `few-samples` (fewer than 50 nodes);
+  * `boundary-estimate`;
+  * `not-exact`;
+  * `disconnected`;
+  * `weights-ignored`;
+  * `bootstrap-failures`;
+  * `biased-estimator`, raised when the bootstrap bias exceeds both half the standard
+    error and 3 standard errors of the bootstrap mean. The second bound was added after
+    10-sample bootstraps raised it on noise.
+* **Ensembles.** 30 members by default, with seeds from `SeedSequence([seed, 101])`. Each
+  member's fingerprint uses 10 nulls and no tail bootstrap, and the observed graph is
+  fingerprinted with the same settings. The ensemble stores the mean, spread, quantiles,
+  the observed percentile per pattern and the distance. Acceptance is decided in WP-S3.
+* **Interfaces.**
+  * `usde dataset fit-generators` (with `--ensemble N`).
+  * `GET /api/usde/datasets/{id}/generator-fits`, with at most 50 bootstrap graphs. It is
+    cached under `<data root>/generator-fits/`.
+  * Ensembles are not served over HTTP; in WP-S3 they will run as a job.
+
+* Alternatives: degree-corrected or nested SBM (graph-tool, an optional conda extra, planned
+  for WP-S3); fixing UNDE's generator (declined by the owner); maximum-likelihood or ABC
+  estimation of p.
+* Reason: closed forms are exact and cheap; the simulation calibration removes the
+  finite-size bias of the clustering formula; the bootstrap measures what the closed
+  forms ignore (giant component, degree cap) instead of assuming it away.
+
+## D-23 Structure model selection (WP-S3, capability D16)
+
+`usde.discovery.structure.engine.StructureSelectionEngine` (D16) asks which of the WP-S2
+generators could have produced an observed network. It fingerprints the graph, fits every
+generator that applies, simulates an ensemble from each fit, and applies the rules below.
+D16 is now `implemented`. Every proposal is a candidate (`evidence_status = "candidate"`):
+the engine stores `graph-generator` candidate models in its result and adds nothing to
+UNDE. Choices:
+
+* **Pattern-oriented acceptance** (Grimm et al. 2005). A pattern fails when the observed
+  value lies outside the ensemble's closed 2.5–97.5 % band. A generator is accepted when
+  its failures do not exceed the 95 % quantile of Binomial(P, a), for P compared patterns.
+  * The plan said a = 0.05. Before the benchmark ran, this was corrected to the miss rate
+    of a band estimated from m members: an observation exchangeable with the members falls
+    below numpy's 2.5 % quantile with probability (h + 1)/(m + 1), h = 0.025(m − 1), so
+    a = 2(h + 1)/(m + 1). That is 0.111 for 30 members, and it tends to 0.05 as m grows.
+    With a = 0.05 the true generator would be rejected far more often than 5 % of the time.
+  * Patterns are correlated (the clustering coefficients, the heat trace at nearby
+    times), so the binomial count is an approximation. The benchmark measures how often
+    the true generator is accepted.
+  * The failed patterns are listed by name, with the observed value and the band.
+* **Parsimony.** Accepted generators are ranked by `fingerprint_distance` to their
+  ensemble mean. The recommendation is the one with the fewest free parameters among
+  those within 5 % of the best distance, then the smaller distance. Free parameters: 1 for
+  Erdős–Rényi, Barabási–Albert, random regular and directed random; 2 for Watts–Strogatz
+  and the power-law configuration; K(K + 1)/2 + K − 1 for a K-block SBM. The node count is
+  given by the data and not counted. When nothing is accepted there is no recommendation
+  (warning `no-generator-accepted`), and the ranking is shown for information.
+* **One-block SBM.** An SBM fitted with one block is the Erdős–Rényi model. When
+  Erdős–Rényi is also compared, the one-block SBM does not compete, and the result says so
+  under `not_contested`.
+* **ABC random-forest second opinion** (Pudlo et al. 2016), in `usde.structure.abc_rf`.
+  * The reference table holds 200 graphs per contesting generator. Their arguments come
+    from stated priors centred on the observed graph: node count rounded to 20 above 200
+    nodes, and mean degree rounded to 0.5, so tables are reused.
+  * Each graph is summarised by the 18 fingerprint patterns that need no null model, without
+    the raw mean degree. The first benchmark run (commit 9cd2643) included it, and the forest
+    chose Watts–Strogatz for all five Erdős–Rényi graphs. The priors put the mean degree on
+    a few exact values for Barabási–Albert (2m) and Watts–Strogatz (k), and spread it for
+    Erdős–Rényi. A graph with mean degree exactly 6 therefore looked like Watts–Strogatz:
+    the forest had learned the priors' shape, not the mechanism. The mean degree was
+    removed and the benchmark re-run. This was a change made after seeing results; it does
+    not touch the recommendation, which never uses the forest.
+  * A seeded random forest (500 trees, one thread) gives the choice and the share of
+    trees voting for each generator. A regression forest on the out-of-bag
+    misclassification gives the posterior probability of the choice (Pudlo et al.,
+    Algorithm 3).
+  * The table is cached as `<data root>/structure-abc/<sha256>.npz`, read with
+    `allow_pickle=False`. Its metadata repeats the definition and a SHA-256 of the arrays,
+    and a file that does not match is rebuilt. Forests are retrained from the table on each
+    run; no trained model is stored, so nothing loaded from disk is executed.
+  * Without scikit-learn (`symbolic` extra) the status is `unavailable`, with the reason.
+  * The forest never overrides the recommendation. A different choice raises the warning
+    `methods-disagree`.
+  * The priors overlap by design: Watts–Strogatz with p near 1 resembles Erdős–Rényi, and
+    a power law with a large exponent resembles Barabási–Albert. A connected Erdős–Rényi
+    graph is still often called Watts–Strogatz. Most reference Erdős–Rényi graphs at these
+    degrees have a few isolated nodes, while Watts–Strogatz graphs are connected. The
+    forest's posterior probability for that wrong choice can be close to 1, so it is
+    overconfident in this region. This is recorded, not tuned away.
+* **graph-tool nested SBM.** graph-tool is distributed through conda-forge, not PyPI, and
+  is not installed. `usde.structure.graph_tool_nsbm` reports `unavailable`, with the
+  install route. When graph-tool imports, it reports the description length and the
+  blocks per level, as information only and never as a contestant. Its fitting path has
+  not been run in this project.
+* **`graph-generator` candidates.**
+  * `CandidateModel` has a new kind `graph-generator`, with a `generator_spec`
+    (`{"generator", "args"}`) and the fitted scalar parameters with their bootstrap
+    intervals.
+  * Validation (`check_spec`) checks the generator name, the argument names and the
+    ranges without building a graph.
+  * `usde candidates simulate` and `POST /api/usde/candidates/{id}/simulate` build one
+    seeded graph and return its counts, content hash and pattern vector.
+  * `candidates add` / `POST /api/usde/candidates` take a D16 experiment (default: the
+    recommendation).
+* **Seeds.** The observed fingerprint, the fits, the ensembles and the ABC table all use
+  the configuration's seed, through the same `SeedSequence` streams as WP-S2. The ABC
+  table uses streams 202 and 203.
+* **Interfaces.**
+  * `usde discover structure ID`.
+  * The job API (`POST /api/usde/discovery/jobs` with task `structure-selection`).
+  * `usde bench --structure [--jobs N]`.
+
+* Alternatives:
+  * Accept only when every pattern passes: this rejects the true model most of the time.
+  * Pick by distance alone: no notion of "none fits".
+  * Make the ABC forest primary: it depends on priors that the observed graph does not
+    determine.
+* Reason: the band check answers "could this generator have made the graph?" pattern by
+  pattern, and the binomial count keeps the false-rejection rate near 5 %. Parsimony keeps
+  a richer generator from winning on noise. The forest is an independent check whose
+  disagreement is informative.

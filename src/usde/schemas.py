@@ -150,7 +150,7 @@ class ResourceEstimate(Record):
 
 
 Task = Literal["symbolic-regression", "dynamics", "calibration", "model-selection", "network",
-               "network-reconstruction", "network-dynamics", "compatibility"]
+               "network-reconstruction", "network-dynamics", "compatibility", "structure-selection"]
 SplitKind = Literal["random", "blocked", "extrapolate"]
 
 
@@ -319,3 +319,206 @@ class InferredEdge(Record):
     evidence_status: EdgeEvidenceStatus = "inferred"
     method: str
     assumptions: list[str] = Field(default_factory=list)
+
+
+# ------------------------------------------------------------ structure fingerprint
+
+#: version of the structure-fingerprint definition; bump when a pattern's meaning changes
+FINGERPRINT_VERSION = 1
+
+TailAlternative = Literal["lognormal", "exponential", "truncated_power_law"]
+
+
+class TailComparison(Record):
+    """A likelihood-ratio test of the power-law tail against one alternative, on the same tail.
+
+    ``loglik_ratio`` is positive when the power law fits better. For non-nested alternatives
+    (lognormal, exponential) ``p_value`` is Vuong's two-sided test; for the nested truncated
+    power law it is the chi-squared test with one degree of freedom (Clauset et al. 2009,
+    Appendix C). ``favours`` is ``"neither"`` when ``p_value >= 0.1``.
+    """
+
+    alternative: TailAlternative
+    loglik_ratio: Num = None
+    p_value: Num = None
+    nested: bool = False
+    params: dict[str, Num] = Field(default_factory=dict)
+    favours: str = "neither"
+
+
+class DegreeTail(Record):
+    """The degree distribution and a tested power-law fit of its tail (never a log-log slope)."""
+
+    degree: Literal["total", "in", "out"] = "total"
+    n: int
+    mean: Num = None
+    sd: Num = None
+    cv: Num = None
+    max: Num = None
+    quantiles: dict[str, Num] = Field(default_factory=dict)
+    alpha: Num = None
+    alpha_se: Num = None
+    xmin: Num = None
+    n_tail: int = 0
+    ks: Num = None
+    #: semi-parametric bootstrap goodness-of-fit p-value (Clauset et al. Sec. 4.1); small rules it out
+    p_value: Num = None
+    n_boot: int = 0
+    comparisons: list[TailComparison] = Field(default_factory=list)
+    verdict: str = "inconclusive"
+    verdict_rule: str = ""
+    cannot_assess: list[str] = Field(default_factory=list)
+
+
+class SignificanceProfile(Record):
+    """Subgraph counts against a degree-preserving null: Z-scores and their unit-norm profile."""
+
+    kind: Literal["directed-triads", "undirected-3", "undirected-4"]
+    classes: list[str]
+    counts: list[Num]
+    null_mean: list[Num]
+    null_sd: list[Num]
+    #: (count - null mean) / null sd; null when the null sd is 0
+    z: list[Num]
+    #: z divided by its Euclidean norm over the defined entries (Milo et al. 2004); null where z is
+    sp: list[Num]
+    n_null: int
+    swaps_per_edge: float
+    seed: int
+    null_model: str = "degree-preserving rewiring"
+
+
+class HeatTrace(Record):
+    """NetLSD heat-trace signature h_t = sum_j exp(-t lambda_j) of the normalized Laplacian."""
+
+    times: list[float]
+    trace: list[Num]
+    #: h_t divided by the empty graph's trace (paper, Sec. 4.3); see usde.structure.netlsd
+    normalised_empty: list[Num]
+    normalised_complete: list[Num]
+    method: str
+    k: int | None = None
+    n_zero_deflated: int = 0
+
+
+class StructureFingerprint(Record):
+    """A versioned set of structural patterns of one graph, computed by usde.structure."""
+
+    fingerprint_version: int = FINGERPRINT_VERSION
+    graph_hash: str
+    n_nodes: int
+    n_edges: int
+    directed: bool
+    weighted: bool
+    seed: int
+    settings: dict[str, Any] = Field(default_factory=dict)
+    degree: DegreeTail | None = None
+    in_degree: DegreeTail | None = None
+    out_degree: DegreeTail | None = None
+    significance: list[SignificanceProfile] = Field(default_factory=list)
+    heat_trace: HeatTrace | None = None
+    spectral_radius: Num = None
+    #: lambda_1 - lambda_2 of the adjacency matrix (undirected view)
+    spectral_gap: Num = None
+    #: second-smallest eigenvalue of the combinatorial Laplacian (undirected view); 0 if disconnected
+    algebraic_connectivity: Num = None
+    #: degree k -> mean local clustering of the nodes of degree k (k >= 2)
+    clustering_spectrum: dict[str, Num] = Field(default_factory=dict)
+    average_clustering: Num = None
+    transitivity: Num = None
+    degree_assortativity: Num = None
+    #: coreness -> number of nodes
+    kcore_histogram: dict[str, int] = Field(default_factory=dict)
+    max_core: int = 0
+    #: degree percentile (p50 ... p99) -> threshold k, rich-club coefficient phi(k) of the nodes of degree > k,
+    #: its mean over the rewired nulls and the ratio rho(k) = phi / null phi (Colizza et al. 2006)
+    rich_club: dict[str, dict[str, Num]] = Field(default_factory=dict)
+    mean_shortest_path: Num = None
+    diameter_lower_bound: Num = None
+    paths_exact: bool = False
+    path_sources: int = 0
+    largest_component: int = 0
+    n_components: int = 0
+    modularity: Num = None
+    n_communities: int = 0
+    seconds: dict[str, float] = Field(default_factory=dict)
+    warnings: list[DiscoveryWarning] = Field(default_factory=list)
+    cannot_assess: list[str] = Field(default_factory=list)
+    not_run: list[str] = Field(default_factory=list)
+    method: dict[str, str] = Field(default_factory=dict)
+    assumptions: list[str] = Field(default_factory=list)
+
+
+# ------------------------------------------------------------ generator fits (WP-S2)
+
+GeneratorName = Literal["erdos_renyi", "barabasi_albert", "watts_strogatz", "random_regular",
+                        "power_law_configuration_es", "stochastic_block_model", "directed_random"]
+
+
+class FittedParameter(Record):
+    """One fitted generator argument with its parametric-bootstrap uncertainty."""
+
+    name: str
+    kind: Literal["integer", "real", "matrix", "vector"]
+    #: a number, or a list (block sizes) or list of lists (block densities)
+    value: Any
+    se: Num = None
+    ci_low: Num = None
+    ci_high: Num = None
+    #: mean bootstrap refit minus the fitted value
+    bias: Num = None
+    #: integer parameters: share of bootstrap refits equal to the fitted value
+    recovery_share: Num = None
+
+
+class GeneratorFit(Record):
+    """Parameters of one generator fitted to an observed graph (a candidate, never a UNDE model)."""
+
+    generator: GeneratorName
+    status: Literal["fitted", "not-applicable"]
+    reason: str = ""
+    params: list[FittedParameter] = Field(default_factory=list)
+    #: {"generator", "args", "seed"}: rebuilt by usde.structure.generators.build_from_spec
+    spec: dict[str, Any] = Field(default_factory=dict)
+    loglik: Num = None
+    #: stochastic block model: the fitted block of each node
+    labels: list[int] | None = None
+    n_boot: int = 0
+    seed: int = 0
+    graph_hash: str = ""
+    n_nodes: int = 0
+    n_edges: int = 0
+    method: str = ""
+    assumptions: list[str] = Field(default_factory=list)
+    warnings: list[DiscoveryWarning] = Field(default_factory=list)
+    evidence_status: EvidenceStatus = "candidate"
+    seconds: float = 0.0
+
+
+class GeneratorFits(Record):
+    """All generator fits of one graph (the cached unit of the API and CLI)."""
+
+    graph_hash: str
+    seed: int
+    n_boot: int
+    fits: list[GeneratorFit]
+
+
+class GeneratorEnsemble(Record):
+    """Fingerprints of graphs simulated from a fitted generator, and the observed graph against them."""
+
+    fit_spec: dict[str, Any]
+    n_members: int
+    seed: int
+    fingerprint_settings: dict[str, Any] = Field(default_factory=dict)
+    #: the pattern vector of each member
+    members: list[dict[str, float]] = Field(default_factory=list)
+    mean: dict[str, Num] = Field(default_factory=dict)
+    spread: dict[str, Num] = Field(default_factory=dict)
+    #: pattern -> {"2.5": q, "50": q, "97.5": q}
+    quantiles: dict[str, dict[str, Num]] = Field(default_factory=dict)
+    #: share of members with a value below the observed one (ties count half), per pattern
+    observed_percentile: dict[str, Num] = Field(default_factory=dict)
+    distance: Num = None
+    warnings: list[DiscoveryWarning] = Field(default_factory=list)
+    seconds: float = 0.0

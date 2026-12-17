@@ -23,7 +23,7 @@ const STEPS: { id: Page; title: string; hint: string }[] = [
   { id: "run", title: "Live run", hint: "Watch it unfold" },
   { id: "results", title: "Results", hint: "Saved runs, summarised" },
   { id: "compare", title: "Compare", hint: "Runs side by side" },
-  { id: "discover", title: "Discover", hint: "Equations from your data" },
+  { id: "discover", title: "Discover", hint: "Equations and models from your data" },
 ];
 
 function readHash(): { page: Page; arg: string | null } {

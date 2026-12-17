@@ -11,7 +11,6 @@ numeric columns, :data:`MAX_SAMPLE_ROWS` rows); what was skipped is listed in
 from __future__ import annotations
 
 import math
-import random
 import warnings
 from typing import Any
 
@@ -460,29 +459,19 @@ def _profile_array(data: LoadedData, prof: DataProfile) -> None:
 
 
 def _profile_network(data: LoadedData, prof: DataProfile, seed: int) -> None:
-    import igraph as ig
+    from ..structure._graph import seeded_igraph, to_igraph, undirected_view
 
     g = data.graph
     assert g is not None
     n = g.n_nodes
-    a = g.to_scipy().tocoo()
-    src, dst = a.row.astype(np.int64), a.col.astype(np.int64)
-    w = a.data.astype(np.float64)
-    if not g.directed:
-        keep = src < dst
-        src, dst, w = src[keep], dst[keep], w[keep]
     weighted = g.weights is not None
-    graph = ig.Graph(n=n, edges=np.column_stack([src, dst]).tolist(), directed=g.directed)
-    if weighted:
-        graph.es["weight"] = w.tolist()
+    graph = to_igraph(g)
     m = graph.ecount()
     pairs = n * (n - 1) if g.directed else n * (n - 1) / 2
     comps = graph.connected_components(mode="weak")
     sizes = sorted(comps.sizes(), reverse=True)
     deg = np.asarray(graph.degree(), dtype=np.float64)
-    und = graph.copy()
-    if g.directed:
-        und.to_undirected(mode="collapse", combine_edges="sum" if weighted else "first")
+    und = undirected_view(graph, weighted)
     np_ = NetworkProfile(
         n_nodes=n, n_edges=m, directed=g.directed, weighted=weighted,
         density=m / pairs if pairs else None, n_components=len(sizes),
@@ -494,11 +483,8 @@ def _profile_network(data: LoadedData, prof: DataProfile, seed: int) -> None:
         degree_assortativity=_num(graph.assortativity_degree(directed=g.directed)) if m else None,
     )
     if m:
-        ig.set_random_number_generator(random.Random(seed))
-        try:
+        with seeded_igraph(seed):
             comm = und.community_multilevel(weights="weight" if weighted else None)
-        finally:
-            ig.set_random_number_generator(random)
         np_.n_communities = len(comm)
         np_.modularity = _num(comm.modularity)
         np_.community_sizes = sorted(comm.sizes(), reverse=True)
@@ -568,8 +554,8 @@ def _recommend(prof: DataProfile, time_col: str | None) -> None:
         if "drift" in codes:
             rec("D04 change-point detection: test whether the level shift is abrupt.", "D04")
     if prof.kind == "network":
-        rec("D16 community and structure inference: model the community structure beyond "
-            "Louvain's partition.", "D16")
+        rec("D16 structure model selection: which graph generator (Erdős–Rényi, Barabási–Albert, "
+            "Watts–Strogatz, SBM, ...) could have produced this network (`usde discover structure`).", "D16")
         rec("D14 network dynamics discovery: needs node time series on this network.", "D14")
 
 

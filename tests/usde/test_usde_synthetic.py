@@ -84,9 +84,11 @@ def test_usde_synthetic_unde_backed_systems(tmp_path: Path) -> None:
 
 
 def test_usde_synthetic_discovery_code_never_imports_the_factory() -> None:
-    """No module under usde.discovery (nor the experiment runner) imports usde.synthetic."""
+    """No module under usde.discovery or usde.structure (nor the experiment runner) imports usde.synthetic."""
     base = Path(usde.__file__).parent
-    files = [*sorted((base / "discovery").rglob("*.py")), base / "experiments.py", base / "jobs.py"]
+    files = [*sorted((base / "discovery").rglob("*.py")), *sorted((base / "structure").rglob("*.py")),
+             base / "experiments.py", base / "jobs.py"]
+    assert any(p.parent.name == "structure" for p in files)
     for path in files:
         tree = ast.parse(path.read_text())
         for node in ast.walk(tree):
