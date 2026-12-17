@@ -4560,3 +4560,6 @@ SPECS = (*SPECS, *BALANCE_SPECS)
 from .catalogue_gossip import GOSSIP_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *GOSSIP_SPECS)
+from .catalogue_synergy import SYNERGY_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *SYNERGY_SPECS)

@@ -16055,3 +16055,27 @@ the others.
   and the source's node and link counts N_n, L_n still hold. Fitting
   tau = A + B ln k on n = 8 with one random originator per node gives
   A = -0.29, B = 1.23 (the source: -0.28 and 1.1).
+
+### 26.B.7 PM-384 Synergistic contagion
+
+- Read from the authors' arXiv version (1106.0848v1) with its appendices.
+  Recipient synergy is the main rule, donor synergy the variant 'donor'.
+- Donor synergy: the main text calls n_d the number of infected neighbours
+  connected to the donor, Fig. 1(b) shows the connection as an edge, and
+  Appendix F counts these connections as transmission bonds. Here n_d counts
+  infected hosts joined to the donor by a transmission (its infector and
+  the hosts it infected). Counting every infected neighbour instead gave
+  invasion probability 0.015 for Fig. 3(b) d-synergy (source: 0.5).
+- The source's simulation algorithm (an extended n-fold way) is not given
+  in detail. Here the rates are constant between events and the run is
+  exact (next infection drawn from the total rate, racing the next removal).
+- Fig. 3 gives four (alpha, beta) pairs with invasion probability 0.5 on a
+  31 x 31 lattice (invasion: the outbreak reaches all four edges, Appendix
+  B). Here, from 300 runs each: d-synergy beta = 5, alpha = 0.18: 0.51
+  (agrees); r-synergy beta = 5, alpha = 0.47: 0.40; r-synergy beta = -5,
+  alpha = 0.81: 0.15; d-synergy beta = -5, alpha = 5.22: 0.19. The gap for
+  the three was not traced; the exact checks (beta = 0 against bond
+  percolation, fixed neighbourhoods, the self-avoiding-walk regime, the
+  pure-birth master equation for a donor star) all agree.
+- Invasion is defined for the lattice only and is not reported by the
+  engine; the number of hosts ever infected is.

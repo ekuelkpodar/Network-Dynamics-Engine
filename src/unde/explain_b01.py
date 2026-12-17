@@ -1,6 +1,7 @@
 """Explanations for the models of batch B01 on engine E1: the node2vec walk
 (PM-389), the elephant random walk (PM-390), limited imitation (PM-386),
-social balance (PM-352) and target-centred gossip (PM-415).
+social balance (PM-352), target-centred gossip (PM-415) and synergistic
+contagion (PM-384).
 
 :mod:`unde.explain` asks this module first; each function returns ``None``
 (or nothing) for every other model.
@@ -17,6 +18,7 @@ from .spec import (
     LimitedImitationRule,
     ModelSpec,
     SecondOrderWalkRule,
+    SynergyRule,
     TargetGossipRule,
     TriadBalanceRule,
 )
@@ -135,6 +137,28 @@ def how(spec: ModelSpec, rule: Any) -> list[str] | None:
                    "The spread factor f is the share of the neighbourhood that heard it; the "
                    "spreading time is the step at which the last of them did.")
         return out
+    if isinstance(rule, SynergyRule):
+        a, b, t = (_sym(spec, x) for x in (rule.rate_param, rule.synergy_param, rule.period_param))
+        out = [
+            f"Every host is S (susceptible), I (infected) or R (removed). An infected host stays "
+            f"infected for exactly {t}, then is removed for good.",
+            f"An infected host (the donor) infects each susceptible neighbour (the recipient) at a "
+            f"rate {a} + extra, or 0 if that is negative. The extra term is the synergy, of "
+            f"strength {b}:",
+        ]
+        if rule.synergy == "recipient":
+            out.append(f"Recipient synergy: the extra is {b} x (the number of infected neighbours "
+                       "attacking the recipient, minus 1). Several attackers together help each "
+                       f"other when {b} > 0 and get in each other's way when {b} < 0.")
+        else:
+            out.append(f"Donor synergy: the extra is {b} x (the number of infected hosts joined to "
+                       "the donor by a transmission: the host that infected it and those it has "
+                       "infected). Connected donors are stronger when "
+                       f"{b} > 0 and weaker when {b} < 0; with {a} at most -{b} a donor stops once it "
+                       "has passed infection on, and the outbreak becomes a single winding path.")
+        out.append("The rates change at every infection and removal; the run ends when no host is "
+                   "infected.")
+        return out
     return None
 
 
@@ -181,6 +205,14 @@ def watch(spec: ModelSpec, rule: Any) -> list[str] | None:
             "Over many victims, the source finds the spreading time growing like log k and f lowest "
             "at a middle degree on scale-free and school friendship networks.",
         ]
+    if isinstance(rule, SynergyRule):
+        return [
+            "S, I, R: how many hosts are in each state; ever infected: how many have been infected "
+            "so far.",
+            "At the end, the node data gives each host's infection time and the host that infected "
+            "it, which draws the tree of transmissions (dense with helping synergy, sparse and "
+            "branching with interfering synergy, as in the source's Fig. 3).",
+        ]
     return None
 
 
@@ -214,6 +246,10 @@ def hints(spec: ModelSpec, graph: Any, params: dict[str, Any]) -> list[str]:
                        "2005, Sec. III).")
     if isinstance(rule, TargetGossipRule) and float(params[rule.spread_param]) == 0.0:
         out.append("With q = 0 only the originator knows: f = 1/k and the spreading time is 0.")
+    if isinstance(rule, SynergyRule) and float(params[rule.synergy_param]) == 0.0:
+        out.append("With beta = 0 there is no synergy: each infected host passes infection to each "
+                   "neighbour with probability 1 - exp(-alpha tau), and on a square lattice "
+                   "outbreaks become large above alpha tau = ln 2 (about 0.69).")
     if spec.id == "PM-534":
         from .analytic_chase import escape_lambda_c
 
@@ -257,4 +293,6 @@ def blocking(spec: ModelSpec, rule: Any, graph: Any, params: dict[str, Any],
         elif graph.n_edges == 0:
             out.append(f"{spec.name} needs a network with links: the originator is a neighbour of "
                        "the victim.")
+    if isinstance(rule, SynergyRule) and getattr(graph, "kind", "") == "static" and graph.weights is not None:
+        out.append(f"{spec.name} is defined for networks without link weights.")
     return out

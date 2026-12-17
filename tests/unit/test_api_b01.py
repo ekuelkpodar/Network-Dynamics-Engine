@@ -59,6 +59,9 @@ CASES: list[tuple[str, str, dict[str, Any], dict[str, Any], str]] = [
     ("PM-415", "barabasi_albert", {"n": 120, "m": 3},
      {"variant": "single-attempt", "params": {"q": 0.5}}, "absorbed"),
     ("PM-415", "barabasi_albert", {"n": 120, "m": 3}, {"variant": "second-neighbours"}, "absorbed"),
+    ("PM-384", "lattice", {"shape": [15, 15], "periodic": False}, {"initial": {"mode": "nodes", "nodes": [112]}},
+     "absorbed"),
+    ("PM-384", "barabasi_albert", {"n": 120, "m": 2}, {"variant": "donor", "params": {"beta": -1}}, "absorbed"),
 ]
 
 
@@ -69,7 +72,7 @@ def test_model_through_the_service(client: TestClient, model: str, gen: str, arg
     detail = client.get(f"/api/models/{model}")
     assert detail.status_code == 200, detail.text
     spec = detail.json()["spec"]
-    assert spec["rule"]["time_label"] == ("Time" if model in ("PM-534", "PM-352") else "Step")
+    assert spec["rule"]["time_label"] == ("Time" if model in ("PM-534", "PM-352", "PM-384") else "Step")
     assert spec["source"]["implemented_from"] and spec["source"]["read"] == "full"
     assert not spec["source"]["substitute"] and spec["substrates"] == ["static"]
     assert spec["verification"] and all(v["file"].startswith("tests/verification/")
@@ -126,6 +129,7 @@ def test_rules_are_dispatched_to_their_engines() -> None:
     assert engine_for("E1", unde.models.get("PM-352").rule) is RULE_ENGINES["E1", "triad-balance"]
     assert engine_for("E1", unde.models.get("PM-386").rule) is RULE_ENGINES["E1", "limited-imitation"]
     assert engine_for("E1", unde.models.get("PM-415").rule) is RULE_ENGINES["E1", "target-gossip"]
+    assert engine_for("E1", unde.models.get("PM-384").rule) is RULE_ENGINES["E1", "synergy-sir"]
     for model, kind in (("PM-389", "second-order-walk"), ("PM-390", "elephant-walk")):
         spec = unde.models.get(model)
         assert engine_for("E1", spec.rule) is RULE_ENGINES["E1", kind]

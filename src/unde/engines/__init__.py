@@ -294,6 +294,9 @@ RULE_ENGINES[("E1", "triad-balance")] = TriadBalanceEngine()
 from .e1_gossip import TargetGossipEngine  # noqa: E402
 
 RULE_ENGINES[("E1", "target-gossip")] = TargetGossipEngine()
+from .e1_synergy import SynergyEngine  # noqa: E402
+
+RULE_ENGINES[("E1", "synergy-sir")] = SynergyEngine()
 
 
 def engine_for(code: str, rule: object) -> Engine:

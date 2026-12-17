@@ -26,6 +26,7 @@ from . import (
 from . import explain_activity as explain_activity
 from . import explain_aggregates as explain_aggregates
 from . import explain_automata as explain_automata
+from . import explain_b01 as explain_b01
 from . import explain_banking as explain_banking
 from . import explain_biology as explain_biology
 from . import explain_biology2 as explain_biology2
@@ -40,7 +41,6 @@ from . import explain_contagion as explain_contagion
 from . import explain_cooperation as explain_cooperation
 from . import explain_criticality as explain_criticality
 from . import explain_crowd as explain_crowd
-from . import explain_b01 as explain_b01
 from . import explain_culture as explain_culture
 from . import explain_ecology as explain_ecology
 from . import explain_ecology2 as explain_ecology2

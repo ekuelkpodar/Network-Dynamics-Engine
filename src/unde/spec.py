@@ -3711,6 +3711,29 @@ class TargetGossipRule(_Frozen):
     attempts: Literal["repeated", "once"]
     spread_param: str
 
+
+# ------------------------------------------ E1 rule: synergistic SIR (batch B01)
+class SynergyRule(_Frozen):
+    """SIR epidemic whose transmission rates depend on how many infected hosts
+    surround a donor-recipient pair (engine E1; undirected graph without
+    weights).  States S, I, R; an infected host is removed exactly
+    ``period_param`` (tau) after its infection.
+
+    An infected donor d infects a susceptible neighbour r at rate
+    max(0, alpha + beta_dr), alpha = ``rate_param``, beta = ``synergy_param``:
+    ``recipient`` synergy, beta_dr = beta (n_r - 1) with n_r the infected
+    neighbours of r; ``donor`` synergy, beta_dr = beta n_d with n_d the
+    infected hosts joined to d by a transmission (its infector and the hosts
+    it infected, while infected).  The rates change at every infection and
+    removal.
+    """
+
+    kind: Literal["synergy-sir"] = "synergy-sir"
+    synergy: Literal["recipient", "donor"]
+    rate_param: str
+    synergy_param: str
+    period_param: str
+
 AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProcessRule
            | BranchingRule | LoadRule | StructuralRule
            | TemporalOdeRule | GroupUpdateRule | AgentRule | AssignmentRule | NetworkSolveRule
@@ -3770,7 +3793,7 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | OrderUpToRule | AdaptiveWalkRule
            | SecondOrderWalkRule | ElephantWalkRule
            | LimitedImitationRule | TriadBalanceRule
-           | TargetGossipRule)
+           | TargetGossipRule | SynergyRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 
