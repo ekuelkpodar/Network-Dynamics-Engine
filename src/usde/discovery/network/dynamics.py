@@ -100,6 +100,10 @@ from .common import (
     prepare,
     select,
 )
+from .joint import OPTIONS as JOINT_OPTIONS
+from .joint import TASK as JOINT_TASK
+from .joint import LIMITATIONS as JOINT_LIMITATIONS
+from .joint import JointNetworkDynamicsEngine
 from .nd2 import ND2Adapter
 from .reconstruction import trajectory_option
 
@@ -107,7 +111,7 @@ FloatArray = NDArray[np.float64]
 BoolArray = NDArray[np.bool_]
 
 ENGINE_ID = "D14"
-TASKS: tuple[str, ...] = ("network", "network-dynamics")
+TASKS: tuple[str, ...] = ("network", "network-dynamics", "network-and-dynamics")
 DERIVATIVES: tuple[str, ...] = ("savgol", "spline", "fd", "tv")
 NODE_LIBRARIES: tuple[str, ...] = ("constant", "polynomial", "fourier")
 BACKENDS: tuple[str, ...] = ("builtin-stlsq", "nd2")
@@ -296,13 +300,17 @@ class NetworkDynamicsEngine:
                     "g(x_i, x_j) shared by all nodes, ranked by forward simulation on the graph.",
             data_kinds=["network", "time-series"],
             backends=["builtin-stlsq", "nd2 (available)" if ok else f"nd2 (unavailable: {why})"],
-            options=dict(OPTIONS), limitations=list(LIMITATIONS),
+            options={**OPTIONS, **{k: v for k, v in JOINT_OPTIONS.items() if k not in OPTIONS}},
+            limitations=list(LIMITATIONS) + [f"network-and-dynamics: {x}" for x in JOINT_LIMITATIONS],
             status_reason="tested on graph diffusion and Kuramoto on Erdos-Renyi graphs (see "
-                          "docs/NETWORK_DISCOVERY.md)")
+                          "docs/NETWORK_DISCOVERY.md); task network-and-dynamics (unknown graph and dynamics, "
+                          "alternating D15 and D14) is checked by usde bench --task4")
 
     # ----------------------------------------------------------- compatibility
 
     def check_compatibility(self, data: LoadedData, config: DiscoveryConfiguration) -> Compatibility:
+        if config.objective.task == JOINT_TASK:
+            return JointNetworkDynamicsEngine().check_compatibility(data, config)
         reasons: list[str] = []
         warnings: list[str] = []
         if data.kind not in ("time-series", "table"):
@@ -335,6 +343,8 @@ class NetworkDynamicsEngine:
         return Compatibility(engine_id=ENGINE_ID, compatible=not reasons, reasons=reasons, warnings=warnings)
 
     def estimate_resources(self, data: LoadedData, config: DiscoveryConfiguration) -> ResourceEstimate:
+        if config.objective.task == JOINT_TASK:
+            return JointNetworkDynamicsEngine().estimate_resources(data, config)
         n_t = 0 if data.frame is None else len(data.frame)
         try:
             nodes = select(data, config, MAX_NODES_CEILING)[2]
@@ -371,6 +381,8 @@ class NetworkDynamicsEngine:
         return g, w, {"source": "graph dataset", "dataset_id": opts.graph_dataset, "version": version, **f}
 
     def run(self, data: LoadedData, config: DiscoveryConfiguration, ctx: RunContext) -> DiscoveryResult:
+        if config.objective.task == JOINT_TASK:
+            return JointNetworkDynamicsEngine().run(data, config, ctx)
         comp = self.check_compatibility(data, config)
         if not comp.compatible:
             raise ValueError("D14 cannot run on these data: " + "; ".join(comp.reasons))

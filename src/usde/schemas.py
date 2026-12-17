@@ -151,7 +151,7 @@ class ResourceEstimate(Record):
 
 Task = Literal["symbolic-regression", "dynamics", "calibration", "model-selection", "network",
                "network-reconstruction", "network-dynamics", "compatibility", "structure-selection", "growth-rule-discovery",
-               "simulation-based-inference"]
+               "simulation-based-inference", "network-and-dynamics"]
 SplitKind = Literal["random", "blocked", "extrapolate"]
 
 
