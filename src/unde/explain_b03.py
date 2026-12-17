@@ -21,6 +21,7 @@ from .spec import (
     PeerSamplingRule,
     ResilientConsensusRule,
     SearchWalkRule,
+    SnapshotRule,
     SpanningTreeRule,
     TokenRingRule,
 )
@@ -265,6 +266,19 @@ def how(spec: ModelSpec, rule: Any) -> list[str] | None:
                      "behind; clocks are never set back (IR2')." if rule.synchronise else
                      "Messages do not change the clocks (no synchronisation).")
         return steps
+    if isinstance(rule, SnapshotRule):
+        return [
+            f"Every process starts with {_sym(spec, rule.money_param)} units of money and, at random times, sends "
+            "part of its balance to a neighbour along a one-way channel"
+            + (" (messages on a channel arrive in the order sent)." if rule.fifo else
+               " (messages may overtake each other, which the source does not allow)."),
+            f"Every {_sym(spec, rule.interval_param)} time units {_sym(spec, rule.initiators_param)} processes "
+            "record their balance and send a marker down each outgoing channel before anything else.",
+            "A process that gets a marker records its balance if it has not yet (that channel is then empty); "
+            "otherwise it records the money that came in on that channel since its own recording.",
+            "When every process has recorded and every channel has delivered its marker, the pieces form the "
+            "snapshot.",
+        ]
     return None
 
 
@@ -376,6 +390,12 @@ def watch(spec: ModelSpec, rule: Any) -> list[str] | None:
         if rule.mode == "logical":
             return ["events and messages in transit grow; the event log holds every clock value."]
         return ["waiting requests and holders: never more than one holder at a time."]
+    if isinstance(rule, SnapshotRule):
+        return [
+            "processes recorded climbs to the number of processes during each snapshot.",
+            "The scalars check every snapshot: the recorded money must equal the money in the system "
+            "(conservation_errors 0), and termination must be reported only when it is true.",
+        ]
     return None
 
 

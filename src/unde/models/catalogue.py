@@ -4663,3 +4663,7 @@ SPECS = (*SPECS, *CHANG_ROBERTS_SPECS)
 from .catalogue_lamport import LAMPORT_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *LAMPORT_SPECS)
+
+from .catalogue_snapshot import SNAPSHOT_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *SNAPSHOT_SPECS)

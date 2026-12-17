@@ -4096,6 +4096,27 @@ class LamportClockRule(_Frozen):
     synchronise: bool = True
 
 
+class SnapshotRule(_Frozen):
+    """Chandy and Lamport's distributed snapshot (ACM TOCS 3(1), 1985;
+    engine E1, static network, directed or not), superimposed on a money
+    transfer computation.  Processes hold ``money_param`` units each and,
+    at rate ``rate_param``, send a random part of their balance to a random
+    out-neighbour (at most ``sends_param`` times, 0 for no limit); messages
+    take exponential delays of mean ``delay_param`` on FIFO channels
+    (``fifo=False`` lets them overtake).  Every ``interval_param`` time
+    units ``initiators_param`` random processes start a snapshot by the
+    marker-sending and marker-receiving rules."""
+
+    kind: Literal["snapshot"] = "snapshot"
+    rate_param: str
+    delay_param: str
+    money_param: str
+    sends_param: str
+    interval_param: str
+    initiators_param: str
+    fifo: bool = True
+
+
 class HerdingClusterRule(_Frozen):
     """Agents that join information clusters by random links and trade as a
     whole cluster, after which the cluster breaks up (engine E1; no given
@@ -4193,7 +4214,8 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | ColourRefinementRule
            | SpanningTreeRule
            | ChangRobertsRule
-           | LamportClockRule)
+           | LamportClockRule
+           | SnapshotRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 

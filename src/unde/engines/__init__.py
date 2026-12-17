@@ -396,6 +396,10 @@ from .e1_lamport import LamportClockEngine  # noqa: E402
 
 RULE_ENGINES[("E1", "lamport-clocks")] = LamportClockEngine()
 
+from .e1_snapshot import SnapshotEngine  # noqa: E402
+
+RULE_ENGINES[("E1", "snapshot")] = SnapshotEngine()
+
 def engine_for(code: str, rule: object) -> Engine:
     """The implementation of engine ``code`` that executes ``rule``."""
     return RULE_ENGINES.get((code, getattr(rule, "kind", "")), ENGINES[code])

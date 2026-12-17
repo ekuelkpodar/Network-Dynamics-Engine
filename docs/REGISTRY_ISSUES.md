@@ -16638,3 +16638,23 @@ kept by the authors or for university courses; each spec names the copy.
   attachment networks; free-running clocks drift apart; the inequality
   epsilon / (1 - kappa) <= mu for anomaly-free behaviour.
 - Not included: the general state machine method and failures.
+
+### 28.B.14 PM-529 Chandy-Lamport distributed snapshot
+
+- Read from the copy of the TOCS article on L. Lamport's web site (all
+  pages). The catalogue links the registry DOI.
+- Chosen: the underlying computation is money transfer between processes
+  (in the spirit of the source's token and bank examples), with a send
+  limit per process so that it ends; exponential delays; one snapshot at a
+  time, started every T = 10 time units. Collecting the recorded pieces at
+  one process is not modelled.
+- Reproduced: recorded money equals the money in the system; no message is
+  received before its receiver records if it was sent after its sender
+  recorded; channel states hold exactly the messages sent before the
+  sender recorded and received after the receiver recorded (Section 3.1);
+  S* need not be a state the system passed through (Example 2.2);
+  termination when every process is reachable from an initiator, and a
+  snapshot that cannot reach a process never ends; stability detection of
+  'computation has terminated' without false or missed detections; with
+  non-FIFO channels (outside the source's model) money is lost or counted
+  twice.
