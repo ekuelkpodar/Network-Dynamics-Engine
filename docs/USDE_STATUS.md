@@ -181,6 +181,8 @@ WP-S1 full suite, at commit 19b01d3 (`uv run pytest`, slow tests included, OpenB
 
 WP-S2 full suite, at commit cc5d704 (`uv run pytest`, slow tests included, OpenBLAS one thread): **3885 passed, 2 skipped (PySR), 0 failed** in 1 h 52 min.
 
+WP-S5 full suite, at commit deb7e96 (`uv run pytest`, slow tests included, OpenBLAS one thread): **3973 passed, 5 skipped, 0 failed** in 1 h 21 min. The skips are the 2 PySR tests and the three opt-in benchmark-gate tests (markers `structure_gate`, `sbi_gate` and `growth_gate`). The growth-rule gate was checked by `usde bench --growth` at commit a765c27 (the growth code is unchanged since, apart from the `growth-gate-failed` warning): ER 5 of 5, BA 3 of 5, gate failed.
+
 WP-S4 full suite, at commit b9453a8 (`uv run pytest`, slow tests included, OpenBLAS one thread): **3951 passed, 4 skipped, 0 failed** in 1 h 28 min. The skips are the 2 PySR tests and the two opt-in benchmark-gate tests (markers `structure_gate` and `sbi_gate`). The D24 gate was checked by `usde bench --sbi` at commit 0697c3b (the D24 code is unchanged since, apart from the NPE warning text): ABC rejection passed, NPE failed for beta.
 
 WP-S3 full suite, at commit 6b2b2ad (`uv run pytest`, slow tests included, OpenBLAS one thread): **3914 passed, 3 skipped, 0 failed** in 1 h 43 min. The skips are the 2 PySR tests and the D16 benchmark-gate test (marker `structure_gate`, opt-in). The gate itself was checked by `usde bench --structure` at the same commit: 28 of 30.
