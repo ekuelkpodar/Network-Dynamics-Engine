@@ -40,6 +40,7 @@ from . import explain_contagion as explain_contagion
 from . import explain_cooperation as explain_cooperation
 from . import explain_criticality as explain_criticality
 from . import explain_crowd as explain_crowd
+from . import explain_b01 as explain_b01
 from . import explain_culture as explain_culture
 from . import explain_ecology as explain_ecology
 from . import explain_ecology2 as explain_ecology2
@@ -164,6 +165,8 @@ def _a(word: str) -> str:
 def how_it_works(spec: ModelSpec, variant: str | None = None) -> list[str]:
     """The model's rule as a list of plain sentences."""
     rule = spec.rule_for(variant)
+    if (b01 := explain_b01.how(spec, rule)) is not None:
+        return b01
     if (streams := explain_streams.how(spec, rule)) is not None:
         return streams
     if (culture := explain_culture.how(spec, rule)) is not None:
@@ -1477,6 +1480,8 @@ def threshold_hints(spec: ModelSpec, graph: Any, p: dict[str, Any]) -> list[dict
 
     for text in _phase4_hints(spec, graph, p):
         hint(text)
+    for text in explain_b01.hints(spec, graph, p):
+        hint(text)
     for text in explain_culture.hints(spec, graph, p):
         hint(text)
     for text in explain_cascade.hints(spec, graph, p):
@@ -1676,6 +1681,8 @@ def threshold_hints(spec: ModelSpec, graph: Any, p: dict[str, Any]) -> list[dict
 def what_to_watch(spec: ModelSpec, variant: str | None = None) -> list[str]:
     """The quantities a run reports, in words."""
     rule = spec.rule_for(variant)
+    if (b01 := explain_b01.watch(spec, rule)) is not None:
+        return b01
     if (streams := explain_streams.watch(spec, rule)) is not None:
         return streams
     if (culture := explain_culture.watch(spec, rule)) is not None:

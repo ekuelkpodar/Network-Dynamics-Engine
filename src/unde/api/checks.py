@@ -91,6 +91,8 @@ def check(model: str, graph: Any, params: dict[str, Any], variant: str | None,
         elif rule.reweight != "none" and not graph.directed and not metrics.is_connected(graph):
             errors.append(f"{spec.name} needs a connected network: every node must be reachable "
                           "from every other.")
+    from .. import explain_b01  # here, so that the shared import line stays as it is
+    errors.extend(explain_b01.blocking(spec, rule, graph, p, max_time))
     errors.extend(explain_markets.blocking(spec, rule, graph, p, max_time))
     errors.extend(explain_banking.blocking(spec, rule, graph, p, max_time))
     errors.extend(explain_fronts.blocking(spec, rule, graph, p, max_time))

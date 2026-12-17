@@ -15959,3 +15959,31 @@ connector on 2026-12-17 and added to `source_access.json`. All 256 were
 found; 126 list an open copy and 130 do not. The connector gives open or
 not and a link, but not the open-access type or version, so those fields
 are empty for the new rows.
+
+## 26. Batch B01: engine E1 models PM-338 to PM-543
+
+Batch B01 holds the twenty new rows of the first build wave on engine E1.
+Nine sources could be read and their models are built; section 26.A lists
+the others.
+
+### 26.B.1 PM-389 Second-order biased walk (node2vec)
+
+- Read from the authors' arXiv version (1607.00653v1). Only the walk is
+  built; the feature learning is not a spreading process.
+- The source defines the bias through the step just made, so the first
+  step has none. It is drawn in proportion to the link weights, the
+  source's own first-order case (Sec. 3.2.2).
+- The source's walks have length l = 80; here the length is the run's step
+  limit.
+
+### 26.B.2 PM-390 Elephant random walk
+
+- Read from the authors' arXiv version (cond-mat/0406593v2).
+- The registry lists a static network with Low confidence. The source's
+  walk is on the infinite line, so the model runs on a ring or a path whose
+  node i is linked to i - 1 and i + 1. The steps never depend on the
+  network; on a ring the walk is the source's for any length, and on a path
+  the run stops when the next step would leave it.
+- The source gives no parameter values. p = 3/4 (its critical value) and
+  q = 1/2 (its unbiased start) are chosen defaults.
+- Its d-dimensional generalisation is only sketched and is not built.

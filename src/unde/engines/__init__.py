@@ -281,6 +281,11 @@ from .e5_marked import MarkedHawkesEngine  # noqa: E402
 RULE_ENGINES.update({("E5", "marked-hawkes"): MarkedHawkesEngine(),
                      ("E5", "log-gaussian-cox"): LogGaussianCoxEngine()})
 
+from .e1_memorywalk import ElephantWalkEngine, SecondOrderWalkEngine  # noqa: E402
+
+RULE_ENGINES.update({("E1", "second-order-walk"): SecondOrderWalkEngine(),
+                     ("E1", "elephant-walk"): ElephantWalkEngine()})
+
 
 def engine_for(code: str, rule: object) -> Engine:
     """The implementation of engine ``code`` that executes ``rule``."""

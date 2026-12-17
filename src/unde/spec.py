@@ -3609,6 +3609,38 @@ class AdaptiveWalkRule(_Frozen):
     start: str
 
 
+
+# ------------------------------------------ E1 rules: walks with memory (batch B01)
+class SecondOrderWalkRule(_Frozen):
+    """A walker whose next step depends on the node it came from (engine E1;
+    undirected graph, link weights allowed).  One engine step is one move.
+
+    A walker that came from t and is on v moves to a neighbour x of v with
+    probability proportional to alpha(t, x) w_vx, where alpha is 1/p if x = t,
+    1 if x is a neighbour of t and 1/q otherwise (``return_param`` names p,
+    ``inout_param`` names q).  The first step, which has no t, is proportional
+    to w_vx.
+    """
+
+    kind: Literal["second-order-walk"] = "second-order-walk"
+    return_param: str
+    inout_param: str
+
+
+class ElephantWalkRule(_Frozen):
+    """A walker on a line of nodes that remembers all its steps (engine E1;
+    a ring or a path whose node i is linked to i - 1 and i + 1).  One engine
+    step is one move, one node to the right (+1) or the left (-1).
+
+    The first step goes right with probability ``first_param`` (q).  Every
+    later step picks one of the walker's earlier steps, all equally likely,
+    and repeats it with probability ``memory_param`` (p) or reverses it.
+    """
+
+    kind: Literal["elephant-walk"] = "elephant-walk"
+    memory_param: str
+    first_param: str
+
 AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProcessRule
            | BranchingRule | LoadRule | StructuralRule
            | TemporalOdeRule | GroupUpdateRule | AgentRule | AssignmentRule | NetworkSolveRule
@@ -3665,7 +3697,8 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | BackpressureRule | RandomAccessRule | BeliefPropagationRule
            | RoadRiemannRule
            | ProportionalGrowthRule
-           | OrderUpToRule | AdaptiveWalkRule)
+           | OrderUpToRule | AdaptiveWalkRule
+           | SecondOrderWalkRule | ElephantWalkRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 

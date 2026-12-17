@@ -1,0 +1,109 @@
+"""Explanations for the models of batch B01 on engine E1: the node2vec walk
+(PM-389) and the elephant random walk (PM-390).
+
+:mod:`unde.explain` asks this module first; each function returns ``None``
+(or nothing) for every other model.
+"""
+
+from __future__ import annotations
+
+from typing import Any
+
+from .spec import ElephantWalkRule, ModelSpec, SecondOrderWalkRule
+
+
+def _sym(spec: ModelSpec, name: str) -> str:
+    return spec.param(name).symbol or name
+
+
+def how(spec: ModelSpec, rule: Any) -> list[str] | None:
+    """The rule in plain sentences, or ``None`` if the rule is not one of this module's."""
+    if isinstance(rule, SecondOrderWalkRule):
+        p, q = _sym(spec, rule.return_param), _sym(spec, rule.inout_param)
+        return [
+            "A single walker starts on one node and moves along one link at every step.",
+            "The first step goes to a neighbour drawn in proportion to the link weights (all equal "
+            "on a network without weights).",
+            "After that the walker remembers the node t it just came from. Each neighbour x of its "
+            f"node gets a weight: 1/{p} if x is t itself, 1 if x is also a neighbour of t, and "
+            f"1/{q} if x is two links away from t. The weight is multiplied by the link weight, and "
+            "the next node is drawn in proportion.",
+            f"A small {p} makes the walker step back often and stay near where it started; a small "
+            f"{q} pushes it outward, away from the nodes it has just seen. With {p} = {q} = 1 it is "
+            "the ordinary random walk.",
+            "A walker on a node without links stops; otherwise the run ends at the step limit.",
+        ]
+    if isinstance(rule, ElephantWalkRule):
+        p, q = _sym(spec, rule.memory_param), _sym(spec, rule.first_param)
+        return [
+            "A single walker moves along a line of nodes (a ring or a path), one node right or left "
+            "at every step.",
+            f"The first step goes right with probability {q} and left otherwise.",
+            "Every later step looks back at the walker's whole past: one of its earlier steps is "
+            f"picked, all equally likely, and repeated with probability {p} or reversed otherwise.",
+            f"With {p} below 1/2 the walker tends to undo its past and stays near the start; above "
+            f"1/2 it keeps drifting in the direction it first took. Above {p} = 3/4 its spread "
+            "grows faster than ordinary diffusion.",
+            "On a path the run stops when the next step would leave it; otherwise it ends at the "
+            "step limit.",
+        ]
+    return None
+
+
+def watch(spec: ModelSpec, rule: Any) -> list[str] | None:
+    """The quantities a run reports, or ``None`` if the rule is not one of this module's."""
+    if isinstance(rule, SecondOrderWalkRule):
+        return [
+            "node: the walker's node after each step.",
+            "distinct nodes visited: how many different nodes the walk has reached so far.",
+            "distance from start: the number of links between the walker and its starting node.",
+            "The node data gives each node's number of visits, and the events give the walk itself.",
+        ]
+    if isinstance(rule, ElephantWalkRule):
+        return [
+            "displacement: the walker's distance from its start, counted along the line (right "
+            "positive), without wrapping round a ring.",
+            "node: the node the walker is on.",
+            "Over many runs the mean displacement and the mean squared displacement follow exact "
+            "formulas (see the analytic results); the events give every step.",
+        ]
+    return None
+
+
+def hints(spec: ModelSpec, graph: Any, params: dict[str, Any]) -> list[str]:
+    """Remarks on a particular network and parameter values."""
+    out: list[str] = []
+    rule = spec.rule
+    if isinstance(rule, SecondOrderWalkRule):
+        p, q = float(params[rule.return_param]), float(params[rule.inout_param])
+        if p == 1.0 and q == 1.0:
+            out.append("With p = q = 1 this is the ordinary random walk.")
+    if isinstance(rule, ElephantWalkRule):
+        p = float(params[rule.memory_param])
+        if p == 0.5:
+            out.append("With p = 1/2 the memory has no effect: this is the ordinary random walk.")
+        elif p > 0.75:
+            out.append("With p above 3/4 the spread grows faster than ordinary diffusion "
+                       "(mean squared displacement about t^(4p-2)).")
+        out.append("The displacement is counted on the unrolled line: on a ring the steps are the "
+                   "source's walk for any number of steps, and only the node wraps round.")
+    return out
+
+
+def blocking(spec: ModelSpec, rule: Any, graph: Any, params: dict[str, Any],
+             max_time: float | None) -> list[str]:
+    """Reasons a run cannot start on this network, in words."""
+    out: list[str] = []
+    if isinstance(rule, ElephantWalkRule) and getattr(graph, "kind", "") == "static":
+        from .engines.e1_memorywalk import _line
+
+        try:
+            _line(graph)
+        except ValueError as exc:
+            out.append(str(exc).capitalize() + ".")
+        if graph.weights is not None:
+            out.append(f"{spec.name} is defined for networks without link weights.")
+    if (isinstance(rule, SecondOrderWalkRule) and getattr(graph, "kind", "") == "static"
+            and graph.weights is not None and graph.weights.min(initial=1.0) <= 0):
+        out.append(f"{spec.name} needs positive link weights.")
+    return out
