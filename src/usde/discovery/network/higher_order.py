@@ -63,7 +63,7 @@ from __future__ import annotations
 
 import math
 import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from itertools import combinations
 from typing import Any
 
@@ -110,8 +110,9 @@ SYMMETRY_TOL = 1e-9
 EXTRA_OPTIONS: dict[str, str] = {
     "triadic_term": "required: the three-body term h over <state>_i, <state>_j, <state>_k and parameters, symmetric "
                     "in j and k, e.g. 'sin(theta_j + theta_k - 2*theta_i)'",
-    "form": "integral (default: increments against Simpson integrals of the columns) or derivative (D15's form)",
-    "steps": f"integral form: sampling steps per row, even (default {DEFAULT_STEPS}); longer rows average measurement "
+    "form": "derivative (default: D15's form, smoothed derivative estimates) or integral (increments against "
+            "Simpson integrals of the columns); the order test always uses the integral form",
+    "steps": f"integral form and order test: sampling steps per row, even (default {DEFAULT_STEPS}); longer rows average measurement "
              "noise down",
     "threshold_pair": "'auto' (default: Otsu split of the pooled pairwise scores) or a positive number in weight units",
     "threshold_triple": "'auto' (default: Otsu split of the pooled triadic scores) or a positive number in weight "
@@ -206,7 +207,7 @@ def _options(config: DiscoveryConfiguration, states: list[str]) -> _HOpts:
     if states and (not v & {f"{s}_j" for s in states} or not v & {f"{s}_k" for s in states}):
         raise ValueError("triadic_term must depend on both other nodes' states (<state>_j and <state>_k)")
     return _HOpts(base=base, triadic=triadic, triadic_text=ttext.strip(),
-                  form=opt_str(o, "form", "integral", set(FORMS)), steps=_steps(o),
+                  form=opt_str(o, "form", "derivative", set(FORMS)), steps=_steps(o),
                   threshold_pair=_threshold(o, "threshold_pair"), threshold_triple=_threshold(o, "threshold_triple"),
                   min_delta_bic=opt_float(o, "min_delta_bic", DEFAULT_MIN_DELTA_BIC, -1e12, 1e12),
                   precision=opt_float(o, "precision", DEFAULT_PRECISION, 0.0, 0.1),
@@ -476,7 +477,32 @@ def fit_model(designs: list[NodeDesign], n: int, triads: bool, symmetrise: bool,
                resid=resid, k=np.array(supports, np.int64), r2=r2, cond=cond, tops=(top_p, top_t))
 
 
-def noise_scale(designs: list[NodeDesign], fit: Fit, rows: Rows, precision: float) -> tuple[FloatArray, FloatArray]:
+@dataclass
+class Refit:
+    """Least-squares refit of every node on a fixed support: residuals, RSS and number of terms."""
+
+    rss: FloatArray
+    resid: list[FloatArray]
+    k: NDArray[np.int64]
+
+
+def refit(designs: list[NodeDesign], coefs: list[FloatArray]) -> Refit:
+    """Refit each node on the columns where ``coefs[i]`` is non-zero (pairwise columns come first in both models)."""
+    rss = np.zeros(len(designs))
+    resid: list[FloatArray] = []
+    k = np.zeros(len(designs), np.int64)
+    for i, (d, c) in enumerate(zip(designs, coefs, strict=True)):
+        keep = np.flatnonzero(c)
+        r = d.y.copy()
+        if keep.size:
+            r = d.y - d.g[:, keep] @ rec._lstsq(d.g[:, keep], d.y)
+        resid.append(r)
+        rss[i] = float(r @ r)
+        k[i] = keep.size
+    return Refit(rss=rss, resid=resid, k=k)
+
+
+def noise_scale(designs: list[NodeDesign], fit: Refit, rows: Rows, precision: float) -> tuple[FloatArray, FloatArray]:
     """Per node ``(sigma^2, phi)`` from the selected model's residuals (module docstring)."""
     n = len(designs)
     sigma2 = np.zeros(n)
@@ -494,7 +520,7 @@ def noise_scale(designs: list[NodeDesign], fit: Fit, rows: Rows, precision: floa
     return sigma2, phi
 
 
-def order_test(full: Fit, pair: Fit, sigma2: FloatArray, phi: FloatArray, m: int) -> float:
+def order_test(full: Refit, pair: Refit, sigma2: FloatArray, phi: FloatArray, m: int) -> float:
     """``delta_bic`` of the selected model against the pairwise-only model (positive favours triads)."""
     gain = float(np.sum((pair.rss - full.rss) / (sigma2 * phi)))
     return gain - float(np.sum(full.k) - np.sum(pair.k)) * math.log(max(m, 2))
@@ -532,12 +558,20 @@ class _Outcome:
     extra: dict[str, Any] = field(default_factory=dict)
 
 
-def infer(designs: list[NodeDesign], rows: Rows, n: int, ho: _HOpts, check: Any = lambda: None) -> _Outcome:
-    """Both models, the order test, and the one to report."""
+def infer(designs: list[NodeDesign], rows: Rows, n: int, ho: _HOpts, check: Any = lambda: None,
+          test: tuple[list[NodeDesign], Rows] | None = None) -> _Outcome:
+    """Both models, the order test, and the one to report.
+
+    ``test``: the integral-form designs on which the two supports are refitted for the
+    order test (default: the designs the supports were selected on).
+    """
     full = fit_model(designs, n, True, ho.symmetrise, ho.threshold_pair, ho.threshold_triple, check)
     pair = fit_model(designs, n, False, ho.symmetrise, ho.threshold_pair, None, check)
-    sigma2, phi = noise_scale(designs, full, rows, ho.precision)
-    dbic = order_test(full, pair, sigma2, phi, rows.m) if full.hyper else 0.0
+    t_designs, t_rows = test if test is not None else (designs, rows)
+    full_r = refit(t_designs, full.coef)
+    pair_r = refit(t_designs, pair.coef)
+    sigma2, phi = noise_scale(t_designs, full_r, t_rows, ho.precision)
+    dbic = order_test(full_r, pair_r, sigma2, phi, t_rows.m) if full.hyper else 0.0
     keep = bool(full.hyper) and dbic > ho.min_delta_bic
     return _Outcome(fit=full if keep else pair, full=full, pairwise=pair, delta_bic=dbic, kept_triads=keep, sigma2=sigma2,
                     phi=phi)
@@ -646,7 +680,11 @@ class HigherOrderInteractionEngine:
         ctx.report(0.1, f"building {p} candidate columns per node")
         designs, rows = build_designs(series, xdot if ho.form == "derivative" else None, ho, ctx.check)
         ctx.report(0.3, "scores and decision (with and without three-body terms)")
-        out = infer(designs, rows, n, ho, ctx.check)
+        test = None
+        if ho.form == "derivative":
+            ctx.report(0.25, "integral-form designs for the order test")
+            test = build_designs(series, None, replace(ho, form="integral"), ctx.check)
+        out = infer(designs, rows, n, ho, ctx.check, test)
         fit = out.fit
         ids = series.node_ids
         assumptions = assumptions_for(ho, noise_ratio)
