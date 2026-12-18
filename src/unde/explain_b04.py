@@ -11,6 +11,7 @@ from typing import Any
 from .spec import (
     ArcConsistencyRule,
     ArgumentationRule,
+    BubbleRidingRule,
     GraphBurningRule,
     ModelSpec,
     SequentialDefaultRule,
@@ -115,6 +116,21 @@ def how(spec: ModelSpec, rule: Any) -> list[str] | None:
             "net buying executed the minute before; every order at a level the price passes is executed.",
             "Executed stop-losses push the price on (and can reach the next cluster); take-profits push it back.",
         ]
+    if isinstance(rule, BubbleRidingRule):
+        lam, eta, kap = _sym(spec, rule.hazard_param), _sym(spec, rule.window_param), _sym(spec, rule.absorption_param)
+        g, r, tb, n = (_sym(spec, rule.growth_param), _sym(spec, rule.rate_param), _sym(spec, rule.horizon_param),
+                       _sym(spec, rule.agents_param))
+        how_sell = {"equilibrium": "each rides the bubble for the source's equilibrium wait, then sells out for good",
+                    "immediate": "each sells out the moment it becomes aware",
+                    "hold": "none ever sells"}[rule.strategy]
+        return [
+            f"The price grows at rate {g}; from a random start t0 (exponential, rate {lam}) part of it is a "
+            f"bubble, since the true value grows only at {r}.",
+            f"{n} arbitrageurs become aware of the bubble one after another over a window of {eta} time units, "
+            "none knowing how early or late it is.",
+            f"Once aware, {how_sell}.",
+            f"The bubble bursts when more than the share {kap} have sold, or {tb} after t0 at the latest.",
+        ]
     return None
 
 
@@ -156,6 +172,11 @@ def watch(spec: ModelSpec, rule: Any) -> list[str] | None:
             "the price path and the orders executed each minute: runs of stop-loss executions are cascades.",
             "The scalars give the kurtosis of price changes and the source's test: the average move in the "
             "15 minutes after crossing round numbers against arbitrary ones, and how often rates reverse.",
+        ]
+    if isinstance(rule, BubbleRidingRule):
+        return [
+            "the aware share rising while the sold-out share lags behind it, until the crash.",
+            "The scalars compare the crash time after t0 and the bubble's size then with Propositions 2 and 3.",
         ]
     return None
 

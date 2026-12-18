@@ -436,6 +436,10 @@ from .e2_stop_loss import StopLossCascadeEngine  # noqa: E402
 
 RULE_ENGINES[("E2", "stop-loss-cascade")] = StopLossCascadeEngine()
 
+from .e2_bubble_riding import BubbleRidingEngine  # noqa: E402
+
+RULE_ENGINES[("E2", "bubble-riding")] = BubbleRidingEngine()
+
 def engine_for(code: str, rule: object) -> Engine:
     """The implementation of engine ``code`` that executes ``rule``."""
     return RULE_ENGINES.get((code, getattr(rule, "kind", "")), ENGINES[code])

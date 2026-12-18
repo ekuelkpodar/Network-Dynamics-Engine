@@ -16867,3 +16867,26 @@ the copy.
 - Gap: with the source's mix of both order kinds and the chosen defaults
   the round-number effect on 15-minute moves is within noise; the
   source's Tables V-IX need its quote data and are not reproduced.
+
+### 29.B.7 PM-518 Sequential-awareness bubble
+
+- Read from the authors' LSE FMG Discussion Paper 401 (February 2002,
+  the version prepared for Econometrica), the working paper of the
+  Econometrica 71, 173-204 (2003) article the registry cites. All 42
+  pages; the PDF's text layer uses shifted fonts (letters moved three
+  places), so the text was decoded and the formulas of Secs. 3-5 read
+  from page images. The catalogue links the registry DOI.
+- Chosen: N arbitrageurs in place of the continuum, aware at stratified
+  random times over the window; they play the equilibrium of
+  Propositions 2 and 3 (sell tau_1 after awareness, or tau* after
+  max(t_i, eta kappa)); the variants sell at once or never. The engine does
+  not solve for equilibrium. No parameter values are given in the source;
+  the defaults (lam 0.01, eta 60, kappa 0.3, g 0.03, r 0.01, tau_bar 150)
+  give an endogenous crash, eta = 300 an exogenous one.
+- Reproduced: Propositions 2 and 3 (regime condition, tau_1, tau*,
+  beta*, the hazard of Figs. 3-4 meeting (g - r) / beta); the backward
+  iteration of Sec. 5 falling to tau*; the engine's crash time and bubble
+  size; the immediate-selling and holding benchmarks; beta* rising with
+  eta, kappa and g - r (Sec. 5.2).
+- Not included: public events and price drops (Secs. 6-7, Propositions
+  5-6).

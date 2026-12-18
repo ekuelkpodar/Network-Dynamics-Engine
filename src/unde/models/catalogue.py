@@ -4706,3 +4706,7 @@ SPECS = (*SPECS, *FURFINE_SPECS)
 from .catalogue_stop_loss import STOP_LOSS_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *STOP_LOSS_SPECS)
+
+from .catalogue_bubbles import BUBBLE_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *BUBBLE_SPECS)

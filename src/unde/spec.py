@@ -4286,6 +4286,29 @@ class StopLossCascadeRule(_Frozen):
     clustering: Literal["source", "uniform"] = "source"
 
 
+class BubbleRidingRule(_Frozen):
+    """Abreu and Brunnermeier's bubbles and crashes (LSE FMG DP 401, 2002;
+    Econometrica 71, 173-204 (2003); engine E2, no network).  The price
+    grows as e^{g t}; from t0 ~ Exp(``hazard_param``) the fraction
+    1 - e^{-(g - r)(t - t0)} of it is a bubble (``growth_param`` g,
+    ``rate_param`` r).  ``agents_param`` arbitrageurs become aware of it one
+    after another over ``window_param`` (eta) time units; each then sells out
+    by its ``strategy``: the source's unique equilibrium, at once
+    (``immediate``) or never (``hold``).  The bubble bursts when more than
+    the share ``absorption_param`` (kappa) has sold, or at t0 +
+    ``horizon_param`` (tau_bar)."""
+
+    kind: Literal["bubble-riding"] = "bubble-riding"
+    hazard_param: str
+    window_param: str
+    absorption_param: str
+    growth_param: str
+    rate_param: str
+    horizon_param: str
+    agents_param: str
+    strategy: Literal["equilibrium", "immediate", "hold"] = "equilibrium"
+
+
 class HerdingClusterRule(_Frozen):
     """Agents that join information clusters by random links and trade as a
     whole cluster, after which the cluster breaks up (engine E1; no given
@@ -4393,7 +4416,8 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | ArcConsistencyRule
            | TakeGrantRule
            | SequentialDefaultRule
-           | StopLossCascadeRule)
+           | StopLossCascadeRule
+           | BubbleRidingRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 
