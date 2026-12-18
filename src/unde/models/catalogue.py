@@ -4545,6 +4545,9 @@ BLOCKED.update(BLOCKED_PARTNERS)
 from .catalogue_agents import BLOCKED_AGENTS  # noqa: E402
 
 BLOCKED.update(BLOCKED_AGENTS)
+from .catalogue_b01 import BLOCKED_B01  # noqa: E402
+
+BLOCKED.update(BLOCKED_B01)
 from .catalogue_b02 import BLOCKED_B02  # noqa: E402
 
 BLOCKED.update(BLOCKED_B02)

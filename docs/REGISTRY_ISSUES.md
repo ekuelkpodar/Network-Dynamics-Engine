@@ -15966,6 +15966,29 @@ Batch B01 holds the twenty new rows of the first build wave on engine E1.
 Nine sources could be read and their models are built; section 26.A lists
 the others.
 
+### 26.A Sources that could not be read
+
+Eleven sources were not readable without sign-in on 2026-12-17; the models
+are recorded as blocked in `catalogue_b01.py` and nothing was built. Ekue
+approved recording them as blocked on 2026-12-18.
+
+- PM-338 (Keeling et al., Science, 2001), PM-357 (Bornholdt, Jensen and
+  Sneppen, PRL, 2011), PM-365 (Avrami, J. Chem. Phys., 1939): the DOI
+  answered HTTP 403 and OpenAlex lists no open copy.
+- PM-353 (Axelrod, APSR, 1986): JSTOR landing page only; no open copy.
+- PM-385 (Tambuscio et al., WWW '15 Companion): DOI 403; the Turin
+  repository PDF address answered with an HTML page.
+- PM-387 (Banerjee et al., Science, 2013): DOI 403; the NBER working
+  paper address also answered 403, and it is an earlier text.
+- PM-403 (Bramoulle, GEB, 2007), PM-541 (Geanakoplos and Polemarchakis,
+  JET, 1982), PM-543 (Nowak and Sigmund, Nature, 1993): publisher landing
+  pages only; no open copy. PM-541's Cowles discussion paper answered with
+  an HTML page and is an earlier text.
+- PM-450 (Galam, J. Math. Psych., 1986): marked open, but the publisher
+  answered with an HTML page, not the paper.
+- PM-477 (Nowak and Roch, Proc. R. Soc. B, 2007): DOI 403; PubMed Central
+  answered 403 and Europe PMC 503 and 504.
+
 ### 26.B.1 PM-389 Second-order biased walk (node2vec)
 
 - Read from the authors' arXiv version (1607.00653v1). Only the walk is
