@@ -4798,3 +4798,7 @@ SPECS = (*SPECS, *ADAPTIVE_SPECS)
 from .catalogue_chemotaxis import CHEMOTAXIS_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *CHEMOTAXIS_SPECS)
+
+from .catalogue_crossdiff import CROSSDIFF_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *CROSSDIFF_SPECS)

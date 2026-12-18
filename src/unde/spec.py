@@ -4661,6 +4661,42 @@ class ChemotaxisAggregationRule(_Frozen):
     dt_param: str
 
 
+class CrossDiffusionRule(_Frozen):
+    """Shigesada, Kawasaki and Teramoto's spatial segregation of interacting
+    species (J. Theor. Biol. 79 (1979); engine E4, no network).  Two species
+    on [0, ``length_param``] with no flow across the ends move with the
+    flows of Eq. 17, J_i = -d/dx[(alpha_i + beta_i1 n1 + beta_i2 n2) n_i]
+    - gamma_i n_i dU/dx, in the potential U = ``u_curv_param`` (x -
+    ``u_min_param``)^2.  The species start uniform with totals
+    ``n1_param`` and ``n2_param``.  With ``competition`` set, the
+    Lotka-Volterra terms (eps_i - mu_i1 n1 - mu_i2 n2) n_i of Eq. 26 are
+    added.  ``cells_param`` cells; ``dt_param`` is the output step."""
+
+    kind: Literal["cross-diffusion"] = "cross-diffusion"
+    alpha1_param: str
+    alpha2_param: str
+    beta11_param: str
+    beta12_param: str
+    beta21_param: str
+    beta22_param: str
+    gamma1_param: str
+    gamma2_param: str
+    u_curv_param: str
+    u_min_param: str
+    length_param: str
+    n1_param: str
+    n2_param: str
+    eps1_param: str
+    eps2_param: str
+    mu11_param: str
+    mu12_param: str
+    mu21_param: str
+    mu22_param: str
+    cells_param: str
+    dt_param: str
+    competition: bool = False
+
+
 class HerdingClusterRule(_Frozen):
     """Agents that join information clusters by random links and trade as a
     whole cluster, after which the cluster breaks up (engine E1; no given
@@ -4788,7 +4824,8 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | TargetCellViralRule
            | CollectiveMemoryRule
            | AdaptiveContactRule
-           | ChemotaxisAggregationRule)
+           | ChemotaxisAggregationRule
+           | CrossDiffusionRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 

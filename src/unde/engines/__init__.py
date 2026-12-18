@@ -516,6 +516,10 @@ from .e4_chemotaxis import ChemotaxisEngine  # noqa: E402
 
 RULE_ENGINES[("E4", "chemotaxis-aggregation")] = ChemotaxisEngine()
 
+from .e4_crossdiff import CrossDiffusionEngine  # noqa: E402
+
+RULE_ENGINES[("E4", "cross-diffusion")] = CrossDiffusionEngine()
+
 def engine_for(code: str, rule: object) -> Engine:
     """The implementation of engine ``code`` that executes ``rule``."""
     return RULE_ENGINES.get((code, getattr(rule, "kind", "")), ENGINES[code])

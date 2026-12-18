@@ -12,6 +12,7 @@ from .spec import (
     AdaptiveContactRule,
     ChemotaxisAggregationRule,
     CollectiveMemoryRule,
+    CrossDiffusionRule,
     ModelSpec,
     TargetCellViralRule,
 )
@@ -71,6 +72,18 @@ def how(spec: ModelSpec, rule: Any) -> list[str] | None:
             "beats the random spreading and the attractant's own spreading, the even layer breaks up "
             "into clumps.",
         ]
+    if isinstance(rule, CrossDiffusionRule):
+        lines = [
+            "Two species live along a habitat whose potential U is lowest in a valley, so both drift "
+            "towards the valley floor.",
+            "Each species also spreads out at random and away from crowding; with cross-diffusion, "
+            "species 2 moves away from places where species 1 is dense.",
+            "Species 2 is pushed out of species 1's range and settles where species 1 is scarce.",
+        ]
+        if rule.competition:
+            lines.append("Both species also grow and compete (Lotka-Volterra terms); living apart lets "
+                         "them coexist where they could not in one place.")
+        return lines
     return None
 
 
@@ -98,5 +111,10 @@ def watch(spec: ModelSpec, rule: Any) -> list[str] | None:
         return [
             "the peak amoeba density over the mean: it stays near 1 below the onset and rises steeply "
             "once the uniform layer is unstable; the results give the growth rates from Eq. 4.11.",
+        ]
+    if isinstance(rule, CrossDiffusionRule):
+        return [
+            "the peak positions moving apart and the overlap falling as the stationary pattern forms; "
+            "the final profiles are in the run's events.",
         ]
     return None
