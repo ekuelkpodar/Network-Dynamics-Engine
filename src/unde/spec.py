@@ -4590,6 +4590,24 @@ class TargetCellViralRule(_Frozen):
     dt_param: str
 
 
+class CollectiveMemoryRule(_Frozen):
+    """Candia, Jara-Figueroa, Rodriguez-Sickert, Barabasi and Hidalgo's
+    communicative and cultural memory (Nature Human Behaviour 3 (2019);
+    engine E4, no network).  Communicative memory u starts at ``n_param``,
+    fades at rate ``p_param`` and passes into cultural memory at rate
+    ``r_param``; cultural memory v fades at rate ``q_param`` (Eqs. 2-3).
+    ``dt_param`` is the output step; with ``discrete`` set, the update of
+    Fig. 2a is used, one step per unit of time."""
+
+    kind: Literal["collective-memory"] = "collective-memory"
+    p_param: str
+    q_param: str
+    r_param: str
+    n_param: str
+    dt_param: str
+    discrete: bool = False
+
+
 class HerdingClusterRule(_Frozen):
     """Agents that join information clusters by random links and trade as a
     whole cluster, after which the cluster breaks up (engine E1; no given
@@ -4714,7 +4732,8 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | MomentumDiffusionRule
            | BackpropagationRule
            | OnOffAggregationRule
-           | TargetCellViralRule)
+           | TargetCellViralRule
+           | CollectiveMemoryRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 

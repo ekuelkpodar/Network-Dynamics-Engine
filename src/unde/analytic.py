@@ -3061,6 +3061,7 @@ from .analytic_markets import *  # noqa: E402, F403  (results for PM-136, PM-226
 from .analytic_markets2 import *  # noqa: E402, F403  (results for PM-271, PM-317 and PM-200)
 from .analytic_markets3 import *  # noqa: E402, F403  (results for PM-056 and PM-138)
 from .analytic_matching import *  # noqa: E402, F403  (results for PM-405)
+from .analytic_memory import *  # noqa: E402, F403  (results for PM-359)
 from .analytic_memorywalk import *  # noqa: E402, F403  (results for PM-389 and PM-390)
 from .analytic_mobility import *  # noqa: E402, F403  (results for PM-250, PM-255 and PM-211)
 from .analytic_momentum import *  # noqa: E402, F403  (results for PM-479)

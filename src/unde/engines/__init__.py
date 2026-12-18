@@ -504,6 +504,10 @@ from .e4_viral import TargetCellViralEngine  # noqa: E402
 
 RULE_ENGINES[("E4", "target-cell-viral")] = TargetCellViralEngine()
 
+from .e4_memory import CollectiveMemoryEngine  # noqa: E402
+
+RULE_ENGINES[("E4", "collective-memory")] = CollectiveMemoryEngine()
+
 def engine_for(code: str, rule: object) -> Engine:
     """The implementation of engine ``code`` that executes ``rule``."""
     return RULE_ENGINES.get((code, getattr(rule, "kind", "")), ENGINES[code])

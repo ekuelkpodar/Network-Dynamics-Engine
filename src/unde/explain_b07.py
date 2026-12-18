@@ -9,6 +9,7 @@ from __future__ import annotations
 from typing import Any
 
 from .spec import (
+    CollectiveMemoryRule,
     ModelSpec,
     TargetCellViralRule,
 )
@@ -30,6 +31,16 @@ def how(spec: ModelSpec, rule: Any) -> list[str] | None:
             "Infectious virus made before the drug still infects cells for one more round, so the total viral "
             "load first holds level for a short while and then falls.",
         ]
+    if isinstance(rule, CollectiveMemoryRule):
+        p, q, r = _sym(spec, rule.p_param), _sym(spec, rule.q_param), _sym(spec, rule.r_param)
+        return [
+            f"A new cultural product starts with all its attention in communicative memory (people talking "
+            f"about it), which fades at rate {p}.",
+            f"At rate {r} that memory passes into cultural memory (records, archives), which fades only at "
+            f"rate {q}.",
+            "The attention it receives is the sum of the two, so it falls fast at first and slowly later."
+            + (" Time moves in whole steps." if rule.discrete else ""),
+        ]
     return None
 
 
@@ -40,5 +51,10 @@ def watch(spec: ModelSpec, rule: Any) -> list[str] | None:
             "the plasma virus holding level for about a day and then falling; the results give the half-lives "
             "of free virus and infected cells, the generation time, and c and delta as Eq. 6 recovers them "
             "from the source's sampling schedule.",
+        ]
+    if isinstance(rule, CollectiveMemoryRule):
+        return [
+            "the attention bending from a steep to a shallow fall as cultural memory takes over; the results "
+            "give the critical age of Eq. 7 and the exact age at which the decay rate falls to 2q.",
         ]
     return None

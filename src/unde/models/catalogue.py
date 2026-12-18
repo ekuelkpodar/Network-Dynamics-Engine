@@ -4786,3 +4786,7 @@ BLOCKED.update(BLOCKED_B06)
 from .catalogue_viral import VIRAL_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *VIRAL_SPECS)
+
+from .catalogue_memory import MEMORY_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *MEMORY_SPECS)
