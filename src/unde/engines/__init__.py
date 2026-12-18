@@ -432,6 +432,10 @@ from .e2_sequential_default import SequentialDefaultEngine  # noqa: E402
 
 RULE_ENGINES[("E2", "sequential-default")] = SequentialDefaultEngine()
 
+from .e2_stop_loss import StopLossCascadeEngine  # noqa: E402
+
+RULE_ENGINES[("E2", "stop-loss-cascade")] = StopLossCascadeEngine()
+
 def engine_for(code: str, rule: object) -> Engine:
     """The implementation of engine ``code`` that executes ``rule``."""
     return RULE_ENGINES.get((code, getattr(rule, "kind", "")), ENGINES[code])

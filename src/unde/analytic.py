@@ -3078,6 +3078,7 @@ from .analytic_spatial import *  # noqa: E402, F403  (results for PM-159 and PM-
 from .analytic_spatialgames import *  # noqa: E402, F403  (results for PM-115)
 from .analytic_spinmarket import *  # noqa: E402, F403  (results for PM-451)
 from .analytic_spins import *  # noqa: E402, F403  (results for PM-108)
+from .analytic_stop_loss import *  # noqa: E402, F403  (results for PM-480)
 from .analytic_streams import *  # noqa: E402, F403  (results for PM-011)
 from .analytic_supply import *  # noqa: E402, F403  (results for PM-141 and PM-207)
 from .analytic_swarms import *  # noqa: E402, F403  (results for PM-118 and PM-261)

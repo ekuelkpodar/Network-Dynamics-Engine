@@ -16840,3 +16840,30 @@ the copy.
   rate rises (Fig. 3) and fewer at 5% than at 40%; the engine's rounds
   equal the analytic ones.
 - Gap: Figs. 1-3 and Table 2 need the Fedwire data and are not reproduced.
+
+### 29.B.6 PM-480 Stop-loss price cascade
+
+- Read from the author's FRBNY Staff Report No. 150 (June 2002), the
+  working paper of the J. Int. Money Finance 24, 219-241 (2005) article
+  the registry cites (all pages). The catalogue links the registry DOI.
+- The source is empirical: it states the cascade mechanism in words and
+  tests it with a bootstrap on minute quotes. Chosen here: a book of
+  resting orders per price level (Poisson arrivals, cancellation 1/L per
+  minute), normal shocks each minute, and a linear price impact of the
+  net buying executed in the minute before. From the source: the shares
+  of orders by price ending (10% at 00, 3% at other endings in 0, 2% at
+  endings in 5; stop-loss buys 14.3% at 01-10, 6.9% at 90-99, 3.8% at
+  00), rho = 0.72 (Appendix), round numbers ending 00 and 50, the
+  15-minute crossing test of Sec. II. Shares the source does not state are
+  spread in proportion to the take-profit shares. The model runs without
+  a network.
+- Reproduced: the clustering shares; the Appendix net flow; in the engine,
+  the stop-loss buys executed per take-profit sell at each band of
+  endings match rho s_b / t_s; with stop-loss orders, moves after crossing
+  round numbers exceed those after arbitrary numbers (Sec. II) and dwarf
+  those with take-profit orders alone (Sec. IV); with take-profit orders
+  alone, round numbers stop trends (Sec. III); stop-loss feedback gives
+  kurtosis far above 3 (Sec. I.C).
+- Gap: with the source's mix of both order kinds and the chosen defaults
+  the round-number effect on 15-minute moves is within noise; the
+  source's Tables V-IX need its quote data and are not reproduced.

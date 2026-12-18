@@ -14,6 +14,7 @@ from .spec import (
     GraphBurningRule,
     ModelSpec,
     SequentialDefaultRule,
+    StopLossCascadeRule,
     TakeGrantRule,
 )
 
@@ -97,6 +98,23 @@ def how(spec: ModelSpec, rule: Any) -> list[str] | None:
             f"Each round, a bank fails when {th} times its loans to all banks failed so far is greater than "
             "its capital. The run ends after a round with no new failure.",
         ]
+    if isinstance(rule, StopLossCascadeRule):
+        sg, lm = _sym(spec, rule.shock_param), _sym(spec, rule.impact_param)
+        d, rh, life = _sym(spec, rule.density_param), _sym(spec, rule.ratio_param), _sym(spec, rule.lifetime_param)
+        kinds = {"both": "stop-loss and take-profit orders", "stop-loss": "stop-loss orders only",
+                 "take-profit": "take-profit orders only"}[rule.orders]
+        where = ("clustered by price ending as the source reports: take-profits at round numbers, stop-loss "
+                 "buys just above them and stop-loss sells just below" if rule.clustering == "source"
+                 else "spread evenly over price endings")
+        return [
+            f"The book holds {kinds} at each price level, {where}: about {d} take-profit orders per level "
+            f"and {rh} stop-loss orders per take-profit order; each order lasts {life} minutes on average.",
+            "Above the price wait stop-loss buys and take-profit sells; below it, stop-loss sells and "
+            "take-profit buys.",
+            f"Each minute the price moves by a random shock (s.d. {sg} points) plus {lm} points per order of "
+            "net buying executed the minute before; every order at a level the price passes is executed.",
+            "Executed stop-losses push the price on (and can reach the next cluster); take-profits push it back.",
+        ]
     return None
 
 
@@ -132,6 +150,12 @@ def watch(spec: ModelSpec, rule: Any) -> list[str] | None:
             "the failed banks per round: the direct effect in round 1, then the second and third rounds.",
             "The scalars split the failures by round; each bank's failure round, capital and loss are in "
             "the node results.",
+        ]
+    if isinstance(rule, StopLossCascadeRule):
+        return [
+            "the price path and the orders executed each minute: runs of stop-loss executions are cascades.",
+            "The scalars give the kurtosis of price changes and the source's test: the average move in the "
+            "15 minutes after crossing round numbers against arbitrary ones, and how often rates reverse.",
         ]
     return None
 

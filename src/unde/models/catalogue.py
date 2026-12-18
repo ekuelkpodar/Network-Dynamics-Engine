@@ -4702,3 +4702,7 @@ SPECS = (*SPECS, *TAKE_GRANT_SPECS)
 from .catalogue_furfine import FURFINE_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *FURFINE_SPECS)
+
+from .catalogue_stop_loss import STOP_LOSS_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *STOP_LOSS_SPECS)

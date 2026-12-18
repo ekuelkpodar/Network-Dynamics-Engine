@@ -4262,6 +4262,30 @@ class SequentialDefaultRule(_Frozen):
     scenario: Literal["most-significant", "second", "tenth", "top-two"] = "most-significant"
 
 
+class StopLossCascadeRule(_Frozen):
+    """Osler's stop-loss price cascades (FRBNY Staff Report 150, 2002; J.
+    Int. Money Finance 24, 219-241 (2005); engine E2, no network).  A
+    currency price, in points, faces resting orders at each price level:
+    stop-loss buys and take-profit sells above it, stop-loss sells and
+    take-profit buys below.  Orders arrive at a rate that holds
+    ``density_param`` (D) take-profit orders per level on average, stop-loss
+    orders ``ratio_param`` (rho) times as many, spread over the price endings
+    00-99 as the source's clustering says (or evenly), and each is cancelled
+    with probability 1 / ``lifetime_param`` per minute.  Each minute the
+    price moves by a normal shock of s.d. ``shock_param`` plus
+    ``impact_param`` (lambda) points per order of net buying executed the
+    minute before; every order the move passes is executed."""
+
+    kind: Literal["stop-loss-cascade"] = "stop-loss-cascade"
+    shock_param: str
+    impact_param: str
+    density_param: str
+    ratio_param: str
+    lifetime_param: str
+    orders: Literal["both", "stop-loss", "take-profit"] = "both"
+    clustering: Literal["source", "uniform"] = "source"
+
+
 class HerdingClusterRule(_Frozen):
     """Agents that join information clusters by random links and trade as a
     whole cluster, after which the cluster breaks up (engine E1; no given
@@ -4368,7 +4392,8 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | ArgumentationRule
            | ArcConsistencyRule
            | TakeGrantRule
-           | SequentialDefaultRule)
+           | SequentialDefaultRule
+           | StopLossCascadeRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 
