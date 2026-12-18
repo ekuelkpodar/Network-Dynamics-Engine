@@ -4694,3 +4694,7 @@ SPECS = (*SPECS, *ARGUMENTATION_SPECS)
 from .catalogue_arc_consistency import ARC_CONSISTENCY_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *ARC_CONSISTENCY_SPECS)
+
+from .catalogue_take_grant import TAKE_GRANT_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *TAKE_GRANT_SPECS)

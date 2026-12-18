@@ -16799,3 +16799,24 @@ the copy.
   in the scan, so the backtracking count is not reproduced. Note: on K4
   with three colours neither arc nor path consistency removes anything,
   though there is no colouring.
+
+### 29.B.4 PM-562 Take-grant rights propagation
+
+- Read from the authors' Yale Research Report #72 (June 1976), the report
+  of the J. ACM 24, 455-464 (1977) article the registry cites; all 19
+  pages, pages 8-19 from page images as the scan has no text layer there.
+  The catalogue links the registry DOI.
+- Chosen: the source decides "p can a q" for a given graph. The engine
+  labels each network link as one arc in a random direction, with each of
+  r, w, c present with probability rho, and runs the rules themselves:
+  one round applies every take and grant at once; in round 1 every given
+  vertex creates one vertex, and each given vertex calls, once, every
+  vertex it holds c over, passing its created vertex (the moves of Lemmas
+  2 and 6). The "take-grant" variant leaves out create and call.
+- Reproduced: the five rules; the example of pp. 6-7 (y cannot r z without
+  create, and can with the four steps shown); Lemma 2 step by step; the
+  theorem: on 400 random protection graphs the rule closure gives exactly
+  the rights that conditions 1 and 2 predict; the engine ends at the
+  theorem's prediction, and without create and call usually falls short.
+- Note: that one created vertex per given vertex and one call per held c
+  right are enough is checked on the random graphs, not proved here.

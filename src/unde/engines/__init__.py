@@ -424,6 +424,10 @@ from .e2_arc_consistency import ArcConsistencyEngine  # noqa: E402
 
 RULE_ENGINES[("E2", "arc-consistency")] = ArcConsistencyEngine()
 
+from .e2_take_grant import TakeGrantEngine  # noqa: E402
+
+RULE_ENGINES[("E2", "take-grant")] = TakeGrantEngine()
+
 def engine_for(code: str, rule: object) -> Engine:
     """The implementation of engine ``code`` that executes ``rule``."""
     return RULE_ENGINES.get((code, getattr(rule, "kind", "")), ENGINES[code])

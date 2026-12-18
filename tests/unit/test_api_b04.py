@@ -47,11 +47,14 @@ CASES: list[tuple[str, str, dict[str, Any], dict[str, Any], str]] = [
     ("PM-563", "erdos_renyi", {"n": 60, "mean_degree": 2}, {"variant": "pollock"}, "absorbed"),
     ("PM-430", "erdos_renyi", {"n": 60, "mean_degree": 3}, {}, "absorbed"),
     ("PM-430", "erdos_renyi", {"n": 60, "mean_degree": 3}, {"variant": "less-than-ac1"}, "absorbed"),
+    ("PM-562", "erdos_renyi", {"n": 40, "mean_degree": 2}, {}, "absorbed"),
+    ("PM-562", "erdos_renyi", {"n": 40, "mean_degree": 2}, {"variant": "take-grant"}, "absorbed"),
 ]
 # the time axis of each model's engine
-TIME: dict[str, str] = {"PM-499": "Round", "PM-563": "Iteration", "PM-430": "Pass"}
+TIME: dict[str, str] = {"PM-499": "Round", "PM-563": "Iteration", "PM-430": "Pass", "PM-562": "Round"}
 # each model's rule kind
-KINDS: dict[str, str] = {"PM-499": "graph-burning", "PM-563": "argumentation", "PM-430": "arc-consistency"}
+KINDS: dict[str, str] = {"PM-499": "graph-burning", "PM-563": "argumentation", "PM-430": "arc-consistency",
+                         "PM-562": "take-grant"}
 
 
 @pytest.mark.parametrize(("model", "gen", "args", "fields", "why"), CASES,

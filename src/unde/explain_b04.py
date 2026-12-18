@@ -13,6 +13,7 @@ from .spec import (
     ArgumentationRule,
     GraphBurningRule,
     ModelSpec,
+    TakeGrantRule,
 )
 
 
@@ -68,6 +69,20 @@ def how(spec: ModelSpec, rule: Any) -> list[str] | None:
             "Revising a link from i to j deletes every value of i that no value left at j fits with.",
             alg,
         ]
+    if isinstance(rule, TakeGrantRule):
+        rho = _sym(spec, rule.rights_param)
+        out = [
+            f"Each link becomes an arrow in a random direction; its label holds each right r (read), "
+            f"w (write) and c (call) with probability {rho}.",
+            "Take: if x can read y, x gets every right y holds over others. Grant: if x can write to y, "
+            "y gets every right x holds over others. Each round applies every take and grant at once.",
+        ]
+        if rule.rules == "all":
+            out.append("In round 1 each node also creates a new object it can read, write and call; later, "
+                       "each node calls, once, every node it can call, which starts a process that reads "
+                       "the program and holds the node's rights over its object.")
+        out.append("The run ends after a round that changes nothing.")
+        return out
     return None
 
 
@@ -90,6 +105,13 @@ def watch(spec: ModelSpec, rule: Any) -> list[str] | None:
             "the values left falling as deletions spread; an empty domain means there is no solution.",
             "The scalars count REVISE calls, deletions and variables left with one value; the events list "
             "each deleted value and when.",
+        ]
+    if isinstance(rule, TakeGrantRule):
+        return [
+            "the read, write and call rights among the network's nodes rising round by round until they stop.",
+            "The scalars compare the final rights with the theorem's prediction: a node ends with a right "
+            "over another exactly when the two are connected and some arrow into the second carries a "
+            "right that enables it.",
         ]
     return None
 

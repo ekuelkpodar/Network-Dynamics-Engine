@@ -4228,6 +4228,23 @@ class ArcConsistencyRule(_Frozen):
     algorithm: Literal["ac1", "ac3"] = "ac3"
 
 
+class TakeGrantRule(_Frozen):
+    """Lipton and Snyder's take-grant protection system (Yale Research
+    Report #72, 1976; J. ACM 24, 455-464 (1977); engine E2, static network).
+    Every link becomes an arc in a random direction whose label holds each
+    of the rights r, w, c with probability ``rights_param`` (redrawn when
+    empty).  Each round applies every take (x -r-> y -a-> z gives x -a-> z)
+    and every grant (x -w-> y, x -a-> z gives y -a-> z) at once; with
+    ``rules`` = ``all``, each vertex also creates one new vertex in round 1
+    and calls, once, every vertex it holds c to.  Rights spread until the
+    graph stops changing; the theorem predicts which rights the given
+    vertices end with."""
+
+    kind: Literal["take-grant"] = "take-grant"
+    rights_param: str
+    rules: Literal["all", "take-grant"] = "all"
+
+
 class HerdingClusterRule(_Frozen):
     """Agents that join information clusters by random links and trade as a
     whole cluster, after which the cluster breaks up (engine E1; no given
@@ -4332,7 +4349,8 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | QuantumRepeaterRule
            | GraphBurningRule
            | ArgumentationRule
-           | ArcConsistencyRule)
+           | ArcConsistencyRule
+           | TakeGrantRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 
