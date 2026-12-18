@@ -16894,9 +16894,8 @@ the copy.
 ### 29.B.8 PM-523 Tile self-assembly
 
 - Read from the authors' extended abstract (Feb. 23, 2000) as printed in
-  Proc. 32nd ACM STOC, 459-468 (all pages); the ACM Digital Library PDF
-  answered 403, the copy read is the same text. The catalogue links the
-  registry DOI.
+  Proc. 32nd ACM STOC, 459-468 (all pages; the copy carries the
+  proceedings' page numbers). The catalogue links the registry DOI.
 - Chosen: one random allowed addition per step (the source defines which
   additions are allowed, not their order); tile sets of Figs. 1, 2a, 2b
   and 4a rebuilt from the text and captions, as the figures are hard to
