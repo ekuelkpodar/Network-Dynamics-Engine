@@ -4682,3 +4682,7 @@ SPECS = (*SPECS, *LINK_REVERSAL_SPECS)
 from .catalogue_quantum_repeater import QUANTUM_REPEATER_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *QUANTUM_REPEATER_SPECS)
+
+from .catalogue_burning import GRAPH_BURNING_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *GRAPH_BURNING_SPECS)

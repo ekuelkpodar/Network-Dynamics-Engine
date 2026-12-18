@@ -16727,3 +16727,32 @@ kept by the authors or for university courses; each spec names the copy.
   largest L beyond which purification is impossible.
 - Gap: Fig. 3(a) (an optimum working fidelity near 0.94 with M about 15)
   is not reproduced; this model gives M about 19-24 at F1 = 0.96-0.97.
+
+## 29. Batch B04: engine E2 models PM-350 to PM-572
+
+Batch B04 holds the nineteen new engine E2 rows of the fourth build wave:
+monotone processes that spread once and settle (burning, forcing,
+constraint propagation, default cascades). ScienceDirect's open-archive PDF
+links and several repositories answered with a browser check, so several
+sources were read from authors' or working-paper copies; each spec names
+the copy.
+
+### 29.B.1 PM-499 Graph burning
+
+- Read from the published article (Internet Mathematics 12, 85-100, all
+  pages).
+- Chosen: the source defines the best possible burning sequence, not a
+  way to choose sources, so the engine offers random, center-first (the
+  argument of Lemma 2.11), farthest-first and given sequences. A source the
+  fire reaches in its own round is allowed (d(x_i, x_j) = j - i), and a
+  round in which the spread burns the last nodes needs no source. The exact
+  burning number is found by search for graphs of up to 40 nodes.
+- Reproduced: Fig. 1 (P4 burns in 2 rounds with (v2, v4)); Theorem 2.9
+  and Corollary 2.10 (b(P_n) = b(C_n) = ceil(sqrt n), with the proof's
+  sequence checked up to n = 199); b(K_n) = 2, b(C5) = 3 > b(W5) = 2, P5
+  plus a universal node, t copies of K2 needing t + 1; spiders SP(s, r)
+  with s >= r at r + 1; Lemma 2.11 and Corollary 2.15 bounds; the Eq. (2.1)
+  criterion; Corollary 2.5 (spanning trees); Theorems 3.1, 3.2 and 3.5
+  (complements); Theorem 4.1 on ILT graphs grown from paths.
+- Note: the farthest-first heuristic sometimes needs more than r + 1
+  rounds; only center-first is bound by it.

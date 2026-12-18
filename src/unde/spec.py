@@ -4176,6 +4176,22 @@ class QuantumRepeaterRule(_Frozen):
     purify: bool = True
 
 
+class GraphBurningRule(_Frozen):
+    """Bonato, Janssen and Roshanbin's graph burning (Internet Math. 12,
+    85-100 (2016); engine E2, static undirected network).  In every round
+    the nodes burned in earlier rounds burn all their neighbours, then one
+    more unburned node is chosen as a source of fire; the run ends when
+    every node is burned, and its number of rounds is the length of the
+    burning sequence.  ``strategy`` chooses the sources: ``random``,
+    ``center-first`` (a central node first, then at random: the r + 1 bound
+    of Lemma 2.11), ``farthest`` (the unburned node farthest from the fire)
+    or ``sequence`` (given in the initial values: the round at which each
+    node is chosen, 0 for none)."""
+
+    kind: Literal["graph-burning"] = "graph-burning"
+    strategy: Literal["random", "center-first", "farthest", "sequence"] = "random"
+
+
 class HerdingClusterRule(_Frozen):
     """Agents that join information clusters by random links and trade as a
     whole cluster, after which the cluster breaks up (engine E1; no given
@@ -4277,7 +4293,8 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | SnapshotRule
            | LubyMISRule
            | LinkReversalRule
-           | QuantumRepeaterRule)
+           | QuantumRepeaterRule
+           | GraphBurningRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 

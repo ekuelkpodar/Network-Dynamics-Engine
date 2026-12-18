@@ -412,6 +412,10 @@ from .e1_quantum_repeater import QuantumRepeaterEngine  # noqa: E402
 
 RULE_ENGINES[("E1", "quantum-repeater")] = QuantumRepeaterEngine()
 
+from .e2_burning import GraphBurningEngine  # noqa: E402
+
+RULE_ENGINES[("E2", "graph-burning")] = GraphBurningEngine()
+
 def engine_for(code: str, rule: object) -> Engine:
     """The implementation of engine ``code`` that executes ``rule``."""
     return RULE_ENGINES.get((code, getattr(rule, "kind", "")), ENGINES[code])
