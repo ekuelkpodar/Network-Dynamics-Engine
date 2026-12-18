@@ -317,7 +317,7 @@ def engines_list(as_json: Annotated[bool, typer.Option("--json")] = False,
 
 
 # ----------------------------------------------------------------- discover
-def _run_config(config: object, name: str, data_dir: Path | None, as_json: bool) -> None:
+def _run_config(config: object, name: str, data_dir: Path | None, as_json: bool) -> str | None:
     from .discovery.base import RunContext
     from .discovery.catalogue import NotImplementedEngine
     from .experiments import ExperimentStore
@@ -346,6 +346,7 @@ def _run_config(config: object, name: str, data_dir: Path | None, as_json: bool)
         typer.echo(render_markdown(exp, result))
     if exp.status != "succeeded":
         raise typer.Exit(1)
+    return str(exp.id)
 
 
 @discover_app.command("symbolic")
@@ -429,6 +430,58 @@ def discover_growth(dataset_id: str,
         objective=DiscoveryObjective(task="growth-rule-discovery"), seed=seed, time_limit_s=time_limit,
         options=options)
     _run_config(cfg, name, data_dir, as_json)
+
+
+@discover_app.command("laplacian-rg")
+def discover_laplacian_rg(dataset_id: str,
+                          steps: Annotated[int, typer.Option(help="coarse-graining steps")] = 4,
+                          rule: Annotated[str, typer.Option(help="halve (default) or peak (first peak of C)")] = "halve",
+                          reduction: Annotated[float, typer.Option(help="node reduction per step (rule halve)")] = 2.0,
+                          no_fingerprint: Annotated[bool, typer.Option("--no-fingerprint", help="skip the structure "
+                                                                       "fingerprint of each scale")] = False,
+                          save_scales: Annotated[bool, typer.Option("--save-scales", help="store every coarse-grained "
+                                                                    "graph as a network dataset")] = False,
+                          option: Annotated[list[str] | None, typer.Option("--option", help="NAME=VALUE (JSON value), "
+                                                                                           "repeatable")] = None,
+                          version: Annotated[str | None, typer.Option()] = None,
+                          seed: Annotated[int, typer.Option()] = 0,
+                          time_limit: Annotated[float, typer.Option()] = 1800.0,
+                          name: Annotated[str, typer.Option()] = "",
+                          as_json: Annotated[bool, typer.Option("--json")] = False,
+                          data_dir: DataDir = None) -> None:
+    """Laplacian renormalization group (D16): specific heat, Kadanoff coarse-graining and invariance across scales."""
+    from .schemas import DatasetRef, DiscoveryConfiguration, DiscoveryObjective
+
+    options: dict[str, object] = {"steps": steps, "rule": rule, "reduction": reduction,
+                                  "fingerprint": 0 if no_fingerprint else 1, **_parse_options(option)}
+    cfg = DiscoveryConfiguration(
+        engine_id="D16", dataset=DatasetRef(dataset_id=dataset_id, version=version or ""),
+        objective=DiscoveryObjective(task="laplacian-rg"), seed=seed, time_limit_s=time_limit, options=options)
+    exp_id = _run_config(cfg, name, data_dir, as_json)
+    if save_scales and exp_id is not None:
+        _save_scales(exp_id, dataset_id, data_dir)
+
+
+def _save_scales(exp_id: str, dataset_id: str, data_dir: Path | None) -> None:
+    """Store each coarse-grained graph of a laplacian-rg result as a network dataset (evidence status inferred)."""
+    from .datasets import DatasetStore
+    from .experiments import ExperimentStore
+    from .schemas import ReaderConfig
+
+    root = _root(data_dir)
+    result = ExperimentStore(root).result(exp_id)
+    store = DatasetStore(root / "datasets")
+    for sc in result.details["scales"][1:]:
+        if "edges" not in sc:
+            typer.echo(f"scale {sc['step']}: {sc['n_nodes']} nodes, too large to keep its edge list; not saved", err=True)
+            continue
+        data = "".join(f"{u}\t{v}\n" for u, v in sc["edges"]).encode()
+        ds, _ = store.import_bytes(
+            data, f"{dataset_id}-lrg-{sc['step']}.edgelist", name=f"{dataset_id} at LRG scale {sc['step']}",
+            reader=ReaderConfig(delimiter="\t", has_header=False, format="edgelist"),
+            provenance={"evidence_status": "inferred", "derived_from": dataset_id, "experiment": exp_id,
+                        "step": str(sc["step"]), "method": "Laplacian renormalization group (Kadanoff supernodes)"})
+        typer.echo(f"saved scale {sc['step']} ({sc['n_nodes']} nodes, {sc['n_edges']} links) as {ds.id}", err=True)
 
 
 @discover_app.command("network-and-dynamics")
@@ -744,6 +797,8 @@ def bench(quick: Annotated[bool, typer.Option(help="Fewer cases and smaller sear
                                                                 "(WP-S5).")] = False,
           task4: Annotated[bool, typer.Option("--task4", help="Run the D14 network-and-dynamics check "
                                                               "(WP-S6, Task 4).")] = False,
+          lrg: Annotated[bool, typer.Option("--lrg", help="Run the D16 Laplacian renormalization group gate "
+                                                          "(WP-S7).")] = False,
           jobs: Annotated[int, typer.Option(help="Worker processes for the --structure, --sbi and --growth "
                                                  "benchmarks.")] = 1,
           output: Annotated[Path | None, typer.Option("--output", "-o",
@@ -758,6 +813,7 @@ def bench(quick: Annotated[bool, typer.Option(help="Fewer cases and smaller sear
     flags = " ".join(f for f, on in (("--quick", quick), ("--dynamics", dynamics), ("--network", network),
                                      ("--fingerprint", fingerprint), ("--generators", generators),
                                      ("--structure", structure), ("--sbi", sbi), ("--growth", growth), ("--task4", task4),
+                                     ("--lrg", lrg),
                                      ("--no-symbolic", not symbolic)) if on)
     md = ("# Discovery benchmarks\n\n"
           f"Generated by `usde bench{' ' + flags if flags else ''}` on {prov.created[:10]} "
@@ -824,6 +880,13 @@ def bench(quick: Annotated[bool, typer.Option(help="Fewer cases and smaller sear
         md += ("\n## Unknown network and dynamics (WP-S6, D14 Task 4)\n\n"
                + (task4_bench.__doc__ or "").split("\n\n", 1)[1].split("Run ``python")[0]
                + task4_bench.to_markdown(trows))
+    if lrg:
+        from .benchmarks import lrg as lrg_bench
+
+        lres = lrg_bench.run(quick=quick, progress=say)
+        md += ("\n## Laplacian renormalization group (WP-S7, D16)\n\n"
+               + (lrg_bench.__doc__ or "").split("\n\n", 1)[1].split("Run ``python")[0]
+               + lrg_bench.to_markdown(lres))
     if output is not None:
         from .storage import atomic_write_bytes
 
