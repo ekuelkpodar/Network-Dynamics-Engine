@@ -460,6 +460,10 @@ from .e3_second_order import SecondOrderConsensusEngine  # noqa: E402
 
 RULE_ENGINES[("E3", "second-order-consensus")] = SecondOrderConsensusEngine()
 
+from .e3_value_iteration import ValueIterationEngine  # noqa: E402
+
+RULE_ENGINES[("E3", "value-iteration")] = ValueIterationEngine()
+
 def engine_for(code: str, rule: object) -> Engine:
     """The implementation of engine ``code`` that executes ``rule``."""
     return RULE_ENGINES.get((code, getattr(rule, "kind", "")), ENGINES[code])

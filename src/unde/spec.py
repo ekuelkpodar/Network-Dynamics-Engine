@@ -4389,6 +4389,20 @@ class SecondOrderConsensusRule(_Frozen):
     dt_param: str
 
 
+class ValueIterationRule(_Frozen):
+    """Bellman's Markovian decision process (J. Math. Mech. 6 (1957); engine
+    E3).  Each node is a state with ``actions_param`` decisions; decision q
+    earns a reward b_i(q), uniform on [0, 1], and moves to the node itself or
+    one of its neighbours with random probabilities (all positive, so a
+    power of each transition matrix is positive on a connected network: the
+    condition of Sec. 6).  Each step applies Eq. (1.1), f_N(i) = max_q
+    [b_i(q) + sum_j a_ij(q) f_(N-1)(j)], from f_0 = 0 or the initial
+    values."""
+
+    kind: Literal["value-iteration"] = "value-iteration"
+    actions_param: str
+
+
 class HerdingClusterRule(_Frozen):
     """Agents that join information clusters by random links and trade as a
     whole cluster, after which the cluster breaks up (engine E1; no given
@@ -4502,7 +4516,8 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | SelfishMiningRule
            | HubsAuthoritiesRule
            | PowerControlRule
-           | SecondOrderConsensusRule)
+           | SecondOrderConsensusRule
+           | ValueIterationRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 

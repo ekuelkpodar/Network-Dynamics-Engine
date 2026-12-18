@@ -13,6 +13,7 @@ from .spec import (
     ModelSpec,
     PowerControlRule,
     SecondOrderConsensusRule,
+    ValueIterationRule,
 )
 
 
@@ -51,6 +52,15 @@ def how(spec: ModelSpec, rule: Any) -> list[str] | None:
             "Positions start at 0, 0.2, 0.4, ... and velocities at 0, 0.1, 0.2, ..., as in the source's "
             "examples.",
         ]
+    if isinstance(rule, ValueIterationRule):
+        k = _sym(spec, rule.actions_param)
+        return [
+            f"Each node is a state with {k} possible decisions; a decision earns a random reward and moves "
+            "the process to the node itself or a neighbour with random chances.",
+            "Stage by stage, each state's value becomes the best, over its decisions, of the reward plus "
+            "the expected value of where the process moves.",
+            "The values grow by the same long-run rate everywhere when the network is connected.",
+        ]
     return None
 
 
@@ -74,6 +84,13 @@ def watch(spec: ModelSpec, rule: Any) -> list[str] | None:
             "keep moving at a common velocity.",
             "The scalars compare the outcome with the eigenvalue test of the source and give its sufficient "
             "bound on the velocity weight.",
+        ]
+    if isinstance(rule, ValueIterationRule):
+        return [
+            "the largest and smallest one-stage increase of the values: they close in on the long-run rate "
+            "from both sides.",
+            "The node values give each state's value and best decision; the scalars give the rate earned by "
+            "the final decisions.",
         ]
     return None
 

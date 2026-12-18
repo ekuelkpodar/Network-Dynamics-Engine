@@ -4734,3 +4734,7 @@ SPECS = (*SPECS, *POWER_CONTROL_SPECS)
 from .catalogue_second_order import SECOND_ORDER_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *SECOND_ORDER_SPECS)
+
+from .catalogue_value_iteration import VALUE_ITERATION_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *VALUE_ITERATION_SPECS)
