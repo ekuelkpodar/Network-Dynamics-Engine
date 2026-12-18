@@ -4770,3 +4770,7 @@ SPECS = (*SPECS, *MOMENTUM_SPECS)
 from .catalogue_backprop import BACKPROP_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *BACKPROP_SPECS)
+
+from .catalogue_b05 import BLOCKED_B05  # noqa: E402
+
+BLOCKED.update(BLOCKED_B05)
