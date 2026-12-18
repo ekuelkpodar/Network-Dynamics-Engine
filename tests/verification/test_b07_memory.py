@@ -35,7 +35,11 @@ def test_eqs_4_to_6_solve_eqs_2_and_3() -> None:
     t = np.linspace(0, 80, 81)
     for p, q, r in FIG2B:
         a = np.array([[-(p + r), 0.0], [r, -q]])
-        sol = solve_ivp(lambda _t, y, a=a: a @ y, (0, 80), [2.0, 0.0], t_eval=t, rtol=1e-11, atol=1e-14)
+
+        def rhs(_t: float, y: np.ndarray, a: np.ndarray = a) -> np.ndarray:
+            return np.asarray(a @ y)
+
+        sol = solve_ivp(rhs, (0, 80), [2.0, 0.0], t_eval=t, rtol=1e-11, atol=1e-14)
         np.testing.assert_allclose(sol.y[0], memory_communicative(t, p, q, r, 2.0), rtol=1e-7, atol=1e-13)
         np.testing.assert_allclose(sol.y[1], memory_cultural(t, p, q, r, 2.0), rtol=1e-7, atol=1e-13)
         s16 = 2.0 * (np.exp(-(p + r) * t) + r / (p + r - q) * (np.exp(-q * t) - np.exp(-(p + r) * t)))
