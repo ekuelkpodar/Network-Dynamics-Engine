@@ -54,7 +54,7 @@ written into a graph dataset.
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from dataclasses import dataclass
 from typing import Any
 
@@ -177,11 +177,13 @@ def parse_params(o: dict[str, Any]) -> dict[str, float]:
     return out
 
 
-def _options(config: DiscoveryConfiguration, states: Sequence[str]) -> _Opts:
+def _options(config: DiscoveryConfiguration, states: Sequence[str], extra: Collection[str] = (),
+             engine: str = ENGINE_ID) -> _Opts:
+    """D15's options; ``extra`` names further keys another engine (D17) accepts and reads itself."""
     o = config.options
-    unknown = sorted(set(o) - set(OPTIONS))
+    unknown = sorted(set(o) - set(OPTIONS) - set(extra))
     if unknown:
-        raise ValueError(f"unknown option(s) {unknown}; D15 options: {sorted(OPTIONS)}")
+        raise ValueError(f"unknown option(s) {unknown}; {engine} options: {sorted(set(OPTIONS) | set(extra))}")
     params = parse_params(o)
     clash = set(params) & set(states)
     if clash:

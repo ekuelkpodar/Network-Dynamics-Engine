@@ -91,6 +91,7 @@ _STATUS: dict[str, tuple[EngineStatus, str]] = {
                            "preferential attachment on only 3 of 5 BA graphs: its gate failed. The Laplacian "
                            "renormalization group (task laplacian-rg) gave the expected verdict on 5 of 5 graphs of "
                            "each of four classes; its gate failed on the 3D-lattice specific heat (1.86, not 1.5)."),
+    "D17": ("implemented", "not yet benchmarked"),
     "D21": ("implemented", "four written rules over registry rows, ModelSpecs and the data profile; tested."),
     "D22": ("implemented", "deterministic and stochastic calibration tested on synthetic epidemics (known network, "
                            "mean-field, early-epidemic identifiability)."),
@@ -109,6 +110,7 @@ _FACTORIES: dict[str, str] = {
     "D14": "usde.discovery.network.dynamics:NetworkDynamicsEngine",
     "D15": "usde.discovery.network.reconstruction:NetworkReconstructionEngine",
     "D16": "usde.discovery.structure.engine:StructureSelectionEngine",
+    "D17": "usde.discovery.network.temporal:TemporalNetworkEngine",
     "D21": "usde.inference.compatibility:CompatibilityEngine",
     "D22": "usde.inference.calibration.engine:CalibrationEngine",
     "D24": "usde.inference.likelihood_free.engine:SbiEngine",

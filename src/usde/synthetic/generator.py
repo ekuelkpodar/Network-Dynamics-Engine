@@ -39,6 +39,13 @@ class GraphRecipe(Record):
     seed: int = 0
 
 
+class GraphSwitch(Record):
+    """From time ``t`` on, the network system runs on the graph of ``graph`` (temporal networks, D17)."""
+
+    t: float = Field(gt=0.0)
+    graph: GraphRecipe
+
+
 class SyntheticSpec(Record):
     system: str
     params: dict[str, Any] = Field(default_factory=dict)
@@ -51,6 +58,8 @@ class SyntheticSpec(Record):
     missing: float = Field(0.0, ge=0.0, lt=1.0)
     observe: list[str] | None = None
     graph: GraphRecipe | None = None
+    #: graph switches of a network system, in increasing time; the state carries over each switch
+    switches: list[GraphSwitch] = Field(default_factory=list)
     seed: int = 0
 
 
@@ -69,6 +78,8 @@ class Manifest(Record):
     clean_sha256: str
     graph_dataset: str | None = None
     edges: list[list[float]] | None = None
+    #: with graph switches: ``{"t_from", "t_to", "edges"}`` per piece (``edges`` above is the first piece's)
+    segments: list[dict[str, Any]] | None = None
     provenance: dict[str, Any] = Field(default_factory=dict)
 
 
@@ -99,12 +110,90 @@ def _times(spec: SyntheticSpec, t_end: float, rng: np.random.Generator) -> Float
     return np.asarray(np.maximum.accumulate(t + np.arange(len(t)) * 1e-12), np.float64)
 
 
+def edge_list(graph: Any) -> list[list[float]]:
+    """The undirected edges ``[a, b]`` (``a < b``) of a UNDE graph."""
+    src = np.repeat(np.arange(graph.n_nodes), np.diff(graph.indptr))
+    dst = np.asarray(graph.indices)
+    mask = src < dst
+    out: list[list[float]] = np.column_stack([src[mask], dst[mask]]).astype(float).tolist()
+    return out
+
+
+def _simulate_switching(spec: SyntheticSpec, times: FloatArray | None,
+                        rng: np.random.Generator) -> tuple[Trajectory, dict[str, Any], Any]:
+    """A network system whose graph switches at ``spec.switches``; the state carries over each switch."""
+    from ..reference import systems as ref
+    from ..reference import unde_systems as us
+
+    is_ref = spec.system in ref.SYSTEMS and ref.get(spec.system).kind == "network-ode"
+    if not is_ref and spec.system != "unde-kuramoto":
+        raise ValueError(f"graph switches are supported for network ODEs and unde-kuramoto, not {spec.system!r}")
+    if spec.graph is None:
+        raise ValueError("graph switches need a first graph (give graph=...)")
+    if spec.irregular or times is not None:
+        raise ValueError("graph switches need the regular time grid")
+    recipes = [spec.graph, *(sw.graph for sw in spec.switches)]
+    graphs = [build_graph(r) for r in recipes]
+    if any(g.n_nodes != graphs[0].n_nodes for g in graphs):
+        raise ValueError("every graph of a switching system needs the same number of nodes")
+    t_end = float(spec.t_end or (ref.get(spec.system).t_end if is_ref else 10.0))
+    t = np.linspace(0.0, t_end, spec.n_samples)
+    dt = t_end / (spec.n_samples - 1)
+    cuts: list[int] = []
+    for sw in spec.switches:
+        k = round(sw.t / dt)
+        if abs(k * dt - sw.t) > 1e-9 * max(1.0, t_end) or not 0 < k < spec.n_samples - 1:
+            raise ValueError(f"switch time {sw.t} must be an inner point of the time grid (step {dt:g})")
+        if cuts and k <= cuts[-1]:
+            raise ValueError("switch times must increase")
+        cuts.append(k)
+    bounds = [0, *cuts, spec.n_samples - 1]
+    n = graphs[0].n_nodes
+    pieces: list[FloatArray] = []
+    if is_ref:
+        sysm = ref.get(spec.system)
+        y = spec.y0 or {s: rng.normal(0.0, 1.0, n) for s in sysm.states}
+        states = tuple(sysm.states)
+        params: dict[str, Any] = {**sysm.params, **spec.params}
+        eq: dict[str, Any] = {"kind": "network-ode", "node": sysm.node, "coupling": sysm.coupling}
+        source = "usde-reference"
+    else:
+        omega = np.asarray(spec.params.get("omega", rng.normal(0.0, 1.0, n)), np.float64)
+        theta = np.asarray((spec.y0 or {}).get("theta", rng.uniform(-np.pi, np.pi, n)), np.float64)
+        kc = float(spec.params.get("coupling", 1.0))
+        states = ("theta",)
+        params = {"K": kc, "omega": omega.tolist()}
+        eq = {"kind": "network-ode", "node": {"theta": "omega"}, "coupling": {"theta": "K*sin(theta_j - theta_i)"}}
+        source = "unde:PM-058"
+    for k, g in enumerate(graphs):
+        lo, hi = bounds[k], bounds[k + 1]
+        if is_ref:
+            tr = ref.simulate(spec.system, t[lo:hi + 1], params=spec.params, y0=y, graph=g)
+            if not tr.success:
+                return tr, {}, graphs[0]
+            y = {s: np.asarray(tr.series[s][-1], np.float64) for s in states}
+        else:
+            tr = us.kuramoto(g, kc, omega, theta, float(t[hi] - t[lo]), hi - lo + 1)
+            theta = np.asarray(tr.series["theta"][-1], np.float64)
+        block = np.stack([np.asarray(tr.series[s], np.float64) for s in states], axis=1)  # (rows, states, n)
+        pieces.append(block if k == 0 else block[1:])
+    arr = np.concatenate(pieces, axis=0)
+    clean = Trajectory(t=t, series={s: arr[:, b, :] for b, s in enumerate(states)}, states=states,
+                       provenance={"switches": [float(t[c]) for c in cuts], "n_nodes": n,
+                                   "method": "piecewise simulation, state carried over each switch"})
+    segments = [{"t_from": float(t[bounds[k]]), "t_to": float(t[bounds[k + 1]]), "edges": edge_list(g)}
+                for k, g in enumerate(graphs)]
+    return clean, {"equations": eq, "params": params, "source": source, "segments": segments}, graphs[0]
+
+
 def simulate_clean(spec: SyntheticSpec, times: FloatArray | None,
                    rng: np.random.Generator) -> tuple[Trajectory, dict[str, Any], Any]:
     """The noise-free trajectory, the equations/parameters for the manifest, and the graph (if any)."""
     from ..reference import systems as ref
     from ..reference import unde_systems as us
 
+    if spec.switches:
+        return _simulate_switching(spec, times, rng)
     graph = build_graph(spec.graph) if spec.graph is not None else None
     if spec.system in ref.SYSTEMS:
         sysm = ref.get(spec.system)
@@ -217,10 +306,7 @@ def generate(spec: SyntheticSpec, *, dataset_id: str, name: str = "", root: Path
     graph_ds = None
     edges = None
     if graph is not None:
-        src = np.repeat(np.arange(graph.n_nodes), np.diff(graph.indptr))
-        dst = np.asarray(graph.indices)
-        mask = src < dst
-        edges = np.column_stack([src[mask], dst[mask]]).astype(float).tolist()
+        edges = edge_list(graph)
         edge_bytes = (f"# undirected edge list of {graph.n_nodes} nodes (labels are node indices)\n" + "".join(f"{int(a)},{int(b)}\n" for a, b in edges)).encode()
         gds, _ = store.import_bytes(edge_bytes, f"{dataset_id}-graph.edgelist", name=f"{name or dataset_id} (graph)",
                                     dataset_id=f"{dataset_id}-graph",
@@ -237,7 +323,7 @@ def generate(spec: SyntheticSpec, *, dataset_id: str, name: str = "", root: Path
                    true_params={k: (v if np.ndim(v) == 0 else list(np.asarray(v).tolist()))
                                 for k, v in truth["params"].items()},
                    clean_sha256=storage.sha256_bytes(clean_bytes), graph_dataset=graph_ds,
-                   edges=edges,
+                   edges=edges, segments=truth.get("segments"),
                    provenance=clean.provenance)
     storage.atomic_write_json(Path(store.root).parent / "synthetic" / "manifests" / f"{ds.id}.json", man)
     return ds, man

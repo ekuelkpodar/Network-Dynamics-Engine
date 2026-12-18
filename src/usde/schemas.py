@@ -150,7 +150,7 @@ class ResourceEstimate(Record):
 
 
 Task = Literal["symbolic-regression", "dynamics", "calibration", "model-selection", "network",
-               "network-reconstruction", "network-dynamics", "compatibility", "structure-selection", "growth-rule-discovery", "laplacian-rg",
+               "network-reconstruction", "network-dynamics", "compatibility", "structure-selection", "growth-rule-discovery", "laplacian-rg", "temporal-network",
                "simulation-based-inference", "network-and-dynamics"]
 SplitKind = Literal["random", "blocked", "extrapolate"]
 
@@ -320,6 +320,9 @@ class InferredEdge(Record):
     evidence_status: EdgeEvidenceStatus = "inferred"
     method: str
     assumptions: list[str] = Field(default_factory=list)
+    #: time interval in which the edge holds (D17 temporal networks); ``None`` for a static network (D15)
+    t_from: Num = None
+    t_to: Num = None
 
 
 # ------------------------------------------------------------ structure fingerprint
