@@ -14866,7 +14866,7 @@ Many sources each switch between sending and staying silent for periods whose le
 
 - Implemented from: W. Willinger, M. S. Taqqu, R. Sherman and D. V. Wilson, 'Self-similarity through high-variability: statistical analysis of Ethernet LAN traffic at the source level', SIGCOMM '95, the authors' conference version of the article (read in full) ([link](https://doi.org/10.1109/90.554723))
 - Read: in full; used Sec. II (idealized ON/OFF model, Eq. 1, Theorem 1 and the remarks after it); Sec. IV (Fig. 7: alternating periods, alpha = 1.2, M = 500)
-- Notes: The registry cites the IEEE/ACM Transactions on Networking article of 1997, which could not be read; this is built from the same authors' SIGCOMM '95 paper of the same title. Period lengths are discrete Pareto, P(U >= u) = u^(-alpha), one of the laws Sec. II names, so c = 1 and E(U) = zeta(alpha). The sigma^2 printed in Theorem 1 is a quarter of the limit implied by the model's own covariance; both are reported. The measured Ethernet traces of Sec. III are not used.
+- Notes: The registry cites the IEEE/ACM Transactions on Networking article of 1997, which could not be read. Ekue, the registry owner, approved building the model from the same authors' SIGCOMM '95 paper of the same title on 2026-12-18. Period lengths are discrete Pareto, P(U >= u) = u^(-alpha), one of the laws Sec. II names, so c = 1 and E(U) = zeta(alpha). The sigma^2 printed in Theorem 1 is a quarter of the limit implied by the model's own covariance; both are reported. The measured Ethernet traces of Sec. III are not used.
 
 **Verification tests**
 

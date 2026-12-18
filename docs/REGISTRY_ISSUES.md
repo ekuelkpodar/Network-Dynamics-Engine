@@ -17233,6 +17233,7 @@ source was not readable.
   which no readable copy was found. Built from the same authors' SIGCOMM
   '95 paper of the same title (14 pages, scanned with a text layer; the
   formulas were read from the page images).
+- Ekue, the registry owner, approved this source on 2026-12-18.
 - Sec. II's idealized ON/OFF model: each period is ON with probability
   1/2, i.i.d. lengths with P(U > u) ~ c u^(-alpha), and a first period
   drawn so the sequence is stationary; M sources summed over blocks of b
