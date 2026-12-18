@@ -4353,6 +4353,28 @@ class HubsAuthoritiesRule(_Frozen):
     kind: Literal["hubs-authorities"] = "hubs-authorities"
 
 
+class PowerControlRule(_Frozen):
+    """Foschini and Miljanic's distributed power control (IEEE Trans. Veh.
+    Technol. 42 (1993); engine E3, no network).  ``users_param`` links share
+    one channel on a square torus of 8 x 8 cells with a base at each cell
+    centre; gains fall with distance to the power ``decay_param`` with
+    log-normal shadowing of ``shadow_param`` dB.  Each step every link sets
+    its power by Eq. (13a), P <- (1 - beta) P + beta (rho / rho_i) P, from
+    its own measured signal-to-interference ratio rho_i; ``target_param`` is
+    rho in dB, ``step_param`` beta, ``noise_param`` the receiver noise in
+    dB.  Powers start at 0; with ``max_power_param`` > 0 a link that would
+    need more than that learns that coexistence is impossible."""
+
+    kind: Literal["power-control"] = "power-control"
+    users_param: str
+    target_param: str
+    step_param: str
+    noise_param: str
+    decay_param: str
+    shadow_param: str
+    max_power_param: str
+
+
 class HerdingClusterRule(_Frozen):
     """Agents that join information clusters by random links and trade as a
     whole cluster, after which the cluster breaks up (engine E1; no given
@@ -4464,7 +4486,8 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | BubbleRidingRule
            | TileAssemblyRule
            | SelfishMiningRule
-           | HubsAuthoritiesRule)
+           | HubsAuthoritiesRule
+           | PowerControlRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 

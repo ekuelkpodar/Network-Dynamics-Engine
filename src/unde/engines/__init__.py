@@ -452,6 +452,10 @@ from .e3_hubs_authorities import HubsAuthoritiesEngine  # noqa: E402
 
 RULE_ENGINES[("E3", "hubs-authorities")] = HubsAuthoritiesEngine()
 
+from .e3_power_control import PowerControlEngine  # noqa: E402
+
+RULE_ENGINES[("E3", "power-control")] = PowerControlEngine()
+
 def engine_for(code: str, rule: object) -> Engine:
     """The implementation of engine ``code`` that executes ``rule``."""
     return RULE_ENGINES.get((code, getattr(rule, "kind", "")), ENGINES[code])

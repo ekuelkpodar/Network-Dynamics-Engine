@@ -4726,3 +4726,7 @@ SPECS = (*SPECS, *SELFISH_SPECS)
 from .catalogue_hits import HITS_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *HITS_SPECS)
+
+from .catalogue_power_control import POWER_CONTROL_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *POWER_CONTROL_SPECS)

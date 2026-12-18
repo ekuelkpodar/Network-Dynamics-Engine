@@ -42,11 +42,13 @@ def _play(client: TestClient, run_id: str) -> tuple[dict[str, Any], int, dict[st
 # model, network generator and args, request fields, stop reason
 CASES: list[tuple[str, str, dict[str, Any], dict[str, Any], str]] = [
     ("PM-526", "erdos_renyi", {"n": 60, "mean_degree": 4}, {}, "absorbed"),
+    ("PM-558", "none", {}, {}, "absorbed"),
+    ("PM-558", "none", {}, {"params": {"beta": 0.5}}, "absorbed"),
 ]
 # the time axis of each model's engine
-TIME: dict[str, str] = {"PM-526": "Iteration"}
+TIME: dict[str, str] = {"PM-526": "Iteration", "PM-558": "Iteration"}
 # each model's rule kind
-KINDS: dict[str, str] = {"PM-526": "hubs-authorities"}
+KINDS: dict[str, str] = {"PM-526": "hubs-authorities", "PM-558": "power-control"}
 
 
 @pytest.mark.parametrize(("model", "gen", "args", "fields", "why"), CASES,
