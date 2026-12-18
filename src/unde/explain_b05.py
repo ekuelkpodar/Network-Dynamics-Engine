@@ -14,6 +14,7 @@ from .spec import (
     MarketScoringRule,
     ModelSpec,
     PowerControlRule,
+    PropagatorRule,
     QuantumStochasticWalkRule,
     SecondOrderConsensusRule,
     TrustDistrustRule,
@@ -107,6 +108,15 @@ def how(spec: ModelSpec, rule: Any) -> list[str] | None:
             "prices with it and reports the result.",
             f"Each trader is paid the score of the new report minus that of the old one, scored by {pay}.",
         ]
+    if isinstance(rule, PropagatorRule):
+        beta, gam = _sym(spec, rule.beta_param), _sym(spec, rule.gamma_param)
+        return [
+            "Trades arrive one by one, each a buy or a sell; buys tend to follow buys, with a correlation "
+            f"that fades only as a power {gam} of the lag.",
+            f"Each trade moves the price, and its effect fades as a power {beta} of the number of later "
+            "trades; the price is the sum of all these fading effects.",
+            "The price moves as a plain random walk only when the two decays balance.",
+        ]
     return None
 
 
@@ -160,6 +170,11 @@ def watch(spec: ModelSpec, rule: Any) -> list[str] | None:
             "how the price of the true event climbs and the report's entropy falls as traders arrive, and "
             "what the patron has paid.",
             "The node values are the events: their first and last prices, and which one is true.",
+        ]
+    if isinstance(rule, PropagatorRule):
+        return [
+            "the price path and the trade signs; the results compare the measured response and spread of "
+            "the price at each lag with the model's formula.",
         ]
     return None
 

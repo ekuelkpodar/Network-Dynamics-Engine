@@ -480,6 +480,10 @@ from .e3_market_scoring import MarketScoringEngine  # noqa: E402
 
 RULE_ENGINES[("E3", "market-scoring-rule")] = MarketScoringEngine()
 
+from .e3_propagator import PropagatorEngine  # noqa: E402
+
+RULE_ENGINES[("E3", "impact-propagator")] = PropagatorEngine()
+
 def engine_for(code: str, rule: object) -> Engine:
     """The implementation of engine ``code`` that executes ``rule``."""
     return RULE_ENGINES.get((code, getattr(rule, "kind", "")), ENGINES[code])

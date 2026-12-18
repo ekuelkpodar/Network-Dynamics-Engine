@@ -4754,3 +4754,7 @@ SPECS = (*SPECS, *TRUST_DISTRUST_SPECS)
 from .catalogue_market_scoring import MARKET_SCORING_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *MARKET_SCORING_SPECS)
+
+from .catalogue_propagator import PROPAGATOR_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *PROPAGATOR_SPECS)

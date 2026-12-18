@@ -4483,6 +4483,26 @@ class MarketScoringRule(_Frozen):
     scoring: Literal["log", "quadratic"] = "log"
 
 
+class PropagatorRule(_Frozen):
+    """Bouchaud, Gefen, Potters and Wyart's trade superposition model
+    (Quant. Finance 4 (2004); engine E3, no network).  ``trades_param``
+    trades with signs whose autocorrelation is C0 / l^gamma
+    (``c0_param``, ``gamma_param``, Eq. 7); the price is the sum of the
+    impact of every past trade through the propagator G0(l) = Gamma0
+    l0^beta / (l0 + l)^beta (``gamma0_param``, ``l0_param``,
+    ``beta_param``, Eqs. 12, 22), plus independent noise of variance
+    ``noise_param`` per trade."""
+
+    kind: Literal["impact-propagator"] = "impact-propagator"
+    trades_param: str
+    c0_param: str
+    gamma_param: str
+    gamma0_param: str
+    l0_param: str
+    beta_param: str
+    noise_param: str
+
+
 class HerdingClusterRule(_Frozen):
     """Agents that join information clusters by random links and trade as a
     whole cluster, after which the cluster breaks up (engine E1; no given
@@ -4601,7 +4621,8 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | QuantumStochasticWalkRule
            | LinearNoisyNetworkRule
            | TrustDistrustRule
-           | MarketScoringRule)
+           | MarketScoringRule
+           | PropagatorRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 
