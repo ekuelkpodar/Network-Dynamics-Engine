@@ -425,7 +425,7 @@ def fit_model(designs: list[NodeDesign], n: int, triads: bool, symmetrise: bool,
         ps = 0.5 * (pair_score + pair_score.T)
         iu = np.triu_indices(n, 1)
         tp = thr_pair if thr_pair is not None else rec.otsu_threshold(ps[iu])
-        edges = [(a, b) for a, b in zip(*iu, strict=True) if ps[a, b] >= tp]
+        edges = [(int(a), int(b)) for a, b in zip(*iu, strict=True) if ps[a, b] >= tp]
         tri_sym: dict[tuple[int, int, int], float] = {}
         for (i, j, k), v in triad_score.items():
             tri_sym[_triangle(i, j, k)] = tri_sym.get(_triangle(i, j, k), 0.0) + v / 3.0
@@ -695,16 +695,16 @@ class HigherOrderInteractionEngine:
         tindex = {i: {jk: d.n_pair + c for c, jk in enumerate(d.triads)} for i, d in enumerate(designs)}
         if ho.symmetrise:
             for a, b in fit.edges:
-                w = 0.5 * (fit.coef[a][index[a][b]] + fit.coef[b][index[b][a]])
-                s = 0.5 * (fit.pair_score[a, b] + fit.pair_score[b, a])
-                edges.append(InferredEdge(source=ids[a], target=ids[b], score=float(s), weight=float(w),
+                wt = 0.5 * (fit.coef[a][index[a][b]] + fit.coef[b][index[b][a]])
+                sc = 0.5 * (fit.pair_score[a, b] + fit.pair_score[b, a])
+                edges.append(InferredEdge(source=ids[a], target=ids[b], score=float(sc), weight=float(wt),
                                           directed=False, method=method, assumptions=assumptions))
             for tri in fit.hyper:
                 a, b, c = tri
                 terms = [(a, b, c), (b, a, c), (c, a, b)]
-                w = float(np.mean([fit.coef[i][tindex[i][(j, k)]] for i, j, k in terms]))
-                s = float(np.mean([fit.triad_score[(i, j, k)] for i, j, k in terms]))
-                hyper.append(InferredHyperedge(nodes=[ids[a], ids[b], ids[c]], score=s, weight=w, method=method,
+                tw = float(np.mean([fit.coef[i][tindex[i][(j, k)]] for i, j, k in terms]))
+                ts = float(np.mean([fit.triad_score[(i, j, k)] for i, j, k in terms]))
+                hyper.append(InferredHyperedge(nodes=[ids[a], ids[b], ids[c]], score=ts, weight=tw, method=method,
                                                assumptions=assumptions))
         else:
             for i, j in fit.edges:

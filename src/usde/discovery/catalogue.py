@@ -94,6 +94,8 @@ _STATUS: dict[str, tuple[EngineStatus, str]] = {
     "D17": ("implemented", "switches of a piecewise-constant network (BIC partition on integral-form regressions) and D15 "
                            "per segment; gate passed on graph diffusion and Kuramoto (one switch, 20 nodes, noise 0 and "
                            "1 %, 5 of 5 seeds each, no false switch on controls)."),
+    "D18": ("implemented", "pairwise and three-body terms by per-order sparse regression with a BIC order test against "
+                           "the pairwise-only model; gate pending."),
     "D21": ("implemented", "four written rules over registry rows, ModelSpecs and the data profile; tested."),
     "D22": ("implemented", "deterministic and stochastic calibration tested on synthetic epidemics (known network, "
                            "mean-field, early-epidemic identifiability)."),
@@ -113,6 +115,7 @@ _FACTORIES: dict[str, str] = {
     "D15": "usde.discovery.network.reconstruction:NetworkReconstructionEngine",
     "D16": "usde.discovery.structure.engine:StructureSelectionEngine",
     "D17": "usde.discovery.network.temporal:TemporalNetworkEngine",
+    "D18": "usde.discovery.network.higher_order:HigherOrderInteractionEngine",
     "D21": "usde.inference.compatibility:CompatibilityEngine",
     "D22": "usde.inference.calibration.engine:CalibrationEngine",
     "D24": "usde.inference.likelihood_free.engine:SbiEngine",
