@@ -4556,6 +4556,23 @@ class BackpropagationRule(_Frozen):
     init_param: str
 
 
+class OnOffAggregationRule(_Frozen):
+    """Willinger, Taqqu, Sherman and Wilson's superposition of ON/OFF
+    sources (SIGCOMM '95, the conference version of IEEE/ACM Trans.
+    Networking 5 (1997); engine E5, no network).  ``sources_param`` sources
+    each send 1 per slot in ON-periods and 0 in OFF-periods; period lengths
+    are discrete Pareto with tail index ``alpha_param``; the load is summed
+    over blocks of ``block_param`` slots.  Periods are ON with probability
+    1/2 independently (the idealized model of Theorem 1) unless
+    ``alternating`` is set, when ON and OFF strictly alternate."""
+
+    kind: Literal["onoff-aggregation"] = "onoff-aggregation"
+    sources_param: str
+    alpha_param: str
+    block_param: str
+    alternating: bool = False
+
+
 class HerdingClusterRule(_Frozen):
     """Agents that join information clusters by random links and trade as a
     whole cluster, after which the cluster breaks up (engine E1; no given
@@ -4678,7 +4695,8 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | PropagatorRule
            | GeomorphologicIUHRule
            | MomentumDiffusionRule
-           | BackpropagationRule)
+           | BackpropagationRule
+           | OnOffAggregationRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 

@@ -4774,3 +4774,11 @@ SPECS = (*SPECS, *BACKPROP_SPECS)
 from .catalogue_b05 import BLOCKED_B05  # noqa: E402
 
 BLOCKED.update(BLOCKED_B05)
+
+from .catalogue_onoff import ONOFF_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *ONOFF_SPECS)
+
+from .catalogue_b06 import BLOCKED_B06  # noqa: E402
+
+BLOCKED.update(BLOCKED_B06)

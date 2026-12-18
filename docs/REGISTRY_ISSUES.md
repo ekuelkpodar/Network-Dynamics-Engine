@@ -17214,3 +17214,45 @@ are recorded as blocked in `catalogue_b05.py` and nothing was built.
   iterative nets of Fig. 5 are not built. The caption's 1:2:4 weight
   ratio is not seen exactly; only the property it serves (distinct sums)
   is checked.
+
+## 31. Batch B06: engine E5 models
+
+Two rows of the plan use engine E5 (point processes). One was built; one
+source was not readable.
+
+### 31.A Sources that could not be read
+
+- PM-467 (Marshall and Olkin, J. Amer. Statist. Assoc., 1967): no open
+  copy found. A search lists a DTIC report that may be an earlier
+  version, but it answered 403, so its text was never seen. Recorded as
+  blocked in `catalogue_b06.py`.
+
+### 31.B.1 PM-457 On-off source aggregation
+
+- The registry cites the IEEE/ACM Trans. Networking article of 1997, of
+  which no readable copy was found. Built from the same authors' SIGCOMM
+  '95 paper of the same title (14 pages, scanned with a text layer; the
+  formulas were read from the page images).
+- Sec. II's idealized ON/OFF model: each period is ON with probability
+  1/2, i.i.d. lengths with P(U > u) ~ c u^(-alpha), and a first period
+  drawn so the sequence is stationary; M sources summed over blocks of b
+  slots. The alternating variant (ON and OFF strictly take turns) is the
+  one Sec. IV used for Fig. 7. Period lengths are discrete Pareto,
+  P(U >= u) = u^(-alpha), so c = 1 and E(U) = zeta(alpha). Defaults
+  alpha = 1.2 and M = 500 come from Sec. IV; b = 100 was chosen.
+- Checks: the period and first-period laws; stationarity from the first
+  block (mean bM/2 and the exact variance across 250 runs); the exact
+  block variance from r(k) = P(S_0 >= k)/4; Theorem 1's growth
+  b^(2H) M sigma^2 with H = (3 - alpha)/2 (H = 0.9 at alpha = 1.2, as in
+  Sec. III); simulated variance-time slopes for alpha = 1.2, 1.5 and 1.8
+  match the exact curve at their scale and decrease with alpha; alpha =
+  2.5 (finite variance) gives white noise, H = 1/2; the alternating
+  variant keeps the mean and an H close to the idealized one.
+- Gaps: the sigma^2 printed in Theorem 1, c / (4 E(U) 2 (alpha - 1)
+  (2 - alpha)(3 - alpha)), is a quarter of the limit the model's own
+  covariance gives (checked to 0.01% at b = 10^6); both are reported.
+  At the small block sizes a run can afford, the measured H is above
+  (3 - alpha)/2 for alpha near 2 (0.68 against 0.6 at alpha = 1.8, b =
+  10); the exact curve reaches the limit only for b in the tens of
+  thousands. The Ethernet traces of Sec. III and the heterogeneous
+  sources mentioned after Theorem 1 are not built.
