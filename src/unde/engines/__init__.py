@@ -484,6 +484,10 @@ from .e3_propagator import PropagatorEngine  # noqa: E402
 
 RULE_ENGINES[("E3", "impact-propagator")] = PropagatorEngine()
 
+from .e3_giuh import GeomorphologicIUHEngine  # noqa: E402
+
+RULE_ENGINES[("E3", "geomorphologic-iuh")] = GeomorphologicIUHEngine()
+
 def engine_for(code: str, rule: object) -> Engine:
     """The implementation of engine ``code`` that executes ``rule``."""
     return RULE_ENGINES.get((code, getattr(rule, "kind", "")), ENGINES[code])

@@ -4503,6 +4503,26 @@ class PropagatorRule(_Frozen):
     noise_param: str
 
 
+class GeomorphologicIUHRule(_Frozen):
+    """Rodriguez-Iturbe and Valdes's geomorphologic instantaneous unit
+    hydrograph of a third-order basin (Water Resour. Res. 15 (1979); engine
+    E3, no network: the basin is described by Horton's ratios).  Rain
+    falls at once, evenly, on a basin with bifurcation, area and length
+    ratios ``rb_param``, ``ra_param``, ``rl_param`` and third-order stream
+    length ``length_param`` (km); drops move through the stream orders as a
+    continuous-time Markov chain at velocity ``velocity_param`` (m/s), and
+    the state probabilities are advanced exactly by ``dt_param`` hours a
+    step."""
+
+    kind: Literal["geomorphologic-iuh"] = "geomorphologic-iuh"
+    rb_param: str
+    ra_param: str
+    rl_param: str
+    length_param: str
+    velocity_param: str
+    dt_param: str
+
+
 class HerdingClusterRule(_Frozen):
     """Agents that join information clusters by random links and trade as a
     whole cluster, after which the cluster breaks up (engine E1; no given
@@ -4622,7 +4642,8 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | LinearNoisyNetworkRule
            | TrustDistrustRule
            | MarketScoringRule
-           | PropagatorRule)
+           | PropagatorRule
+           | GeomorphologicIUHRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 

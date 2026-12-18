@@ -54,12 +54,13 @@ CASES: list[tuple[str, str, dict[str, Any], dict[str, Any], str]] = [
     ("PM-347", "none", {}, {"params": {"traders": 20}}, "absorbed"),
     ("PM-347", "none", {}, {"variant": "quadratic", "params": {"traders": 20}}, "absorbed"),
     ("PM-420", "none", {}, {"params": {"trades": 512}}, "absorbed"),
+    ("PM-380", "none", {}, {"params": {"dt": 0.5}}, "absorbed"),
     ("PM-407", "none", {}, {"params": {"side": 8}, "max_steps": 200}, "step-limit"),
 ]
 # the time axis of each model's engine
-TIME: dict[str, str] = {"PM-526": "Iteration", "PM-558": "Iteration", "PM-431": "Time", "PM-494": "Stage", "PM-436": "Time", "PM-407": "Time", "PM-510": "Step", "PM-347": "Trader", "PM-420": "Trade"}
+TIME: dict[str, str] = {"PM-526": "Iteration", "PM-558": "Iteration", "PM-431": "Time", "PM-494": "Stage", "PM-436": "Time", "PM-407": "Time", "PM-510": "Step", "PM-347": "Trader", "PM-420": "Trade", "PM-380": "Time (hours)"}
 # each model's rule kind
-KINDS: dict[str, str] = {"PM-526": "hubs-authorities", "PM-558": "power-control", "PM-431": "second-order-consensus", "PM-494": "value-iteration", "PM-436": "quantum-stochastic-walk", "PM-407": "linear-noisy-network", "PM-510": "trust-distrust", "PM-347": "market-scoring-rule", "PM-420": "impact-propagator"}
+KINDS: dict[str, str] = {"PM-526": "hubs-authorities", "PM-558": "power-control", "PM-431": "second-order-consensus", "PM-494": "value-iteration", "PM-436": "quantum-stochastic-walk", "PM-407": "linear-noisy-network", "PM-510": "trust-distrust", "PM-347": "market-scoring-rule", "PM-420": "impact-propagator", "PM-380": "geomorphologic-iuh"}
 
 
 @pytest.mark.parametrize(("model", "gen", "args", "fields", "why"), CASES,

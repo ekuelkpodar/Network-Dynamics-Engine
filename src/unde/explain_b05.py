@@ -9,6 +9,7 @@ from __future__ import annotations
 from typing import Any
 
 from .spec import (
+    GeomorphologicIUHRule,
     HubsAuthoritiesRule,
     LinearNoisyNetworkRule,
     MarketScoringRule,
@@ -117,6 +118,16 @@ def how(spec: ModelSpec, rule: Any) -> list[str] | None:
             "trades; the price is the sum of all these fading effects.",
             "The price moves as a plain random walk only when the two decays balance.",
         ]
+    if isinstance(rule, GeomorphologicIUHRule):
+        v = _sym(spec, rule.velocity_param)
+        return [
+            "A unit of rain falls at once, evenly, over a third-order river basin described by Horton's "
+            "ratios of stream numbers, areas and lengths.",
+            "Each drop starts in a first-, second- or third-order stream in proportion to the area that "
+            "drains into it, and moves down to higher orders as the ratios dictate.",
+            f"It waits a random time in each stream, its length divided by the velocity {v}; the outflow "
+            "at the outlet over time is the unit hydrograph.",
+        ]
     return None
 
 
@@ -175,6 +186,11 @@ def watch(spec: ModelSpec, rule: Any) -> list[str] | None:
         return [
             "the price path and the trade signs; the results compare the measured response and spread of "
             "the price at each lag with the model's formula.",
+        ]
+    if isinstance(rule, GeomorphologicIUHRule):
+        return [
+            "the hydrograph rising to its peak and tailing off, and the shares of the rain in each "
+            "stream order; the results give the peak and time to peak beside the source's formulas.",
         ]
     return None
 
