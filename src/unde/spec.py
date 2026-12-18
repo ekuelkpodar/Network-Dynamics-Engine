@@ -4176,6 +4176,156 @@ class QuantumRepeaterRule(_Frozen):
     purify: bool = True
 
 
+class GraphBurningRule(_Frozen):
+    """Bonato, Janssen and Roshanbin's graph burning (Internet Math. 12,
+    85-100 (2016); engine E2, static undirected network).  In every round
+    the nodes burned in earlier rounds burn all their neighbours, then one
+    more unburned node is chosen as a source of fire; the run ends when
+    every node is burned, and its number of rounds is the length of the
+    burning sequence.  ``strategy`` chooses the sources: ``random``,
+    ``center-first`` (a central node first, then at random: the r + 1 bound
+    of Lemma 2.11), ``farthest`` (the unburned node farthest from the fire)
+    or ``sequence`` (given in the initial values: the round at which each
+    node is chosen, 0 for none)."""
+
+    kind: Literal["graph-burning"] = "graph-burning"
+    strategy: Literal["random", "center-first", "farthest", "sequence"] = "random"
+
+
+class ArgumentationRule(_Frozen):
+    """Dung's abstract argumentation (Artificial Intelligence 77, 321-357
+    (1995); engine E2, static network).  Nodes are arguments and a link
+    u -> v means u attacks v (an undirected link is a mutual attack;
+    self-attacks come from the initial values).  ``grounded``: S_0 is
+    empty and S_{k+1} = F(S_k), F(S) being the arguments whose every
+    attacker is attacked by S (Definition 16); the run ends at the least
+    fixed point, the grounded extension (Definition 20).  ``pollock``:
+    Pollock's levels AR_0 = all arguments, AR_{k+1} = the arguments not
+    attacked by AR_k (Section 4.2), until the odd and even levels stop
+    changing."""
+
+    kind: Literal["argumentation"] = "argumentation"
+    semantics: Literal["grounded", "pollock"] = "grounded"
+
+
+class ArcConsistencyRule(_Frozen):
+    """Mackworth's arc consistency (Artificial Intelligence 8, 99-118
+    (1977); engine E2, static network).  Every node is a variable with
+    domain {0, ..., K - 1} (``values_param`` K); each value first passes a
+    random unary predicate with probability ``unary_param`` (node
+    consistency, NC-1); every link is a binary constraint both ways:
+    ``not-equal`` (colouring) or ``less-than`` (the value at the lower
+    node index is smaller).  REVISE((i, j)) deletes the values of D_i with
+    no partner in D_j; ``ac1`` repeats passes over all arcs until a pass
+    changes nothing, ``ac3`` revises a queue of arcs, re-queueing only the
+    arcs into a node whose domain shrank.  The domains only shrink, to the
+    largest arc-consistent ones."""
+
+    kind: Literal["arc-consistency"] = "arc-consistency"
+    values_param: str
+    unary_param: str
+    constraint: Literal["not-equal", "less-than"] = "not-equal"
+    algorithm: Literal["ac1", "ac3"] = "ac3"
+
+
+class TakeGrantRule(_Frozen):
+    """Lipton and Snyder's take-grant protection system (Yale Research
+    Report #72, 1976; J. ACM 24, 455-464 (1977); engine E2, static network).
+    Every link becomes an arc in a random direction whose label holds each
+    of the rights r, w, c with probability ``rights_param`` (redrawn when
+    empty).  Each round applies every take (x -r-> y -a-> z gives x -a-> z)
+    and every grant (x -w-> y, x -a-> z gives y -a-> z) at once; with
+    ``rules`` = ``all``, each vertex also creates one new vertex in round 1
+    and calls, once, every vertex it holds c to.  Rights spread until the
+    graph stops changing; the theorem predicts which rights the given
+    vertices end with."""
+
+    kind: Literal["take-grant"] = "take-grant"
+    rights_param: str
+    rules: Literal["all", "take-grant"] = "all"
+
+
+class SequentialDefaultRule(_Frozen):
+    """Furfine's sequential default simulation (BIS Working Paper 70, 1999;
+    J. Money Credit Bank. 35, 111-128 (2003); engine E2, static network).
+    Every link is an overnight loan: on a directed network u -> v means u
+    lent to v, on an undirected one the direction is drawn at random; the
+    amount is the link weight, or drawn from an exponential law of mean 1.
+    A bank's capital is ``capital_param`` (kappa) times what it has lent.
+    The ``scenario`` bank or banks fail first (the most significant is the
+    largest borrower); each round, a bank fails when ``loss_param`` (theta)
+    times its loans to the banks failed so far is greater than its capital."""
+
+    kind: Literal["sequential-default"] = "sequential-default"
+    loss_param: str
+    capital_param: str
+    scenario: Literal["most-significant", "second", "tenth", "top-two"] = "most-significant"
+
+
+class StopLossCascadeRule(_Frozen):
+    """Osler's stop-loss price cascades (FRBNY Staff Report 150, 2002; J.
+    Int. Money Finance 24, 219-241 (2005); engine E2, no network).  A
+    currency price, in points, faces resting orders at each price level:
+    stop-loss buys and take-profit sells above it, stop-loss sells and
+    take-profit buys below.  Orders arrive at a rate that holds
+    ``density_param`` (D) take-profit orders per level on average, stop-loss
+    orders ``ratio_param`` (rho) times as many, spread over the price endings
+    00-99 as the source's clustering says (or evenly), and each is cancelled
+    with probability 1 / ``lifetime_param`` per minute.  Each minute the
+    price moves by a normal shock of s.d. ``shock_param`` plus
+    ``impact_param`` (lambda) points per order of net buying executed the
+    minute before; every order the move passes is executed."""
+
+    kind: Literal["stop-loss-cascade"] = "stop-loss-cascade"
+    shock_param: str
+    impact_param: str
+    density_param: str
+    ratio_param: str
+    lifetime_param: str
+    orders: Literal["both", "stop-loss", "take-profit"] = "both"
+    clustering: Literal["source", "uniform"] = "source"
+
+
+class BubbleRidingRule(_Frozen):
+    """Abreu and Brunnermeier's bubbles and crashes (LSE FMG DP 401, 2002;
+    Econometrica 71, 173-204 (2003); engine E2, no network).  The price
+    grows as e^{g t}; from t0 ~ Exp(``hazard_param``) the fraction
+    1 - e^{-(g - r)(t - t0)} of it is a bubble (``growth_param`` g,
+    ``rate_param`` r).  ``agents_param`` arbitrageurs become aware of it one
+    after another over ``window_param`` (eta) time units; each then sells out
+    by its ``strategy``: the source's unique equilibrium, at once
+    (``immediate``) or never (``hold``).  The bubble bursts when more than
+    the share ``absorption_param`` (kappa) has sold, or at t0 +
+    ``horizon_param`` (tau_bar)."""
+
+    kind: Literal["bubble-riding"] = "bubble-riding"
+    hazard_param: str
+    window_param: str
+    absorption_param: str
+    growth_param: str
+    rate_param: str
+    horizon_param: str
+    agents_param: str
+    strategy: Literal["equilibrium", "immediate", "hold"] = "equilibrium"
+
+
+class TileAssemblyRule(_Frozen):
+    """Rothemund and Winfree's Tile Assembly Model (Proc. 32nd ACM STOC,
+    459-468 (2000); engine E2, no network: the square lattice is the
+    model's own).  From a seed tile, one tile at a time joins an empty site
+    next to the assembly when the summed strength of its matching sides is
+    at least the temperature; the joining tile and site are drawn at random
+    among those allowed.  ``tiles`` picks the tile set: the binary counter
+    of Fig. 1, the N^2 square of Fig. 2a, the comb of Fig. 2b or the 2N
+    square of Fig. 4a, with N = ``size_param`` (the counter's width in bits).
+    ``temperature`` overrides the set's own (2, 1, 1 and 2)."""
+
+    kind: Literal["tile-assembly"] = "tile-assembly"
+    size_param: str
+    tiles: Literal["counter", "square-n2", "comb", "square-2n"] = "counter"
+    temperature: int | None = None
+
+
 class HerdingClusterRule(_Frozen):
     """Agents that join information clusters by random links and trade as a
     whole cluster, after which the cluster breaks up (engine E1; no given
@@ -4277,7 +4427,15 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | SnapshotRule
            | LubyMISRule
            | LinkReversalRule
-           | QuantumRepeaterRule)
+           | QuantumRepeaterRule
+           | GraphBurningRule
+           | ArgumentationRule
+           | ArcConsistencyRule
+           | TakeGrantRule
+           | SequentialDefaultRule
+           | StopLossCascadeRule
+           | BubbleRidingRule
+           | TileAssemblyRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 

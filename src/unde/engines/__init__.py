@@ -412,6 +412,38 @@ from .e1_quantum_repeater import QuantumRepeaterEngine  # noqa: E402
 
 RULE_ENGINES[("E1", "quantum-repeater")] = QuantumRepeaterEngine()
 
+from .e2_burning import GraphBurningEngine  # noqa: E402
+
+RULE_ENGINES[("E2", "graph-burning")] = GraphBurningEngine()
+
+from .e2_argumentation import ArgumentationEngine  # noqa: E402
+
+RULE_ENGINES[("E2", "argumentation")] = ArgumentationEngine()
+
+from .e2_arc_consistency import ArcConsistencyEngine  # noqa: E402
+
+RULE_ENGINES[("E2", "arc-consistency")] = ArcConsistencyEngine()
+
+from .e2_take_grant import TakeGrantEngine  # noqa: E402
+
+RULE_ENGINES[("E2", "take-grant")] = TakeGrantEngine()
+
+from .e2_sequential_default import SequentialDefaultEngine  # noqa: E402
+
+RULE_ENGINES[("E2", "sequential-default")] = SequentialDefaultEngine()
+
+from .e2_stop_loss import StopLossCascadeEngine  # noqa: E402
+
+RULE_ENGINES[("E2", "stop-loss-cascade")] = StopLossCascadeEngine()
+
+from .e2_bubble_riding import BubbleRidingEngine  # noqa: E402
+
+RULE_ENGINES[("E2", "bubble-riding")] = BubbleRidingEngine()
+
+from .e2_tile_assembly import TileAssemblyEngine  # noqa: E402
+
+RULE_ENGINES[("E2", "tile-assembly")] = TileAssemblyEngine()
+
 def engine_for(code: str, rule: object) -> Engine:
     """The implementation of engine ``code`` that executes ``rule``."""
     return RULE_ENGINES.get((code, getattr(rule, "kind", "")), ENGINES[code])

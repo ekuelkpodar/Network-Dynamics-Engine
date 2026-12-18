@@ -4551,6 +4551,10 @@ BLOCKED.update(BLOCKED_B02)
 from .catalogue_b03 import BLOCKED_B03  # noqa: E402
 
 BLOCKED.update(BLOCKED_B03)
+
+from .catalogue_b04 import BLOCKED_B04  # noqa: E402
+
+BLOCKED.update(BLOCKED_B04)
 from .catalogue_memorywalk import MEMORYWALK_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *MEMORYWALK_SPECS)
@@ -4682,3 +4686,35 @@ SPECS = (*SPECS, *LINK_REVERSAL_SPECS)
 from .catalogue_quantum_repeater import QUANTUM_REPEATER_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *QUANTUM_REPEATER_SPECS)
+
+from .catalogue_burning import GRAPH_BURNING_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *GRAPH_BURNING_SPECS)
+
+from .catalogue_argumentation import ARGUMENTATION_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *ARGUMENTATION_SPECS)
+
+from .catalogue_arc_consistency import ARC_CONSISTENCY_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *ARC_CONSISTENCY_SPECS)
+
+from .catalogue_take_grant import TAKE_GRANT_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *TAKE_GRANT_SPECS)
+
+from .catalogue_furfine import FURFINE_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *FURFINE_SPECS)
+
+from .catalogue_stop_loss import STOP_LOSS_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *STOP_LOSS_SPECS)
+
+from .catalogue_bubbles import BUBBLE_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *BUBBLE_SPECS)
+
+from .catalogue_tiles import TILE_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *TILE_SPECS)

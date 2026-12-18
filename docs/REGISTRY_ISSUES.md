@@ -16727,3 +16727,206 @@ kept by the authors or for university courses; each spec names the copy.
   largest L beyond which purification is impossible.
 - Gap: Fig. 3(a) (an optimum working fidelity near 0.94 with M about 15)
   is not reproduced; this model gives M about 19-24 at F1 = 0.96-0.97.
+
+## 29. Batch B04: engine E2 models PM-350 to PM-572
+
+Batch B04 holds the nineteen new engine E2 rows of the fourth build wave:
+monotone processes that spread once and settle (burning, forcing,
+constraint propagation, default cascades). ScienceDirect's open-archive PDF
+links and several repositories answered with a browser check, so several
+sources were read from authors' or working-paper copies; each spec names
+the copy.
+
+### 29.A Sources that could not be read
+
+Eleven sources were not readable without sign-in on 2026-12-18; the models
+are recorded as blocked in `catalogue_b04.py` and nothing was built.
+
+- PM-350 (Suki et al., Nature, 1994): no open copy; only a later PRL
+  paper on the same topic was found.
+- PM-437 (Kunreuther and Heal, J. Risk Uncertainty, 2003): no open
+  copy; only the authors' different paper 'You only die once' was found.
+- PM-453 (Randell, IEEE TSE, 1975): no open copy; only a NASA report.
+- PM-454 (Bracha, Inf. Comput., 1987), PM-500 (AIM group, LAA,
+  2008), PM-501 (Finbow et al., Discrete Math., 2007), PM-535
+  (Kirousis and Papadimitriou, TCS, 1986): ScienceDirect answered with
+  a browser-check page. A repository copy of PM-500 answered 403; the
+  UVic copy for PM-501 is a thesis.
+- PM-455 (Doyle, Artif. Intell., 1979): DSpace asked for human
+  verification and DTIC was under maintenance.
+- PM-466 (Iri et al., Comput. Chem. Eng., 1979) and PM-572 (Geroski,
+  Research Policy, 2000): no copy found.
+- PM-533 (Kildall, POPL 1973): one university copy needs a login; the
+  others are lecture notes.
+
+### 29.B.1 PM-499 Graph burning
+
+- Read from the published article (Internet Mathematics 12, 85-100, all
+  pages).
+- Chosen: the source defines the best possible burning sequence, not a
+  way to choose sources, so the engine offers random, center-first (the
+  argument of Lemma 2.11), farthest-first and given sequences. A source the
+  fire reaches in its own round is allowed (d(x_i, x_j) = j - i), and a
+  round in which the spread burns the last nodes needs no source. The exact
+  burning number is found by search for graphs of up to 40 nodes.
+- Reproduced: Fig. 1 (P4 burns in 2 rounds with (v2, v4)); Theorem 2.9
+  and Corollary 2.10 (b(P_n) = b(C_n) = ceil(sqrt n), with the proof's
+  sequence checked up to n = 199); b(K_n) = 2, b(C5) = 3 > b(W5) = 2, P5
+  plus a universal node, t copies of K2 needing t + 1; spiders SP(s, r)
+  with s >= r at r + 1; Lemma 2.11 and Corollary 2.15 bounds; the Eq. (2.1)
+  criterion; Corollary 2.5 (spanning trees); Theorems 3.1, 3.2 and 3.5
+  (complements); Theorem 4.1 on ILT graphs grown from paths.
+- Note: the farthest-first heuristic sometimes needs more than r + 1
+  rounds; only center-first is bound by it.
+
+### 29.B.2 PM-563 Abstract argumentation (grounded labelling)
+
+- Read from a copy of the published article (Artificial Intelligence 77,
+  321-357) on a Texas A&M course page (all pages; Appendix B skimmed). The
+  catalogue links the registry DOI.
+- Chosen: the engine runs the grounded semantics as the iteration of the
+  characteristic function from the empty set, or Pollock's levels. The
+  network type drops self-loops, so self-attacks come from the initial
+  values. Preferred, complete and stable extensions are enumerated
+  exhaustively for small frameworks. "Indirectly defends" is read with
+  chains of length at least 2.
+- Reproduced: Examples 3, 8, 9, 21 and 22; Lemma 15 and the closing
+  self-attack example; Lemmas 14, 18, 19 and 24; Theorem 25; Theorem 30
+  (acyclic frameworks have one complete extension, also preferred and
+  stable); Theorem 33 (2) on uncontroversial frameworks, including even
+  cycles; Lemma 46 and Theorem 47 (Pollock's levels); Theorem 39 (stable
+  matchings are the stable extensions).
+- Not included: Section 4's translations of default logic and logic
+  programs, and the same-sex marriage example of Section 3.2 (its
+  framework has 25 arguments, too many for exhaustive enumeration).
+
+### 29.B.3 PM-430 Constraint propagation (arc consistency)
+
+- Read from the scan of the published article (Artificial Intelligence 8,
+  99-118) on the author's web site (all pages; the OCR is rough but the
+  algorithms are legible). The catalogue links the registry DOI.
+- Chosen: the engine runs AC-1 and AC-3 on networks whose links are
+  not-equal (colouring) or strict-order constraints, with random unary
+  predicates (probability p per value) or fixed values. One AC-3 step
+  revises the arcs on the queue at its start. AC-2, PC-1 and PC-2 are
+  analytic functions on relation matrices.
+- Reproduced: the arc inconsistency of arc 2-3 and the path inconsistency
+  of path 3-5-4 described for Fig. 1; REVISE; AC-1, AC-2 and AC-3 reaching
+  the same arc-consistent domains (AC-3 with fewer REVISE calls) and never
+  deleting a value used by a solution; the 5-queens relation R12 of Fig.
+  3(b) and the induced relation of Fig. 4; PC-1 = PC-2, path consistency
+  on paths of length 2 and 3 (Montanari's theorem), equivalence and
+  containment of the minimal network.
+- Gap: the network of Fig. 1 and the search tree of Fig. 2 are not legible
+  in the scan, so the backtracking count is not reproduced. Note: on K4
+  with three colours neither arc nor path consistency removes anything,
+  though there is no colouring.
+
+### 29.B.4 PM-562 Take-grant rights propagation
+
+- Read from the authors' Yale Research Report #72 (June 1976), the report
+  of the J. ACM 24, 455-464 (1977) article the registry cites; all 19
+  pages, pages 8-19 from page images as the scan has no text layer there.
+  The catalogue links the registry DOI.
+- Chosen: the source decides "p can a q" for a given graph. The engine
+  labels each network link as one arc in a random direction, with each of
+  r, w, c present with probability rho, and runs the rules themselves:
+  one round applies every take and grant at once; in round 1 every given
+  vertex creates one vertex, and each given vertex calls, once, every
+  vertex it holds c over, passing its created vertex (the moves of Lemmas
+  2 and 6). The "take-grant" variant leaves out create and call.
+- Reproduced: the five rules; the example of pp. 6-7 (y cannot r z without
+  create, and can with the four steps shown); Lemma 2 step by step; the
+  theorem: on 400 random protection graphs the rule closure gives exactly
+  the rights that conditions 1 and 2 predict; the engine ends at the
+  theorem's prediction, and without create and call usually falls short.
+- Note: that one created vertex per given vertex and one call per held c
+  right are enough is checked on the random graphs, not proved here.
+
+### 29.B.5 PM-419 Sequential default algorithm (Furfine)
+
+- Read from the author's BIS Working Paper No. 70 (June 1999), the working
+  paper of the J. Money Credit Bank. 35, 111-128 (2003) article the
+  registry cites (all pages). The catalogue links the registry DOI.
+- Chosen: the source runs the rule on Fedwire federal funds exposures for
+  February-March 1998 and call-report tier 1 capital, neither public. The
+  engine draws a loan per network link (the link weight when there is
+  one) and sets capital to kappa times interbank lending (kappa 0.25,
+  chosen). The source does not say whether a bank's losses add up across
+  rounds; here a bank's loss counts its loans to every bank failed so far.
+  Scenarios: the most significant (largest borrower), second, tenth and
+  top two banks, as in Sec. 3.
+- Reproduced: the worked example of Sec. 2 (capital 100 survives a 40 or
+  5 loss on a 100 loan; capital 15 fails only at the 40% rate); rounds of
+  failures on a hand-worked network; failures never falling as the loss
+  rate rises (Fig. 3) and fewer at 5% than at 40%; the engine's rounds
+  equal the analytic ones.
+- Gap: Figs. 1-3 and Table 2 need the Fedwire data and are not reproduced.
+
+### 29.B.6 PM-480 Stop-loss price cascade
+
+- Read from the author's FRBNY Staff Report No. 150 (June 2002), the
+  working paper of the J. Int. Money Finance 24, 219-241 (2005) article
+  the registry cites (all pages). The catalogue links the registry DOI.
+- The source is empirical: it states the cascade mechanism in words and
+  tests it with a bootstrap on minute quotes. Chosen here: a book of
+  resting orders per price level (Poisson arrivals, cancellation 1/L per
+  minute), normal shocks each minute, and a linear price impact of the
+  net buying executed in the minute before. From the source: the shares
+  of orders by price ending (10% at 00, 3% at other endings in 0, 2% at
+  endings in 5; stop-loss buys 14.3% at 01-10, 6.9% at 90-99, 3.8% at
+  00), rho = 0.72 (Appendix), round numbers ending 00 and 50, the
+  15-minute crossing test of Sec. II. Shares the source does not state are
+  spread in proportion to the take-profit shares. The model runs without
+  a network.
+- Reproduced: the clustering shares; the Appendix net flow; in the engine,
+  the stop-loss buys executed per take-profit sell at each band of
+  endings match rho s_b / t_s; with stop-loss orders, moves after crossing
+  round numbers exceed those after arbitrary numbers (Sec. II) and dwarf
+  those with take-profit orders alone (Sec. IV); with take-profit orders
+  alone, round numbers stop trends (Sec. III); stop-loss feedback gives
+  kurtosis far above 3 (Sec. I.C).
+- Gap: with the source's mix of both order kinds and the chosen defaults
+  the round-number effect on 15-minute moves is within noise; the
+  source's Tables V-IX need its quote data and are not reproduced.
+
+### 29.B.7 PM-518 Sequential-awareness bubble
+
+- Read from the authors' LSE FMG Discussion Paper 401 (February 2002,
+  the version prepared for Econometrica), the working paper of the
+  Econometrica 71, 173-204 (2003) article the registry cites. All 42
+  pages; the PDF's text layer uses shifted fonts (letters moved three
+  places), so the text was decoded and the formulas of Secs. 3-5 read
+  from page images. The catalogue links the registry DOI.
+- Chosen: N arbitrageurs in place of the continuum, aware at stratified
+  random times over the window; they play the equilibrium of
+  Propositions 2 and 3 (sell tau_1 after awareness, or tau* after
+  max(t_i, eta kappa)); the variants sell at once or never. The engine does
+  not solve for equilibrium. No parameter values are given in the source;
+  the defaults (lam 0.01, eta 60, kappa 0.3, g 0.03, r 0.01, tau_bar 150)
+  give an endogenous crash, eta = 300 an exogenous one.
+- Reproduced: Propositions 2 and 3 (regime condition, tau_1, tau*,
+  beta*, the hazard of Figs. 3-4 meeting (g - r) / beta); the backward
+  iteration of Sec. 5 falling to tau*; the engine's crash time and bubble
+  size; the immediate-selling and holding benchmarks; beta* rising with
+  eta, kappa and g - r (Sec. 5.2).
+- Not included: public events and price drops (Secs. 6-7, Propositions
+  5-6).
+
+### 29.B.8 PM-523 Tile self-assembly
+
+- Read from the authors' extended abstract (Feb. 23, 2000) as printed in
+  Proc. 32nd ACM STOC, 459-468 (all pages; the copy carries the
+  proceedings' page numbers). The catalogue links the registry DOI.
+- Chosen: one random allowed addition per step (the source defines which
+  additions are allowed, not their order); tile sets of Figs. 1, 2a, 2b
+  and 4a rebuilt from the text and captions, as the figures are hard to
+  read in the copy. The model runs on its own square lattice, with no
+  network. A tile joins when its summed bond strength is at least tau.
+- Reproduced: the binary counter of Fig. 1 (row n reads n at tau = 2,
+  the same pattern for every order of additions; disordered at tau = 1);
+  Theorem 1 (N^2 tiles give the full square at tau = 1; the 2N - 1 comb
+  gives a square that is not full; 2N tiles overgrow at tau = 1);
+  Theorem 2 with Fig. 4a (2N tiles give the full square at tau = 2).
+- Not built: Fig. 4b (N + 3 tiles), Theorems 3-5 (O(log N), log* N and
+  Turing-machine squares) and the bound of Theorem 6.

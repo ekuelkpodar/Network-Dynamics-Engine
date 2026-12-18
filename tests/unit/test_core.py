@@ -85,7 +85,10 @@ def test_model_lookup_and_search() -> None:
     hits = unde.models.search(engine="E2", implemented_only=True)
     assert {h.id for h in hits} == {"PM-015", "PM-019", "PM-020", "PM-090", "PM-102", "PM-136", "PM-226",
                                    "PM-253", "PM-103", "PM-016", "PM-017", "PM-018", "PM-021",
-                                   "PM-056", "PM-138"}
+                                   "PM-056", "PM-138",
+                                   # registry batch B04 (E2)
+                                   "PM-419", "PM-430", "PM-480", "PM-499", "PM-518", "PM-523",
+                                   "PM-562", "PM-563"}
     assert len(unde.models.search()) == 579
 
 
