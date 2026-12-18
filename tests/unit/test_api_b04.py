@@ -45,11 +45,13 @@ CASES: list[tuple[str, str, dict[str, Any], dict[str, Any], str]] = [
     ("PM-499", "barabasi_albert", {"n": 60, "m": 2}, {"variant": "center-first"}, "absorbed"),
     ("PM-563", "erdos_renyi", {"n": 60, "mean_degree": 2}, {}, "absorbed"),
     ("PM-563", "erdos_renyi", {"n": 60, "mean_degree": 2}, {"variant": "pollock"}, "absorbed"),
+    ("PM-430", "erdos_renyi", {"n": 60, "mean_degree": 3}, {}, "absorbed"),
+    ("PM-430", "erdos_renyi", {"n": 60, "mean_degree": 3}, {"variant": "less-than-ac1"}, "absorbed"),
 ]
 # the time axis of each model's engine
-TIME: dict[str, str] = {"PM-499": "Round", "PM-563": "Iteration"}
+TIME: dict[str, str] = {"PM-499": "Round", "PM-563": "Iteration", "PM-430": "Pass"}
 # each model's rule kind
-KINDS: dict[str, str] = {"PM-499": "graph-burning", "PM-563": "argumentation"}
+KINDS: dict[str, str] = {"PM-499": "graph-burning", "PM-563": "argumentation", "PM-430": "arc-consistency"}
 
 
 @pytest.mark.parametrize(("model", "gen", "args", "fields", "why"), CASES,

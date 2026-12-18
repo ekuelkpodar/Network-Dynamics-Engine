@@ -3019,6 +3019,7 @@ from .analytic_circuits import *  # noqa: E402, F403  (results for PM-068 and PM
 from .analytic_clocks import *  # noqa: E402, F403  (results for PM-530)
 from .analytic_coherent import *  # noqa: E402, F403  (results for PM-379)
 from .analytic_consensus import *  # noqa: E402, F403  (results for PM-235, PM-290 and PM-268)
+from .analytic_consistency import *  # noqa: E402, F403  (results for PM-430)
 from .analytic_control import *  # noqa: E402, F403  (results for PM-300)
 from .analytic_cooperation import *  # noqa: E402, F403  (results for PM-102, PM-305 and PM-273)
 from .analytic_crowd import *  # noqa: E402, F403  (closed forms for PM-320)

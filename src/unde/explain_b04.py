@@ -9,6 +9,7 @@ from __future__ import annotations
 from typing import Any
 
 from .spec import (
+    ArcConsistencyRule,
     ArgumentationRule,
     GraphBurningRule,
     ModelSpec,
@@ -52,6 +53,21 @@ def how(spec: ModelSpec, rule: Any) -> list[str] | None:
             "The accepted set only grows; when it stops changing it is the grounded extension. Arguments "
             "attacked by it are defeated, and the rest stay undecided.",
         ]
+    if isinstance(rule, ArcConsistencyRule):
+        k, p = _sym(spec, rule.values_param), _sym(spec, rule.unary_param)
+        con = ("the two variables must differ (colouring)" if rule.constraint == "not-equal" else
+               "the variable at the lower node number must take the smaller value")
+        alg = ("Each pass revises every link in both directions, until a pass deletes nothing (AC-1)."
+               if rule.algorithm == "ac1" else
+               "Links wait in a queue; after a deletion at a variable, only the links into that variable "
+               "are queued again (AC-3). The run ends when the queue is empty.")
+        return [
+            f"Each node is a variable with values 0 to {k} - 1; each value is kept with probability {p} "
+            "(its unary predicate), or the initial values fix a variable.",
+            f"Each link is a constraint: {con}.",
+            "Revising a link from i to j deletes every value of i that no value left at j fits with.",
+            alg,
+        ]
     return None
 
 
@@ -68,6 +84,12 @@ def watch(spec: ModelSpec, rule: Any) -> list[str] | None:
             "the accepted arguments grow round by round, and with them the defeated ones.",
             "The scalars count the arguments in, out and undecided at the end; each node records its "
             "label (1 in, -1 out, 0 undecided).",
+        ]
+    if isinstance(rule, ArcConsistencyRule):
+        return [
+            "the values left falling as deletions spread; an empty domain means there is no solution.",
+            "The scalars count REVISE calls, deletions and variables left with one value; the events list "
+            "each deleted value and when.",
         ]
     return None
 

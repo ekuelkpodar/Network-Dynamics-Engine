@@ -4690,3 +4690,7 @@ SPECS = (*SPECS, *GRAPH_BURNING_SPECS)
 from .catalogue_argumentation import ARGUMENTATION_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *ARGUMENTATION_SPECS)
+
+from .catalogue_arc_consistency import ARC_CONSISTENCY_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *ARC_CONSISTENCY_SPECS)

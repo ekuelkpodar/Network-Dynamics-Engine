@@ -16777,3 +16777,25 @@ the copy.
 - Not included: Section 4's translations of default logic and logic
   programs, and the same-sex marriage example of Section 3.2 (its
   framework has 25 arguments, too many for exhaustive enumeration).
+
+### 29.B.3 PM-430 Constraint propagation (arc consistency)
+
+- Read from the scan of the published article (Artificial Intelligence 8,
+  99-118) on the author's web site (all pages; the OCR is rough but the
+  algorithms are legible). The catalogue links the registry DOI.
+- Chosen: the engine runs AC-1 and AC-3 on networks whose links are
+  not-equal (colouring) or strict-order constraints, with random unary
+  predicates (probability p per value) or fixed values. One AC-3 step
+  revises the arcs on the queue at its start. AC-2, PC-1 and PC-2 are
+  analytic functions on relation matrices.
+- Reproduced: the arc inconsistency of arc 2-3 and the path inconsistency
+  of path 3-5-4 described for Fig. 1; REVISE; AC-1, AC-2 and AC-3 reaching
+  the same arc-consistent domains (AC-3 with fewer REVISE calls) and never
+  deleting a value used by a solution; the 5-queens relation R12 of Fig.
+  3(b) and the induced relation of Fig. 4; PC-1 = PC-2, path consistency
+  on paths of length 2 and 3 (Montanari's theorem), equivalence and
+  containment of the minimal network.
+- Gap: the network of Fig. 1 and the search tree of Fig. 2 are not legible
+  in the scan, so the backtracking count is not reproduced. Note: on K4
+  with three colours neither arc nor path consistency removes anything,
+  though there is no colouring.

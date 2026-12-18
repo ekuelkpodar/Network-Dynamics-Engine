@@ -4208,6 +4208,26 @@ class ArgumentationRule(_Frozen):
     semantics: Literal["grounded", "pollock"] = "grounded"
 
 
+class ArcConsistencyRule(_Frozen):
+    """Mackworth's arc consistency (Artificial Intelligence 8, 99-118
+    (1977); engine E2, static network).  Every node is a variable with
+    domain {0, ..., K - 1} (``values_param`` K); each value first passes a
+    random unary predicate with probability ``unary_param`` (node
+    consistency, NC-1); every link is a binary constraint both ways:
+    ``not-equal`` (colouring) or ``less-than`` (the value at the lower
+    node index is smaller).  REVISE((i, j)) deletes the values of D_i with
+    no partner in D_j; ``ac1`` repeats passes over all arcs until a pass
+    changes nothing, ``ac3`` revises a queue of arcs, re-queueing only the
+    arcs into a node whose domain shrank.  The domains only shrink, to the
+    largest arc-consistent ones."""
+
+    kind: Literal["arc-consistency"] = "arc-consistency"
+    values_param: str
+    unary_param: str
+    constraint: Literal["not-equal", "less-than"] = "not-equal"
+    algorithm: Literal["ac1", "ac3"] = "ac3"
+
+
 class HerdingClusterRule(_Frozen):
     """Agents that join information clusters by random links and trade as a
     whole cluster, after which the cluster breaks up (engine E1; no given
@@ -4311,7 +4331,8 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | LinkReversalRule
            | QuantumRepeaterRule
            | GraphBurningRule
-           | ArgumentationRule)
+           | ArgumentationRule
+           | ArcConsistencyRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 
