@@ -16737,6 +16737,28 @@ links and several repositories answered with a browser check, so several
 sources were read from authors' or working-paper copies; each spec names
 the copy.
 
+### 29.A Sources that could not be read
+
+Eleven sources were not readable without sign-in on 2026-12-18; the models
+are recorded as blocked in `catalogue_b04.py` and nothing was built.
+
+- PM-350 (Suki et al., Nature, 1994): no open copy; only a later PRL
+  paper on the same topic was found.
+- PM-437 (Kunreuther and Heal, J. Risk Uncertainty, 2003): no open
+  copy; only the authors' different paper 'You only die once' was found.
+- PM-453 (Randell, IEEE TSE, 1975): no open copy; only a NASA report.
+- PM-454 (Bracha, Inf. Comput., 1987), PM-500 (AIM group, LAA,
+  2008), PM-501 (Finbow et al., Discrete Math., 2007), PM-535
+  (Kirousis and Papadimitriou, TCS, 1986): ScienceDirect answered with
+  a browser-check page. A repository copy of PM-500 answered 403; the
+  UVic copy for PM-501 is a thesis.
+- PM-455 (Doyle, Artif. Intell., 1979): DSpace asked for human
+  verification and DTIC was under maintenance.
+- PM-466 (Iri et al., Comput. Chem. Eng., 1979) and PM-572 (Geroski,
+  Research Policy, 2000): no copy found.
+- PM-533 (Kildall, POPL 1973): one university copy needs a login; the
+  others are lecture notes.
+
 ### 29.B.1 PM-499 Graph burning
 
 - Read from the published article (Internet Mathematics 12, 85-100, all
