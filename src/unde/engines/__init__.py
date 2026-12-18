@@ -444,6 +444,10 @@ from .e2_tile_assembly import TileAssemblyEngine  # noqa: E402
 
 RULE_ENGINES[("E2", "tile-assembly")] = TileAssemblyEngine()
 
+from .e1_selfish_mining import SelfishMiningEngine  # noqa: E402
+
+RULE_ENGINES[("E1", "selfish-mining")] = SelfishMiningEngine()
+
 def engine_for(code: str, rule: object) -> Engine:
     """The implementation of engine ``code`` that executes ``rule``."""
     return RULE_ENGINES.get((code, getattr(rule, "kind", "")), ENGINES[code])

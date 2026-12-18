@@ -16407,13 +16407,11 @@ kept by the authors or for university courses; each spec names the copy.
 
 ### 28.A Sources that could not be read
 
-- PM-428 Selfish mining (Eyal and Sirer, Communications of the ACM 61(7),
-  2018, doi 10.1145/3212998): the ACM PDF answered 403 without sign-in
-  and no copy of the CACM text was found. The authors' arXiv paper
-  1311.0243 is the earlier Financial Cryptography 2014 text, a different
-  publication, so it was not used. The model is recorded as blocked in
-  `catalogue_b03.py`; it can be built from the FC 2014 text if the
-  registry owner allows that substitute.
+- PM-428 Selfish mining (Eyal and Sirer, Communications of the ACM, 2018,
+  doi 10.1145/3212998): the ACM PDF answered 403 without sign-in and no
+  copy of the CACM text was found. It was first recorded as blocked. On
+  2026-12-18 Ekue approved building it from the authors' earlier Financial
+  Cryptography 2014 paper (arXiv 1311.0243); see 28.B.18.
 
 ### 28.B.1 PM-371 Self-stabilizing token ring
 
@@ -16750,6 +16748,24 @@ kept by the authors or for university courses; each spec names the copy.
   largest L beyond which purification is impossible.
 - Gap: Fig. 3(a) (an optimum working fidelity near 0.94 with M about 15)
   is not reproduced; this model gives M about 19-24 at F1 = 0.96-0.97.
+
+### 28.B.18 PM-428 Selfish mining
+
+- Built from arXiv 1311.0243v5, the authors' FC 2014 paper, with the
+  registry owner's approval; the registry cites the later CACM article,
+  which could not be read. Differences between the two texts are unknown.
+- Each step is one mining event (the pool finds it with probability
+  alpha). The engine keeps the blocks of Algorithm 1 (pool blocks since
+  the agreed prefix, honest blocks on the public branch, the tie state 0')
+  and counts a block as revenue only when its branch wins.
+- Checks: Eqs. (2)-(5) solve Eq. (1) and sum to one; Eqs. (6)-(7) give the
+  closed form Eq. (8); thresholds 1/3, 1/4 and 0 at gamma 0, 1/2 and 1
+  (Eq. 9, Sec. 4.4); revenue slope above one above the threshold
+  (Observation 2); simulated revenue within 0.01 of Eq. (8) over 200,000
+  blocks at five (alpha, gamma) pairs (Sec. 4.3); an honest pool earns
+  alpha with no stale blocks.
+- Not built: pool formation dynamics (Sec. 5), which the source argues in
+  words only.
 
 ## 29. Batch B04: engine E2 models PM-350 to PM-572
 
