@@ -4523,6 +4523,21 @@ class GeomorphologicIUHRule(_Frozen):
     dt_param: str
 
 
+class MomentumDiffusionRule(_Frozen):
+    """Hong and Stein's gradual information diffusion with momentum traders
+    (J. Finance 54 (1999); engine E3, no network).  Each month a news shock
+    of standard deviation ``sigma_param`` starts to spread and enters the
+    newswatchers' price over ``z_param`` months; momentum traders hold for
+    ``horizon_param`` months and trade phi times last month's price change,
+    phi solving Eq. (7) for risk tolerance ``tolerance_param``."""
+
+    kind: Literal["momentum-diffusion"] = "momentum-diffusion"
+    z_param: str
+    horizon_param: str
+    sigma_param: str
+    tolerance_param: str
+
+
 class HerdingClusterRule(_Frozen):
     """Agents that join information clusters by random links and trade as a
     whole cluster, after which the cluster breaks up (engine E1; no given
@@ -4643,7 +4658,8 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | TrustDistrustRule
            | MarketScoringRule
            | PropagatorRule
-           | GeomorphologicIUHRule)
+           | GeomorphologicIUHRule
+           | MomentumDiffusionRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 

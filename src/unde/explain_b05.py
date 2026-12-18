@@ -14,6 +14,7 @@ from .spec import (
     LinearNoisyNetworkRule,
     MarketScoringRule,
     ModelSpec,
+    MomentumDiffusionRule,
     PowerControlRule,
     PropagatorRule,
     QuantumStochasticWalkRule,
@@ -128,6 +129,16 @@ def how(spec: ModelSpec, rule: Any) -> list[str] | None:
             f"It waits a random time in each stream, its length divided by the velocity {v}; the outflow "
             "at the outlet over time is the unit hydrograph.",
         ]
+    if isinstance(rule, MomentumDiffusionRule):
+        z, j = _sym(spec, rule.z_param), _sym(spec, rule.horizon_param)
+        return [
+            f"Each month a piece of news starts to spread; it reaches all the newswatchers over {z} months, "
+            "so their price takes it in gradually.",
+            f"Momentum traders see only past prices: each month a new group buys in proportion to last "
+            f"month's price change and holds for {j} months.",
+            "Their trading intensity is the one at which, given the price moves it causes, they trade "
+            "optimally (the equilibrium of Eq. 7).",
+        ]
     return None
 
 
@@ -191,6 +202,11 @@ def watch(spec: ModelSpec, rule: Any) -> list[str] | None:
         return [
             "the hydrograph rising to its peak and tailing off, and the shares of the rain in each "
             "stream order; the results give the peak and time to peak beside the source's formulas.",
+        ]
+    if isinstance(rule, MomentumDiffusionRule):
+        return [
+            "the price against the price fully informed investors would set; the results give the trading "
+            "intensity, the overshoot after news and the autocorrelation of monthly returns.",
         ]
     return None
 

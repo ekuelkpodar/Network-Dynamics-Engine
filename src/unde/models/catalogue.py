@@ -4762,3 +4762,7 @@ SPECS = (*SPECS, *PROPAGATOR_SPECS)
 from .catalogue_giuh import GIUH_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *GIUH_SPECS)
+
+from .catalogue_momentum import MOMENTUM_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *MOMENTUM_SPECS)

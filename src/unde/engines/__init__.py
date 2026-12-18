@@ -488,6 +488,10 @@ from .e3_giuh import GeomorphologicIUHEngine  # noqa: E402
 
 RULE_ENGINES[("E3", "geomorphologic-iuh")] = GeomorphologicIUHEngine()
 
+from .e3_momentum import MomentumDiffusionEngine  # noqa: E402
+
+RULE_ENGINES[("E3", "momentum-diffusion")] = MomentumDiffusionEngine()
+
 def engine_for(code: str, rule: object) -> Engine:
     """The implementation of engine ``code`` that executes ``rule``."""
     return RULE_ENGINES.get((code, getattr(rule, "kind", "")), ENGINES[code])
