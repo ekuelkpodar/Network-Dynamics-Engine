@@ -4746,3 +4746,7 @@ SPECS = (*SPECS, *QSW_SPECS)
 from .catalogue_ou_network import OU_NETWORK_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *OU_NETWORK_SPECS)
+
+from .catalogue_trust_distrust import TRUST_DISTRUST_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *TRUST_DISTRUST_SPECS)

@@ -4439,6 +4439,31 @@ class LinearNoisyNetworkRule(_Frozen):
     dt_param: str
 
 
+class TrustDistrustRule(_Frozen):
+    """Guha, Kumar, Raghavan and Tomkins's propagation of trust and distrust
+    (WWW 2004; engine E3).  Links carry trust (+1) or distrust (-1): a
+    negative link weight is distrust; on a network without signs each link
+    is distrust with probability ``distrust_param``.  Beliefs spread through
+    C = a1 B + a2 B^T B + a3 B^T + a4 B B^T with weights ``direct_param``,
+    ``cocitation_param``, ``transpose_param`` and ``coupling_param``, for
+    ``steps_param`` K steps; ``propagation`` picks how distrust spreads
+    (Sec. 3.2.1) and ``iteration`` EIG or WLC with discount ``gamma_param``
+    (Sec. 3.2.2).  ``trials_param`` links are masked one at a time and
+    predicted back with global, local and majority rounding (Secs. 3.2.3, 5)."""
+
+    kind: Literal["trust-distrust"] = "trust-distrust"
+    direct_param: str
+    cocitation_param: str
+    transpose_param: str
+    coupling_param: str
+    steps_param: str
+    gamma_param: str
+    distrust_param: str
+    trials_param: str
+    propagation: Literal["trust-only", "one-step", "propagated"] = "one-step"
+    iteration: Literal["eig", "wlc"] = "eig"
+
+
 class HerdingClusterRule(_Frozen):
     """Agents that join information clusters by random links and trade as a
     whole cluster, after which the cluster breaks up (engine E1; no given
@@ -4555,7 +4580,8 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | SecondOrderConsensusRule
            | ValueIterationRule
            | QuantumStochasticWalkRule
-           | LinearNoisyNetworkRule)
+           | LinearNoisyNetworkRule
+           | TrustDistrustRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 

@@ -49,12 +49,14 @@ CASES: list[tuple[str, str, dict[str, Any], dict[str, Any], str]] = [
     ("PM-431", "watts_strogatz", {"n": 30, "k": 4, "p": 0.1}, {}, "absorbed"),
     ("PM-431", "watts_strogatz", {"n": 30, "k": 4, "p": 0.1}, {"params": {"alpha": 1.0}}, "absorbed"),
     ("PM-558", "none", {}, {"params": {"beta": 0.5}}, "absorbed"),
+    ("PM-510", "watts_strogatz", {"n": 40, "k": 4, "p": 0.1}, {"params": {"K": 3, "trials": 20}}, "absorbed"),
+    ("PM-510", "watts_strogatz", {"n": 40, "k": 4, "p": 0.1}, {"variant": "wlc", "params": {"K": 3, "trials": 20}}, "absorbed"),
     ("PM-407", "none", {}, {"params": {"side": 8}, "max_steps": 200}, "step-limit"),
 ]
 # the time axis of each model's engine
-TIME: dict[str, str] = {"PM-526": "Iteration", "PM-558": "Iteration", "PM-431": "Time", "PM-494": "Stage", "PM-436": "Time", "PM-407": "Time"}
+TIME: dict[str, str] = {"PM-526": "Iteration", "PM-558": "Iteration", "PM-431": "Time", "PM-494": "Stage", "PM-436": "Time", "PM-407": "Time", "PM-510": "Step"}
 # each model's rule kind
-KINDS: dict[str, str] = {"PM-526": "hubs-authorities", "PM-558": "power-control", "PM-431": "second-order-consensus", "PM-494": "value-iteration", "PM-436": "quantum-stochastic-walk", "PM-407": "linear-noisy-network"}
+KINDS: dict[str, str] = {"PM-526": "hubs-authorities", "PM-558": "power-control", "PM-431": "second-order-consensus", "PM-494": "value-iteration", "PM-436": "quantum-stochastic-walk", "PM-407": "linear-noisy-network", "PM-510": "trust-distrust"}
 
 
 @pytest.mark.parametrize(("model", "gen", "args", "fields", "why"), CASES,

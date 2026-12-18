@@ -15,6 +15,7 @@ from .spec import (
     PowerControlRule,
     QuantumStochasticWalkRule,
     SecondOrderConsensusRule,
+    TrustDistrustRule,
     ValueIterationRule,
 )
 
@@ -82,6 +83,20 @@ def how(spec: ModelSpec, rule: Any) -> list[str] | None:
             "Every step each unit leaks, adds the input from the others and gets independent noise; "
             "the patterns the activity visits most are predicted from the couplings alone.",
         ]
+    if isinstance(rule, TrustDistrustRule):
+        spread = {"trust-only": "Distrust is ignored; only trust spreads.",
+                  "one-step": "Trust spreads step after step; distrust is applied once, at the last step.",
+                  "propagated": "Trust and distrust spread together, distrust as negative trust."}[rule.propagation]
+        final = (f"The final beliefs are those after {_sym(spec, rule.steps_param)} steps."
+                 if rule.iteration == "eig" else
+                 f"The final beliefs add up every step, step k discounted by {_sym(spec, rule.gamma_param)}^k.")
+        return [
+            "Each link is one person's trust or distrust of another.",
+            "Beliefs spread along links, backwards along links, between people who trust the same others "
+            "and from people trusted by the same others, each with its own weight.",
+            spread, final,
+            "Hidden judgments are then predicted back by rounding the beliefs to trust or distrust.",
+        ]
     return None
 
 
@@ -122,6 +137,13 @@ def watch(spec: ModelSpec, rule: Any) -> list[str] | None:
         return [
             "how closely the observed covariance and its dominant patterns match the prediction as samples build up.",
             "The node values compare each unit's observed variance with the predicted one.",
+        ]
+    if isinstance(rule, TrustDistrustRule):
+        return [
+            "how the share of hidden judgments predicted wrongly changes with the number of steps, for each "
+            "way of rounding.",
+            "The node values give each person's net trust received and the wrong predictions of their own "
+            "judgments.",
         ]
     return None
 
