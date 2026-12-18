@@ -733,7 +733,10 @@ class TemporalNetworkEngine:
                             "edges per sliding window ranked by D15 score")
 
 
-STATUS_REASON = "not yet benchmarked"
+STATUS_REASON = ("one switch found within 5 % of the record and edge F1 >= 0.9 in both segments on 5 of 5 "
+                 "seeds for graph diffusion and Kuramoto (20 nodes, Erdos-Renyi, noise 0 and 1 %), and no "
+                 "switch on 5 of 5 controls each; gate passed (docs/BENCHMARKS_DISCOVERY.md, temporal network "
+                 "inference)")
 
 __all__ = [
     "ENGINE_ID",

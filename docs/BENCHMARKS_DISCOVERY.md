@@ -865,3 +865,94 @@ verdict).
 grid_2d: 5 of 5 pass; ba_m1: 5 of 5 pass; er_k4: 5 of 5 pass; er_k6: 5 of 5 pass (gate: at least 4 of 5 each); specific heat: not both pass (within 10% of d/2).
 
 **Gate: failed.**
+
+## Temporal network inference (WP-S8, D17)
+
+This section was generated separately, by `usde bench --temporal --no-symbolic` on 2026-12-18 (git commit `f2fe5eb2ce7b`, Python 3.13.18, Linux-6.18.44-fc-v2836-x86_64-with-glibc2.39). Every number below comes from that run; nothing is typed by hand. The gate passed (USDE decision D-28).
+
+Data come from :mod:`usde.synthetic` with graph switches (the ground truth, including the
+switch times and each segment's edges, is read from the manifests by the benchmark only).
+Nodes: 20; graphs: Erdős–Rényi with mean degree 4, seeded; the graph after a switch is an
+independent draw (seed + 7919). Noise is additive Gaussian, a stated fraction of each
+column's standard deviation.
+
+* ``graph-diffusion`` (``dx_i/dt = sum_j A_ij (x_j - x_i)``): :data:`RUNS` trajectories from
+  independent ``N(0, 1)`` starts, ``t`` in ``[0, 1]`` with 201 samples, one switch at
+  ``t = 0.5``; D17 gets coupling ``x_j - x_i``.
+* ``unde-kuramoto`` (UNDE PM-058, ``K = 1``, ``omega_i ~ N(0, 1)`` the same in every run):
+  trajectories from independent uniform phases, ``t`` in ``[0, 1]`` with 101 samples, one
+  switch at ``t = 0.5``; D17 gets coupling ``sin(theta_j - theta_i)`` and a free constant
+  per node.
+
+The number of runs, record length and switch time were set on development seeds 100-102
+before this gate (with 10 diffusion runs or 6 Kuramoto runs over a longer record the
+second segment, after the system has partly settled or synchronised, was poorly
+identified by D15 itself); they are properties of the data. D17 runs with its defaults.
+
+* **Switch cases** (gated): a seed passes when D17 finds exactly one switch within
+  :data:`LOC_TOL` of the record length of the true one and the edge F1 of both segments
+  (inferred directed edges against the true pairs, each undirected edge two pairs) is at
+  least :data:`F1_MIN`.
+* **Controls** (gated): the same systems without a switch; a seed passes when D17 finds no
+  switch.
+* **Gate (fixed before the run, USDE decision D-28): at least 4 of 5 seeds pass for every
+  system and noise level (0 and 1 %), for switch cases and controls alike.**
+* For information, not gated: two switches (``t = 0.3`` and ``0.6``) and windows mode on
+  the one-switch data (median F1 of the windows that do not straddle the switch).
+
+| system | case | noise | seed | true switches | found | ΔBIC | F1 per segment | pass | warnings | seconds |
+|---|---|---|---|---|---|---|---|---|---|---|
+| graph-diffusion | switch | 0 | 0 | 0.50 | 0.500 | 4431646016513346 | 1.000, 0.956 | **pass** |  | 5.5 |
+| graph-diffusion | switch | 0 | 1 | 0.50 | 0.500 | 531411994631392 | 1.000, 0.994 | **pass** |  | 4.4 |
+| graph-diffusion | switch | 0 | 2 | 0.50 | 0.500 | 938018998018541 | 1.000, 0.969 | **pass** |  | 4.4 |
+| graph-diffusion | switch | 0 | 3 | 0.50 | 0.500 | 1523919955316690 | 1.000, 1.000 | **pass** |  | 4.5 |
+| graph-diffusion | switch | 0 | 4 | 0.50 | 0.500 | 640984282998388 | 1.000, 0.994 | **pass** |  | 4.5 |
+| graph-diffusion | control | 0 | 0 | — | — | — | 1.000 | **pass** | no-change-found | 4.0 |
+| graph-diffusion | control | 0 | 1 | — | — | — | 1.000 | **pass** | no-change-found | 3.9 |
+| graph-diffusion | control | 0 | 2 | — | — | — | 1.000 | **pass** | no-change-found | 4.0 |
+| graph-diffusion | control | 0 | 3 | — | — | — | 1.000 | **pass** | no-change-found | 4.2 |
+| graph-diffusion | control | 0 | 4 | — | — | — | 1.000 | **pass** | no-change-found | 4.1 |
+| graph-diffusion | switch | 0.01 | 0 | 0.50 | 0.500 | 50201 | 1.000, 0.901 | **pass** |  | 4.9 |
+| graph-diffusion | switch | 0.01 | 1 | 0.50 | 0.500 | 32207 | 1.000, 0.962 | **pass** |  | 4.5 |
+| graph-diffusion | switch | 0.01 | 2 | 0.50 | 0.500 | 31972 | 1.000, 0.956 | **pass** |  | 4.6 |
+| graph-diffusion | switch | 0.01 | 3 | 0.50 | 0.500 | 23848 | 1.000, 0.981 | **pass** |  | 4.4 |
+| graph-diffusion | switch | 0.01 | 4 | 0.50 | 0.500 | 25525 | 1.000, 0.937 | **pass** |  | 4.4 |
+| graph-diffusion | control | 0.01 | 0 | — | — | — | 1.000 | **pass** | no-change-found | 4.3 |
+| graph-diffusion | control | 0.01 | 1 | — | — | — | 1.000 | **pass** | no-change-found | 4.3 |
+| graph-diffusion | control | 0.01 | 2 | — | — | — | 1.000 | **pass** | no-change-found | 4.3 |
+| graph-diffusion | control | 0.01 | 3 | — | — | — | 1.000 | **pass** | no-change-found | 4.4 |
+| graph-diffusion | control | 0.01 | 4 | — | — | — | 1.000 | **pass** | no-change-found | 4.3 |
+| graph-diffusion | two switches | 0 | 0 | 0.30, 0.60 | 0.300, 0.600 | 4807921118318001, 886366997372404 | 1.000, 1.000, 1.000 | info |  | 4.4 |
+| graph-diffusion | two switches | 0 | 1 | 0.30, 0.60 | 0.300, 0.600 | 440909768950981, 57872300922378 | 1.000, 1.000, 1.000 | info |  | 4.5 |
+| graph-diffusion | windows | 0 | 0 | 0.50 | — | — | 1.000 | info | windows-not-switches | 4.7 |
+| graph-diffusion | windows | 0 | 1 | 0.50 | — | — | 1.000 | info | windows-not-switches | 4.8 |
+| unde-kuramoto | switch | 0 | 0 | 0.50 | 0.500 | 94317 | 1.000, 1.000 | **pass** |  | 62.8 |
+| unde-kuramoto | switch | 0 | 1 | 0.50 | 0.500 | 105081 | 1.000, 1.000 | **pass** |  | 61.3 |
+| unde-kuramoto | switch | 0 | 2 | 0.50 | 0.500 | 105222 | 1.000, 1.000 | **pass** |  | 62.0 |
+| unde-kuramoto | switch | 0 | 3 | 0.50 | 0.500 | 104369 | 1.000, 1.000 | **pass** |  | 62.2 |
+| unde-kuramoto | switch | 0 | 4 | 0.50 | 0.500 | 108780 | 1.000, 1.000 | **pass** |  | 61.8 |
+| unde-kuramoto | control | 0 | 0 | — | — | — | 1.000 | **pass** | no-change-found | 62.6 |
+| unde-kuramoto | control | 0 | 1 | — | — | — | 1.000 | **pass** | no-change-found | 61.9 |
+| unde-kuramoto | control | 0 | 2 | — | — | — | 1.000 | **pass** | no-change-found | 62.1 |
+| unde-kuramoto | control | 0 | 3 | — | — | — | 1.000 | **pass** | no-change-found | 61.6 |
+| unde-kuramoto | control | 0 | 4 | — | — | — | 1.000 | **pass** | no-change-found | 62.6 |
+| unde-kuramoto | switch | 0.01 | 0 | 0.50 | 0.500 | 26318 | 1.000, 1.000 | **pass** |  | 62.8 |
+| unde-kuramoto | switch | 0.01 | 1 | 0.50 | 0.500 | 29021 | 1.000, 1.000 | **pass** |  | 62.0 |
+| unde-kuramoto | switch | 0.01 | 2 | 0.50 | 0.500 | 26042 | 1.000, 1.000 | **pass** |  | 62.7 |
+| unde-kuramoto | switch | 0.01 | 3 | 0.50 | 0.500 | 27766 | 1.000, 1.000 | **pass** |  | 62.4 |
+| unde-kuramoto | switch | 0.01 | 4 | 0.50 | 0.500 | 30440 | 1.000, 1.000 | **pass** |  | 62.5 |
+| unde-kuramoto | control | 0.01 | 0 | — | — | — | 1.000 | **pass** | no-change-found | 64.0 |
+| unde-kuramoto | control | 0.01 | 1 | — | — | — | 1.000 | **pass** | no-change-found | 64.2 |
+| unde-kuramoto | control | 0.01 | 2 | — | — | — | 1.000 | **pass** | no-change-found | 62.2 |
+| unde-kuramoto | control | 0.01 | 3 | — | — | — | 1.000 | **pass** | no-change-found | 63.6 |
+| unde-kuramoto | control | 0.01 | 4 | — | — | — | 1.000 | **pass** | no-change-found | 64.0 |
+| unde-kuramoto | two switches | 0 | 0 | 0.30, 0.60 | 0.300, 0.600 | 30469, 28202 | 1.000, 1.000, 1.000 | info |  | 65.7 |
+| unde-kuramoto | two switches | 0 | 1 | 0.30, 0.60 | 0.300, 0.600 | 37422, 28128 | 1.000, 1.000, 1.000 | info |  | 69.3 |
+| unde-kuramoto | windows | 0 | 0 | 0.50 | — | — | 1.000 | info | windows-not-switches | 67.0 |
+| unde-kuramoto | windows | 0 | 1 | 0.50 | — | — | 1.000 | info | windows-not-switches | 64.4 |
+
+graph-diffusion switch noise 0: 5 of 5 pass; graph-diffusion control noise 0: 5 of 5 pass; graph-diffusion switch noise 0.01: 5 of 5 pass; graph-diffusion control noise 0.01: 5 of 5 pass; unde-kuramoto switch noise 0: 5 of 5 pass; unde-kuramoto control noise 0: 5 of 5 pass; unde-kuramoto switch noise 0.01: 5 of 5 pass; unde-kuramoto control noise 0.01: 5 of 5 pass (gate: at least 4 of 5 each).
+
+**Gate: passed.**
+
+For the windows rows, F1 is the median over the windows that lie inside one true segment.

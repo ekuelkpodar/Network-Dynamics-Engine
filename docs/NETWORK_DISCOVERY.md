@@ -1,4 +1,4 @@
-# Network discovery (D14, D15, and what is not built)
+# Network discovery (D14, D15, D17, and what is not built)
 
 USDE treats dynamics on networks as `dx_i/dt = f(x_i) + sum_j w_ij g(x_i, x_j)`: a node
 term `f` and a pairwise coupling term `g`, summed over the neighbours `j` of node `i`
@@ -333,13 +333,43 @@ tori and other vertex-transitive graphs are never coarse-grained: no pair of nod
 the merging threshold. The block rule and the halving step are this implementation's choices;
 the paper leaves the grouping open.
 
+## Temporal network inference (D17, WP-S8)
+
+D17 (USDE decision D-28) is D15 for a network that **switches** at unknown times. The
+dynamics form is stated as for D15 (`d s_i/dt = f(x_i) + sum_j w_ij(t) g(x_i, x_j)`), but the
+weights are only piecewise constant. D17 answers when the network changed and what it was
+in each stretch:
+
+* the time range is cut into equal blocks (40 by default); switches sit on block
+  boundaries and are shared by all runs (option `trajectory_column`; the runs must share
+  the time axis);
+* for each candidate segment and node, the residual of the all-candidates fit is computed
+  from prefix sums of `Z^T Z`, `Z^T y`, `y^T y`, in **integral form**: the increment of the
+  state over two sampling steps against Simpson integrals of the coupling columns, so no
+  derivative smoothing reaches across a switch;
+* residuals are scaled by a per-node noise variance and an AR(1) autocorrelation factor
+  estimated from local fits, with a floor at the data's precision (option `precision`,
+  default 1e-6 of the increments' RMS); an exact dynamic programme then picks the switches
+  that lower the total cost by more than one segment penalty (`bic`: free coefficients times
+  `log` of the number of rows), at most `max_changes` (default 5);
+* each segment's network comes from D15 unchanged; edges carry `t_from` and `t_to`, and the
+  result lists the edges added and removed at each switch, each switch's `delta_bic` and a
+  localisation interval (heuristic: positions within 2 cost units of the best);
+* `mode = windows` runs D15 in sliding windows instead, for slow drift; it claims no switch.
+
+Run it with `usde discover temporal-network ID --coupling-term "x_j - x_i"
+--trajectory-column run`, or as a job with engine `D17` and task `temporal-network`. The
+gate is in [BENCHMARKS_DISCOVERY.md](BENCHMARKS_DISCOVERY.md). Like D15, D17 needs several
+runs when the dynamics are linear or settle quickly: each segment must identify its own
+network.
+
 ## Evidence statuses
 
 - D14: candidate models and equations have `evidence_status = "candidate"` (as D11 and
   D12); they are never added to UNDE.
 - D15: edges have `evidence_status = "inferred"`; observed edges live only in graph
-  datasets, which D15 never writes. The two are never mixed. Task 4's edges are
-  `inferred` too.
+  datasets, which D15 never writes. The two are never mixed. Task 4's and D17's edges are
+  `inferred` too (D17's with the interval in which they hold).
 - Networks built from documents (`usde dataset from-documents`, WP-S6) are stored as
   graph datasets with provenance `evidence_status = "extracted"`: their links are
   co-occurrences of names in text, not observed relations; every link keeps the file,
@@ -362,8 +392,8 @@ the engines never import `usde.synthetic` (a test checks this).
 
 ## Limitations
 
-- Coupling must be additive and pairwise; higher-order and time-varying links are D18
-  and D17 (proposed).
+- Coupling must be additive and pairwise; higher-order links are D18 (proposed).
+  Time-varying links are D17, for piecewise-constant networks with a known dynamics form.
 - D14 takes the graph as correct; D15 takes the dynamics form as correct.
 - Derivative estimates bias coefficients and weights when sampling is coarse or noise
   high.

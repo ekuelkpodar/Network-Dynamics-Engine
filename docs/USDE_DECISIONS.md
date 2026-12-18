@@ -834,3 +834,60 @@ Discover's "How does it look across scales?").
   the same verdicts on BA m = 1 and ER, in fewer, larger steps.
 * Alternatives not taken: stochastic trace estimation (Lanczos) for graphs above 5000
   nodes; the weighted Wilson step; using the LRG inside D16's generator ranking.
+
+## D-28 Temporal network inference (WP-S8, capability D17)
+
+D17 infers a network that switches at unknown times from node time series when the dynamics
+form is known (D15's setting with time-varying weights). Built as
+`usde/discovery/network/temporal.py` (engine `D17`, task `temporal-network`),
+`usde discover temporal-network`, `usde bench --temporal`, and graph switches in the
+synthetic factory (`SyntheticSpec.switches`, benchmarks only). No new dependency.
+
+* **Model:** the weights are piecewise constant; switches are shared by all runs and sit on
+  the boundaries of equal time blocks (40 by default). Each segment's network comes from D15
+  unchanged; edges are `InferredEdge` with new optional fields `t_from` / `t_to` (`None` for
+  D15).
+* **Switch search:** an exact dynamic programme (optimal partitioning, in the style of
+  Jackson et al. 2005) minimises the sum over segments of
+  `sum_i RSS_i / (sigma_i^2 phi_i)` plus a penalty per segment (`bic`: the number of free
+  coefficients of all nodes times `log` of the number of rows; or a number). `RSS_i` of any
+  segment comes exactly from prefix sums of `Z^T Z`, `Z^T y`, `y^T y` over blocks. Each switch
+  reports `delta_bic` (the cost of removing it) and a localisation interval (positions within
+  2 cost units, the other switches fixed; a heuristic, labelled so).
+* **Deviations from the plan, found on development seeds 100-102 before the gate:**
+  * The plan's cost was the Gaussian likelihood with a free variance per segment,
+    `sum_i m log(RSS_i / m)`, on derivative-based regressions. Two failures: a change of noise
+    level alone lowers that cost, and derivative estimates smooth across a switch and over
+    fast transients, which produced an extra switch one or two blocks after every true switch and up
+    to five false switches on noisy data without any switch. The cost now uses **one noise
+    variance per node for all segments**, estimated with an AR(1) inflation
+    `phi = (1 + rho) / (1 - rho)` from local fits on chunks of the record, and the
+    regressions are in **integral form**: the increment over two sampling steps against
+    Simpson integrals of the candidate columns (no smoothing; a switch spoils one row).
+  * The trapezoid rule was tried first; on noise-free Kuramoto data its truncation error
+    (about 1e-4 of the increments, structured in time) produced false switches. Simpson's
+    error is about 600 times smaller. A floor on the noise scale, option `precision`
+    (default 1e-6 of each node's increment RMS), states that residual variation below the
+    data's precision is no evidence.
+  * Data properties set in the same probe (not engine settings): 20 diffusion runs (with 10,
+    D15 itself identified the second segment poorly, F1 0.66-0.99, because diffusion has
+    settled by then) and 12 Kuramoto runs over `t` in `[0, 1]` (with 6 runs over `[0, 2]`
+    the phases had partly synchronised by the switch, F1 0.59-0.94).
+  * The information row "a switch that changes 20 % of the edges" was cut: the synthetic
+    factory draws whole graphs from generators and has no partial rewiring.
+* **Gate (fixed before the run): for graph diffusion and Kuramoto (20 nodes, Erdős–Rényi
+  mean degree 4, the graph after the switch an independent draw), noise 0 and 1 %, seeds
+  0-4: at least 4 of 5 seeds with exactly one switch within 5 % of the record and edge F1 at
+  least 0.9 in both segments; and on the same systems without a switch at least 4 of 5
+  seeds with no switch.** Result (`usde bench --temporal`, commit f2fe5eb): **every group 5
+  of 5; the gate passed.** The lowest segment F1 was 0.901 (diffusion, 1 % noise, seed 0).
+  For information: two switches (0.3, 0.6) were found exactly with F1 1.0 in all three
+  segments on both systems (2 seeds each), and windows mode gave median F1 1.0 in the
+  windows inside one segment. After the gate run only the engine's status text changed.
+* **Not taken:** kernel-weighted or fused graphical lasso (TESLA, KELLER: Ahmed & Xing 2009;
+  Kolar et al. 2010), which model time-varying correlations rather than dynamics;
+  fused-lasso segmentation of the regression coefficients (a tuning parameter per problem,
+  no exact search); switching state-space models (latent regimes, EM, local optima).
+* **Limits:** the dynamics form must be known; switches shared by all runs and resolved to
+  one block; Gaussian residuals with an AR(1) correction; at most 100 nodes (default 50);
+  no unknown dynamics, contact-sequence input, per-run switch times or web view.

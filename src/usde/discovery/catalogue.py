@@ -91,7 +91,9 @@ _STATUS: dict[str, tuple[EngineStatus, str]] = {
                            "preferential attachment on only 3 of 5 BA graphs: its gate failed. The Laplacian "
                            "renormalization group (task laplacian-rg) gave the expected verdict on 5 of 5 graphs of "
                            "each of four classes; its gate failed on the 3D-lattice specific heat (1.86, not 1.5)."),
-    "D17": ("implemented", "not yet benchmarked"),
+    "D17": ("implemented", "switches of a piecewise-constant network (BIC partition on integral-form regressions) and D15 "
+                           "per segment; gate passed on graph diffusion and Kuramoto (one switch, 20 nodes, noise 0 and "
+                           "1 %, 5 of 5 seeds each, no false switch on controls)."),
     "D21": ("implemented", "four written rules over registry rows, ModelSpecs and the data profile; tested."),
     "D22": ("implemented", "deterministic and stochastic calibration tested on synthetic epidemics (known network, "
                            "mean-field, early-epidemic identifiability)."),
