@@ -468,6 +468,10 @@ from .e3_qsw import QuantumStochasticWalkEngine  # noqa: E402
 
 RULE_ENGINES[("E3", "quantum-stochastic-walk")] = QuantumStochasticWalkEngine()
 
+from .e3_ou_network import LinearNoisyNetworkEngine  # noqa: E402
+
+RULE_ENGINES[("E3", "linear-noisy-network")] = LinearNoisyNetworkEngine()
+
 def engine_for(code: str, rule: object) -> Engine:
     """The implementation of engine ``code`` that executes ``rule``."""
     return RULE_ENGINES.get((code, getattr(rule, "kind", "")), ENGINES[code])

@@ -4742,3 +4742,7 @@ SPECS = (*SPECS, *VALUE_ITERATION_SPECS)
 from .catalogue_qsw import QSW_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *QSW_SPECS)
+
+from .catalogue_ou_network import OU_NETWORK_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *OU_NETWORK_SPECS)

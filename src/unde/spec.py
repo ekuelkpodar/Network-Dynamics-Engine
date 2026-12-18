@@ -4419,6 +4419,26 @@ class QuantumStochasticWalkRule(_Frozen):
     jumps: Literal["classical", "single"] = "classical"
 
 
+class LinearNoisyNetworkRule(_Frozen):
+    """Galan's linear stochastic network (PLoS ONE 3 (2008) e2148; engine E3,
+    no network: the units sit on a ``side_param`` x ``side_param`` lattice
+    with wrap-around boundaries).  Couplings W follow a Gabor kernel of
+    period ``period_param`` and width ``width_param`` plus 25% random
+    variability, scaled to 2-norm ``gain_param``.  Each step u <- A u + xi
+    with A = (1 - alpha dt) E + W dt and xi normal with standard deviation
+    sigma dt (Eq. 3); ``decay_param`` is alpha, ``noise_param`` sigma,
+    ``dt_param`` dt."""
+
+    kind: Literal["linear-noisy-network"] = "linear-noisy-network"
+    side_param: str
+    period_param: str
+    width_param: str
+    gain_param: str
+    decay_param: str
+    noise_param: str
+    dt_param: str
+
+
 class HerdingClusterRule(_Frozen):
     """Agents that join information clusters by random links and trade as a
     whole cluster, after which the cluster breaks up (engine E1; no given
@@ -4534,7 +4554,8 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | PowerControlRule
            | SecondOrderConsensusRule
            | ValueIterationRule
-           | QuantumStochasticWalkRule)
+           | QuantumStochasticWalkRule
+           | LinearNoisyNetworkRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 

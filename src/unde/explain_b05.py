@@ -10,6 +10,7 @@ from typing import Any
 
 from .spec import (
     HubsAuthoritiesRule,
+    LinearNoisyNetworkRule,
     ModelSpec,
     PowerControlRule,
     QuantumStochasticWalkRule,
@@ -72,6 +73,15 @@ def how(spec: ModelSpec, rule: Any) -> list[str] | None:
             f"{jumps}.",
             "With no jumps it is a quantum walk; with only the link jumps it is a classical random walk.",
         ]
+    if isinstance(rule, LinearNoisyNetworkRule):
+        side, gain = _sym(spec, rule.side_param), _sym(spec, rule.gain_param)
+        return [
+            f"Units sit on a {side} x {side} sheet that wraps around at the edges.",
+            "Each unit excites close neighbours and inhibits those a little further away (a Gabor kernel), "
+            f"with 25% random variability, and the coupling matrix is scaled to norm {gain}.",
+            "Every step each unit leaks, adds the input from the others and gets independent noise; "
+            "the patterns the activity visits most are predicted from the couplings alone.",
+        ]
     return None
 
 
@@ -107,6 +117,11 @@ def watch(spec: ModelSpec, rule: Any) -> list[str] | None:
         return [
             "how fast the walker spreads and how its purity falls as jumps destroy coherence.",
             "The node values give the probability of finding the walker on each node.",
+        ]
+    if isinstance(rule, LinearNoisyNetworkRule):
+        return [
+            "how closely the observed covariance and its dominant patterns match the prediction as samples build up.",
+            "The node values compare each unit's observed variance with the predicted one.",
         ]
     return None
 
