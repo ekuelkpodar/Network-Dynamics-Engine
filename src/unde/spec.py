@@ -4375,6 +4375,20 @@ class PowerControlRule(_Frozen):
     max_power_param: str
 
 
+class SecondOrderConsensusRule(_Frozen):
+    """Ren and Atkins's second-order consensus (Int. J. Robust Nonlinear
+    Control 17 (2007); engine E3).  Each node has a position x and a velocity
+    z, x' = z, and z' = -``damping_param`` z - sum over the nodes it hears
+    of (x_i - x_j) + ``gamma_param`` (z_i - z_j) (protocol (4), or (12) when
+    the damping alpha is positive).  A directed link from j to i means i
+    hears j.  The flow is integrated exactly over steps of ``dt_param``."""
+
+    kind: Literal["second-order-consensus"] = "second-order-consensus"
+    gamma_param: str
+    damping_param: str
+    dt_param: str
+
+
 class HerdingClusterRule(_Frozen):
     """Agents that join information clusters by random links and trade as a
     whole cluster, after which the cluster breaks up (engine E1; no given
@@ -4487,7 +4501,8 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | TileAssemblyRule
            | SelfishMiningRule
            | HubsAuthoritiesRule
-           | PowerControlRule)
+           | PowerControlRule
+           | SecondOrderConsensusRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 

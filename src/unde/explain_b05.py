@@ -12,6 +12,7 @@ from .spec import (
     HubsAuthoritiesRule,
     ModelSpec,
     PowerControlRule,
+    SecondOrderConsensusRule,
 )
 
 
@@ -40,6 +41,16 @@ def how(spec: ModelSpec, rule: Any) -> list[str] | None:
             "Powers start at zero; the run ends when every user is within 1% of the target, or when a user "
             "would need more than the maximum power.",
         ]
+    if isinstance(rule, SecondOrderConsensusRule):
+        g, a = _sym(spec, rule.gamma_param), _sym(spec, rule.damping_param)
+        return [
+            "Each vehicle has a position and a velocity, and chooses its acceleration from the vehicles it "
+            "hears: a link from one node to another means the second hears the first.",
+            f"It accelerates towards their positions and towards their velocities, the velocity "
+            f"differences weighted by {g}; with {a} above zero it also brakes its own velocity.",
+            "Positions start at 0, 0.2, 0.4, ... and velocities at 0, 0.1, 0.2, ..., as in the source's "
+            "examples.",
+        ]
     return None
 
 
@@ -56,6 +67,13 @@ def watch(spec: ModelSpec, rule: Any) -> list[str] | None:
             "settle.",
             "The scalars say whether a setting serving everyone exists and was reached, and the factor by "
             "which the error shrinks per step; the events give each user's power, ratio and target power.",
+        ]
+    if isinstance(rule, SecondOrderConsensusRule):
+        return [
+            "the spread of positions and of velocities: both go to zero at consensus, while the group may "
+            "keep moving at a common velocity.",
+            "The scalars compare the outcome with the eigenvalue test of the source and give its sufficient "
+            "bound on the velocity weight.",
         ]
     return None
 

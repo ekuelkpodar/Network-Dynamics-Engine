@@ -456,6 +456,10 @@ from .e3_power_control import PowerControlEngine  # noqa: E402
 
 RULE_ENGINES[("E3", "power-control")] = PowerControlEngine()
 
+from .e3_second_order import SecondOrderConsensusEngine  # noqa: E402
+
+RULE_ENGINES[("E3", "second-order-consensus")] = SecondOrderConsensusEngine()
+
 def engine_for(code: str, rule: object) -> Engine:
     """The implementation of engine ``code`` that executes ``rule``."""
     return RULE_ENGINES.get((code, getattr(rule, "kind", "")), ENGINES[code])

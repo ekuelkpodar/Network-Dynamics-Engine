@@ -4730,3 +4730,7 @@ SPECS = (*SPECS, *HITS_SPECS)
 from .catalogue_power_control import POWER_CONTROL_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *POWER_CONTROL_SPECS)
+
+from .catalogue_second_order import SECOND_ORDER_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *SECOND_ORDER_SPECS)
