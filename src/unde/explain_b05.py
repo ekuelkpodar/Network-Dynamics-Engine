@@ -12,6 +12,7 @@ from .spec import (
     HubsAuthoritiesRule,
     ModelSpec,
     PowerControlRule,
+    QuantumStochasticWalkRule,
     SecondOrderConsensusRule,
     ValueIterationRule,
 )
@@ -61,6 +62,16 @@ def how(spec: ModelSpec, rule: Any) -> list[str] | None:
             "the expected value of where the process moves.",
             "The values grow by the same long-run rate everywhere when the network is connected.",
         ]
+    if isinstance(rule, QuantumStochasticWalkRule):
+        w = _sym(spec, rule.mix_param)
+        jumps = ("random jumps along each link, as in an ordinary random walk" if rule.jumps == "classical"
+                 else "a single jump operator built from the whole network")
+        return [
+            "A quantum walker starts on one node; its state is a density matrix over the nodes.",
+            f"A share 1 - {w} of the motion is a coherent quantum walk along the links; a share {w} is "
+            f"{jumps}.",
+            "With no jumps it is a quantum walk; with only the link jumps it is a classical random walk.",
+        ]
     return None
 
 
@@ -91,6 +102,11 @@ def watch(spec: ModelSpec, rule: Any) -> list[str] | None:
             "from both sides.",
             "The node values give each state's value and best decision; the scalars give the rate earned by "
             "the final decisions.",
+        ]
+    if isinstance(rule, QuantumStochasticWalkRule):
+        return [
+            "how fast the walker spreads and how its purity falls as jumps destroy coherence.",
+            "The node values give the probability of finding the walker on each node.",
         ]
     return None
 

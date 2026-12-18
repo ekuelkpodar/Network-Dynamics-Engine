@@ -464,6 +464,10 @@ from .e3_value_iteration import ValueIterationEngine  # noqa: E402
 
 RULE_ENGINES[("E3", "value-iteration")] = ValueIterationEngine()
 
+from .e3_qsw import QuantumStochasticWalkEngine  # noqa: E402
+
+RULE_ENGINES[("E3", "quantum-stochastic-walk")] = QuantumStochasticWalkEngine()
+
 def engine_for(code: str, rule: object) -> Engine:
     """The implementation of engine ``code`` that executes ``rule``."""
     return RULE_ENGINES.get((code, getattr(rule, "kind", "")), ENGINES[code])

@@ -4738,3 +4738,7 @@ SPECS = (*SPECS, *SECOND_ORDER_SPECS)
 from .catalogue_value_iteration import VALUE_ITERATION_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *VALUE_ITERATION_SPECS)
+
+from .catalogue_qsw import QSW_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *QSW_SPECS)

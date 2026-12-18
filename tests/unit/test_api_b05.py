@@ -43,15 +43,17 @@ def _play(client: TestClient, run_id: str) -> tuple[dict[str, Any], int, dict[st
 CASES: list[tuple[str, str, dict[str, Any], dict[str, Any], str]] = [
     ("PM-526", "erdos_renyi", {"n": 60, "mean_degree": 4}, {}, "absorbed"),
     ("PM-558", "none", {}, {}, "absorbed"),
+    ("PM-436", "watts_strogatz", {"n": 20, "k": 4, "p": 0.1}, {"max_steps": 10}, "step-limit"),
+    ("PM-436", "watts_strogatz", {"n": 20, "k": 4, "p": 0.1}, {"variant": "single", "max_steps": 10}, "step-limit"),
     ("PM-494", "watts_strogatz", {"n": 30, "k": 4, "p": 0.1}, {}, "absorbed"),
     ("PM-431", "watts_strogatz", {"n": 30, "k": 4, "p": 0.1}, {}, "absorbed"),
     ("PM-431", "watts_strogatz", {"n": 30, "k": 4, "p": 0.1}, {"params": {"alpha": 1.0}}, "absorbed"),
     ("PM-558", "none", {}, {"params": {"beta": 0.5}}, "absorbed"),
 ]
 # the time axis of each model's engine
-TIME: dict[str, str] = {"PM-526": "Iteration", "PM-558": "Iteration", "PM-431": "Time", "PM-494": "Stage"}
+TIME: dict[str, str] = {"PM-526": "Iteration", "PM-558": "Iteration", "PM-431": "Time", "PM-494": "Stage", "PM-436": "Time"}
 # each model's rule kind
-KINDS: dict[str, str] = {"PM-526": "hubs-authorities", "PM-558": "power-control", "PM-431": "second-order-consensus", "PM-494": "value-iteration"}
+KINDS: dict[str, str] = {"PM-526": "hubs-authorities", "PM-558": "power-control", "PM-431": "second-order-consensus", "PM-494": "value-iteration", "PM-436": "quantum-stochastic-walk"}
 
 
 @pytest.mark.parametrize(("model", "gen", "args", "fields", "why"), CASES,

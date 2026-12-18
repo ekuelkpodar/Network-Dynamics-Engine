@@ -4403,6 +4403,22 @@ class ValueIterationRule(_Frozen):
     actions_param: str
 
 
+class QuantumStochasticWalkRule(_Frozen):
+    """Whitfield, Rodriguez-Rosario and Aspuru-Guzik's quantum stochastic walk
+    (Phys. Rev. A 81 (2010); engine E3).  The walker's density matrix
+    follows L_omega[rho] = -(1 - omega) i [H, rho] + omega (jump terms), with
+    H = M, M = gamma (D - A) the graph's generator (``rate_param``).  The
+    ``jumps`` are 'classical' (one L = M_kk' |k><k'| per entry of M, so omega
+    = 1 is the classical random walk) or 'single' (one L = M).
+    ``mix_param`` is omega, ``dt_param`` the time between recorded states."""
+
+    kind: Literal["quantum-stochastic-walk"] = "quantum-stochastic-walk"
+    rate_param: str
+    mix_param: str
+    dt_param: str
+    jumps: Literal["classical", "single"] = "classical"
+
+
 class HerdingClusterRule(_Frozen):
     """Agents that join information clusters by random links and trade as a
     whole cluster, after which the cluster breaks up (engine E1; no given
@@ -4517,7 +4533,8 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | HubsAuthoritiesRule
            | PowerControlRule
            | SecondOrderConsensusRule
-           | ValueIterationRule)
+           | ValueIterationRule
+           | QuantumStochasticWalkRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 
