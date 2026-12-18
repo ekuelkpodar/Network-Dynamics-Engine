@@ -87,6 +87,26 @@ export interface StructureDetails {
 export interface GrowthClassification { tv_constant: number; tv_degree: number; linear_offset: number; tv_linear: number; power_exponent: number; tv_power: number; form: string | null; form_rule: string | null; tolerance: number }
 export interface GrowthRow extends AcceptanceRow { process: string; rule: string; fitness: number; classification: GrowthClassification }
 export interface GrowthProcess { best: { rule: string; fitness: number; size: number }; generations: number; converged: boolean; n_simulations: number; seconds: number; alternatives: { rule: string; tv: number }[] }
+export interface LrgPlateau { tau_from: number; tau_to: number; decades: number; c1: number; gamma: number; scale_invariant: boolean }
+export interface LrgScale {
+  step: number; n_nodes: number; n_edges: number; mean_degree: number; degree_cv: number | null; max_degree_ratio: number | null;
+  average_clustering: number | null; degree_assortativity: number | null;
+  curve?: { taus: number[]; specific_heat: number[]; entropy_norm: number[] };
+  plateau: LrgPlateau | null; peaks: number[];
+  next?: { tau: number; rule: string; n_blocks: number; largest_block: number; mean_block: number; reached_target: boolean };
+}
+export interface LrgDetails {
+  task: "laplacian-rg";
+  observed: { n_nodes: number; n_edges: number; components: number; analysed_nodes: number };
+  scales: LrgScale[];
+  stopped: string;
+  specific_heat: { plateau: LrgPlateau | null; c1: number | null; spectral_exponent: number | null };
+  invariance: { label: "invariant under LRG" | "not invariant" | "mixed"; degree_invariant: boolean | null; spectral_invariant: boolean;
+    comparisons: { step: number; log_mean_degree_ratio: number | null; degree_shape_w1: number }[]; reasons: string[]; rule: string };
+  fingerprint_drift: Record<string, { distance: number | null; largest: { pattern: string; z: number }[] }>;
+  options: Record<string, unknown>;
+  seconds: number;
+}
 export interface GrowthDetails {
   task: "growth-rule-discovery";
   observed: { n_nodes: number; n_edges: number };

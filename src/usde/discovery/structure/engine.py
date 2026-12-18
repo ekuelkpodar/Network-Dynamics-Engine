@@ -165,7 +165,10 @@ class StructureSelectionEngine:
                           "structure model selection); growth-rule discovery (task growth-rule-discovery) is "
                           "benchmarked: a constant rule on 5 of 5 ER graphs, linear preferential attachment on 3 of 5 BA "
                           "graphs, so its gate (4 of 5 each) failed; results carry warning growth-gate-failed "
-                          "(docs/BENCHMARKS_DISCOVERY.md, growth rules)")
+                          "(docs/BENCHMARKS_DISCOVERY.md, growth rules); the Laplacian renormalization group (task "
+                          "laplacian-rg) gave the expected verdict on 5 of 5 graphs of each of four classes, but its gate "
+                          "failed on the 3D-lattice specific heat (1.86, not 1.5); results carry warning "
+                          "lrg-gate-failed (docs/BENCHMARKS_DISCOVERY.md, Laplacian RG)")
 
     def check_compatibility(self, data: LoadedData, config: DiscoveryConfiguration) -> Compatibility:
         if config.objective.task == "growth-rule-discovery":

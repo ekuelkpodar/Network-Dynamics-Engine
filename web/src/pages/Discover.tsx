@@ -9,6 +9,7 @@ import {
   type Arena, type CandidateModel, type Configuration, type Dataset, type DiscoveryResult, type Simulation, type EngineSpec, type Experiment, type JobStatus, type Profile,
 } from "../usde";
 import { DocumentsToNetwork } from "./DiscoverDocuments";
+import { ScalesResults } from "./DiscoverScales";
 import { GrowthResults, NetworkGlance, StructureResults, StructureSetup } from "./DiscoverStructure";
 
 const DONE = ["succeeded", "failed", "cancelled"];
@@ -440,7 +441,9 @@ export function Discover() {
 
       {result && done && result.engine_id === "D16" && (result.details?.task === "growth-rule-discovery"
         ? <GrowthResults result={result} experimentId={done.experiment.id} />
-        : <StructureResults result={result} experimentId={done.experiment.id} />)}
+        : result.details?.task === "laplacian-rg"
+          ? <ScalesResults result={result} experimentId={done.experiment.id} />
+          : <StructureResults result={result} experimentId={done.experiment.id} />)}
 
       {result && done && !["D12", "D16", "D27"].includes(result.engine_id) && (
         <section className="card" aria-labelledby="discover-results">

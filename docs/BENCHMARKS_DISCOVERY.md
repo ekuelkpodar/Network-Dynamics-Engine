@@ -800,3 +800,68 @@ task. No graph and no dynamics are given to the engine.
 graph-diffusion: 3 of 3 pass; kuramoto: 3 of 3 pass (check: at least 2 of 3 noise-free seeds each).
 
 **Check: passed.**
+
+## Laplacian renormalization group (WP-S7, D16)
+
+This section was generated separately, by `usde bench --lrg --no-symbolic` on 2026-12-18 (git commit `46c51a310ec0`, Python 3.13.18, Linux-6.18.44-fc-v2836-x86_64-with-glibc2.39). Every number below comes from that run; nothing is typed by hand. The gate failed on the 3D-torus specific heat (USDE decision D-27).
+
+Graphs come from UNDE generators (built here only; the engine gets the graph alone), with
+n = 1500 (1521 for the 39 x 39 grid), seeds 0-4. The engine runs with its default options
+(rule halve, reduction 2, 4 steps), without the fingerprint (which does not enter the
+verdict).
+
+* **Invariance cases** (gated): an open 39 x 39 grid (node labels shuffled by the seed) and
+  Barabási–Albert graphs with m = 1 should be "invariant under LRG"; Erdős–Rényi graphs
+  with mean degree 4 and 6 should be "not invariant". A case passes when the verdict is the
+  expected one.
+* **Specific-heat cases** (gated): the plateau C1 of the 39 x 39 torus within 10 % of 1.0, and
+  of the 11 x 11 x 11 torus within 10 % of 1.5 (C1 = d / 2 for a d-dimensional lattice).
+* **Gate (fixed before the run, USDE decision D-27): at least 4 of 5 seeds pass for each
+  invariance class, and both specific-heat cases pass.** The verdict thresholds were set on
+  separate calibration graphs (seeds 100-102, n = 1000).
+* For information, not gated: BA with m = 2 and 3, Watts–Strogatz (k = 6, p = 0.1), a
+  two-block SBM, and the paper's rule (first peak of C) on BA m = 1 and ER.
+
+| graph | seed | expected | verdict | nodes per scale | mean degree per scale | W1 of k/<k> (scales 1-3) | C1 | plateau (decades) | pass | warnings | seconds |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| grid_2d | 0 | invariant under LRG | invariant under LRG | 1521 → 737 → 361 → 177 → 81 | 3.90 → 3.85 → 3.79 → 3.71 → 3.56 | 0.022, 0.051, 0.084 | 0.848 | 1.48 | **pass** |  | 8.3 |
+| grid_2d | 1 | invariant under LRG | invariant under LRG | 1521 → 737 → 361 → 177 → 81 | 3.90 → 3.85 → 3.79 → 3.71 → 3.56 | 0.022, 0.051, 0.084 | 0.848 | 1.48 | **pass** |  | 7.1 |
+| grid_2d | 2 | invariant under LRG | invariant under LRG | 1521 → 737 → 361 → 177 → 81 | 3.90 → 3.85 → 3.79 → 3.71 → 3.56 | 0.022, 0.051, 0.084 | 0.848 | 1.48 | **pass** |  | 7.5 |
+| grid_2d | 3 | invariant under LRG | invariant under LRG | 1521 → 737 → 361 → 177 → 81 | 3.90 → 3.85 → 3.79 → 3.71 → 3.56 | 0.022, 0.051, 0.084 | 0.848 | 1.48 | **pass** |  | 7.4 |
+| grid_2d | 4 | invariant under LRG | invariant under LRG | 1521 → 737 → 361 → 177 → 81 | 3.90 → 3.85 → 3.79 → 3.71 → 3.56 | 0.022, 0.051, 0.084 | 0.848 | 1.48 | **pass** |  | 7.9 |
+| ba_m1 | 0 | invariant under LRG | invariant under LRG | 1500 → 670 → 328 → 160 → 72 | 2.00 → 2.00 → 1.99 → 1.99 → 1.97 | 0.163, 0.181, 0.207 | 0.869 | 1.06 | **pass** |  | 5.3 |
+| ba_m1 | 1 | invariant under LRG | invariant under LRG | 1500 → 701 → 309 → 142 → 66 | 2.00 → 2.00 → 1.99 → 1.99 → 1.97 | 0.164, 0.143, 0.172 | 0.937 | 1.42 | **pass** |  | 5.7 |
+| ba_m1 | 2 | invariant under LRG | invariant under LRG | 1500 → 679 → 308 → 149 → 73 | 2.00 → 2.00 → 1.99 → 1.99 → 1.97 | 0.191, 0.198, 0.232 | 0.869 | 1.63 | **pass** |  | 5.7 |
+| ba_m1 | 3 | invariant under LRG | invariant under LRG | 1500 → 596 → 296 → 139 → 67 | 2.00 → 2.00 → 1.99 → 1.99 → 1.97 | 0.133, 0.229, 0.245 | 0.895 | 2.02 | **pass** |  | 5.2 |
+| ba_m1 | 4 | invariant under LRG | invariant under LRG | 1500 → 680 → 326 → 155 → 77 | 2.00 → 2.00 → 1.99 → 1.99 → 1.97 | 0.168, 0.223, 0.186 | 0.889 | 1.50 | **pass** |  | 5.7 |
+| er_k4 | 0 | not invariant | not invariant | 1475 → 686 → 310 → 147 → 70 | 4.07 → 6.39 → 11.07 → 14.87 → 13.86 | 0.115, 0.263, 0.286 | 0.760 | 0.35 | **pass** | disconnected, giant-supernode | 6.6 |
+| er_k4 | 1 | not invariant | not invariant | 1475 → 711 → 351 → 160 → 64 | 4.07 → 6.25 → 10.28 → 14.59 → 11.34 | 0.125, 0.254, 0.374 | 0.756 | 0.30 | **pass** | disconnected, giant-supernode | 6.2 |
+| er_k4 | 2 | not invariant | not invariant | 1471 → 650 → 321 → 145 → 71 | 4.08 → 6.63 → 10.82 → 13.75 → 12.14 | 0.109, 0.263, 0.347 | 0.763 | 0.30 | **pass** | disconnected, giant-supernode | 6.7 |
+| er_k4 | 3 | not invariant | not invariant | 1470 → 730 → 354 → 158 → 72 | 4.08 → 6.16 → 10.14 → 14.15 → 12.72 | 0.126, 0.273, 0.395 | 0.821 | 0.34 | **pass** | disconnected | 7.0 |
+| er_k4 | 4 | not invariant | not invariant | 1477 → 734 → 360 → 162 → 73 | 4.06 → 6.10 → 9.96 → 13.98 → 14.82 | 0.117, 0.258, 0.351 | 0.752 | 0.28 | **pass** | disconnected | 6.9 |
+| er_k6 | 0 | not invariant | not invariant | 1497 → 743 → 345 → 138 → 67 | 6.01 → 9.94 → 16.33 → 17.91 → 17.31 | 0.191, 0.446, 0.341 | 4.408 | 0.20 | **pass** | disconnected | 7.3 |
+| er_k6 | 1 | not invariant | not invariant | 1498 → 668 → 313 → 149 → 72 | 6.01 → 10.83 → 17.74 → 19.29 → 18.64 | 0.171, 0.384, 0.307 | 4.473 | 0.19 | **pass** | disconnected | 7.0 |
+| er_k6 | 2 | not invariant | not invariant | 1499 → 696 → 323 → 135 → 60 | 6.00 → 10.47 → 16.99 → 19.33 → 14.40 | 0.202, 0.421, 0.366 | 3.897 | 0.21 | **pass** | disconnected, giant-supernode | 6.6 |
+| er_k6 | 3 | not invariant | not invariant | 1499 → 740 → 323 → 131 → 59 | 6.00 → 9.98 → 16.92 → 20.50 → 20.24 | 0.210, 0.471, 0.359 | 4.654 | 0.18 | **pass** | disconnected, giant-supernode | 7.2 |
+| er_k6 | 4 | not invariant | not invariant | 1491 → 724 → 316 → 123 → 59 | 6.04 → 10.20 → 17.17 → 19.80 → 17.73 | 0.206, 0.479, 0.379 | 4.368 | 0.19 | **pass** | disconnected | 7.0 |
+| ba_m2 | 0 | — | not invariant | 1500 → 672 → 325 → 141 → 64 | 4.00 → 6.31 → 9.47 → 11.32 → 12.38 | 0.135, 0.263, 0.307 | 0.401 | 0.13 | info |  | 7.4 |
+| ba_m2 | 1 | — | not invariant | 1500 → 719 → 341 → 158 → 67 | 4.00 → 6.02 → 9.19 → 11.14 → 10.93 | 0.121, 0.298, 0.316 | 0.402 | 0.12 | info |  | 7.5 |
+| ba_m3 | 0 | — | not invariant | 1500 → 725 → 361 → 150 → 59 | 5.99 → 9.59 → 11.89 → 13.88 → 12.14 | 0.217, 0.303, 0.196 | 0.351 | 0.12 | info | giant-supernode | 7.6 |
+| ba_m3 | 1 | — | not invariant | 1500 → 740 → 344 → 161 → 69 | 5.99 → 9.45 → 11.41 → 14.30 → 12.26 | 0.191, 0.299, 0.244 | 0.390 | 0.12 | info |  | 7.6 |
+| watts_strogatz | 0 | — | not invariant | 1500 → 677 → 336 → 167 → 74 | 6.00 → 5.92 → 8.04 → 10.80 → 12.05 | 0.160, 0.352, 0.512 | 1.273 | 0.33 | info |  | 6.8 |
+| watts_strogatz | 1 | — | not invariant | 1500 → 690 → 326 → 148 → 63 | 6.00 → 5.88 → 7.90 → 11.74 → 12.98 | 0.158, 0.318, 0.502 | 1.303 | 0.32 | info |  | 7.2 |
+| sbm_2 | 0 | — | not invariant | 1500 → 743 → 330 → 156 → 74 | 8.46 → 14.51 → 20.78 → 21.06 → 18.54 | 0.322, 0.404, 0.381 | 4.408 | 0.19 | info | giant-supernode | 7.8 |
+| sbm_2 | 1 | — | not invariant | 1500 → 701 → 312 → 111 → 34 | 8.24 → 14.76 → 22.22 → 20.81 → 16.06 | 0.311, 0.414, 0.326 | 4.510 | 0.19 | info | giant-supernode | 7.2 |
+| ba_m1 (peak rule) | 0 | — | invariant under LRG | 1500 → 319 → 73 → 19 | 2.00 → 1.99 → 1.97 → 1.89 | 0.044, 0.145, 0.228 | 0.869 | 1.06 | info |  | 1.2 |
+| ba_m1 (peak rule) | 1 | — | invariant under LRG | 1500 → 312 → 72 → 17 | 2.00 → 1.99 → 1.97 → 1.88 | 0.058, 0.100, 0.222 | 0.937 | 1.42 | info |  | 1.2 |
+| er_k4 (peak rule) | 0 | — | not invariant | 1475 → 108 → 21 | 4.07 → 19.87 → 17.05 | 0.249, 0.276 | 0.760 | 0.35 | info | disconnected, few-scales | 0.9 |
+| er_k4 (peak rule) | 1 | — | not invariant | 1475 → 83 → 13 | 4.07 → 23.90 → 11.38 | 0.095, 0.333 | 0.756 | 0.30 | info | disconnected, few-scales | 1.0 |
+
+| lattice | expected C1 | C1 | plateau (decades) | pass | seconds |
+|---|---|---|---|---|---|
+| torus_39x39 | 1 | 1.030 | 1.26 | **pass** | 0.6 |
+| torus_11x11x11 | 1.5 | 1.856 | 0.84 | **fail** | 0.5 |
+
+grid_2d: 5 of 5 pass; ba_m1: 5 of 5 pass; er_k4: 5 of 5 pass; er_k6: 5 of 5 pass (gate: at least 4 of 5 each); specific heat: not both pass (within 10% of d/2).
+
+**Gate: failed.**

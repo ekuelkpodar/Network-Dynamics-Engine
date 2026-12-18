@@ -218,6 +218,11 @@ class LaplacianRGEngine:
                 f"only {len(fl.scales) - 1} coarse-grained scale(s) (the verdict compares up to {COMPARED_STEPS}); "
                 f"the flow stopped: {fl.stopped}")))
 
+        warns.append(DiscoveryWarning(code="lrg-gate-failed", severity="info", message=(
+            "the WP-S7 gate failed on one item: the specific-heat plateau of an 11 x 11 x 11 torus is 1.86, not d/2 = "
+            "1.5 (it is 1.03 for a 39 x 39 torus, as expected); read C1 as a description, not as a dimension. The "
+            "invariance verdicts were right on 5 of 5 graphs of each class (2D grid, BA m = 1, ER mean degree 4 and 6; "
+            "usde bench --lrg; docs/BENCHMARKS_DISCOVERY.md)")))
         drift: dict[str, Any] = {}
         if o["fingerprint"] and fl.scales[0].fingerprint is not None:
             ctx.report(0.9, "fingerprint spread of three rewirings of scale 0")
@@ -272,8 +277,7 @@ class LaplacianRGEngine:
             "stopped": fl.stopped,
             "specific_heat": {"plateau": pl,
                               "c1": pl["c1"] if pl else None,
-                              "spectral_exponent": pl["gamma"] if pl else None,
-                              "lattice_dimension": 2 * pl["c1"] if pl and pl["scale_invariant"] else None},
+                              "spectral_exponent": pl["gamma"] if pl else None},
             "invariance": verdict,
             "thresholds": {"mean_degree_log_ratio": MEAN_DEGREE_TOL, "degree_shape_w1": SHAPE_TOL,
                            "plateau_band": PLATEAU_BAND, "plateau_decades": PLATEAU_DECADES,

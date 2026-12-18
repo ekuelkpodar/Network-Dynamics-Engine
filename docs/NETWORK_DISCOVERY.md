@@ -305,6 +305,34 @@ A static graph does not show the order in which its nodes and edges arrived, so 
 processes are hypotheses, and rules that differ only in how they use arrival order can fit
 equally well (for example `age`-based and degree-based attachment).
 
+## Laplacian renormalization group (D16 task `laplacian-rg`, WP-S7)
+
+D16's third task (USDE decision D-27) asks whether a network looks the same across scales,
+after Villegas, Gili, Caldarelli & Gabrielli (Nature Physics 19, 445, 2023). Diffusion on the
+network, `rho(tau) = exp(-tau L) / Z` with the Laplacian `L = D - A`, mixes nearby nodes
+first. Two outputs follow from it:
+
+* the **specific heat** `C(tau) = -dS/dlog tau` of the entropy of `rho`. A stretch where C is
+  flat means diffusion looks the same over that range of times; a d-dimensional lattice
+  has `C = d/2` there. C is computed exactly from all eigenvalues;
+* **Kadanoff coarse-graining**: nodes that diffusion has mixed (`rho_ij >= min(rho_ii,
+  rho_jj)`) are merged, each node with its strongest partner, at the smallest tau that halves
+  the network. The merged network is coarse-grained again, four times by default.
+
+The verdict compares every coarse scale with the original: is the mean degree kept, is the
+shape of the degree distribution (k/<k>) kept, and is C flat over at least a decade? The
+WP-S1 fingerprint of every scale is reported beside it. Run it with
+`usde discover laplacian-rg ID` (`--save-scales` stores each coarse graph as a dataset with
+evidence status `inferred`), as a job with task `laplacian-rg` and engine `D16`, or from
+Discover's "How does it look across scales?". The gate is in
+[BENCHMARKS_DISCOVERY.md](BENCHMARKS_DISCOVERY.md).
+
+Grids and trees grown by preferential attachment (BA, m = 1) keep their shape; Erdős–Rényi,
+Watts–Strogatz, block models and BA with m >= 2 densify as they are coarse-grained. Rings,
+tori and other vertex-transitive graphs are never coarse-grained: no pair of nodes reaches
+the merging threshold. The block rule and the halving step are this implementation's choices;
+the paper leaves the grouping open.
+
 ## Evidence statuses
 
 - D14: candidate models and equations have `evidence_status = "candidate"` (as D11 and

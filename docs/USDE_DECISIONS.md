@@ -755,3 +755,68 @@ added. Every rule is a candidate (`evidence_status = "candidate"`), stored as a
 * Alternatives: a multipart upload for documents (needs python-multipart; base64 in JSON
   was enough); a joint regression over all candidate pairs and terms (grows as n² times
   the terms); an LLM for entities (off; the owner decides).
+
+## D-27 Laplacian renormalization group (WP-S7, capability D16)
+
+Source: Villegas, Gili, Caldarelli & Gabrielli, *Laplacian renormalization group for
+heterogeneous networks*, Nature Physics 19, 445 (2023), arXiv 2203.07230 (CC BY according to
+OpenAlex). The method was written from the arXiv text; no code or data was downloaded.
+Built as D16 task `laplacian-rg` (`usde/structure/lrg.py`,
+`usde/discovery/structure/lrg_engine.py`, `usde discover laplacian-rg`, `usde bench --lrg`,
+Discover's "How does it look across scales?").
+
+* **As in the paper:** the combinatorial Laplacian `L = D - A` of the undirected, unweighted
+  largest component; `rho(tau) = exp(-tau L) / Z`; the entropy `S = -Tr rho log rho` (also
+  reported divided by `log N`); the specific heat `C = -dS/dlog tau = tau^2 Var_rho(lambda)`,
+  the paper's Methods Eq. 5 **without** the `1/log N` factor (only the unnormalised form has
+  the lattice value `C1 = d/2`); Kadanoff supernodes from
+  `rho'_ij = rho_ij / min(rho_ii, rho_jj) >= 1`, a merged node keeping every link of its
+  members, self-loops dropped.
+* **Not as in the paper (choices of this implementation, found before the gate in a scratch
+  probe at n about 1000):**
+  * Blocks: each node joins only its single strongest partner (the largest `rho' >= 1`),
+    and the blocks are the connected components of those choices. Connected components of
+    every pair with `rho' >= 1` chained into giant blocks (472 of 1000 BA nodes in one step).
+    `rho'` is rounded to 9 decimals and ties go to the lowest index, so the result is the
+    same for 1 and 4 BLAS threads.
+  * Scale of a step: by default the smallest tau on an 80-point grid at which the number of
+    blocks is at most `N / 2` (option `reduction`). The paper's choice, the first peak of
+    `C`, is option `rule=peak`; at n about 1000 it merged BA and ER graphs into one
+    supernode in one step.
+  * Coarse graphs are unweighted (a link wherever members were linked), and each scale's
+    tau axis is its own. The paper's Wilson (momentum-space) step gives a weighted graph
+    and is not built.
+* **Vertex-transitive graphs never coarse-grain**: all `rho_ii` are equal and `rho` is
+  positive definite, so `rho_ij < rho_ii` and no pair reaches `rho' >= 1`. Rings, tori and
+  complete graphs end with `no-reduction`; the gate uses an open grid for the flow and tori
+  only for the specific heat.
+* **Verdict.** Invariant under LRG when, for scales 1-3, `|log(<k>_s / <k>_0)| <= 0.2` and
+  the Wasserstein-1 distance between the distributions of `k / <k>` at scale s and scale 0
+  is `<= 0.30`, **and** `C` stays within 10 % of its median over at least one decade of tau
+  at scale 0; not invariant when neither holds; mixed otherwise.
+  * The plan fixed a degree-CV rule; before the gate it turned out that the CV of a BA
+    m = 1 tree falls with N whatever the coarse-graining does, and a Kolmogorov-Smirnov
+    distance on `k/<k>` is wrong for integer degrees (dividing by two slightly different
+    means puts the distributions on disjoint points). The W1 statistic and both thresholds
+    were set on calibration graphs (2D grid, BA m = 1 and 2, ER mean degree 4 and 6,
+    Watts-Strogatz; seeds 100-102, n = 1000), not on the gate graphs.
+  * The WP-S1 fingerprint of every scale and its drift from scale 0, in units of the spread
+    of three degree-preserving rewirings, are reported, not judged.
+* **Gate (fixed before the run): at least 4 of 5 seeds with the expected verdict for each of
+  an open 39 x 39 grid (node labels shuffled), BA m = 1, ER mean degree 4 and ER mean degree
+  6 at n = 1500; and the plateau C1 within 10 % of d/2 for a 39 x 39 torus (1.0) and an
+  11 x 11 x 11 torus (1.5).** Result (`usde bench --lrg`, commit 46c51a3): every invariance
+  class 5 of 5; 2D torus C1 = 1.030 (pass); 3D torus C1 = 1.856 over 0.84 decades (fail).
+  **The gate failed** on the 3D item: at 11^3 nodes the stretch between the lattice spacing
+  and the system size is too short for `C = d/2` to appear (a 10^3 torus gives 1.89). This
+  was expected from the size before the run and the item was kept. Every result carries
+  warning `lrg-gate-failed`; the result does not translate C1 into a dimension. The gate
+  test asserts the four classes and the 2D torus and marks the 3D torus an expected
+  failure.
+* After the gate run the engine only gained that warning and lost a `lattice_dimension`
+  field; the verdict code is unchanged.
+* Information rows (not gated): BA m = 2 and 3, Watts-Strogatz and a two-block SBM were all
+  "not invariant" (their mean degree grows under coarse-graining); the paper's peak rule gave
+  the same verdicts on BA m = 1 and ER, in fewer, larger steps.
+* Alternatives not taken: stochastic trace estimation (Lanczos) for graphs above 5000
+  nodes; the weighted Wilson step; using the LRG inside D16's generator ranking.

@@ -86,6 +86,31 @@ function barabasiAlbert(n, m, seed) {
     await growth.evaluate((el) => el.scrollIntoView({ block: 'start' }));
     await growth.screenshot({ path: out + 'discover-growth.png' });
   }
+
+  // Laplacian renormalization group on the same network (WP-S7), with the fingerprint switched off to keep it quick
+  const scalesChoice = page.locator('label', { hasText: 'How does it look across scales?' });
+  await scalesChoice.scrollIntoViewIfNeeded();
+  await scalesChoice.click();
+  check(await page.getByRole('button', { name: 'Look across scales' }).count() === 1, 'the across-scales setup is shown');
+  const fpOff = page.locator('label', { hasText: 'No (faster)' });
+  await fpOff.scrollIntoViewIfNeeded();
+  await fpOff.click();
+  await page.getByRole('button', { name: 'Look across scales' }).click();
+  await page.waitForSelector('text=How does the network look across scales?', { timeout: 600000 });
+  check(await page.getByText('Finished: succeeded').count() === 1, 'laplacian-rg job succeeded');
+  const scales = page.locator('section', { hasText: 'How does the network look across scales?' });
+  check(await scales.locator('table.structure tbody tr').count() >= 3, 'at least three scales are listed');
+  check(await scales.locator('canvas').count() >= 1, 'the specific-heat chart is drawn');
+  check(await scales.getByText(/^(Looks the same across scales|Changes across scales|Partly the same across scales)$/).count() === 1,
+    'a verdict is shown');
+  check(await scales.getByText('candidate (not a verified UNDE model)').count() >= 1, 'the verdict carries the candidate label');
+  check(await scales.getByText('Benchmark caution.').count() === 1, 'the failed benchmark item is shown (lrg-gate-failed)');
+  await scales.getByRole('button', { name: /table/i }).first().click();
+  check(await scales.getByRole('region', { name: /as a table/ }).count() === 1, 'the chart has a table view');
+  if (out) {
+    await scales.evaluate((el) => el.scrollIntoView({ block: 'start' }));
+    await scales.screenshot({ path: out + 'discover-scales.png' });
+  }
   check(errors.length === 0, 'no console errors: ' + errors.join(' | '));
   await browser.close();
 })().catch((e) => { console.error(e); process.exit(1); });

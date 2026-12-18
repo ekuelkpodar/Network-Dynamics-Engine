@@ -88,7 +88,9 @@ _STATUS: dict[str, tuple[EngineStatus, str]] = {
                            "parsimony and an ABC random-forest second opinion; tested on six undirected generators "
                            "at n = 500; graph-tool nested SBM is an interface only (unavailable); growth-rule GP "
                            "(task growth-rule-discovery) recovered a constant rule on 5 of 5 ER graphs but linear "
-                           "preferential attachment on only 3 of 5 BA graphs: its gate failed."),
+                           "preferential attachment on only 3 of 5 BA graphs: its gate failed. The Laplacian "
+                           "renormalization group (task laplacian-rg) gave the expected verdict on 5 of 5 graphs of "
+                           "each of four classes; its gate failed on the 3D-lattice specific heat (1.86, not 1.5)."),
     "D21": ("implemented", "four written rules over registry rows, ModelSpecs and the data profile; tested."),
     "D22": ("implemented", "deterministic and stochastic calibration tested on synthetic epidemics (known network, "
                            "mean-field, early-epidemic identifiability)."),

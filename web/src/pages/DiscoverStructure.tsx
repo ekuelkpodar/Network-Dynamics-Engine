@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Button } from "react-aria-components";
 import { fmt } from "../api";
 import { Check, Num, Segmented } from "../components/ui";
+import { ScalesSetup } from "./DiscoverScales";
 import {
   CANDIDATE_LABEL, U, fingerprintOf, saveCandidate, simulateCandidate,
   type AcceptanceRow, type Configuration, type DiscoveryResult, type Fingerprint, type FittedParam, type GraphSimulation,
@@ -89,8 +90,9 @@ export function StructureSetup(props: {
   return (
     <>
       <Segmented label="Question" value={question} onChange={setQuestion} options={[
-        { id: "generator", label: "Which generator?" }, { id: "growth", label: "Which growth rule?" }]} />
-      {question === "generator" ? <GeneratorSetup {...props} /> : <GrowthSetup {...props} />}
+        { id: "generator", label: "Which generator?" }, { id: "growth", label: "Which growth rule?" },
+        { id: "scales", label: "How does it look across scales?" }]} />
+      {question === "generator" ? <GeneratorSetup {...props} /> : question === "growth" ? <GrowthSetup {...props} /> : <ScalesSetup {...props} />}
     </>
   );
 }
