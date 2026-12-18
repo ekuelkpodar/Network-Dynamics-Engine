@@ -4538,6 +4538,24 @@ class MomentumDiffusionRule(_Frozen):
     tolerance_param: str
 
 
+class BackpropagationRule(_Frozen):
+    """Rumelhart, Hinton and Williams's back-propagation (Nature 323 (1986);
+    engine E3, no network: the layered net is built from the parameters).
+    A net with ``inputs_param`` input units, ``hidden_param`` hidden units
+    and one output unit learns to detect mirror symmetry of its binary
+    input (Fig. 1).  Each sweep accumulates dE/dw over all 2^n cases by the
+    backward pass and changes the weights by Eq. (9) with rate
+    ``rate_param`` and momentum ``momentum_param``; the first weights are
+    uniform in +-``init_param``."""
+
+    kind: Literal["backpropagation"] = "backpropagation"
+    inputs_param: str
+    hidden_param: str
+    rate_param: str
+    momentum_param: str
+    init_param: str
+
+
 class HerdingClusterRule(_Frozen):
     """Agents that join information clusters by random links and trade as a
     whole cluster, after which the cluster breaks up (engine E1; no given
@@ -4659,7 +4677,8 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | MarketScoringRule
            | PropagatorRule
            | GeomorphologicIUHRule
-           | MomentumDiffusionRule)
+           | MomentumDiffusionRule
+           | BackpropagationRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 

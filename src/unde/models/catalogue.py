@@ -4766,3 +4766,7 @@ SPECS = (*SPECS, *GIUH_SPECS)
 from .catalogue_momentum import MOMENTUM_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *MOMENTUM_SPECS)
+
+from .catalogue_backprop import BACKPROP_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *BACKPROP_SPECS)

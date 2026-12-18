@@ -9,6 +9,7 @@ from __future__ import annotations
 from typing import Any
 
 from .spec import (
+    BackpropagationRule,
     GeomorphologicIUHRule,
     HubsAuthoritiesRule,
     LinearNoisyNetworkRule,
@@ -139,6 +140,15 @@ def how(spec: ModelSpec, rule: Any) -> list[str] | None:
             "Their trading intensity is the one at which, given the price moves it causes, they trade "
             "optimally (the equilibrium of Eq. 7).",
         ]
+    if isinstance(rule, BackpropagationRule):
+        eps, a = _sym(spec, rule.rate_param), _sym(spec, rule.momentum_param)
+        return [
+            "A layered network of neuron-like units sees every on-off input pattern and must say whether "
+            "it reads the same backwards.",
+            "After each pass over all the patterns, the output error is sent back layer by layer to give "
+            "every weight its share of the blame (its error derivative).",
+            f"Each weight moves against its derivative at rate {eps}, plus {a} times its last move.",
+        ]
     return None
 
 
@@ -207,6 +217,11 @@ def watch(spec: ModelSpec, rule: Any) -> list[str] | None:
         return [
             "the price against the price fully informed investors would set; the results give the trading "
             "intensity, the overshoot after news and the autocorrelation of monthly returns.",
+        ]
+    if isinstance(rule, BackpropagationRule):
+        return [
+            "the total error falling and the share of patterns classified correctly rising to one; the "
+            "results check whether the learned weights mirror each other as in the source's solution.",
         ]
     return None
 
