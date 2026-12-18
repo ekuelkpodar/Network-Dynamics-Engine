@@ -16969,3 +16969,248 @@ are recorded as blocked in `catalogue_b04.py` and nothing was built.
   Theorem 2 with Fig. 4a (2N tiles give the full square at tau = 2).
 - Not built: Fig. 4b (N + 3 tiles), Theorems 3-5 (O(log N), log* N and
   Turing-machine squares) and the bound of Theorem 6.
+
+## 30. Batch B05: engine E3 models
+
+Twenty-one rows of the plan use engine E3 (linear operators, walks and
+consensus). Twelve sources were read and built; nine were not readable.
+
+### 30.A Sources that could not be read
+
+Nine sources were not readable without sign-in on 2026-12-18; the models
+are recorded as blocked in `catalogue_b05.py` and nothing was built.
+
+- PM-392 (Toroczkai and Bassler, Nature, 2004): the Los Alamos copy
+  answered 404.
+- PM-397 (Leslie, Biometrika, 1945), PM-423 (Ghosh, Economica, 1958),
+  PM-460 (Thomann, Environ. Sci. Technol., 1989) and PM-468 (Jacquez and
+  Simon, SIAM Review, 1993): no open copy found.
+- PM-440 (Clarkson et al., J. Mech. Des., 2004): the Open University
+  and CORE copies answered 403.
+- PM-449 (Friedkin et al., Science, 2016): the eScholarship and
+  Groningen copies answered 403; arXiv 1810.02456 is a different paper.
+- PM-556 (Ahlswede et al., IEEE Trans. Inf. Theory, 2000): the Stanford
+  copy answered 403; another copy's certificate had expired, so it was
+  not fetched.
+- PM-564 (Enright et al., Nucleic Acids Res., 2002): the publisher,
+  PubMed Central and Europe PMC copies answered 403.
+### 30.B.1 PM-526 Hubs and authorities (HITS)
+
+- Read from a course copy of Kleinberg's full version (34 pages); its
+  title note names the SODA 1998 paper and IBM report RJ 10076 as
+  preliminary versions. The registry cites the J. ACM article.
+- The engine runs Iterate (Sec. 3) on the given network: the I operation
+  uses the previous hub weights, the O operation the new authority
+  weights, then both are normalised. Building the base set from a search
+  engine (Sec. 2) and the similar-page queries (Sec. 4) are outside the
+  model; Sec. 5's non-principal eigenvectors are in `hits_eigenvectors`.
+- Checks: Theorems 3.1-3.2 on random graphs; a dense core of ten hubs and
+  ten authorities outranks a page of larger in-degree (Fig. 2's point);
+  a second, smaller community shows in the second eigenvector (Sec. 5).
+
+### 30.B.2 PM-558 Distributed power control
+
+- Read from a University of Delaware course copy of the published article.
+- Eq. (13a) with step beta; Sec. IV's layout with square cells of side 1
+  on an 8 x 8 torus (the source: hexagons), each arriving user taking the
+  free base of strongest gain (the source: strongest signal-to-
+  interference ratio), gain capped at 1, down-link only.
+- Checks: the two-user eigenvalues and stability bound of Sec. III.B and
+  beta = 1 as the fastest step; convergence to p* = B^-1 eta from zero
+  power for beta 0.5 and 1 whenever p* exists; the long-run error factor
+  equals the largest eigenvalue modulus of C; powers grow without bound
+  when no solution exists; fewer iterations as beta grows (Fig. 1a).
+- Gap: about 68% of six-user layouts can coexist at 12 dB here, against
+  about 48% in the source's hexagonal layout; not asserted.
+
+### 30.B.3 PM-431 Second-order consensus
+
+- Read from the first author's reprint of the article.
+- Protocols (4) and (12) on fixed networks with unit weights, advanced
+  exactly by the matrix exponential; initial values of Sec. 4's examples.
+  Switching topologies (Sec. 5) and the formation examples are not built.
+- Checks: Eq. (8); Case 5 (Fig. 10) reaches consensus at gamma = 1 and
+  oscillates with growing amplitude at gamma = 0.4; Case 4 (Fig. 8)
+  converges for any gamma; the limits of Lemmas 4.1 and 4.6 (velocities
+  0.15 on an undirected ring, as in Fig. 7); separated pairs (Case 1).
+- Note: the sufficient bound of Eq. (11) is about 1.155 for Fig. 10, above
+  the source's working gamma = 1; the exact threshold (between 0.4 and 1)
+  is below the bound, as a sufficient condition allows.
+
+### 30.B.4 PM-494 Value iteration
+
+- Read from the journal's scan (no text layer; all six pages read from
+  the page images).
+- The source gives no numbers. Rewards and move probabilities are drawn
+  per run; moves go to a node or its neighbours, so condition (2.2b)
+  holds for a power of each matrix on a connected network, the relaxed
+  condition of Sec. 6. The machine inspection example (Sec. 7) is not
+  built: the source describes it without numbers.
+- Checks: f_N ~ N r with r the best fixed-decision gain (Eq. 2.4) and
+  f_N - N r - x bounded (Sec. 5); (r, x) of the best decisions solves the
+  non-linear Eq. (4.2); the engine follows Eq. (1.1) on a ring; two
+  separate systems keep separate rates (Secs. 6-7).
+
+### 30.B.5 PM-436 Quantum stochastic walk
+
+- Read from the authors' arXiv preprint (v2) of the Phys. Rev. A article.
+- The Kossakowski-Lindblad equation with H = M and the source's two jump
+  choices: one L_(k,k') = M_kk' |k><k'| per entry of M ('classical') and
+  the single L = M ('single'), mixed by omega. With the source's sign of
+  M the classical choice hops at rate gamma^2 per link (gamma at the
+  default gamma = 1). The discrete-time walk is not built.
+- Checks on an 81-node line at t = 5 (Fig. 2): omega = 0 gives
+  J_j(2t)^2 (variance 2 t^2), omega = 1 gives e^(-2t) I_j(2t) (variance
+  2t); the single operator gives a symmetric distribution unlike both;
+  rho keeps trace 1 and no negative eigenvalue.
+- Gap: Fig. 2's curves are compared only through these closed forms and
+  the qualitative claim for the single operator; the figure's own values
+  were not read off.
+
+
+### 30.B.6 PM-407 Linear stochastic network
+
+- Read from the journal's own PDF (PLoS ONE).
+- Eq. (3) on a 30 x 30 sheet with wrap-around, norm 1.03, alpha = 1,
+  sigma = 1, dt = 0.2 (Numerical details). The Gabor kernel is shown only
+  as a figure (Fig. 1A), so its period (6) and width (3), in lattice
+  units, are chosen. The 25% variability is read as normal noise with
+  0.25 times the standard deviation of the kernel entries.
+- On a wrapped sheet the leading modes come in near-degenerate groups, so
+  single patterns are compared as a space: the engine reports the overlap
+  of the top-k observed and predicted eigenvector spaces, with k the modes
+  at least half as strong as the first.
+- Checks: Eq. (10) equals the Lyapunov solution of Eq. (5); the source's
+  parameters are stable; on a 12 x 12 sheet, 20000 steps, the simulated
+  covariance, eigenvalues and dominant space match the prediction
+  (Fig. 3); a large norm is reported as unstable.
+- Gap: the voltage-sensitive-dye comparison and the basin template
+  matching (Fig. 5, r = 0.968) are not built.
+
+### 30.B.7 PM-510 Trust and distrust propagation
+
+- Read from the WWW 2004 proceedings copy of the paper (the copy's web
+  address was not kept, so the spec links the DOI).
+- C_(B,alpha) with the four atomic propagations (Table 2), the three
+  distrust models (Sec. 3.2.1), EIG and WLC (Sec. 3.2.2) and the three
+  roundings (Sec. 3.2.3). Defaults: e* = (0.4, 0.4, 0.1, 0.1), K = 20
+  (Table 3). Like the source, each trial masks one judgment and carries
+  only the judge's row through K masked matrix-vector products.
+- A negative link weight is distrust; on a network without signs each link
+  is distrust with the Epinions share (14.71%, Sec. 4.2). Ties in F are
+  split evenly in the roundings, and values equal to 9 decimals of the
+  row's largest count as tied (the source does not say how it breaks
+  ties). Majority rounding grows the window round j symmetrically in rank.
+- Checks: the atomic propagations of Fig. 1 and Table 2; the engine
+  matches F formed in full for all three distrust models and WLC; the
+  majority rounding of Fig. 2; on a two-camp network, using distrust
+  lowers the balanced error against trust only.
+- Gaps: the Epinions network is not bundled, so Tables 3-4 are not
+  reproduced. On the two-camp network majority rounding does worse than
+  global rounding (the source finds the reverse on Epinions): the judge's
+  own judged users get large beliefs, so the masked user often sits at the
+  boundary between the trust and distrust blocks, where symmetric windows
+  tie until one side runs out. The additive distrust of Sec. 3.3 is not
+  built (the source does not say which matrix it transforms).
+
+### 30.B.8 PM-347 Market scoring rule
+
+- Read from the journal's PDF (University of Buckingham Press); the spec
+  links the DOI.
+- The logarithmic and quadratic scoring rules, market-scoring-rule
+  payments s_i(r_t) - s_i(r_(t-1)), the exponential market maker (Eq. 6)
+  and its inference rule (Eq. 7), and conditional bets integrated as fair
+  infinitesimal trades.
+- The source has no trader model. Chosen: the patron's first report is a
+  random distribution over the 2^N events; each trader updates the current
+  report by one private signal (true event with chance q) and reports its
+  posterior. N = 3, b = 1, 100 traders, q = 0.3 are chosen.
+- Checks: both rules are proper; Eq. 6 inverts the log score and Eq. 7 is
+  its gradient (rows and columns sum to zero, Eqs. 4-5); payments
+  telescope to s_i(r_T) - s_i(r_0); the cost when traders become sure is
+  b H(r_0), no more than the base variables' entropies; Theorem 1 (p(B),
+  p(C|AB), p(C|not-A B), p(C|not-B) kept) and Theorem 2 (the quadratic
+  rule moves p(B)); the prices gather the signals.
+- Gap: the quadratic rule's largest expected cost is not checked; the
+  copy's text layer garbles that formula.
+
+### 30.B.9 PM-420 Price-impact propagator
+
+- Read from the authors' arXiv preprint (v2) of the Quantitative Finance
+  article.
+- Eq. (12) with the power-law propagator of Eq. (22) and the Fig. 9 fit:
+  C0 = 0.20, gamma = 0.24, Gamma0 = 2.8e-3, l0 = 20, beta = 0.42.
+  Volumes are not modelled (ln V = 1) and D_eta = 0 is chosen.
+- The source does not say how to make signs with power-law correlation:
+  they are the signs of a Gaussian sequence (circulant embedding) with
+  correlation sin(pi C0 l^-gamma / 2), which gives C0 l^-gamma exactly.
+- Checks: with independent signs R = G0 (Eq. 14) and D follows Eq. (15),
+  pure diffusion for a constant G0 (Eq. 16); the sign correlations follow
+  Eq. (7) and N_e ~ 50 (Eq. 8); the measured response matches Eq. (17)
+  summed exactly; beta_c = (1 - gamma)/2 and the sign of the Eq. (24)
+  prefactor; R_t rises for slow and falls below zero for fast
+  propagators; super- and sub-diffusion either side of beta_c.
+- Gaps: Fig. 9's empirical curve (Paris data) is not reproduced. At
+  beta_c the measured Hurst exponent over lags 16-1024 is about 0.58,
+  not 0.5: Eq. (23) is asymptotic and l0 = 20 delays it. The response at
+  lag 64 matches Eq. (17) only to 10% (long-memory sampling noise). The
+  Appendix's diffusive propagator G0* is not built.
+
+### 30.B.10 PM-380 Geomorphologic unit hydrograph
+
+- Read from a scan of the article on a course reading list; its text
+  layer is unreadable, so all twelve pages were read from page images.
+  The spec links the DOI.
+- The third-order basin of Eqs. (22)-(33): theta(0) and p_12, p_13 from
+  Horton's ratios, lambda_i = v / L_i, and the third-order stream as two
+  exponential stages (Eqs. 28-30). Defaults are the Morovis basin of
+  Fig. 7 (R_A 5.0, R_B 3.2, R_L 2.7, L_Omega 21.6 km) with v = 2 m/s
+  chosen. The engine advances theta(t) by exp(A dt) exactly.
+- Checks: the probabilities of Eqs. (22)-(26); Eq. (13) equals exp(A t);
+  the engine's outflow is the IUH and integrates to one; q_p ~ v and
+  t_p ~ 1/v (Eqs. 34-35); Eqs. (44)-(45) and the IR formula within 8% on
+  average (25% at worst) over the source's ranges; four of the five
+  Fig. 5 curves (peak and time to peak, read off the figure).
+- Gaps: the first Fig. 5 curve (R_A 6, R_B 5, R_L 2.5, L_1 250 m) is
+  drawn with a peak near 6.7 per hour; these equations give 3.3. With
+  those ratios theta_3(0) = -1/54, although the source says R_A / R_B >=
+  1.2 suffices for valid probabilities. Orders 4 and 5 are not built (the
+  source gives only their results).
+
+### 30.B.11 PM-479 Gradual information diffusion
+
+- Read from a copy of the published article; the spec links the DOI.
+- The basic model of Sec. II (Eq. A2) with phi solved from Eq. (7) by
+  scanning up from 0 to the first fixed point (the smallest one, which the
+  source's continuation from small risk tolerance picks); stationarity by
+  Eq. (A9). Defaults are the base case of Sec. II.E: z = j = 12,
+  sigma = 0.5, gamma = 1/3.
+- The copy's text layer prints the risk tolerance as '103' (and '1013' ...
+  '103' in Table AII): the fraction bar is lost. gamma = 1/3 (and 1/13 ...
+  1/3) reproduces every phi of Tables AI-AII to four decimals.
+- Checks: newswatchers alone (Eq. 1, no overshoot, pricing error 0.9373);
+  Table AI for j = 3 to 18 (phi, both standard deviations, impulse
+  response at lags 1, 12, 24, autocorrelations at lags 1-2) to the table's
+  decimals; Table AII's phi and peaks; Propositions 1-2 and the
+  first-negative-autocorrelation lags of Sec. II.E; the simulated market
+  matches Table AI's moments.
+- Not built: the extensions of Sec. III (contrarians, smart money) and
+  Sec. IV's public news. No reproduction gap found.
+
+### 30.B.12 PM-495 Backpropagation of errors
+
+- Read from a scan of the published Nature letter (four pages).
+- Eqs. (1)-(9) with sweeps that accumulate dE/dw over all cases, on the
+  mirror-symmetry task of Fig. 1 with the caption's values (6 inputs, 2
+  hidden units, epsilon = 0.1, alpha = 0.9, weights from [-0.3, 0.3]).
+- Checks: the backward pass equals the numerical gradient of Eq. (3),
+  also with the 0.2 margin of Fig. 4; Eq. (9); 6 or more of 10 starts
+  learn all 64 cases within 6,000 sweeps, median between 500 and 4,000
+  (the source's run took 1,425); learned nets have the Fig. 1 structure
+  (mirror weights equal and opposite, opposite hidden units, distinct
+  half-pattern sums, negative hidden biases, positive output bias).
+- Gaps: about a quarter of starts do not learn within 6,000 sweeps (the
+  source reports one run). The family-tree task (Figs. 2-4) and the
+  iterative nets of Fig. 5 are not built. The caption's 1:2:4 weight
+  ratio is not seen exactly; only the property it serves (distinct sums)
+  is checked.

@@ -448,6 +448,54 @@ from .e1_selfish_mining import SelfishMiningEngine  # noqa: E402
 
 RULE_ENGINES[("E1", "selfish-mining")] = SelfishMiningEngine()
 
+from .e3_hubs_authorities import HubsAuthoritiesEngine  # noqa: E402
+
+RULE_ENGINES[("E3", "hubs-authorities")] = HubsAuthoritiesEngine()
+
+from .e3_power_control import PowerControlEngine  # noqa: E402
+
+RULE_ENGINES[("E3", "power-control")] = PowerControlEngine()
+
+from .e3_second_order import SecondOrderConsensusEngine  # noqa: E402
+
+RULE_ENGINES[("E3", "second-order-consensus")] = SecondOrderConsensusEngine()
+
+from .e3_value_iteration import ValueIterationEngine  # noqa: E402
+
+RULE_ENGINES[("E3", "value-iteration")] = ValueIterationEngine()
+
+from .e3_qsw import QuantumStochasticWalkEngine  # noqa: E402
+
+RULE_ENGINES[("E3", "quantum-stochastic-walk")] = QuantumStochasticWalkEngine()
+
+from .e3_ou_network import LinearNoisyNetworkEngine  # noqa: E402
+
+RULE_ENGINES[("E3", "linear-noisy-network")] = LinearNoisyNetworkEngine()
+
+from .e3_trust_distrust import TrustDistrustEngine  # noqa: E402
+
+RULE_ENGINES[("E3", "trust-distrust")] = TrustDistrustEngine()
+
+from .e3_market_scoring import MarketScoringEngine  # noqa: E402
+
+RULE_ENGINES[("E3", "market-scoring-rule")] = MarketScoringEngine()
+
+from .e3_propagator import PropagatorEngine  # noqa: E402
+
+RULE_ENGINES[("E3", "impact-propagator")] = PropagatorEngine()
+
+from .e3_giuh import GeomorphologicIUHEngine  # noqa: E402
+
+RULE_ENGINES[("E3", "geomorphologic-iuh")] = GeomorphologicIUHEngine()
+
+from .e3_momentum import MomentumDiffusionEngine  # noqa: E402
+
+RULE_ENGINES[("E3", "momentum-diffusion")] = MomentumDiffusionEngine()
+
+from .e3_backprop import BackpropagationEngine  # noqa: E402
+
+RULE_ENGINES[("E3", "backpropagation")] = BackpropagationEngine()
+
 def engine_for(code: str, rule: object) -> Engine:
     """The implementation of engine ``code`` that executes ``rule``."""
     return RULE_ENGINES.get((code, getattr(rule, "kind", "")), ENGINES[code])

@@ -4342,6 +4342,220 @@ class SelfishMiningRule(_Frozen):
     strategy: Literal["selfish", "honest"] = "selfish"
 
 
+class HubsAuthoritiesRule(_Frozen):
+    """Kleinberg's hubs and authorities (J. ACM 46 (1999); engine E3).  Each
+    node has an authority weight x and a hub weight y, both 1 at first.  Each
+    step the I operation sets x to the sum of the hub weights of the nodes
+    linking to a node, then the O operation sets y to the sum of the new
+    authority weights of the nodes it links to; both vectors are normalised
+    to unit length (the Iterate procedure)."""
+
+    kind: Literal["hubs-authorities"] = "hubs-authorities"
+
+
+class PowerControlRule(_Frozen):
+    """Foschini and Miljanic's distributed power control (IEEE Trans. Veh.
+    Technol. 42 (1993); engine E3, no network).  ``users_param`` links share
+    one channel on a square torus of 8 x 8 cells with a base at each cell
+    centre; gains fall with distance to the power ``decay_param`` with
+    log-normal shadowing of ``shadow_param`` dB.  Each step every link sets
+    its power by Eq. (13a), P <- (1 - beta) P + beta (rho / rho_i) P, from
+    its own measured signal-to-interference ratio rho_i; ``target_param`` is
+    rho in dB, ``step_param`` beta, ``noise_param`` the receiver noise in
+    dB.  Powers start at 0; with ``max_power_param`` > 0 a link that would
+    need more than that learns that coexistence is impossible."""
+
+    kind: Literal["power-control"] = "power-control"
+    users_param: str
+    target_param: str
+    step_param: str
+    noise_param: str
+    decay_param: str
+    shadow_param: str
+    max_power_param: str
+
+
+class SecondOrderConsensusRule(_Frozen):
+    """Ren and Atkins's second-order consensus (Int. J. Robust Nonlinear
+    Control 17 (2007); engine E3).  Each node has a position x and a velocity
+    z, x' = z, and z' = -``damping_param`` z - sum over the nodes it hears
+    of (x_i - x_j) + ``gamma_param`` (z_i - z_j) (protocol (4), or (12) when
+    the damping alpha is positive).  A directed link from j to i means i
+    hears j.  The flow is integrated exactly over steps of ``dt_param``."""
+
+    kind: Literal["second-order-consensus"] = "second-order-consensus"
+    gamma_param: str
+    damping_param: str
+    dt_param: str
+
+
+class ValueIterationRule(_Frozen):
+    """Bellman's Markovian decision process (J. Math. Mech. 6 (1957); engine
+    E3).  Each node is a state with ``actions_param`` decisions; decision q
+    earns a reward b_i(q), uniform on [0, 1], and moves to the node itself or
+    one of its neighbours with random probabilities (all positive, so a
+    power of each transition matrix is positive on a connected network: the
+    condition of Sec. 6).  Each step applies Eq. (1.1), f_N(i) = max_q
+    [b_i(q) + sum_j a_ij(q) f_(N-1)(j)], from f_0 = 0 or the initial
+    values."""
+
+    kind: Literal["value-iteration"] = "value-iteration"
+    actions_param: str
+
+
+class QuantumStochasticWalkRule(_Frozen):
+    """Whitfield, Rodriguez-Rosario and Aspuru-Guzik's quantum stochastic walk
+    (Phys. Rev. A 81 (2010); engine E3).  The walker's density matrix
+    follows L_omega[rho] = -(1 - omega) i [H, rho] + omega (jump terms), with
+    H = M, M = gamma (D - A) the graph's generator (``rate_param``).  The
+    ``jumps`` are 'classical' (one L = M_kk' |k><k'| per entry of M, so omega
+    = 1 is the classical random walk) or 'single' (one L = M).
+    ``mix_param`` is omega, ``dt_param`` the time between recorded states."""
+
+    kind: Literal["quantum-stochastic-walk"] = "quantum-stochastic-walk"
+    rate_param: str
+    mix_param: str
+    dt_param: str
+    jumps: Literal["classical", "single"] = "classical"
+
+
+class LinearNoisyNetworkRule(_Frozen):
+    """Galan's linear stochastic network (PLoS ONE 3 (2008) e2148; engine E3,
+    no network: the units sit on a ``side_param`` x ``side_param`` lattice
+    with wrap-around boundaries).  Couplings W follow a Gabor kernel of
+    period ``period_param`` and width ``width_param`` plus 25% random
+    variability, scaled to 2-norm ``gain_param``.  Each step u <- A u + xi
+    with A = (1 - alpha dt) E + W dt and xi normal with standard deviation
+    sigma dt (Eq. 3); ``decay_param`` is alpha, ``noise_param`` sigma,
+    ``dt_param`` dt."""
+
+    kind: Literal["linear-noisy-network"] = "linear-noisy-network"
+    side_param: str
+    period_param: str
+    width_param: str
+    gain_param: str
+    decay_param: str
+    noise_param: str
+    dt_param: str
+
+
+class TrustDistrustRule(_Frozen):
+    """Guha, Kumar, Raghavan and Tomkins's propagation of trust and distrust
+    (WWW 2004; engine E3).  Links carry trust (+1) or distrust (-1): a
+    negative link weight is distrust; on a network without signs each link
+    is distrust with probability ``distrust_param``.  Beliefs spread through
+    C = a1 B + a2 B^T B + a3 B^T + a4 B B^T with weights ``direct_param``,
+    ``cocitation_param``, ``transpose_param`` and ``coupling_param``, for
+    ``steps_param`` K steps; ``propagation`` picks how distrust spreads
+    (Sec. 3.2.1) and ``iteration`` EIG or WLC with discount ``gamma_param``
+    (Sec. 3.2.2).  ``trials_param`` links are masked one at a time and
+    predicted back with global, local and majority rounding (Secs. 3.2.3, 5)."""
+
+    kind: Literal["trust-distrust"] = "trust-distrust"
+    direct_param: str
+    cocitation_param: str
+    transpose_param: str
+    coupling_param: str
+    steps_param: str
+    gamma_param: str
+    distrust_param: str
+    trials_param: str
+    propagation: Literal["trust-only", "one-step", "propagated"] = "one-step"
+    iteration: Literal["eig", "wlc"] = "eig"
+
+
+class MarketScoringRule(_Frozen):
+    """Hanson's market scoring rule (J. Prediction Markets 1 (2007); engine
+    E3, no network).  The events are the 2^``base_param`` combinations of
+    binary base variables; the patron's initial report is drawn from the
+    seed, and the true event from it.  Traders arrive one at a time
+    (``traders_param`` of them), each with a private signal that names the
+    true event with chance ``accuracy_param`` (otherwise a random event);
+    each updates the current report by its signal and reports the result,
+    and is paid s_i(new) - s_i(old) under the ``scoring`` rule with
+    liquidity ``liquidity_param`` b."""
+
+    kind: Literal["market-scoring-rule"] = "market-scoring-rule"
+    base_param: str
+    liquidity_param: str
+    traders_param: str
+    accuracy_param: str
+    scoring: Literal["log", "quadratic"] = "log"
+
+
+class PropagatorRule(_Frozen):
+    """Bouchaud, Gefen, Potters and Wyart's trade superposition model
+    (Quant. Finance 4 (2004); engine E3, no network).  ``trades_param``
+    trades with signs whose autocorrelation is C0 / l^gamma
+    (``c0_param``, ``gamma_param``, Eq. 7); the price is the sum of the
+    impact of every past trade through the propagator G0(l) = Gamma0
+    l0^beta / (l0 + l)^beta (``gamma0_param``, ``l0_param``,
+    ``beta_param``, Eqs. 12, 22), plus independent noise of variance
+    ``noise_param`` per trade."""
+
+    kind: Literal["impact-propagator"] = "impact-propagator"
+    trades_param: str
+    c0_param: str
+    gamma_param: str
+    gamma0_param: str
+    l0_param: str
+    beta_param: str
+    noise_param: str
+
+
+class GeomorphologicIUHRule(_Frozen):
+    """Rodriguez-Iturbe and Valdes's geomorphologic instantaneous unit
+    hydrograph of a third-order basin (Water Resour. Res. 15 (1979); engine
+    E3, no network: the basin is described by Horton's ratios).  Rain
+    falls at once, evenly, on a basin with bifurcation, area and length
+    ratios ``rb_param``, ``ra_param``, ``rl_param`` and third-order stream
+    length ``length_param`` (km); drops move through the stream orders as a
+    continuous-time Markov chain at velocity ``velocity_param`` (m/s), and
+    the state probabilities are advanced exactly by ``dt_param`` hours a
+    step."""
+
+    kind: Literal["geomorphologic-iuh"] = "geomorphologic-iuh"
+    rb_param: str
+    ra_param: str
+    rl_param: str
+    length_param: str
+    velocity_param: str
+    dt_param: str
+
+
+class MomentumDiffusionRule(_Frozen):
+    """Hong and Stein's gradual information diffusion with momentum traders
+    (J. Finance 54 (1999); engine E3, no network).  Each month a news shock
+    of standard deviation ``sigma_param`` starts to spread and enters the
+    newswatchers' price over ``z_param`` months; momentum traders hold for
+    ``horizon_param`` months and trade phi times last month's price change,
+    phi solving Eq. (7) for risk tolerance ``tolerance_param``."""
+
+    kind: Literal["momentum-diffusion"] = "momentum-diffusion"
+    z_param: str
+    horizon_param: str
+    sigma_param: str
+    tolerance_param: str
+
+
+class BackpropagationRule(_Frozen):
+    """Rumelhart, Hinton and Williams's back-propagation (Nature 323 (1986);
+    engine E3, no network: the layered net is built from the parameters).
+    A net with ``inputs_param`` input units, ``hidden_param`` hidden units
+    and one output unit learns to detect mirror symmetry of its binary
+    input (Fig. 1).  Each sweep accumulates dE/dw over all 2^n cases by the
+    backward pass and changes the weights by Eq. (9) with rate
+    ``rate_param`` and momentum ``momentum_param``; the first weights are
+    uniform in +-``init_param``."""
+
+    kind: Literal["backpropagation"] = "backpropagation"
+    inputs_param: str
+    hidden_param: str
+    rate_param: str
+    momentum_param: str
+    init_param: str
+
+
 class HerdingClusterRule(_Frozen):
     """Agents that join information clusters by random links and trade as a
     whole cluster, after which the cluster breaks up (engine E1; no given
@@ -4452,7 +4666,19 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | StopLossCascadeRule
            | BubbleRidingRule
            | TileAssemblyRule
-           | SelfishMiningRule)
+           | SelfishMiningRule
+           | HubsAuthoritiesRule
+           | PowerControlRule
+           | SecondOrderConsensusRule
+           | ValueIterationRule
+           | QuantumStochasticWalkRule
+           | LinearNoisyNetworkRule
+           | TrustDistrustRule
+           | MarketScoringRule
+           | PropagatorRule
+           | GeomorphologicIUHRule
+           | MomentumDiffusionRule
+           | BackpropagationRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 

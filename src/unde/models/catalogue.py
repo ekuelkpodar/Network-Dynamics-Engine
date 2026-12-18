@@ -4722,3 +4722,55 @@ SPECS = (*SPECS, *TILE_SPECS)
 from .catalogue_selfish import SELFISH_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *SELFISH_SPECS)
+
+from .catalogue_hits import HITS_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *HITS_SPECS)
+
+from .catalogue_power_control import POWER_CONTROL_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *POWER_CONTROL_SPECS)
+
+from .catalogue_second_order import SECOND_ORDER_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *SECOND_ORDER_SPECS)
+
+from .catalogue_value_iteration import VALUE_ITERATION_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *VALUE_ITERATION_SPECS)
+
+from .catalogue_qsw import QSW_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *QSW_SPECS)
+
+from .catalogue_ou_network import OU_NETWORK_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *OU_NETWORK_SPECS)
+
+from .catalogue_trust_distrust import TRUST_DISTRUST_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *TRUST_DISTRUST_SPECS)
+
+from .catalogue_market_scoring import MARKET_SCORING_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *MARKET_SCORING_SPECS)
+
+from .catalogue_propagator import PROPAGATOR_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *PROPAGATOR_SPECS)
+
+from .catalogue_giuh import GIUH_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *GIUH_SPECS)
+
+from .catalogue_momentum import MOMENTUM_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *MOMENTUM_SPECS)
+
+from .catalogue_backprop import BACKPROP_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *BACKPROP_SPECS)
+
+from .catalogue_b05 import BLOCKED_B05  # noqa: E402
+
+BLOCKED.update(BLOCKED_B05)
