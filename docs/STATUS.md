@@ -6,10 +6,10 @@ A model counts as implemented-and-verified only if every verification test liste
 
 | State | Models |
 |---|---|
-| implemented-and-verified | 278 |
+| implemented-and-verified | 279 |
 | implemented-unverified | 0 |
-| blocked | 148 |
-| not started | 153 |
+| blocked | 149 |
+| not started | 151 |
 | total | 579 |
 
 ## Implemented or blocked
@@ -393,9 +393,11 @@ A model counts as implemented-and-verified only if every verification test liste
 | PM-454 | Byzantine reliable broadcast | E2 | blocked |  | Byzantine reliable broadcast: the registry's source (Bracha, 'Asynchronous Byzantine agreement protocols', Information and Computation (1987), doi 10.1016/0890-5401(87)90054-X) could not be read. OpenAlex marks it open at ScienceDirect, but the request answered with a browser-check page, not the paper. Other texts by the same or other authors are different texts and were not used. Nothing was implemented; see REGISTRY_ISSUES 29.A. |
 | PM-455 | Truth maintenance | E2 | blocked |  | Truth maintenance: the registry's source (Doyle, 'A truth maintenance system', Artificial Intelligence (1979), doi 10.1016/0004-3702(79)90008-0) could not be read. The DOI gave no text of the paper to a request without sign-in and OpenAlex lists no open copy. The MIT DSpace copy of the AI memo asked for human verification and the DTIC copy was down for maintenance. Other texts by the same or other authors are different texts and were not used. Nothing was implemented; see REGISTRY_ISSUES 29.A. |
 | PM-456 | Broadcast storm | E1 | implemented-and-verified | `test_expected_additional_coverage` (passed)<br>`test_contention_grows_with_the_number_of_receivers` (passed)<br>`test_flooding_and_probabilistic_scheme` (passed)<br>`test_counter_scheme_saves_more_in_dense_maps` (passed)<br>`test_location_scheme_keeps_reachability_with_savings` (passed) | 5 verification test(s) passed. |
+| PM-457 | On-off source aggregation | E5 | implemented-and-verified | `test_period_laws` (passed)<br>`test_stationary_from_the_start` (passed)<br>`test_block_variance_matches_the_covariance` (passed)<br>`test_theorem_1_scaling` (passed)<br>`test_hurst_from_alpha` (passed)<br>`test_finite_variance_periods_give_white_noise` (passed)<br>`test_alternating_periods_same_hurst` (passed) | 7 verification test(s) passed. |
 | PM-458 | Nucleosome modification spreading | E1 | blocked |  | Nucleosome modification spreading: the registry's source (Dodd, Micheelsen, Sneppen, Thon, 'Theoretical Analysis of Epigenetic Cell Memory by Nucleosome Modification', Cell (2007), doi 10.1016/j.cell.2007.02.053) could not be read. OpenAlex marks it open at the publisher, but the request answered with a browser-check page, not the paper. Later texts that restate the model are different texts and were not used. Nothing was implemented; see REGISTRY_ISSUES 27.A. |
 | PM-460 | Food-chain bioaccumulation | E3 | blocked |  | Food-chain bioaccumulation: the registry's source (Thomann, 'Bioaccumulation model of organic chemical distribution in aquatic food chains', Environ. Sci. Technol. (1989), doi 10.1021/es00064a008) could not be read. The DOI gave no text of the paper to a request without sign-in and OpenAlex lists no open copy. Other texts by the same or other authors are different texts and were not used. Nothing was implemented; see REGISTRY_ISSUES 30.A. |
 | PM-466 | Signed-digraph fault propagation | E2 | blocked |  | Signed-digraph fault propagation: the registry's source (Iri, Aoki, O'Shima, Matsuyama, 'An algorithm for diagnosis of system failures in the chemical process', Computers & Chemical Engineering (1979), doi 10.1016/0098-1354(79)80079-4) could not be read. The DOI gave no text of the paper to a request without sign-in and OpenAlex lists no open copy. No other copy was found. Other texts by the same or other authors are different texts and were not used. Nothing was implemented; see REGISTRY_ISSUES 29.A. |
+| PM-467 | Common-shock failure model | E5 | blocked |  | Common-shock failure model: the registry's source (Marshall, Olkin, 'A multivariate exponential distribution', Journal of the American Statistical Association (1967), doi 10.1080/01621459.1967.10482885) could not be read. The DOI gave no text of the paper to a request without sign-in and OpenAlex lists no open copy. A search lists a DTIC report that may be an earlier version, but the request answered 403, so its text was never seen. Other texts by the same or other authors are different texts and were not used. Nothing was implemented; see REGISTRY_ISSUES 31.A. |
 | PM-468 | Linear compartmental system | E3 | blocked |  | Linear compartmental system: the registry's source (Jacquez, Simon, 'Qualitative theory of compartmental systems', SIAM Review (1993), doi 10.1137/1035003) could not be read. The DOI gave no text of the paper to a request without sign-in and OpenAlex lists no open copy. Other texts by the same or other authors are different texts and were not used. Nothing was implemented; see REGISTRY_ISSUES 30.A. |
 | PM-470 | Three-phase traffic model | E1 | blocked |  | Three-phase traffic model: the registry's source (Kerner, Klenov, 'A microscopic model for phase transitions in traffic flow', J. Phys. A (2002), doi 10.1088/0305-4470/35/3/102) could not be read. The DOI gave no text of the paper to a request without sign-in. OpenAlex lists no open copy. Later texts that restate the model are different texts and were not used. Nothing was implemented; see REGISTRY_ISSUES 27.A. |
 | PM-473 | Backgammon model | E1 | implemented-and-verified | `test_equilibrium_energy_matches_the_exact_statics` (passed)<br>`test_time_to_the_ground_state_grows_exponentially` (passed)<br>`test_energy_decay_at_zero_temperature_follows_eq_10` (passed)<br>`test_low_temperature_relaxation_is_slow` (passed) | 4 verification test(s) passed. |
@@ -450,7 +452,7 @@ No model is left without a reason. A model is only built from a source that was 
 | Source access | Models |
 |---|---|
 | open copy listed, not yet read | 72 |
-| no open copy listed | 81 |
+| no open copy listed | 79 |
 | no DOI or not found | 0 |
 
 | ID | Model | Engine | Priority | Why not started |
@@ -570,8 +572,6 @@ No model is left without a reason. A model is only built from a source that was 
 | PM-333 | Iterated learning | E12 | 44 | No open copy of the source is listed: unless one is found, building it needs the paper from the owner or an approved substitute. |
 | PM-335 | Combinatorial technology evolution | E12 | 44 | No open copy of the source is listed: unless one is found, building it needs the paper from the owner or an approved substitute. |
 | PM-376 | Networked exploration and exploitation | E12 | 44 | No open copy of the source is listed: unless one is found, building it needs the paper from the owner or an approved substitute. |
-| PM-457 | On-off source aggregation | E5 | 43 | No open copy of the source is listed: unless one is found, building it needs the paper from the owner or an approved substitute. |
-| PM-467 | Common-shock failure model | E5 | 43 | No open copy of the source is listed: unless one is found, building it needs the paper from the owner or an approved substitute. |
 | PM-342 | Coulomb stress transfer | E7 | 42 | No open copy of the source is listed: unless one is found, building it needs the paper from the owner or an approved substitute. |
 | PM-568 | Colliding cascades model | E7 | 42 | No open copy of the source is listed: unless one is found, building it needs the paper from the owner or an approved substitute. |
 | PM-425 | Risk-sharing network | E8 | 41 | An open copy is listed online (a copy); it has not been read yet. |
@@ -1069,7 +1069,7 @@ No model is left without a reason. A model is only built from a source that was 
 | PM-454 | Byzantine reliable broadcast | Z Distributed algorithms and multi-agent protocols | E2 | blocked |
 | PM-455 | Truth maintenance | Z Distributed algorithms and multi-agent protocols | E2 | blocked |
 | PM-456 | Broadcast storm | T Routing and congestion | E1 | implemented-and-verified |
-| PM-457 | On-off source aggregation | T Routing and congestion | E5 | not started |
+| PM-457 | On-off source aggregation | T Routing and congestion | E5 | implemented-and-verified |
 | PM-458 | Nucleosome modification spreading | L Biological and neural signalling | E1 | blocked |
 | PM-459 | Planar cell polarity propagation | L Biological and neural signalling | E4 | not started |
 | PM-460 | Food-chain bioaccumulation | V Ecological networks | E3 | blocked |
@@ -1079,7 +1079,7 @@ No model is left without a reason. A model is only built from a source that was 
 | PM-464 | Coverage control (Voronoi) | K Swarm and collective motion | E4 | not started |
 | PM-465 | Communicating walkers | K Swarm and collective motion | E12 | not started |
 | PM-466 | Signed-digraph fault propagation | N Cascading failure | E2 | blocked |
-| PM-467 | Common-shock failure model | N Cascading failure | E5 | not started |
+| PM-467 | Common-shock failure model | N Cascading failure | E5 | blocked |
 | PM-468 | Linear compartmental system | E Diffusion | E3 | blocked |
 | PM-469 | Continuum percolation | M Percolation | E10 | not started |
 | PM-470 | Three-phase traffic model | S Vehicular traffic | E1 | blocked |
