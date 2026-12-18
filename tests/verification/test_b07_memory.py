@@ -34,8 +34,8 @@ def test_eqs_4_to_6_solve_eqs_2_and_3() -> None:
     """u(0) = N, v(0) = 0: Eqs. 4-5 solve Eqs. 2-3 and S = u + v is Eq. 6 (and Eq. 16)."""
     t = np.linspace(0, 80, 81)
     for p, q, r in FIG2B:
-        sol = solve_ivp(lambda _t, y, p=p, q=q, r=r: [-(p + r) * y[0], -q * y[1] + r * y[0]], (0, 80), [2.0, 0.0],
-                        t_eval=t, rtol=1e-11, atol=1e-14)
+        a = np.array([[-(p + r), 0.0], [r, -q]])
+        sol = solve_ivp(lambda _t, y, a=a: a @ y, (0, 80), [2.0, 0.0], t_eval=t, rtol=1e-11, atol=1e-14)
         np.testing.assert_allclose(sol.y[0], memory_communicative(t, p, q, r, 2.0), rtol=1e-7, atol=1e-13)
         np.testing.assert_allclose(sol.y[1], memory_cultural(t, p, q, r, 2.0), rtol=1e-7, atol=1e-13)
         s16 = 2.0 * (np.exp(-(p + r) * t) + r / (p + r - q) * (np.exp(-q * t) - np.exp(-(p + r) * t)))
