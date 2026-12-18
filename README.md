@@ -50,9 +50,9 @@ from the paper.
 
 | State | Models |
 |---|---|
-| Implemented and verified | 240 |
-| Blocked: the source could not be read, or disagrees with the registry | 117 |
-| Not started: added to the registry on 2026-12-17, to be built in batches | 222 |
+| Implemented and verified | 257 |
+| Blocked: the source could not be read, or disagrees with the registry | 118 |
+| Not started: added to the registry on 2026-12-17, to be built in batches | 204 |
 
 A blocked model has no code at all. Nothing is filled in by guesswork;
 `docs/STATUS.md` gives the state of every model and the reason, and
@@ -60,7 +60,7 @@ A blocked model has no code at all. Nothing is filled in by guesswork;
 
 | Engine | Kind of dynamics | Verified | Examples |
 |---|---|---|---|
-| E1 | Discrete states on nodes | 73 | SI, SIS, SIR, SEIR, majority rule, q-voter, Hopfield network |
+| E1 | Discrete states on nodes | 90 | SI, SIS, SIR, SEIR, majority rule, q-voter, Hopfield network, leader election, snapshots |
 | E2 | Cascades and activation | 15 | Independent Cascade, Linear Threshold, Watts cascade, Gai–Kapadia |
 | E3 | Linear operators, walks and consensus | 21 | random walk, Friedkin–Johnsen, quantum walk, gossip averaging |
 | E4 | ODEs and mean-field | 48 | Bass diffusion, Kuramoto, swing equation, Hodgkin–Huxley, replicator dynamics |

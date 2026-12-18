@@ -16374,3 +16374,356 @@ these fifteen models; each reason is in `unde.models.catalogue_b02`.
   every b where it survives from 90% cover. Also, well above the switch
   (b above about 0.6 for m = 0.1) a spanning patch forms and the other
   patches fall off faster than a power law, which Fig. 3 does not show.
+
+## 28. Batch B03: engine E1 models PM-371 to PM-557
+
+Batch B03 holds the eighteen new engine E1 rows of the third build wave,
+mostly distributed algorithms and protocols. ACM's PDF links refuse plain
+requests, so several sources were read from copies of the published text
+kept by the authors or for university courses; each spec names the copy.
+
+### 28.A Sources that could not be read
+
+- PM-428 Selfish mining (Eyal and Sirer, Communications of the ACM 61(7),
+  2018, doi 10.1145/3212998): the ACM PDF answered 403 without sign-in
+  and no copy of the CACM text was found. The authors' arXiv paper
+  1311.0243 is the earlier Financial Cryptography 2014 text, a different
+  publication, so it was not used. The model is recorded as blocked in
+  `catalogue_b03.py`; it can be built from the FC 2014 text if the
+  registry owner allows that substitute.
+
+### 28.B.1 PM-371 Self-stabilizing token ring
+
+- Read from a scan of the published two pages (Comm. ACM 17, 643-644);
+  the rules were checked on the page image, as the text layer garbles
+  '+' and '!='.
+- The source leaves the daemon's choice open; the engine picks a present
+  privilege at random, and `token_ring_worst_case` checks every choice
+  exhaustively on small rings. N and K have no values in the source:
+  defaults N = 9, K = 10 are chosen. Starting states are random.
+- Reproduced: all three solutions stabilize from every state for every
+  daemon choice (exhaustive, up to 7 machines); K = N is enough for the
+  K-state solution (Note 1) while K = N - 1 can fail; in the legitimate
+  regime exactly one privilege stays and travels round the whole ring.
+
+### 28.B.2 PM-372 Diffusing computation
+
+- Read from EWD 687a, the manuscript the publisher licenses the Dijkstra
+  Archive to reproduce as the Inf. Process. Lett. article (scan read page
+  by page).
+- The source deliberately leaves the computation proper open. Chosen
+  here: the environment sends one message to each successor; each message
+  received gives its receiver Poisson(mu) messages to send to random
+  successors, with a cap on the total so the computation is finite.
+  Delivery is immediate and actions are picked at random. An undirected
+  link is an edge each way; edges into the environment are dropped.
+- Reproduced on random, small-world and directed random graphs: Theorem 1
+  (after termination the environment returns to neutral and C = D at every
+  node), Theorem 2 and invariant P4 with cornets (never neutral while the
+  computation runs; the oldest-predecessor links always form a tree), and
+  the need for cornets: with plain bags the environment turns neutral
+  early in most runs, and the ultimate state can keep cycles with C = D = 1.
+
+### 28.B.3 PM-391 Degree-seeking search
+
+- Read from arXiv cs/0103016v1, the preprint of the Phys. Rev. E article
+  (all pages).
+- Chosen where the source is silent: when every neighbour has already been
+  visited, the degree-seeking walk takes the random walk's move (random
+  neighbour, not the one it just left); ties in degree are broken at
+  random. A node is found when it is first scanned; the search time is the
+  step of that scan, averaged over all nodes but the start.
+- Test networks are built as in the source: p_k ~ k^-2.1 for 1 <= k <= m
+  with m ~ N^(1/tau), wired at random (simple graph), giant component.
+- Reproduced: Eq. 4 and Eq. 8 (mean degree, and second neighbours within
+  15%, overlaps under 10%); the degree strategy finds half the network in
+  about 8 to 18 steps for N = 500 to 16,000 (the source: about 10 on
+  N = 10,000); scaling of the average search time N^0.64 (degree) and
+  N^0.77 (random), source 0.70 and 0.79; time to find half the network
+  N^0.27 and N^0.43, source 0.24 and 0.37; the white-then-gray-and-black
+  pattern of Fig. 7.
+- Gap: the source reports full cover about 13 times faster with the degree
+  strategy on N = 1000 (Figs. 7 and 8); here it is about 2 to 3 times
+  faster (other fallbacks tried, such as least-visited neighbour, give
+  about 3). The source does not say how its walk behaves once all
+  neighbours are visited, which is where the difference comes from. The
+  average search time at N = 10,000 is about 400 steps, against 217 in
+  the source.
+
+### 28.B.4 PM-405 Deferred acceptance
+
+- Read from a JSTOR download of the published pages (Amer. Math. Monthly
+  69, 9-15), all pages.
+- Chosen: random preferences are complete, independent uniform orders and
+  every college has the same quota (the source allows incomplete lists and
+  different quotas). Example 2 of the source is left out because its
+  ranking matrix is not legible in the read copy. With colleges proposing,
+  each college bids for as many next choices as it has places left.
+- Reproduced exactly: Example 1 (three stable marriages; men-optimal and
+  women-optimal results as printed), the ten-iteration example (10 stages,
+  equal to the n^2 - 2n + 2 bound), stability with quotas and unequal
+  numbers from both sides, and Theorem 2 (proposers get their best stable
+  partner, the other side its worst) against brute-force enumeration.
+
+### 28.B.5 PM-427 Directed diffusion
+
+- Read from the authors' copy of the published paper (all pages).
+- A message-level model, not the source's ns-2 packet simulation: there is
+  no MAC layer, radio energy model or idle listening, and cost is one unit
+  per transmission and one per reception (the measure of Section III).
+  Chosen: fixed link delays uniform on [0.5, 1.5]; a sink reinforces the
+  neighbour whose copy arrived first along the least-delay path; negative
+  reinforcement by soft state only (paths not reinforced in the latest
+  exploratory round lapse); random placement of sources and sinks; failed
+  nodes drawn uniformly. Rates come from Section IV-A (two events a
+  second, exploratory events every 50 s, interests every 5 s, outages of
+  30 s), with one round standing for half a second.
+- The closed forms Eqs. 2-8 are not legible in the read copy; they are
+  evaluated by building the diagonal-first trees the text describes. Eq. 1
+  (flooding) is reproduced exactly by the engine on the grid; the Fig. 6
+  trends (omniscient multicast above diffusion, the gap growing with
+  sources and sinks, cost per node falling with N, values within the
+  plotted axis ranges) hold.
+- Reproduced in the engine: reinforced paths are the first-arrival paths;
+  with identical events diffusion's data cost is under 60% of omniscient
+  multicast's and far below flooding; with 10% and 20% of nodes failing,
+  exploratory rounds keep most events arriving, at under 20% extra delay.
+- Gaps: with the source's interest rate, interest floods dominate the
+  total cost in this cost model, so diffusion's total cost exceeds
+  omniscient multicast's on larger networks (the source's Fig. 7a, with
+  ns-2 energy, has diffusion below). With distinct events the data cost is
+  1.0 to 2.0 times that of omniscient multicast, because reinforced
+  gradients are not tied to a source.
+
+### 28.B.6 PM-429 Approximate majority
+
+- Read from the authors' manuscript of the journal article (all pages).
+- Well-mixed population tracked by counts. Byzantine agents always act as
+  y initiators (the source allows any behaviour). With Byzantine agents the
+  source relaxes convergence to reaching the x or y corner; the corner is
+  taken here as at least n - sqrt(n) ordinary agents sharing a value
+  (chosen), checked once per unit of parallel time.
+- Reproduced: Fig. 2, parallel time about 3.03 ln n from half x and half y
+  (measured 3.05 to 3.36 for n = 100 to 100,000) and 2.55 ln n from one x
+  and one y (2.40 to 2.65), the mean-field limit of the transition table,
+  Theorem 2 (a lead of 3 sqrt(n) ln n always wins), and Section 7 (ten
+  Byzantine agents do not stop an x majority; n/2 do).
+- The source's "log" in the Fig. 2 fits is read as the natural logarithm;
+  the measurements match that reading.
+
+### 28.B.7 PM-456 Broadcast storm
+
+- Read from a copy of the MobiCom '99 proceedings pages (all pages).
+- Chosen: the MAC layer is reduced to carrier sense (a host does not start
+  while a neighbour transmits, and backs off again afterwards) with no
+  collisions; hosts are placed afresh for every broadcast instead of
+  moving; the random wait is up to 0.3 transmission times (about a 31-slot
+  802.11 window against a 280-byte packet at 1 Mbit/s). The cluster-based
+  scheme is not included: the source does not specify its cluster
+  formation.
+- Reproduced: EAC(1) = 0.41, EAC(2) about 0.19-0.20, EAC(k) under 5% for
+  k > 4, D = 147 m for EAC(2) = 0.187, contention of two receivers about
+  59% and over 0.8 for six or more (Figs. 2-4); about 2.4 neighbours per
+  host in the 11 x 11 map; SRB of about 1 - P; counter scheme with C = 3
+  reaching nearly everyone with large savings in dense maps, smaller in
+  sparse ones; the distance scheme saving less than the counter scheme;
+  the location scheme keeping reachability high.
+- Gaps: without collisions the savings differ in size from the source's
+  802.11 runs: C = 3 saves 59% to 97% in maps up to 5 x 5 (source 27% to
+  67%) and 15% to 37% in sparse maps (source 8% to 20%), and reachability
+  of the counter scheme in sparse maps is 0.90 to 0.96 rather than at
+  flooding's level.
+
+### 28.B.8 PM-492 Gossip-based peer sampling
+
+- Read from the authors' version of the TOCS article (all pages).
+- Chosen: cycles are simulated with every live node initiating once in a
+  random order and exchanges taking effect at once; a node never keeps
+  its own descriptor; peer selection skips entries of failed nodes (the
+  source's selectPeer returns a live node); default H = 1, S = 14.
+- The tests use N = 2000 (the source: 10^4) with c = 30. Reproduced:
+  convergence of pushpull from random, lattice and growing starts to the
+  same indegree spread, clustering and path length; the push protocols'
+  poor bootstrapping (huge contact-node indegree; (rand, healer, push)
+  always partitioned, Table II); the ordering of Figs. 4 and 9 (blind
+  most uneven, swapper below the random graph's indegree spread and at
+  its clustering, healer strongly clustered); no partition after removing
+  60% of the nodes; dead links after 50% failure gone in about 5 cycles
+  with H = 15 and persisting with H = 0 (Fig. 11).
+- Gap: of the other push protocols in Table II, the source partitions some
+  runs (for example 97% of (tail, swapper, push)); at N = 2000 none of
+  three runs partitioned here.
+
+### 28.B.9 PM-493 Resilient consensus
+
+- Read from the authors' copy of the JSAC article (all pages).
+- Chosen: malicious nodes either ramp their value up by a fixed amount per
+  step or stay constant (the source allows any behaviour); initial values
+  uniform on [0, 1]; the plain-average weights of Section VI. The source's
+  14-node example network (Fig. 6) is not legible in the read copy, so the
+  tests use networks built by its Theorem 5 construction (complete start,
+  preferential attachment with r + s - 1 links), checked to be
+  (r, s)-robust by enumeration on small instances.
+- Reproduced: Proposition 1 (5-connected two-clique graph on which W-MSR
+  with F = 2 never mixes); Theorem 1 sufficiency with F = 1 and 2 (ramping,
+  constant and random-placed adversaries), with the linear protocol dragged
+  out of range as in Fig. 7; necessity on a non-robust graph; Proposition 2
+  (2F-robust but blocked by an F-local set); the time-varying case of
+  Fig. 8(b) (consensus, only slower).
+- The f-fraction local model and Byzantine (two-faced) adversaries are not
+  included.
+
+### 28.B.10 PM-496 Colour refinement (Weisfeiler-Leman)
+
+- Read from the copy of the Combinatorica article on N. Immerman's home page
+  (all pages). The catalogue links the registry DOI.
+- Built: the 1-dim method (colour refinement) and the 2-dim method of
+  Section 5, on a vertex-coloured network; two graphs are compared by
+  refining their disjoint union. Dimension 2 keeps a colour for every
+  ordered pair and is limited to 400 vertices. Higher dimensions are not
+  included. The source's graphs X_k, X(T) and X~(T) are built by
+  `unde.analytic_cfi`.
+- Reproduced: two triangles against a hexagon (1-dim fails, 2-dim
+  succeeds); Lemma 6.1 (2^(k-1) colour-preserving automorphisms of X_k,
+  k = 2..5); Lemma 6.2 on K4 (even twists give X, odd give X~, the two are
+  not isomorphic); Theorem 6.4 with Theorem 5.2: K5 (smallest separator 3)
+  gives a pair that 1-dim W-L cannot tell apart, the Petersen graph
+  (smallest separator 4) gives one that 2-dim W-L cannot; 1-dim W-L
+  identifies every vertex in 20 of 20 G(50, 1/2) samples (the cited
+  Babai-Erdős-Selkow result); stabilisation within n rounds to an
+  equitable colouring.
+- Not asserted: the source gives no upper bound in Section 6, so the tests do
+  not claim that 2-dim W-L separates X(K4) from X~(K4) (here it does not).
+
+### 28.B.11 PM-527 Spanning tree protocol for bridged LANs
+
+- Read from a scan of the SIGCOMM '85 article (all pages; two-column OCR,
+  read paragraph by paragraph). The catalogue links the registry DOI.
+- Chosen: time in ticks of one LAN crossing; HELLO TIME 2 and MAX-AGE 20
+  ticks (the source gives no values, only MAX-AGE >= the propagation time);
+  PRE-BACKUP-DELAY = 2 MAX-AGE and PRE-FORWARDING-DELAY = 3 MAX-AGE (the
+  source's simplest settings). A network can be read as bridges joined by
+  two-bridge LANs (default) or as LAN and bridge nodes.
+- Reproduced: one Root (lowest ID), shortest hop distances, one Designated
+  Bridge per LAN (closest, lowest ID on ties), a tree over every LAN; no
+  transient loops without lost messages, through start-up and Root
+  failure; Root and distances computed in L/2 + 1 ticks on rings of L
+  bridges (proportional to the diameter); one HELLO per HELLO TIME per LAN
+  in steady state; after a Root failure the next ID is Root within
+  MAX-AGE + 2 x (diameter + 2) ticks; the same final tree with 20 % of
+  HELLOs lost.
+- Not included: simple bridges and the own-HELLO loop check, one-way links,
+  priorities and link costs (Extensions), the station forwarding database.
+
+### 28.B.12 PM-528 Chang-Roberts ring election
+
+- Read from a scan of the CACM article (all three pages). The catalogue
+  links the registry DOI.
+- Chosen: messages move in lockstep, one link per step; a message pass is
+  one send; n = 100 with every process starting.
+- Reproduced: one and only one process, the highest, is elected (any set
+  of initiators, start-up rule); 2n - 1 passes for increasing order and
+  n (n + 1) / 2 for decreasing; mean passes n H_n on random rings (within
+  3 %); the pass distribution P(i, k); election after n steps when all
+  start and 2n - 1 for one initiator just past the highest; LeLann's
+  method needs n^2 passes; the suppression variant needs n passes when only
+  the highest starts; voluntary start-up elects the highest participant.
+- Not included: node failure (concluding comments).
+
+### 28.B.13 PM-530 Lamport clocks
+
+- Read from the copy of the CACM article on the author's web site (all
+  pages). The catalogue links the registry DOI.
+- Chosen: event rates, message delays and hold times (the source gives
+  none); physical clocks drift at constant rates within kappa = 0.001 and
+  start up to one time unit apart; a message every tau = 1 over every arc
+  with mu = xi = 0.01. Mutual exclusion treats all processes as fully
+  connected, with FIFO channels as the source assumes, and always sends
+  acknowledgments.
+- Reproduced: C1, C2 and the Clock Condition on random directed networks
+  (checked against vector times of the logged events), and that the
+  converse fails; the (C, process) order is total and extends happened
+  before; conditions I-III of the mutual exclusion algorithm; the Theorem's
+  bound d (2 kappa tau + xi) after t0 + tau d on rings and preferential
+  attachment networks; free-running clocks drift apart; the inequality
+  epsilon / (1 - kappa) <= mu for anomaly-free behaviour.
+- Not included: the general state machine method and failures.
+
+### 28.B.14 PM-529 Chandy-Lamport distributed snapshot
+
+- Read from the copy of the TOCS article on L. Lamport's web site (all
+  pages). The catalogue links the registry DOI.
+- Chosen: the underlying computation is money transfer between processes
+  (in the spirit of the source's token and bank examples), with a send
+  limit per process so that it ends; exponential delays; one snapshot at a
+  time, started every T = 10 time units. Collecting the recorded pieces at
+  one process is not modelled.
+- Reproduced: recorded money equals the money in the system; no message is
+  received before its receiver records if it was sent after its sender
+  recorded; channel states hold exactly the messages sent before the
+  sender recorded and received after the receiver recorded (Section 3.1);
+  S* need not be a state the system passed through (Example 2.2);
+  termination when every process is reachable from an initiator, and a
+  snapshot that cannot reach a process never ends; stability detection of
+  'computation has terminated' without false or missed detections; with
+  non-FIFO channels (outside the source's model) money is lost or counted
+  twice.
+
+### 28.B.15 PM-531 Luby maximal independent set
+
+- Read from a copy of the SIAM article in a university course's readings
+  (all pages; scanned, some formulas illegible). The catalogue links the
+  registry DOI.
+- Built: Algorithms A, B, C and D (Sections 3.2, 3.3, 4.4); phases run one
+  after another, the P-RAM cost model is not simulated. Algorithm A uses
+  continuous random priorities (no ties) instead of numbers from
+  {1, ..., n^4}.
+- Reproduced: a maximal independent set for all four algorithms; mean
+  phases growing like log n (n = 100 to 10,000); a constant mean fraction
+  of edges deleted per phase (at least 1/18) for A, B and C; Lemma A's
+  bound on Pr[i in N(I')]; Lemmas 1 and 2 (pairwise independent coins over
+  q^2 points); Algorithm D deterministic, at least 1/18 of edges per Case 2
+  phase (Theorem 3), at most 16 Case 1 phases and at most
+  log(n^2)/log(18/17) + 16 phases.
+- Gap: the constants of Theorem 1 and Lemmas B and C are illegible in the
+  read copy and are not asserted.
+
+### 28.B.16 PM-555 Gafni-Bertsekas link reversal routing
+
+- Read from the copy of the IEEE Trans. Commun. article on D. P.
+  Bertsekas' web site (all pages; Figs. 1-2 not legible). The catalogue
+  links the registry DOI.
+- Chosen: the starting ADG comes from hop distances to the destination with
+  some links failed (the network kept connected), or from a random order;
+  synchronous iterations (all nodes without an outgoing link act) or one
+  random node per step. The messages that carry the numbers are not
+  modelled.
+- Reproduced: claims 1-3 (termination at a destination-oriented ADG,
+  acyclic throughout, links between initially routed nodes never
+  reversed); Proposition 1 (the final numbers do not depend on the order
+  of reversals) and Proposition 2 (initially routed nodes never act); the
+  list form and the numbered form of partial reversal give the same
+  result; at mean degree 8 single link failures trigger reversals far less
+  often, and involve fewer nodes, than at mean degree 2.5 (Section III).
+- Not reproduced: the examples of Figs. 1-2 (not legible in the read copy).
+
+### 28.B.17 PM-557 Briegel-Dür-Cirac-Zoller quantum repeater
+
+- Read from the authors' arXiv preprint of the PRL article
+  (quant-ph/9803056v1, all pages); the catalogue links that copy.
+- Chosen: only the Bennett et al. purification scheme (Eq. 6) is
+  implemented, not the Deutsch et al. scheme or variant C; the number of
+  copies per level is M = prod 2/p_succ, with failed steps repeated. The
+  printed denominator of Eq. 6 is the success probability for perfect
+  CNOTs; a density-matrix check shows the success probability with noisy
+  CNOTs is p2^2 times it, which is what the engine uses. A sampled count
+  of pairs consumed is recorded when a level needs at most 100,000 pairs.
+- Reproduced: Eq. 5 for L = 2 and Eq. 6 against density matrices of the
+  swap and purification circuits with imperfect gates (p1, p2) and
+  measurements (eta); the purification interval (F_min, F_max) of Fig. 2
+  (1/2 and 1 for perfect operations); exponential decay of the fidelity
+  without purification; the nested protocol holding F >= F1 over 128
+  segments with R = N^(log_L M + 1) (Eq. 1) and a steady exponent; a
+  largest L beyond which purification is impossible.
+- Gap: Fig. 3(a) (an optimum working fidelity near 0.94 with M about 15)
+  is not reproduced; this model gives M about 19-24 at F1 = 0.96-0.97.

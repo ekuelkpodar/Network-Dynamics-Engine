@@ -4548,6 +4548,9 @@ BLOCKED.update(BLOCKED_AGENTS)
 from .catalogue_b02 import BLOCKED_B02  # noqa: E402
 
 BLOCKED.update(BLOCKED_B02)
+from .catalogue_b03 import BLOCKED_B03  # noqa: E402
+
+BLOCKED.update(BLOCKED_B03)
 from .catalogue_memorywalk import MEMORYWALK_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *MEMORYWALK_SPECS)
@@ -4611,3 +4614,71 @@ SPECS = (*SPECS, *DRAGON_KING_SPECS)
 from .catalogue_vegetation import VEGETATION_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *VEGETATION_SPECS)
+
+from .catalogue_tokenring import TOKEN_RING_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *TOKEN_RING_SPECS)
+
+from .catalogue_diffusing import DIFFUSING_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *DIFFUSING_SPECS)
+
+from .catalogue_searchwalk import SEARCH_WALK_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *SEARCH_WALK_SPECS)
+
+from .catalogue_matching import MATCHING_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *MATCHING_SPECS)
+
+from .catalogue_directed_diffusion import DIRECTED_DIFFUSION_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *DIRECTED_DIFFUSION_SPECS)
+
+from .catalogue_majority import MAJORITY_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *MAJORITY_SPECS)
+
+from .catalogue_broadcast import BROADCAST_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *BROADCAST_SPECS)
+
+from .catalogue_peer_sampling import PEER_SAMPLING_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *PEER_SAMPLING_SPECS)
+
+from .catalogue_resilient import RESILIENT_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *RESILIENT_SPECS)
+
+from .catalogue_colour_refinement import COLOUR_REFINEMENT_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *COLOUR_REFINEMENT_SPECS)
+
+from .catalogue_spanning_tree import SPANNING_TREE_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *SPANNING_TREE_SPECS)
+
+from .catalogue_chang_roberts import CHANG_ROBERTS_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *CHANG_ROBERTS_SPECS)
+
+from .catalogue_lamport import LAMPORT_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *LAMPORT_SPECS)
+
+from .catalogue_snapshot import SNAPSHOT_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *SNAPSHOT_SPECS)
+
+from .catalogue_luby import LUBY_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *LUBY_SPECS)
+
+from .catalogue_link_reversal import LINK_REVERSAL_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *LINK_REVERSAL_SPECS)
+
+from .catalogue_quantum_repeater import QUANTUM_REPEATER_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *QUANTUM_REPEATER_SPECS)

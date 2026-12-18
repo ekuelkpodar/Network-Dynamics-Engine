@@ -344,6 +344,74 @@ from .e1_vegetation import VegetationEngine  # noqa: E402
 RULE_ENGINES[("E1", "vegetation-facilitation")] = VegetationEngine()
 
 
+from .e1_tokenring import TokenRingEngine  # noqa: E402
+
+RULE_ENGINES[("E1", "token-ring")] = TokenRingEngine()
+
+from .e1_diffusing import DiffusingComputationEngine  # noqa: E402
+
+RULE_ENGINES[("E1", "diffusing-computation")] = DiffusingComputationEngine()
+
+from .e1_searchwalk import SearchWalkEngine  # noqa: E402
+
+RULE_ENGINES[("E1", "search-walk")] = SearchWalkEngine()
+
+from .e1_matching import DeferredAcceptanceEngine  # noqa: E402
+
+RULE_ENGINES[("E1", "deferred-acceptance")] = DeferredAcceptanceEngine()
+
+from .e1_directed_diffusion import DirectedDiffusionEngine  # noqa: E402
+
+RULE_ENGINES[("E1", "directed-diffusion")] = DirectedDiffusionEngine()
+
+from .e1_majority import ApproximateMajorityEngine  # noqa: E402
+
+RULE_ENGINES[("E1", "approximate-majority")] = ApproximateMajorityEngine()
+
+from .e1_broadcast import BroadcastStormEngine  # noqa: E402
+
+RULE_ENGINES[("E1", "broadcast-storm")] = BroadcastStormEngine()
+
+from .e1_peer_sampling import PeerSamplingEngine  # noqa: E402
+
+RULE_ENGINES[("E1", "peer-sampling")] = PeerSamplingEngine()
+
+from .e1_resilient import ResilientConsensusEngine  # noqa: E402
+
+RULE_ENGINES[("E1", "resilient-consensus")] = ResilientConsensusEngine()
+
+from .e1_colour_refinement import ColourRefinementEngine  # noqa: E402
+
+RULE_ENGINES[("E1", "colour-refinement")] = ColourRefinementEngine()
+
+from .e1_spanning_tree import SpanningTreeEngine  # noqa: E402
+
+RULE_ENGINES[("E1", "spanning-tree")] = SpanningTreeEngine()
+
+from .e1_chang_roberts import ChangRobertsEngine  # noqa: E402
+
+RULE_ENGINES[("E1", "chang-roberts")] = ChangRobertsEngine()
+
+from .e1_lamport import LamportClockEngine  # noqa: E402
+
+RULE_ENGINES[("E1", "lamport-clocks")] = LamportClockEngine()
+
+from .e1_snapshot import SnapshotEngine  # noqa: E402
+
+RULE_ENGINES[("E1", "snapshot")] = SnapshotEngine()
+
+from .e1_luby import LubyMISEngine  # noqa: E402
+
+RULE_ENGINES[("E1", "luby-mis")] = LubyMISEngine()
+
+from .e1_link_reversal import LinkReversalEngine  # noqa: E402
+
+RULE_ENGINES[("E1", "link-reversal")] = LinkReversalEngine()
+
+from .e1_quantum_repeater import QuantumRepeaterEngine  # noqa: E402
+
+RULE_ENGINES[("E1", "quantum-repeater")] = QuantumRepeaterEngine()
+
 def engine_for(code: str, rule: object) -> Engine:
     """The implementation of engine ``code`` that executes ``rule``."""
     return RULE_ENGINES.get((code, getattr(rule, "kind", "")), ENGINES[code])

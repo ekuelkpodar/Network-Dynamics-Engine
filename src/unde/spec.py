@@ -3868,6 +3868,314 @@ class VegetationFacilitationRule(_Frozen):
     degraded_param: str
 
 
+class TokenRingRule(_Frozen):
+    """Dijkstra's self-stabilizing token ring (1974; engine E1, no given
+    network).  Machines 0 to N on a ring hold K-state, three-state or
+    four-state values; at every move a central daemon picks one present
+    privilege at random and that machine moves."""
+
+    kind: Literal["token-ring"] = "token-ring"
+    machines_param: str
+    states_param: str
+    machine: Literal["k-state", "three-state", "four-state"] = "k-state"
+
+
+class DiffusingComputationRule(_Frozen):
+    """Dijkstra-Scholten termination detection for diffusing computations
+    (1980; engine E1, static network).  A random diffusing computation
+    spreads from the environment node; signals return along incoming edges
+    under the guard C > 1 or (C = 1 and D = 0); with ``cornet`` the oldest
+    predecessor is signalled last."""
+
+    kind: Literal["diffusing-computation"] = "diffusing-computation"
+    environment_param: str
+    offspring_param: str
+    cap_param: str
+    bookkeeping: Literal["cornet", "bag"] = "cornet"
+
+
+class SearchWalkRule(_Frozen):
+    """Search by a walk in a power-law network (Adamic, Lukose, Puniyani,
+    Huberman 2001; engine E1, static network).  One walker starts at a
+    node; at each step it scans its first (and second) neighbours and moves
+    on: at random without retracing its last step ('random'), or to its
+    highest-degree neighbour not yet visited ('degree').  A node counts as
+    found once it has been scanned."""
+
+    kind: Literal["search-walk"] = "search-walk"
+    start_param: str
+    strategy: Literal["degree", "random"] = "degree"
+    scan: Literal["second", "first"] = "second"
+
+
+class DeferredAcceptanceRule(_Frozen):
+    """Gale and Shapley's deferred-acceptance procedure (1962; engine E1,
+    no network).  Applicants and colleges rank each other; at every stage
+    each side's free proposers propose to their next choices and every
+    receiver keeps its best offers up to its quota, rejecting the rest.
+    ``preferences`` picks random complete rankings or one of the source's
+    worked examples."""
+
+    kind: Literal["deferred-acceptance"] = "deferred-acceptance"
+    applicants_param: str
+    colleges_param: str
+    quota_param: str
+    proposers: Literal["applicants", "colleges"] = "applicants"
+    preferences: Literal["random", "example-1", "ten-stage-example"] = "random"
+
+
+class DirectedDiffusionRule(_Frozen):
+    """Directed diffusion (Intanagonwiwat et al. 2003; engine E1, static
+    network).  Sinks flood interests, which set up gradients; sources send
+    exploratory events along all gradients; each sink reinforces the
+    neighbour that delivered a new event first, and so on back to a source;
+    later events follow the reinforced path, with duplicate suppression.
+    ``scheme`` swaps in the source's comparison schemes, omniscient
+    multicast and flooding."""
+
+    kind: Literal["directed-diffusion"] = "directed-diffusion"
+    sources_param: str
+    sinks_param: str
+    explore_param: str
+    interest_param: str
+    failure_param: str
+    outage_param: str
+    source_gap_param: str
+    sink_gap_param: str
+    scheme: Literal["diffusion", "omniscient", "flooding"] = "diffusion"
+    placement: Literal["random", "grid-edges"] = "random"
+    identical_events: bool = True
+
+
+class ApproximateMajorityRule(_Frozen):
+    """Angluin, Aspnes and Eisenstat's 3-state approximate majority
+    population protocol (2008; engine E1, well-mixed population).  At each
+    interaction a random initiator meets a random responder: x turns a
+    blank responder to x and a y responder to blank, and y likewise; the
+    initiator never changes.  ``byzantine_param`` agents always act as y."""
+
+    kind: Literal["approximate-majority"] = "approximate-majority"
+    agents_param: str
+    x_param: str
+    y_param: str
+    byzantine_param: str
+
+
+class BroadcastStormRule(_Frozen):
+    """Broadcasting in a mobile ad hoc network (Ni, Tseng, Chen, Sheu 1999;
+    engine E1, hosts placed at random in a square map).  A source
+    broadcasts and every host that hears the message for the first time
+    may rebroadcast it after a random wait; ``scheme`` decides who
+    rebroadcasts: everyone (flooding), with probability P, unless heard C
+    times (counter), unless a sender was nearer than D (distance), or
+    unless the additional coverage is below A (location)."""
+
+    kind: Literal["broadcast-storm"] = "broadcast-storm"
+    hosts_param: str
+    map_param: str
+    wait_param: str
+    probability_param: str
+    counter_param: str
+    distance_param: str
+    coverage_param: str
+    scheme: Literal["flooding", "probabilistic", "counter", "distance", "location"] = "counter"
+
+
+class PeerSamplingRule(_Frozen):
+    """Gossip-based peer sampling (Jelasity, Voulgaris, Guerraoui,
+    Kermarrec, van Steen 2007; engine E1, no fixed network: the overlay is
+    the nodes' partial views).  Each cycle every node picks a peer from its
+    view (``selection``), sends it its own fresh descriptor and c/2 - 1
+    others, receives the same back with ``pushpull``, and rebuilds its view
+    of size c, dropping the H oldest and the S sent entries first."""
+
+    kind: Literal["peer-sampling"] = "peer-sampling"
+    nodes_param: str
+    view_param: str
+    healer_param: str
+    swapper_param: str
+    failure_param: str
+    failure_cycle_param: str
+    selection: Literal["rand", "tail"] = "tail"
+    propagation: Literal["pushpull", "push"] = "pushpull"
+    start: Literal["random", "lattice", "growing"] = "random"
+
+
+class ResilientConsensusRule(_Frozen):
+    """Resilient asymptotic consensus with W-MSR (LeBlanc, Zhang,
+    Koutsoukos, Sundaram 2013; engine E1, static network).  Each normal
+    node discards up to F neighbour values above and F below its own and
+    averages the rest; malicious nodes follow ``attack``.  ``update='lcp'``
+    is the plain linear consensus protocol for comparison."""
+
+    kind: Literal["resilient-consensus"] = "resilient-consensus"
+    trim_param: str
+    adversaries_param: str
+    drift_param: str
+    drop_param: str
+    update: Literal["wmsr", "lcp"] = "wmsr"
+    attack: Literal["ramp", "constant"] = "ramp"
+    placement: Literal["top-degree", "random"] = "top-degree"
+
+
+class ColourRefinementRule(_Frozen):
+    """The Weisfeiler-Lehman method as stated by Cai, Fürer and Immerman
+    (1992; engine E1, static network).  ``dimension=1``: colour refinement,
+    a vertex's new colour is its old colour with the numbers of neighbours
+    of each colour.  ``dimension=2``: ordered pairs (u, v) are coloured and
+    refined by the colours of (u, g) and (g, v) over all vertices g.  With
+    ``split_param`` > 0 the network is read as two graphs (vertices below
+    and from that number) and the run reports whether they are told apart."""
+
+    kind: Literal["colour-refinement"] = "colour-refinement"
+    split_param: str
+    dimension: Literal[1, 2] = 1
+
+
+class SpanningTreeRule(_Frozen):
+    """Perlman's spanning tree algorithm for bridges in an extended LAN
+    (SIGCOMM 1985; engine E1, static network).  With ``lans_param`` L = 0
+    every node is a bridge and every link a two-bridge LAN; with L > 0
+    nodes below L are LANs and the rest bridges, every link joining a
+    bridge to a LAN.  Bridges elect the lowest ID as Root through HELLO
+    messages (one tick per LAN crossing, period ``hello_param``, lost with
+    probability ``loss_param``, discarded past age ``max_age_param``), pick
+    a Designated Bridge per LAN, and move links through the PRE-FORWARDING
+    and PRE-BACKUP states.  ``fail_param`` > 0 fails the Root at that tick."""
+
+    kind: Literal["spanning-tree"] = "spanning-tree"
+    lans_param: str
+    hello_param: str
+    max_age_param: str
+    loss_param: str
+    fail_param: str
+    ids: Literal["index", "random"] = "index"
+
+
+class ChangRobertsRule(_Frozen):
+    """Chang and Roberts' election of the highest-numbered process on a
+    one-way ring (CACM 22(5), 1979; engine E1, no given network).
+    ``processes_param`` n processes numbered 1..n around the ring (``order``
+    random, increasing or decreasing clockwise); ``initiators_param`` of
+    them start an election.  A message travels one link per step; a process
+    passes a higher number, discards a lower one and is elected when its
+    own comes back.  ``variant`` 'lelann' passes every message all the way
+    round (LeLann's method); 'suppress' lets a process that has already
+    seen a higher number stay silent; 'voluntary' leaves out processes that
+    had not started when the first message reached them.  ``starters``:
+    random initiators, the ones just past the highest, or the highest and
+    the ones after it."""
+
+    kind: Literal["chang-roberts"] = "chang-roberts"
+    processes_param: str
+    initiators_param: str
+    order: Literal["random", "increasing", "decreasing"] = "random"
+    variant: Literal["standard", "lelann", "suppress", "voluntary"] = "standard"
+    starters: Literal["random", "after-highest", "highest"] = "random"
+
+
+class LamportClockRule(_Frozen):
+    """Lamport's clocks (CACM 21(7), 1978; engine E1, static network,
+    directed or not).  ``mode='logical'``: processes have internal, send
+    and receive events and keep logical clocks by rules IR1 and IR2.
+    ``mode='mutex'``: the mutual exclusion algorithm of rules 1-5 among all
+    processes (fully connected, FIFO channels).  ``mode='physical'``:
+    drifting physical clocks synchronised by rules IR1' and IR2', a message
+    every ``period_param`` over every arc."""
+
+    kind: Literal["lamport-clocks"] = "lamport-clocks"
+    rate_param: str
+    delay_param: str
+    jitter_param: str
+    period_param: str
+    drift_param: str
+    offset_param: str
+    hold_param: str
+    requests_param: str
+    mode: Literal["logical", "mutex", "physical"] = "physical"
+    synchronise: bool = True
+
+
+class SnapshotRule(_Frozen):
+    """Chandy and Lamport's distributed snapshot (ACM TOCS 3(1), 1985;
+    engine E1, static network, directed or not), superimposed on a money
+    transfer computation.  Processes hold ``money_param`` units each and,
+    at rate ``rate_param``, send a random part of their balance to a random
+    out-neighbour (at most ``sends_param`` times, 0 for no limit); messages
+    take exponential delays of mean ``delay_param`` on FIFO channels
+    (``fifo=False`` lets them overtake).  Every ``interval_param`` time
+    units ``initiators_param`` random processes start a snapshot by the
+    marker-sending and marker-receiving rules."""
+
+    kind: Literal["snapshot"] = "snapshot"
+    rate_param: str
+    delay_param: str
+    money_param: str
+    sends_param: str
+    interval_param: str
+    initiators_param: str
+    fifo: bool = True
+
+
+class LubyMISRule(_Frozen):
+    """Luby's parallel maximal independent set algorithms (SIAM J. Comput.
+    15(4), 1986; engine E1, static network).  Each phase selects an
+    independent set I' of the remaining graph, adds it to I and deletes I'
+    and its neighbours.  ``algorithm`` A: random priorities, a vertex joins
+    if it beats all neighbours; B: coins with chance 1/(2 d(i)), conflicts
+    resolved by degree; C: B with pairwise independent coins from q^2
+    sample points; D: C trying every sample point and keeping the best
+    (deterministic)."""
+
+    kind: Literal["luby-mis"] = "luby-mis"
+    algorithm: Literal["A", "B", "C", "D"] = "A"
+
+
+class LinkReversalRule(_Frozen):
+    """Gafni and Bertsekas' link reversal algorithms (IEEE Trans. Commun.
+    29(1), 1981; engine E1, static network).  Every node carries a number
+    (``method`` 'full': a pair (a_i, i); 'partial': a triple (a_i, b_i, i))
+    and links point from higher to lower number, so the network is always
+    acyclic; node ``destination_param`` counts as lowest.  A node other
+    than the destination with no outgoing link raises its number (full:
+    a_i = max of neighbours' a + 1; partial: a_i = min + 1, b_i adjusted),
+    which reverses links, until every node has a path to the destination.
+    ``start`` 'failure': numbers from hop distances to the destination,
+    then ``failures_param`` random links fail (the network stays
+    connected); 'random': random initial numbers.  ``order``
+    'synchronous': all such nodes act together; 'asynchronous': one random
+    node per step."""
+
+    kind: Literal["link-reversal"] = "link-reversal"
+    destination_param: str
+    failures_param: str
+    method: Literal["full", "partial"] = "full"
+    start: Literal["failure", "random"] = "failure"
+    order: Literal["synchronous", "asynchronous"] = "synchronous"
+
+
+class QuantumRepeaterRule(_Frozen):
+    """Briegel, Dür, Cirac and Zoller's quantum repeater with nested
+    purification (Phys. Rev. Lett. 81, 5932 (1998); engine E1, no given
+    network).  A chain of N = L^n elementary entangled pairs (Werner
+    states of fidelity ``fidelity_param``) is built level by level: at
+    each level ``segments_param`` L pairs are connected by entanglement
+    swapping (Eq. 5) and the result is purified by the recurrence method of
+    Bennett et al. with imperfect operations (Eq. 6) until its fidelity is
+    back to the elementary one.  Operations have reliabilities
+    ``p1_param`` and ``p2_param`` and measurements ``eta_param``.
+    ``purify=False`` connects all N pairs at once."""
+
+    kind: Literal["quantum-repeater"] = "quantum-repeater"
+    segments_param: str
+    levels_param: str
+    fidelity_param: str
+    p1_param: str
+    p2_param: str
+    eta_param: str
+    purify: bool = True
+
+
 class HerdingClusterRule(_Frozen):
     """Agents that join information clusters by random links and trade as a
     whole cluster, after which the cluster breaks up (engine E1; no given
@@ -3952,7 +4260,24 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | TriadicPercolationRule
            | SchumpeterRule
            | DragonKingRule
-           | VegetationFacilitationRule)
+           | VegetationFacilitationRule
+           | TokenRingRule
+           | DiffusingComputationRule
+           | SearchWalkRule
+           | DeferredAcceptanceRule
+           | DirectedDiffusionRule
+           | ApproximateMajorityRule
+           | BroadcastStormRule
+           | PeerSamplingRule
+           | ResilientConsensusRule
+           | ColourRefinementRule
+           | SpanningTreeRule
+           | ChangRobertsRule
+           | LamportClockRule
+           | SnapshotRule
+           | LubyMISRule
+           | LinkReversalRule
+           | QuantumRepeaterRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 
