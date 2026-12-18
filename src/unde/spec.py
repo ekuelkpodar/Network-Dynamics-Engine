@@ -4464,6 +4464,25 @@ class TrustDistrustRule(_Frozen):
     iteration: Literal["eig", "wlc"] = "eig"
 
 
+class MarketScoringRule(_Frozen):
+    """Hanson's market scoring rule (J. Prediction Markets 1 (2007); engine
+    E3, no network).  The events are the 2^``base_param`` combinations of
+    binary base variables; the patron's initial report is drawn from the
+    seed, and the true event from it.  Traders arrive one at a time
+    (``traders_param`` of them), each with a private signal that names the
+    true event with chance ``accuracy_param`` (otherwise a random event);
+    each updates the current report by its signal and reports the result,
+    and is paid s_i(new) - s_i(old) under the ``scoring`` rule with
+    liquidity ``liquidity_param`` b."""
+
+    kind: Literal["market-scoring-rule"] = "market-scoring-rule"
+    base_param: str
+    liquidity_param: str
+    traders_param: str
+    accuracy_param: str
+    scoring: Literal["log", "quadratic"] = "log"
+
+
 class HerdingClusterRule(_Frozen):
     """Agents that join information clusters by random links and trade as a
     whole cluster, after which the cluster breaks up (engine E1; no given
@@ -4581,7 +4600,8 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | ValueIterationRule
            | QuantumStochasticWalkRule
            | LinearNoisyNetworkRule
-           | TrustDistrustRule)
+           | TrustDistrustRule
+           | MarketScoringRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 

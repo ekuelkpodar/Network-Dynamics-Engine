@@ -11,6 +11,7 @@ from typing import Any
 from .spec import (
     HubsAuthoritiesRule,
     LinearNoisyNetworkRule,
+    MarketScoringRule,
     ModelSpec,
     PowerControlRule,
     QuantumStochasticWalkRule,
@@ -97,6 +98,15 @@ def how(spec: ModelSpec, rule: Any) -> list[str] | None:
             spread, final,
             "Hidden judgments are then predicted back by rounding the beliefs to trust or distrust.",
         ]
+    if isinstance(rule, MarketScoringRule):
+        b = _sym(spec, rule.liquidity_param)
+        pay = f"b log r with b = {b}" if rule.scoring == "log" else f"the quadratic rule with b = {b}"
+        return [
+            "A market maker holds a probability for every combination of some yes-or-no questions.",
+            "Traders arrive one at a time; each sees a private hint about the truth, updates the current "
+            "prices with it and reports the result.",
+            f"Each trader is paid the score of the new report minus that of the old one, scored by {pay}.",
+        ]
     return None
 
 
@@ -144,6 +154,12 @@ def watch(spec: ModelSpec, rule: Any) -> list[str] | None:
             "way of rounding.",
             "The node values give each person's net trust received and the wrong predictions of their own "
             "judgments.",
+        ]
+    if isinstance(rule, MarketScoringRule):
+        return [
+            "how the price of the true event climbs and the report's entropy falls as traders arrive, and "
+            "what the patron has paid.",
+            "The node values are the events: their first and last prices, and which one is true.",
         ]
     return None
 

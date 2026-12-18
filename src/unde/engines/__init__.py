@@ -476,6 +476,10 @@ from .e3_trust_distrust import TrustDistrustEngine  # noqa: E402
 
 RULE_ENGINES[("E3", "trust-distrust")] = TrustDistrustEngine()
 
+from .e3_market_scoring import MarketScoringEngine  # noqa: E402
+
+RULE_ENGINES[("E3", "market-scoring-rule")] = MarketScoringEngine()
+
 def engine_for(code: str, rule: object) -> Engine:
     """The implementation of engine ``code`` that executes ``rule``."""
     return RULE_ENGINES.get((code, getattr(rule, "kind", "")), ENGINES[code])

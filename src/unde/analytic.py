@@ -3053,6 +3053,7 @@ from .analytic_insects import *  # noqa: E402, F403  (results for PM-237 and PM-
 from .analytic_intensity import *  # noqa: E402, F403  (results for PM-143 and PM-145)
 from .analytic_lattices import *  # noqa: E402, F403  (results for PM-032)
 from .analytic_learning import *  # noqa: E402, F403  (results for PM-114, PM-272 and PM-303)
+from .analytic_lmsr import *  # noqa: E402, F403  (results for PM-347)
 from .analytic_majority import *  # noqa: E402, F403  (results for PM-429)
 from .analytic_markets import *  # noqa: E402, F403  (results for PM-136, PM-226 and PM-192)
 from .analytic_markets2 import *  # noqa: E402, F403  (results for PM-271, PM-317 and PM-200)
