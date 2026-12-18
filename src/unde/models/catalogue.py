@@ -4545,12 +4545,12 @@ BLOCKED.update(BLOCKED_PARTNERS)
 from .catalogue_agents import BLOCKED_AGENTS  # noqa: E402
 
 BLOCKED.update(BLOCKED_AGENTS)
+from .catalogue_b01 import BLOCKED_B01  # noqa: E402
+
+BLOCKED.update(BLOCKED_B01)
 from .catalogue_b02 import BLOCKED_B02  # noqa: E402
 
 BLOCKED.update(BLOCKED_B02)
-from .catalogue_b03 import BLOCKED_B03  # noqa: E402
-
-BLOCKED.update(BLOCKED_B03)
 
 from .catalogue_b04 import BLOCKED_B04  # noqa: E402
 
@@ -4718,3 +4718,7 @@ SPECS = (*SPECS, *BUBBLE_SPECS)
 from .catalogue_tiles import TILE_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *TILE_SPECS)
+
+from .catalogue_selfish import SELFISH_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *SELFISH_SPECS)

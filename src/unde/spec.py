@@ -4326,6 +4326,22 @@ class TileAssemblyRule(_Frozen):
     temperature: int | None = None
 
 
+class SelfishMiningRule(_Frozen):
+    """Eyal and Sirer's selfish mining (arXiv 1311.0243, Financial
+    Cryptography 2014; engine E1, no network).  Each step one block is
+    found: by the pool with probability ``power_param`` (alpha), otherwise
+    by the honest miners.  Under ``selfish`` the pool follows Algorithm 1
+    (Selfish-Mine), keeping its blocks private and publishing them to
+    override the public branch; when two branches of length one compete,
+    the share ``tie_param`` (gamma) of the honest miners mines on the
+    pool's.  Under ``honest`` the pool publishes every block at once."""
+
+    kind: Literal["selfish-mining"] = "selfish-mining"
+    power_param: str
+    tie_param: str
+    strategy: Literal["selfish", "honest"] = "selfish"
+
+
 class HerdingClusterRule(_Frozen):
     """Agents that join information clusters by random links and trade as a
     whole cluster, after which the cluster breaks up (engine E1; no given
@@ -4435,7 +4451,8 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | SequentialDefaultRule
            | StopLossCascadeRule
            | BubbleRidingRule
-           | TileAssemblyRule)
+           | TileAssemblyRule
+           | SelfishMiningRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 

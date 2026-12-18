@@ -24,6 +24,7 @@ from .spec import (
     QuantumRepeaterRule,
     ResilientConsensusRule,
     SearchWalkRule,
+    SelfishMiningRule,
     SnapshotRule,
     SpanningTreeRule,
     TokenRingRule,
@@ -332,6 +333,21 @@ def how(spec: ModelSpec, rule: Any) -> list[str] | None:
             f"After {n} levels one pair spans the whole channel; the number of elementary pairs used grows "
             "only polynomially with the distance.",
         ]
+    if isinstance(rule, SelfishMiningRule):
+        a, g = _sym(spec, rule.power_param), _sym(spec, rule.tie_param)
+        if rule.strategy == "honest":
+            return [
+                f"Each step one block is found, by a pool holding the share {a} of the mining power or by "
+                "the honest miners.",
+                "The pool publishes every block at once, so no block is wasted and the pool earns its share.",
+            ]
+        return [
+            f"Each step one block is found, by a pool holding the share {a} of the mining power or by the "
+            "honest miners.",
+            "The pool keeps its blocks secret and publishes them only to overtake the public chain, so honest "
+            "blocks go stale.",
+            f"When two branches of length one compete, the share {g} of honest miners builds on the pool's.",
+        ]
     return None
 
 
@@ -466,6 +482,12 @@ def watch(spec: ModelSpec, rule: Any) -> list[str] | None:
             "the fidelity after each connection, and how many purification steps bring it back.",
             "The scalars give the final fidelity and the log10 of the elementary pairs used; the events give "
             "the copies needed per level, with a sampled count.",
+        ]
+    if isinstance(rule, SelfishMiningRule):
+        return [
+            "the pool's share of the main chain against its share of the mining power, and the stale share.",
+            "The scalars give the pool's revenue next to the source's formula and the threshold above which "
+            "selfish mining pays; the events give the pool's lead after each block.",
         ]
     return None
 
