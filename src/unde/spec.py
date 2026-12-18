@@ -4632,6 +4632,35 @@ class AdaptiveContactRule(_Frozen):
     ex_ante: bool = False
 
 
+class ChemotaxisAggregationRule(_Frozen):
+    """Keller and Segel's slime-mould aggregation model (J. Theor. Biol. 26
+    (1970); engine E4, no network).  The simplified Eqs. 3.4-3.5 on a ring of
+    length ``length_param`` cut into ``cells_param`` cells: acrasin rho is
+    made by amoebae at f(rho) = ``f0_param`` + ``f1_param`` rho each, decays
+    at k(rho) = ``k_max_param`` / (1 + ``k_sat_param`` rho) and diffuses with
+    ``d_rho_param``; amoebae diffuse with ``d2_param`` and climb the relative
+    acrasin gradient with sensitivity ``delta_param`` (D1 = delta a / rho,
+    Eq. 2.3).  They start at the uniform state of mean density ``a0_param``
+    plus a perturbation of relative size ``eps_param``: random when
+    ``mode_param`` is 0, else the growing eigenmode with that many waves.
+    ``dt_param`` is the output step."""
+
+    kind: Literal["chemotaxis-aggregation"] = "chemotaxis-aggregation"
+    a0_param: str
+    delta_param: str
+    d2_param: str
+    d_rho_param: str
+    k_max_param: str
+    k_sat_param: str
+    f0_param: str
+    f1_param: str
+    length_param: str
+    cells_param: str
+    eps_param: str
+    mode_param: str
+    dt_param: str
+
+
 class HerdingClusterRule(_Frozen):
     """Agents that join information clusters by random links and trade as a
     whole cluster, after which the cluster breaks up (engine E1; no given
@@ -4758,7 +4787,8 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | OnOffAggregationRule
            | TargetCellViralRule
            | CollectiveMemoryRule
-           | AdaptiveContactRule)
+           | AdaptiveContactRule
+           | ChemotaxisAggregationRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 

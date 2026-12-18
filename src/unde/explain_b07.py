@@ -10,6 +10,7 @@ from typing import Any
 
 from .spec import (
     AdaptiveContactRule,
+    ChemotaxisAggregationRule,
     CollectiveMemoryRule,
     ModelSpec,
     TargetCellViralRule,
@@ -59,6 +60,17 @@ def how(spec: ModelSpec, rule: Any) -> list[str] | None:
             "Sick people also meet fewer people, because being ill makes contacts less valuable.",
             "The population then moves: some susceptibles are infected, and some infected recover.",
         ]
+    if isinstance(rule, ChemotaxisAggregationRule):
+        d = _sym(spec, rule.delta_param)
+        return [
+            "Amoebae on a ring release a chemical attractant (acrasin), which spreads out and is broken "
+            "down by an enzyme.",
+            "The amoebae wander at random but also crawl up the relative attractant gradient, with "
+            f"strength {d}.",
+            "Where amoebae gather they make more attractant, which pulls in more amoebae. When this pull "
+            "beats the random spreading and the attractant's own spreading, the even layer breaks up "
+            "into clumps.",
+        ]
     return None
 
 
@@ -81,5 +93,10 @@ def watch(spec: ModelSpec, rule: Any) -> list[str] | None:
         return [
             "the susceptible contacts dipping as the infected share rises and recovering as it falls; "
             "compared with the ex-ante variant, fewer people are ever infected and the peak is lower.",
+        ]
+    if isinstance(rule, ChemotaxisAggregationRule):
+        return [
+            "the peak amoeba density over the mean: it stays near 1 below the onset and rises steeply "
+            "once the uniform layer is unstable; the results give the growth rates from Eq. 4.11.",
         ]
     return None
