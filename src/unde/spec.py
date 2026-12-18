@@ -4608,6 +4608,30 @@ class CollectiveMemoryRule(_Frozen):
     discrete: bool = False
 
 
+class AdaptiveContactRule(_Frozen):
+    """Fenichel and co-authors' epidemic with adaptive contacts (PNAS 108
+    (2011); engine E4, no network).  Daily SIR in which susceptibles choose
+    their contacts to maximise expected discounted utility over a planning
+    horizon of ``horizon_param`` days (Eqs. 5-8): utility (b C - C^2)^gamma
+    with ``b_s_param`` for the healthy and ``b_i_param`` for the infected,
+    exponent ``gamma_param``, daily discount factor ``discount_param``,
+    infection parameter ``beta_param`` and recovery rate ``v_param``.  The
+    epidemic starts with a share ``i0_param`` infected.  With ``ex_ante``
+    set, everyone keeps the pre-epidemic contacts b_s/2 (the classic model
+    of Fig. 1)."""
+
+    kind: Literal["adaptive-contact"] = "adaptive-contact"
+    b_s_param: str
+    b_i_param: str
+    gamma_param: str
+    discount_param: str
+    beta_param: str
+    v_param: str
+    horizon_param: str
+    i0_param: str
+    ex_ante: bool = False
+
+
 class HerdingClusterRule(_Frozen):
     """Agents that join information clusters by random links and trade as a
     whole cluster, after which the cluster breaks up (engine E1; no given
@@ -4733,7 +4757,8 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | BackpropagationRule
            | OnOffAggregationRule
            | TargetCellViralRule
-           | CollectiveMemoryRule)
+           | CollectiveMemoryRule
+           | AdaptiveContactRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 

@@ -4790,3 +4790,7 @@ SPECS = (*SPECS, *VIRAL_SPECS)
 from .catalogue_memory import MEMORY_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *MEMORY_SPECS)
+
+from .catalogue_adaptive import ADAPTIVE_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *ADAPTIVE_SPECS)

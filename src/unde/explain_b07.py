@@ -9,6 +9,7 @@ from __future__ import annotations
 from typing import Any
 
 from .spec import (
+    AdaptiveContactRule,
     CollectiveMemoryRule,
     ModelSpec,
     TargetCellViralRule,
@@ -41,6 +42,23 @@ def how(spec: ModelSpec, rule: Any) -> list[str] | None:
             "The attention it receives is the sum of the two, so it falls fast at first and slowly later."
             + (" Time moves in whole steps." if rule.discrete else ""),
         ]
+    if isinstance(rule, AdaptiveContactRule):
+        tau = _sym(spec, rule.horizon_param)
+        if rule.ex_ante:
+            return [
+                "Everyone keeps meeting as many people as they did before the epidemic.",
+                "Each day susceptibles catch the disease in proportion to how many of their contacts are "
+                "with infected people, and the infected recover at a fixed daily rate.",
+            ]
+        return [
+            "Meeting people is valuable, so before the epidemic everyone makes the number of contacts "
+            "that suits them best.",
+            f"Each day healthy people look {tau} days ahead, assume the disease will stay as common as it "
+            "is today, and cut back their contacts until the value of one more meeting equals the "
+            "added risk of falling ill.",
+            "Sick people also meet fewer people, because being ill makes contacts less valuable.",
+            "The population then moves: some susceptibles are infected, and some infected recover.",
+        ]
     return None
 
 
@@ -56,5 +74,12 @@ def watch(spec: ModelSpec, rule: Any) -> list[str] | None:
         return [
             "the attention bending from a steep to a shallow fall as cultural memory takes over; the results "
             "give the critical age of Eq. 7 and the exact age at which the decay rate falls to 2q.",
+        ]
+    if isinstance(rule, AdaptiveContactRule):
+        if rule.ex_ante:
+            return ["the infected share rising to a tall peak, since nobody changes behaviour."]
+        return [
+            "the susceptible contacts dipping as the infected share rises and recovering as it falls; "
+            "compared with the ex-ante variant, fewer people are ever infected and the peak is lower.",
         ]
     return None
