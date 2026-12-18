@@ -17257,3 +17257,83 @@ source was not readable.
   10); the exact curve reaches the limit only for b in the tens of
   thousands. The Ethernet traces of Sec. III and the heterogeneous
   sources mentioned after Theorem 1 are not built.
+
+## 32. Batch B07: engine E4 models
+
+Fourteen rows of the plan use engine E4 (epidemics, adoption and
+diffusion PDEs). Five were built; eight sources were not readable and
+one source that was read does not contain the registry's mechanism.
+
+### 32.A Sources that could not be used
+
+- No open copy of the registry's text found (DOI without sign-in gave
+  no text): PM-354 (Royal Society), PM-355 (PNAS; the PubMed Central
+  page answered with a CAPTCHA, Europe PMC with 403 and 500, and the
+  PubMed connector gave no full text), PM-366 (Elsevier; the only copy
+  a search offered was a 1985 paper by another author), PM-414
+  (INFORMS), PM-444 (Elsevier), PM-474 (Elsevier), PM-481 (INFORMS),
+  PM-505 (Elsevier).
+- PM-367 (Cahn and Hilliard, J. Chem. Phys. 28, 1958): read in full.
+  Part I derives the free energy of a static nonuniform system and the
+  interfacial energy; it has no time evolution, so it does not give the
+  registry's mechanism. Later papers with the dynamics are different
+  texts and were not used.
+- All nine are recorded as blocked in `catalogue_b07.py`.
+
+### 32.B.1 PM-504 Target-cell-limited viral dynamics
+
+- Read from a scan of the published Science report (5 pages; formulas
+  read from the page images).
+- Eqs. 3-5 with target cells held at T0 (as the source does for the
+  week after treatment), in units of the pre-treatment values, so only
+  c, delta and the drug efficacy eta (note 9) matter. Each step uses
+  the exact matrix exponential. Defaults are the Table 1 means.
+- Checks: Eq. 6 (viral load) and Eq. 7 (infected cells, note 15) solve
+  the model; the initial shoulder and the later decay at rate delta;
+  the half-lives of Table 1 and generation times of Table 2 for every
+  patient; note 12's fits of Eq. 6 to data made with eta = 1, 0.99,
+  0.95 and 0.90 (c = 3.000, 3.003, 3.015, 3.028; delta = 0.500, 0.494,
+  0.470, 0.441), using the source's sampling schedule.
+- Gaps: the registry's "supply of susceptible cells limits growth" is
+  the general form of Eqs. 1-2; the source never gives target-cell
+  dynamics, so T stays at T0. The patients' data are not bundled, so
+  the per-patient fits of Table 1 are not redone. The delayed-production
+  models of note 16 are not built.
+
+### 32.B.2 PM-359 Collective memory decay
+
+- Read from a copy of the published article (main text and Methods; the
+  supplement was not read).
+- Eqs. 2-3 advanced exactly each step; the discrete variant is the
+  update drawn in Fig. 2a. Defaults are the first curve of Fig. 2b
+  (p = 0.75, q = 0.05, r = 0.10 per year, N = 1).
+- Checks: Eqs. 4-6 (and 16) solve Eqs. 2-3; the decay rate of S starts
+  at p, slows monotonically and ends at q; Eq. 7 (Eq. 23 with delta =
+  1) is within 4% of the exact age at which the decay rate reaches 2q
+  for all four Fig. 2b curves; Eq. 23's shift with delta; the discrete
+  update.
+- Gaps: Eq. 7 is the source's approximation (Methods, Eq. 20), so it is
+  checked only to 4%. The fitted parameters of Fig. 5 and the
+  supplement's tables are not reproduced, and the attention data are
+  not bundled.
+
+### 32.B.3 PM-446 Adaptive-behaviour epidemic
+
+- Built from a copy of the published article (main text; the SI was not read). Interventions (Fig. 3) and the apparent-R0 estimate are not built.
+- Eq. 8 is printed with the full horizon tau for every day of the plan; the engine uses the days left in the plan, which gives the source's minimum contacts (3.63 against 3.65; the literal reading gives 3.17).
+- No initial condition is given; I0 = 1e-4 is chosen.
+- Gaps: 71% ever infected against the source's 64%; with b_i = b_z the minimum contacts are 2.76 against 2.49. The ex-ante run gives 92% (source about 90%); Rc0 2.54 and infected R0 1.69 (source 2.5, 1.67). The planning-horizon effect is non-monotonic, lowest near tau = 12, as in Fig. 2.
+
+### 32.B.4 PM-331 Keller-Segel chemotaxis
+
+- Built from a copy of the published article on a wm.edu course page. The simplified model (Eqs. 3.4-3.5) with D1 = delta a / rho (Eq. 2.3) on a 1D ring; the source works in the plane and in drops.
+- The source gives no parameter values and does no simulation; all defaults are chosen (dimensionless, rho0 = 1, k_bar = 1/4). f(rho) is taken linear, f0 + f1 rho.
+- Checked: the growth rate of a single wave in the simulation matches the larger root of Eq. 4.11 within 0.3%, and the onset follows Eq. 4.13 on the ring's longest wave.
+- Source slips: Eqs. 4.15-4.16 drop the rho0 k'(rho0) part of k_bar and agree with 4.14 only when k' = 0. The text says waves with q = 0 always grow fastest; by Eq. 4.11 the amoeba branch has growth rate 0 at q = 0, so the fastest wave is at a finite q (the second wave on the default ring). Onset does start at the longest wave, as the source says.
+
+### 32.B.5 PM-574 Cross-diffusion
+
+- Built from a copy of the published article at wm.edu. The flows of Eq. 17 in finite differences on equal cells with no flow at the ends, integrated implicitly (BDF); the competition variant adds the growth terms of Eq. 26.
+- The potential in the figures is U = 1.5 (x - 1)^2 on [0, 3] (read from the page images; the text layer prints 15 and 13). gamma is not given in the captions and is set to 1.
+- Checked: stationary states against Eq. 13 and Eq. 24 (within 0.1%), the Lyapunov function of Eq. 14 falls, Eq. 16 recovers alpha/beta, Eq. 23's sign rule, Fig. 6 segregation and Fig. 8 coexistence by segregation (with exclusion when beta21 = 0).
+- Gaps: the source says the Fig. 8 pattern becomes unstable with eps, mu three times larger; from the same uniform start the engine still reaches a stable segregated state (totals 8.4 and 2.7). The Fig. 8 species-2 peak is 4.5 here, about 5 read from the figure. The discrete two-patch model of Section 2 is not built.

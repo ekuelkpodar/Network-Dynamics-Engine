@@ -4802,3 +4802,7 @@ SPECS = (*SPECS, *CHEMOTAXIS_SPECS)
 from .catalogue_crossdiff import CROSSDIFF_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *CROSSDIFF_SPECS)
+
+from .catalogue_b07 import BLOCKED_B07  # noqa: E402
+
+BLOCKED.update(BLOCKED_B07)
