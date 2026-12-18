@@ -12,6 +12,12 @@ Two forms:
   scalars or one value per node (``f`` sees the node's value; ``g`` sees it as
   ``<param>_i`` and ``<param>_j`` too). The sum runs over the stored (CSR) neighbours
   of a UNDE :class:`~unde.graphs.StaticGraph` and is computed for all edges at once.
+* **hyper-network-ode** (:func:`hyper_network_rhs`): the network-ode plus three-body terms
+
+      ... + sum_{(j, k)} w_ijk h_s(s_i, s_j, s_k, ...)
+
+  over directed triadic terms ``i <- {j, k}`` (``h`` sees ``<name>_i``, ``<name>_j`` and
+  ``<name>_k``); edges and triadic terms are given as index arrays.
 
 The right-hand side is only ever evaluated with :func:`usde.expressions.evaluate`.
 """
@@ -63,7 +69,7 @@ class NetworkTerms:
 
 def _check_names(states: Sequence[str], params: Mapping[str, Any]) -> None:
     for s in states:
-        if s in RESERVED or s.endswith(("_i", "_j")):
+        if s in RESERVED or s.endswith(("_i", "_j", "_k")):
             raise ExpressionError(f"state name {s!r} is reserved")
     clash = set(states) & set(params)
     if clash:
@@ -150,6 +156,76 @@ def network_rhs(terms: Mapping[str, NetworkTerms], states: Sequence[str], params
             if tm.coupling is not None and len(cols):
                 vals = np.broadcast_to(evaluate(tm.coupling, pair_env), (len(cols),)) * w
                 out[k] += np.bincount(rows, weights=vals, minlength=n)
+        return out.ravel()
+
+    return f
+
+
+def hyper_network_rhs(terms: Mapping[str, tuple[Expr | None, Expr | None, Expr | None]], states: Sequence[str],
+                      params: Mapping[str, Any], n: int, edges: Any, triads: Any
+                      ) -> Callable[[float, FloatArray], FloatArray]:
+    """``f(t, y)`` of a hyper-network-ode; ``y`` is state-major (state, node).
+
+    ``terms[s] = (node f, pairwise g, triadic h)``; ``edges`` is an ``(m, 3)`` array of
+    ``(target i, source j, weight)`` and ``triads`` a ``(q, 4)`` array of ``(target i, j, k,
+    weight)`` (an undirected triangle is three rows, one per target). Parameters are numbers
+    or one value per node (``f`` sees the node's value, ``g`` and ``h`` see ``<p>_i`` etc.).
+    """
+    _check_names(states, params)
+    pvals: dict[str, Any] = {}
+    for key, v in params.items():
+        arr = np.asarray(v, np.float64)
+        if arr.ndim == 0:
+            pvals[key] = float(arr)
+        elif arr.shape == (n,):
+            pvals[key] = arr
+        else:
+            raise ExpressionError(f"parameter {key!r} must be a number or one value per node ({n})")
+    e = np.asarray(edges, np.float64).reshape(-1, 3)
+    q = np.asarray(triads, np.float64).reshape(-1, 4)
+    roles = {"i": None, "j": None, "k": None}
+    idx_pair = {"i": e[:, 0].astype(np.int64), "j": e[:, 1].astype(np.int64)}
+    idx_tri = {"i": q[:, 0].astype(np.int64), "j": q[:, 1].astype(np.int64), "k": q[:, 2].astype(np.int64)}
+    for idx in (*idx_pair.values(), *idx_tri.values()):
+        if idx.size and (idx.min() < 0 or idx.max() >= n):
+            raise ValueError("edge or triad index out of range")
+    names = {"node": set(states) | set(pvals) | RESERVED,
+             "pair": {f"{s}_{r}" for s in [*states, *pvals] for r in "ij"} | set(pvals) | RESERVED,
+             "tri": {f"{s}_{r}" for s in [*states, *pvals] for r in roles} | set(pvals) | RESERVED}
+    for s in states:
+        if s not in terms:
+            raise ExpressionError(f"no equation for state {s!r}")
+        for expr, kind in zip(terms[s], ("node", "pair", "tri"), strict=True):
+            if expr is not None and variables(expr) - names[kind]:
+                raise ExpressionError(f"{kind} term of {s!r} uses unknown names "
+                                      f"{sorted(variables(expr) - names[kind])}")
+    m = len(states)
+
+    def f(t: float, y: FloatArray) -> FloatArray:
+        x = y.reshape(m, n)
+        node_env: dict[str, Any] = {**pvals, "t": t}
+        pair_env: dict[str, Any] = {k: v for k, v in pvals.items() if np.ndim(v) == 0}
+        pair_env["t"] = t
+        tri_env = dict(pair_env)
+        for b, s in enumerate(states):
+            node_env[s] = x[b]
+        for env, idx in ((pair_env, idx_pair), (tri_env, idx_tri)):
+            for r, ix in idx.items():
+                for b, s in enumerate(states):
+                    env[f"{s}_{r}"] = x[b][ix]
+                for key, v in pvals.items():
+                    env[f"{key}_{r}"] = v if np.ndim(v) == 0 else v[ix]
+        out = np.zeros((m, n))
+        for b, s in enumerate(states):
+            fn, g, h = terms[s]
+            if fn is not None:
+                out[b] += np.broadcast_to(evaluate(fn, node_env), (n,))
+            if g is not None and len(e):
+                vals = np.broadcast_to(evaluate(g, pair_env), (len(e),)) * e[:, 2]
+                out[b] += np.bincount(idx_pair["i"], weights=vals, minlength=n)
+            if h is not None and len(q):
+                vals = np.broadcast_to(evaluate(h, tri_env), (len(q),)) * q[:, 3]
+                out[b] += np.bincount(idx_tri["i"], weights=vals, minlength=n)
         return out.ravel()
 
     return f

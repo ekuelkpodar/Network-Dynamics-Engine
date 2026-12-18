@@ -26,6 +26,8 @@ from ..simulation.ode import Trajectory
 
 FloatArray = NDArray[np.float64]
 
+#: network systems with three-body terms (D18 benchmarks); see :data:`HIGHER_ORDER`
+HIGHER_ORDER_SYSTEMS = ("higher-order-kuramoto", "simplicial-contagion")
 UNDE_SYSTEMS = ("unde-gompertz", "unde-lorenz96", "unde-kuramoto", "unde-sir", "unde-seir", "unde-sirs")
 GRAPH_GENERATORS = ("ring", "complete", "erdos_renyi", "barabasi_albert", "watts_strogatz", "random_regular")
 
@@ -46,6 +48,29 @@ class GraphSwitch(Record):
     graph: GraphRecipe
 
 
+class TriangleRecipe(Record):
+    """``n_triangles`` distinct node triples drawn uniformly at random (seeded) for three-body terms.
+
+    With ``simplicial`` the three pairwise edges of every triangle are added to the graph
+    (a random simplicial complex); without, triangles and pairwise edges are independent.
+    """
+
+    n_triangles: int = Field(ge=0, le=100_000)
+    seed: int = 0
+    simplicial: bool = False
+
+
+#: equations of the higher-order network systems (node term f, pairwise g, triadic h) and default parameters
+HIGHER_ORDER: dict[str, dict[str, Any]] = {
+    "higher-order-kuramoto": {"state": "theta", "node": "omega", "pair": "K1*sin(theta_j - theta_i)",
+                              "triad": "K2*sin(theta_j + theta_k - 2*theta_i)", "params": {"K1": 1.0, "K2": 1.0},
+                              "source": "Skardal & Arenas (2019) higher-order Kuramoto"},
+    "simplicial-contagion": {"state": "x", "node": "-mu*x", "pair": "beta*(1 - x_i)*x_j",
+                             "triad": "beta2*(1 - x_i)*x_j*x_k", "params": {"mu": 1.0, "beta": 1.0, "beta2": 2.0},
+                             "source": "deterministic mean-field simplicial contagion (Iacopini et al. 2019 style)"},
+}
+
+
 class SyntheticSpec(Record):
     system: str
     params: dict[str, Any] = Field(default_factory=dict)
@@ -60,6 +85,8 @@ class SyntheticSpec(Record):
     graph: GraphRecipe | None = None
     #: graph switches of a network system, in increasing time; the state carries over each switch
     switches: list[GraphSwitch] = Field(default_factory=list)
+    #: three-body terms of a higher-order system (HIGHER_ORDER_SYSTEMS); none: pairwise only
+    triangles: TriangleRecipe | None = None
     seed: int = 0
 
 
@@ -80,6 +107,8 @@ class Manifest(Record):
     edges: list[list[float]] | None = None
     #: with graph switches: ``{"t_from", "t_to", "edges"}`` per piece (``edges`` above is the first piece's)
     segments: list[dict[str, Any]] | None = None
+    #: higher-order systems: the triangles ``[a, b, c]`` (``a < b < c``) of the three-body terms
+    triangles: list[list[int]] | None = None
     provenance: dict[str, Any] = Field(default_factory=dict)
 
 
@@ -186,12 +215,71 @@ def _simulate_switching(spec: SyntheticSpec, times: FloatArray | None,
     return clean, {"equations": eq, "params": params, "source": source, "segments": segments}, graphs[0]
 
 
+def draw_triangles(n: int, recipe: TriangleRecipe) -> list[list[int]]:
+    """Distinct sorted node triples, drawn uniformly (seeded)."""
+    total = n * (n - 1) * (n - 2) // 6
+    if recipe.n_triangles > total:
+        raise ValueError(f"{recipe.n_triangles} triangles requested but {n} nodes have only {total}")
+    rng = np.random.default_rng([recipe.seed, 3])
+    out: set[tuple[int, int, int]] = set()
+    while len(out) < recipe.n_triangles:
+        a, b, c = sorted(int(v) for v in rng.choice(n, 3, replace=False))
+        out.add((a, b, c))
+    return [list(tr) for tr in sorted(out)]
+
+
+def _simulate_higher_order(spec: SyntheticSpec, times: FloatArray | None,
+                           rng: np.random.Generator) -> tuple[Trajectory, dict[str, Any], Any]:
+    """A network system with pairwise and three-body terms (HIGHER_ORDER) on a graph plus triangles."""
+    from ..expressions import parse
+    from ..simulation.ode import hyper_network_rhs, integrate
+
+    if spec.graph is None:
+        raise ValueError(f"{spec.system} needs a graph (give graph=...)")
+    if spec.switches:
+        raise ValueError("graph switches are not supported for higher-order systems")
+    sysd = HIGHER_ORDER[spec.system]
+    graph = build_graph(spec.graph)
+    n = int(graph.n_nodes)
+    tri = draw_triangles(n, spec.triangles) if spec.triangles is not None else []
+    pairs = {(int(a), int(b)) for a, b in edge_list(graph)}
+    if spec.triangles is not None and spec.triangles.simplicial:
+        for a, b, c in tri:
+            pairs |= {(a, b), (a, c), (b, c)}
+    und = sorted(pairs)
+    edges = [(a, b, 1.0) for a, b in und] + [(b, a, 1.0) for a, b in und]
+    triads = [row for a, b, c in tri for row in ((a, b, c, 1.0), (b, a, c, 1.0), (c, a, b, 1.0))]
+    st = sysd["state"]
+    params: dict[str, Any] = {**sysd["params"], **{k: v for k, v in spec.params.items() if k != "omega"}}
+    if spec.system == "higher-order-kuramoto":
+        params["omega"] = np.asarray(spec.params.get("omega", rng.normal(0.0, 1.0, n)), np.float64)
+        y0 = np.asarray((spec.y0 or {}).get(st, rng.uniform(-np.pi, np.pi, n)), np.float64)
+    else:
+        y0 = np.asarray((spec.y0 or {}).get(st, rng.uniform(0.0, 1.0, n)), np.float64)
+    f = hyper_network_rhs({st: (parse(sysd["node"]), parse(sysd["pair"]), parse(sysd["triad"]))}, (st,), params,
+                          n, np.array(edges, np.float64).reshape(-1, 3), np.array(triads, np.float64).reshape(-1, 4))
+    t_end = float(spec.t_end or 10.0)
+    t = _times(spec, t_end, rng) if times is None else times
+    tr = integrate(f, y0, t, (st,), n_nodes=n,
+                   provenance={"n_nodes": n, "n_triangles": len(tri), "simplicial": bool(
+                       spec.triangles is not None and spec.triangles.simplicial)})
+    eq = {"kind": "hyper-network-ode", "node": {st: sysd["node"]}, "coupling": {st: sysd["pair"]},
+          "triadic": {st: sysd["triad"]}}
+    truth = {"equations": eq, "params": params, "source": sysd["source"], "triangles": tri,
+             "edges": [[float(a), float(b)] for a, b in und]}
+    return tr, truth, graph
+
+
 def simulate_clean(spec: SyntheticSpec, times: FloatArray | None,
                    rng: np.random.Generator) -> tuple[Trajectory, dict[str, Any], Any]:
     """The noise-free trajectory, the equations/parameters for the manifest, and the graph (if any)."""
     from ..reference import systems as ref
     from ..reference import unde_systems as us
 
+    if spec.system in HIGHER_ORDER:
+        return _simulate_higher_order(spec, times, rng)
+    if spec.triangles is not None:
+        raise ValueError(f"triangles are only supported for {list(HIGHER_ORDER_SYSTEMS)}")
     if spec.switches:
         return _simulate_switching(spec, times, rng)
     graph = build_graph(spec.graph) if spec.graph is not None else None
@@ -306,7 +394,7 @@ def generate(spec: SyntheticSpec, *, dataset_id: str, name: str = "", root: Path
     graph_ds = None
     edges = None
     if graph is not None:
-        edges = edge_list(graph)
+        edges = truth.get("edges") or edge_list(graph)
         edge_bytes = (f"# undirected edge list of {graph.n_nodes} nodes (labels are node indices)\n" + "".join(f"{int(a)},{int(b)}\n" for a, b in edges)).encode()
         gds, _ = store.import_bytes(edge_bytes, f"{dataset_id}-graph.edgelist", name=f"{name or dataset_id} (graph)",
                                     dataset_id=f"{dataset_id}-graph",
@@ -323,7 +411,7 @@ def generate(spec: SyntheticSpec, *, dataset_id: str, name: str = "", root: Path
                    true_params={k: (v if np.ndim(v) == 0 else list(np.asarray(v).tolist()))
                                 for k, v in truth["params"].items()},
                    clean_sha256=storage.sha256_bytes(clean_bytes), graph_dataset=graph_ds,
-                   edges=edges, segments=truth.get("segments"),
+                   edges=edges, segments=truth.get("segments"), triangles=truth.get("triangles"),
                    provenance=clean.provenance)
     storage.atomic_write_json(Path(store.root).parent / "synthetic" / "manifests" / f"{ds.id}.json", man)
     return ds, man

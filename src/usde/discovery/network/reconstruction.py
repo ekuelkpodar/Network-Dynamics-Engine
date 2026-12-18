@@ -279,8 +279,12 @@ def _lstsq(g: FloatArray, y: FloatArray, ridge: float = 0.0) -> FloatArray:
     return out
 
 
-def stlsq_support(g: FloatArray, y: FloatArray, start: FloatArray, threshold: float) -> tuple[FloatArray, int]:
-    """Sequential thresholding from the coefficients ``start``: ``(coefficients, rounds)``."""
+def stlsq_support(g: FloatArray, y: FloatArray, start: FloatArray, threshold: float | FloatArray
+                  ) -> tuple[FloatArray, int]:
+    """Sequential thresholding from the coefficients ``start``: ``(coefficients, rounds)``.
+
+    ``threshold`` is one number or one per column (D18 uses one per interaction order).
+    """
     support = np.abs(start) >= threshold
     coef = np.zeros(g.shape[1])
     for r in range(1, MAX_ROUNDS + 1):

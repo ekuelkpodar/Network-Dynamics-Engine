@@ -150,7 +150,7 @@ class ResourceEstimate(Record):
 
 
 Task = Literal["symbolic-regression", "dynamics", "calibration", "model-selection", "network",
-               "network-reconstruction", "network-dynamics", "compatibility", "structure-selection", "growth-rule-discovery", "laplacian-rg", "temporal-network",
+               "network-reconstruction", "network-dynamics", "compatibility", "structure-selection", "growth-rule-discovery", "laplacian-rg", "temporal-network", "higher-order-network",
                "simulation-based-inference", "network-and-dynamics"]
 SplitKind = Literal["random", "blocked", "extrapolate"]
 
@@ -323,6 +323,24 @@ class InferredEdge(Record):
     #: time interval in which the edge holds (D17 temporal networks); ``None`` for a static network (D15)
     t_from: Num = None
     t_to: Num = None
+
+
+class InferredHyperedge(Record):
+    """A three-body interaction inferred from node time series (D18), kept apart from observed edges.
+
+    ``nodes`` are the three nodes. With ``target`` set the hyperedge is directed: the
+    coefficient of ``h(x_target, x_j, x_k)`` in the equation of ``target``, the other two
+    nodes acting jointly; with ``target = None`` it is a triangle, the three directed terms
+    averaged. ``evidence_status`` is always ``"inferred"``.
+    """
+
+    nodes: list[str]
+    target: str | None = None
+    score: Num = None
+    weight: Num = None
+    evidence_status: EdgeEvidenceStatus = "inferred"
+    method: str
+    assumptions: list[str] = Field(default_factory=list)
 
 
 # ------------------------------------------------------------ structure fingerprint
