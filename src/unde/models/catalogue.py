@@ -4698,3 +4698,7 @@ SPECS = (*SPECS, *ARC_CONSISTENCY_SPECS)
 from .catalogue_take_grant import TAKE_GRANT_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *TAKE_GRANT_SPECS)
+
+from .catalogue_furfine import FURFINE_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *FURFINE_SPECS)

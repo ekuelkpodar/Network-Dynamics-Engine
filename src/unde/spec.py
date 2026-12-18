@@ -4245,6 +4245,23 @@ class TakeGrantRule(_Frozen):
     rules: Literal["all", "take-grant"] = "all"
 
 
+class SequentialDefaultRule(_Frozen):
+    """Furfine's sequential default simulation (BIS Working Paper 70, 1999;
+    J. Money Credit Bank. 35, 111-128 (2003); engine E2, static network).
+    Every link is an overnight loan: on a directed network u -> v means u
+    lent to v, on an undirected one the direction is drawn at random; the
+    amount is the link weight, or drawn from an exponential law of mean 1.
+    A bank's capital is ``capital_param`` (kappa) times what it has lent.
+    The ``scenario`` bank or banks fail first (the most significant is the
+    largest borrower); each round, a bank fails when ``loss_param`` (theta)
+    times its loans to the banks failed so far is greater than its capital."""
+
+    kind: Literal["sequential-default"] = "sequential-default"
+    loss_param: str
+    capital_param: str
+    scenario: Literal["most-significant", "second", "tenth", "top-two"] = "most-significant"
+
+
 class HerdingClusterRule(_Frozen):
     """Agents that join information clusters by random links and trade as a
     whole cluster, after which the cluster breaks up (engine E1; no given
@@ -4350,7 +4367,8 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | GraphBurningRule
            | ArgumentationRule
            | ArcConsistencyRule
-           | TakeGrantRule)
+           | TakeGrantRule
+           | SequentialDefaultRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 

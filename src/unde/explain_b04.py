@@ -13,6 +13,7 @@ from .spec import (
     ArgumentationRule,
     GraphBurningRule,
     ModelSpec,
+    SequentialDefaultRule,
     TakeGrantRule,
 )
 
@@ -83,6 +84,19 @@ def how(spec: ModelSpec, rule: Any) -> list[str] | None:
                        "the program and holds the node's rights over its object.")
         out.append("The run ends after a round that changes nothing.")
         return out
+    if isinstance(rule, SequentialDefaultRule):
+        th, ka = _sym(spec, rule.loss_param), _sym(spec, rule.capital_param)
+        who = {"most-significant": "the bank that has borrowed the most from the others",
+               "second": "the second-largest borrower", "tenth": "the tenth-largest borrower",
+               "top-two": "the two largest borrowers"}[rule.scenario]
+        return [
+            "Each link is an overnight loan (on an undirected network its direction is drawn at random); "
+            "its amount is the link weight, or drawn at random with mean 1.",
+            f"Each bank's capital is {ka} times what it has lent to other banks.",
+            f"At the start {who} fails (or the initial values name the failing banks).",
+            f"Each round, a bank fails when {th} times its loans to all banks failed so far is greater than "
+            "its capital. The run ends after a round with no new failure.",
+        ]
     return None
 
 
@@ -112,6 +126,12 @@ def watch(spec: ModelSpec, rule: Any) -> list[str] | None:
             "The scalars compare the final rights with the theorem's prediction: a node ends with a right "
             "over another exactly when the two are connected and some arrow into the second carries a "
             "right that enables it.",
+        ]
+    if isinstance(rule, SequentialDefaultRule):
+        return [
+            "the failed banks per round: the direct effect in round 1, then the second and third rounds.",
+            "The scalars split the failures by round; each bank's failure round, capital and loss are in "
+            "the node results.",
         ]
     return None
 

@@ -428,6 +428,10 @@ from .e2_take_grant import TakeGrantEngine  # noqa: E402
 
 RULE_ENGINES[("E2", "take-grant")] = TakeGrantEngine()
 
+from .e2_sequential_default import SequentialDefaultEngine  # noqa: E402
+
+RULE_ENGINES[("E2", "sequential-default")] = SequentialDefaultEngine()
+
 def engine_for(code: str, rule: object) -> Engine:
     """The implementation of engine ``code`` that executes ``rule``."""
     return RULE_ENGINES.get((code, getattr(rule, "kind", "")), ENGINES[code])

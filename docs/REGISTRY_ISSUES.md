@@ -16820,3 +16820,23 @@ the copy.
   theorem's prediction, and without create and call usually falls short.
 - Note: that one created vertex per given vertex and one call per held c
   right are enough is checked on the random graphs, not proved here.
+
+### 29.B.5 PM-419 Sequential default algorithm (Furfine)
+
+- Read from the author's BIS Working Paper No. 70 (June 1999), the working
+  paper of the J. Money Credit Bank. 35, 111-128 (2003) article the
+  registry cites (all pages). The catalogue links the registry DOI.
+- Chosen: the source runs the rule on Fedwire federal funds exposures for
+  February-March 1998 and call-report tier 1 capital, neither public. The
+  engine draws a loan per network link (the link weight when there is
+  one) and sets capital to kappa times interbank lending (kappa 0.25,
+  chosen). The source does not say whether a bank's losses add up across
+  rounds; here a bank's loss counts its loans to every bank failed so far.
+  Scenarios: the most significant (largest borrower), second, tenth and
+  top two banks, as in Sec. 3.
+- Reproduced: the worked example of Sec. 2 (capital 100 survives a 40 or
+  5 loss on a 100 loan; capital 15 fails only at the 40% rate); rounds of
+  failures on a hand-worked network; failures never falling as the loss
+  rate rises (Fig. 3) and fewer at 5% than at 40%; the engine's rounds
+  equal the analytic ones.
+- Gap: Figs. 1-3 and Table 2 need the Fedwire data and are not reproduced.
