@@ -4573,6 +4573,23 @@ class OnOffAggregationRule(_Frozen):
     alternating: bool = False
 
 
+class TargetCellViralRule(_Frozen):
+    """Perelson, Neumann, Markowitz, Leonard and Ho's decay of HIV-1 after a
+    protease inhibitor (Science 271 (1996); engine E4, no network).  From
+    quasi steady state, the drug makes a share ``eta_param`` of new virions
+    noninfectious; virions are cleared at rate ``c_param`` and infected cells
+    die at rate ``delta_param`` (Eqs. 3-5, note 9), with target cells at T0.
+    ``v0_param`` is the plasma load before treatment and ``dt_param`` the
+    output step in days."""
+
+    kind: Literal["target-cell-viral"] = "target-cell-viral"
+    c_param: str
+    delta_param: str
+    eta_param: str
+    v0_param: str
+    dt_param: str
+
+
 class HerdingClusterRule(_Frozen):
     """Agents that join information clusters by random links and trade as a
     whole cluster, after which the cluster breaks up (engine E1; no given
@@ -4696,7 +4713,8 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | GeomorphologicIUHRule
            | MomentumDiffusionRule
            | BackpropagationRule
-           | OnOffAggregationRule)
+           | OnOffAggregationRule
+           | TargetCellViralRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 

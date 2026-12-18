@@ -500,6 +500,10 @@ from .e5_onoff import OnOffAggregationEngine  # noqa: E402
 
 RULE_ENGINES[("E5", "onoff-aggregation")] = OnOffAggregationEngine()
 
+from .e4_viral import TargetCellViralEngine  # noqa: E402
+
+RULE_ENGINES[("E4", "target-cell-viral")] = TargetCellViralEngine()
+
 def engine_for(code: str, rule: object) -> Engine:
     """The implementation of engine ``code`` that executes ``rule``."""
     return RULE_ENGINES.get((code, getattr(rule, "kind", "")), ENGINES[code])

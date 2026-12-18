@@ -4782,3 +4782,7 @@ SPECS = (*SPECS, *ONOFF_SPECS)
 from .catalogue_b06 import BLOCKED_B06  # noqa: E402
 
 BLOCKED.update(BLOCKED_B06)
+
+from .catalogue_viral import VIRAL_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *VIRAL_SPECS)
