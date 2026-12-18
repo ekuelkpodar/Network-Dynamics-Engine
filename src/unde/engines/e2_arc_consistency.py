@@ -100,9 +100,11 @@ class ArcConsistencyEngine(SteppedEngine):
         if c["constraint"] == "not-equal":
             if dj.sum() >= 2:
                 return np.ones(k, np.bool_)
-            return xs != int(np.flatnonzero(dj)[0])
+            out: NDArray[np.bool_] = xs != int(np.flatnonzero(dj)[0])
+            return out
         vals = np.flatnonzero(dj)
-        return xs < vals.max() if i < j else xs > vals.min()
+        out = xs < vals.max() if i < j else xs > vals.min()
+        return out
 
     def _revise(self, state: SteppedState, i: int, j: int) -> bool:
         c, d = state.compiled.data, state.data
