@@ -4722,3 +4722,7 @@ SPECS = (*SPECS, *TILE_SPECS)
 from .catalogue_selfish import SELFISH_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *SELFISH_SPECS)
+
+from .catalogue_hits import HITS_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *HITS_SPECS)

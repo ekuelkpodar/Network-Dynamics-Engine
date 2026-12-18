@@ -4342,6 +4342,17 @@ class SelfishMiningRule(_Frozen):
     strategy: Literal["selfish", "honest"] = "selfish"
 
 
+class HubsAuthoritiesRule(_Frozen):
+    """Kleinberg's hubs and authorities (J. ACM 46 (1999); engine E3).  Each
+    node has an authority weight x and a hub weight y, both 1 at first.  Each
+    step the I operation sets x to the sum of the hub weights of the nodes
+    linking to a node, then the O operation sets y to the sum of the new
+    authority weights of the nodes it links to; both vectors are normalised
+    to unit length (the Iterate procedure)."""
+
+    kind: Literal["hubs-authorities"] = "hubs-authorities"
+
+
 class HerdingClusterRule(_Frozen):
     """Agents that join information clusters by random links and trade as a
     whole cluster, after which the cluster breaks up (engine E1; no given
@@ -4452,7 +4463,8 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | StopLossCascadeRule
            | BubbleRidingRule
            | TileAssemblyRule
-           | SelfishMiningRule)
+           | SelfishMiningRule
+           | HubsAuthoritiesRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 

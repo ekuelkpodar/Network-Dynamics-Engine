@@ -448,6 +448,10 @@ from .e1_selfish_mining import SelfishMiningEngine  # noqa: E402
 
 RULE_ENGINES[("E1", "selfish-mining")] = SelfishMiningEngine()
 
+from .e3_hubs_authorities import HubsAuthoritiesEngine  # noqa: E402
+
+RULE_ENGINES[("E3", "hubs-authorities")] = HubsAuthoritiesEngine()
+
 def engine_for(code: str, rule: object) -> Engine:
     """The implementation of engine ``code`` that executes ``rule``."""
     return RULE_ENGINES.get((code, getattr(rule, "kind", "")), ENGINES[code])
