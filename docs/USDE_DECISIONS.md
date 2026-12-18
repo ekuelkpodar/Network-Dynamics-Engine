@@ -813,6 +813,20 @@ Discover's "How does it look across scales?").
   warning `lrg-gate-failed`; the result does not translate C1 into a dimension. The gate
   test asserts the four classes and the 2D torus and marks the 3D torus an expected
   failure.
+* **Diagnosis of the 3D failure (after the gate; nothing re-tuned).** The curve itself is
+  right: an L^3 torus is the Cartesian product of three L-rings, so its spectrum is every sum
+  of three ring eigenvalues and C_3D(tau) = 3 C_ring(tau); for 11^3 the engine's spectrum
+  matches the product spectrum to 1e-14 and C to 5e-14. On the infinite 3D lattice
+  `C(tau) = 3 tau^2 d^2/dtau^2 log(e^{-2tau} I0(2tau)) = 1.5 + 3/(8 tau) + ...`, so C comes down
+  to 1.5 slowly (1.74 at tau = 2.5, 1.54 at tau = 10), while an L-torus stops following the
+  infinite lattice near `tau ~ L^2 / (4 pi^2)`, about 3 for L = 11. The plateau finder therefore
+  sees the 1/(8 tau) shoulder. From exact product spectra with the same plateau rule:
+  L = 11: 1.857 (0.87 decades); 16: 1.635 (0.63); 22: 1.587 (0.85); 30: 1.560 (1.08);
+  40: 1.543 (1.29). A plateau of 1 decade within 10 % of 1.5 needs L of about 30 (27,000
+  nodes), past the 5,000-node limit of the dense eigendecomposition. The 2D item passes for
+  the same reason it would need L = 39: the shoulder is 2/(8 tau) and the window grows as L^2
+  (L = 80 gives 1.009). Test `test_usde_lrg_torus_finite_size` checks the product identity
+  and this trend. The gate item stays as specified and failed.
 * After the gate run the engine only gained that warning and lost a `lattice_dimension`
   field; the verdict code is unchanged.
 * Information rows (not gated): BA m = 2 and 3, Watts-Strogatz and a two-block SBM were all

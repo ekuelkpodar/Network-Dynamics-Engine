@@ -803,7 +803,7 @@ graph-diffusion: 3 of 3 pass; kuramoto: 3 of 3 pass (check: at least 2 of 3 nois
 
 ## Laplacian renormalization group (WP-S7, D16)
 
-This section was generated separately, by `usde bench --lrg --no-symbolic` on 2026-12-18 (git commit `46c51a310ec0`, Python 3.13.18, Linux-6.18.44-fc-v2836-x86_64-with-glibc2.39). Every number below comes from that run; nothing is typed by hand. The gate failed on the 3D-torus specific heat (USDE decision D-27).
+This section was generated separately, by `usde bench --lrg --no-symbolic` on 2026-12-18 (git commit `46c51a310ec0`, Python 3.13.18, Linux-6.18.44-fc-v2836-x86_64-with-glibc2.39). Every number below comes from that run; nothing is typed by hand. The gate failed on the 3D-torus specific heat (USDE decision D-27). Diagnosed afterwards as a finite-size effect, not an error in the curve: exact torus spectra give C1 = 1.857 at L = 11 falling to 1.543 at L = 40, and a 1-decade plateau within 10 % of 1.5 needs about L = 30 (27,000 nodes), past the 5,000-node limit (D-27, test `test_usde_lrg_torus_finite_size`).
 
 Graphs come from UNDE generators (built here only; the engine gets the graph alone), with
 n = 1500 (1521 for the 39 x 39 grid), seeds 0-4. The engine runs with its default options

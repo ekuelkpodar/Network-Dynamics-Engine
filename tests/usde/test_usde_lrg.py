@@ -78,6 +78,28 @@ def test_usde_lrg_lattice_plateau_is_half_the_dimension(shape: tuple[int, ...], 
     assert pl["gamma"] == pytest.approx(pl["c1"] - 1)
 
 
+def _ring(n: int) -> np.ndarray:
+    return 2 - 2 * np.cos(2 * np.pi * np.arange(n) / n)
+
+
+def test_usde_lrg_torus_finite_size() -> None:
+    # D-27 diagnosis of the 3D gate item: the torus is a product of rings, so C_3D = 3 C_ring exactly,
+    # and C1 approaches d/2 = 1.5 only as the torus grows (the 1 + 3/(8 tau) shoulder of the infinite lattice).
+    lam, _ = _spectrum(lattice((11, 11, 11)))
+    r = _ring(11)
+    product = np.sort((r[:, None, None] + r[None, :, None] + r[None, None, :]).ravel())
+    assert np.allclose(np.sort(lam), product, atol=1e-10)
+    c3 = lrg.heat_curve(lam)
+    assert np.allclose(c3.specific_heat, 3 * lrg.heat_curve(r, c3.taus).specific_heat, atol=1e-10)
+    c1 = []
+    for n in (11, 22, 40):
+        r = _ring(n)
+        pl = lrg.heat_curve((r[:, None, None] + r[None, :, None] + r[None, None, :]).ravel()).plateau
+        assert pl is not None
+        c1.append(pl["c1"])
+    assert c1[0] > 1.8 and c1[0] > c1[1] > c1[2] and c1[2] == pytest.approx(1.5, rel=0.05)
+
+
 def test_usde_lrg_er_has_no_plateau() -> None:
     lam, _ = _spectrum(erdos_renyi(400, 6, seed=2))
     pl = lrg.heat_curve(lam).plateau
