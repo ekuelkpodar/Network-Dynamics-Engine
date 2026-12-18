@@ -4192,6 +4192,22 @@ class GraphBurningRule(_Frozen):
     strategy: Literal["random", "center-first", "farthest", "sequence"] = "random"
 
 
+class ArgumentationRule(_Frozen):
+    """Dung's abstract argumentation (Artificial Intelligence 77, 321-357
+    (1995); engine E2, static network).  Nodes are arguments and a link
+    u -> v means u attacks v (an undirected link is a mutual attack;
+    self-attacks come from the initial values).  ``grounded``: S_0 is
+    empty and S_{k+1} = F(S_k), F(S) being the arguments whose every
+    attacker is attacked by S (Definition 16); the run ends at the least
+    fixed point, the grounded extension (Definition 20).  ``pollock``:
+    Pollock's levels AR_0 = all arguments, AR_{k+1} = the arguments not
+    attacked by AR_k (Section 4.2), until the odd and even levels stop
+    changing."""
+
+    kind: Literal["argumentation"] = "argumentation"
+    semantics: Literal["grounded", "pollock"] = "grounded"
+
+
 class HerdingClusterRule(_Frozen):
     """Agents that join information clusters by random links and trade as a
     whole cluster, after which the cluster breaks up (engine E1; no given
@@ -4294,7 +4310,8 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | LubyMISRule
            | LinkReversalRule
            | QuantumRepeaterRule
-           | GraphBurningRule)
+           | GraphBurningRule
+           | ArgumentationRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 

@@ -416,6 +416,10 @@ from .e2_burning import GraphBurningEngine  # noqa: E402
 
 RULE_ENGINES[("E2", "graph-burning")] = GraphBurningEngine()
 
+from .e2_argumentation import ArgumentationEngine  # noqa: E402
+
+RULE_ENGINES[("E2", "argumentation")] = ArgumentationEngine()
+
 def engine_for(code: str, rule: object) -> Engine:
     """The implementation of engine ``code`` that executes ``rule``."""
     return RULE_ENGINES.get((code, getattr(rule, "kind", "")), ENGINES[code])

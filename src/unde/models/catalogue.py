@@ -4686,3 +4686,7 @@ SPECS = (*SPECS, *QUANTUM_REPEATER_SPECS)
 from .catalogue_burning import GRAPH_BURNING_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *GRAPH_BURNING_SPECS)
+
+from .catalogue_argumentation import ARGUMENTATION_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *ARGUMENTATION_SPECS)

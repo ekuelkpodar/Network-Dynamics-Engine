@@ -16756,3 +16756,24 @@ the copy.
   (complements); Theorem 4.1 on ILT graphs grown from paths.
 - Note: the farthest-first heuristic sometimes needs more than r + 1
   rounds; only center-first is bound by it.
+
+### 29.B.2 PM-563 Abstract argumentation (grounded labelling)
+
+- Read from a copy of the published article (Artificial Intelligence 77,
+  321-357) on a Texas A&M course page (all pages; Appendix B skimmed). The
+  catalogue links the registry DOI.
+- Chosen: the engine runs the grounded semantics as the iteration of the
+  characteristic function from the empty set, or Pollock's levels. The
+  network type drops self-loops, so self-attacks come from the initial
+  values. Preferred, complete and stable extensions are enumerated
+  exhaustively for small frameworks. "Indirectly defends" is read with
+  chains of length at least 2.
+- Reproduced: Examples 3, 8, 9, 21 and 22; Lemma 15 and the closing
+  self-attack example; Lemmas 14, 18, 19 and 24; Theorem 25; Theorem 30
+  (acyclic frameworks have one complete extension, also preferred and
+  stable); Theorem 33 (2) on uncontroversial frameworks, including even
+  cycles; Lemma 46 and Theorem 47 (Pollock's levels); Theorem 39 (stable
+  matchings are the stable extensions).
+- Not included: Section 4's translations of default logic and logic
+  programs, and the same-sex marriage example of Section 3.2 (its
+  framework has 25 arguments, too many for exhaustive enumeration).
