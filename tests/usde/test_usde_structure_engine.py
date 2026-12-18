@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import ast
 import json
+import random
 import time
 from pathlib import Path
 from typing import Any
@@ -245,7 +246,18 @@ def test_usde_structure_graph_generator_candidate_validation() -> None:
 
 
 # ------------------------------------------------------------------ store, API and CLI
-_EDGES = "".join(f"{u} {v}\n" for u, v in ig.Graph.Barabasi(120, 2).get_edgelist()).encode()
+
+
+def _seeded_ba_edges(seed: int) -> bytes:
+    """BA(120, 2) from a seeded igraph generator; unseeded draws gave no recommendation about 1 time in 12."""
+    ig.set_random_number_generator(random.Random(seed))
+    try:
+        return "".join(f"{u} {v}\n" for u, v in ig.Graph.Barabasi(120, 2).get_edgelist()).encode()
+    finally:
+        ig.set_random_number_generator(random)
+
+
+_EDGES = _seeded_ba_edges(0)
 
 
 def test_usde_structure_job_api_and_candidate(tmp_path: Path) -> None:
