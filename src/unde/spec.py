@@ -4309,6 +4309,23 @@ class BubbleRidingRule(_Frozen):
     strategy: Literal["equilibrium", "immediate", "hold"] = "equilibrium"
 
 
+class TileAssemblyRule(_Frozen):
+    """Rothemund and Winfree's Tile Assembly Model (Proc. 32nd ACM STOC,
+    459-468 (2000); engine E2, no network: the square lattice is the
+    model's own).  From a seed tile, one tile at a time joins an empty site
+    next to the assembly when the summed strength of its matching sides is
+    at least the temperature; the joining tile and site are drawn at random
+    among those allowed.  ``tiles`` picks the tile set: the binary counter
+    of Fig. 1, the N^2 square of Fig. 2a, the comb of Fig. 2b or the 2N
+    square of Fig. 4a, with N = ``size_param`` (the counter's width in bits).
+    ``temperature`` overrides the set's own (2, 1, 1 and 2)."""
+
+    kind: Literal["tile-assembly"] = "tile-assembly"
+    size_param: str
+    tiles: Literal["counter", "square-n2", "comb", "square-2n"] = "counter"
+    temperature: int | None = None
+
+
 class HerdingClusterRule(_Frozen):
     """Agents that join information clusters by random links and trade as a
     whole cluster, after which the cluster breaks up (engine E1; no given
@@ -4417,7 +4434,8 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | TakeGrantRule
            | SequentialDefaultRule
            | StopLossCascadeRule
-           | BubbleRidingRule)
+           | BubbleRidingRule
+           | TileAssemblyRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 

@@ -17,6 +17,7 @@ from .spec import (
     SequentialDefaultRule,
     StopLossCascadeRule,
     TakeGrantRule,
+    TileAssemblyRule,
 )
 
 
@@ -131,6 +132,21 @@ def how(spec: ModelSpec, rule: Any) -> list[str] | None:
             f"Once aware, {how_sell}.",
             f"The bubble bursts when more than the share {kap} have sold, or {tb} after t0 at the latest.",
         ]
+    if isinstance(rule, TileAssemblyRule):
+        n = _sym(spec, rule.size_param)
+        what = {"counter": f"the seven tiles of a binary counter {n} bits wide (Fig. 1)",
+                "square-n2": f"{n} x {n} distinct tiles, one per site of the square (Fig. 2a)",
+                "comb": f"2 x {n} - 1 tiles that build a comb-shaped square (Fig. 2b)",
+                "square-2n": f"2 x {n} tiles: numbered border tiles and one blank filler (Fig. 4a)"}[rule.tiles]
+        tau = rule.temperature if rule.temperature is not None else {"counter": 2, "square-n2": 1, "comb": 1,
+                                                                     "square-2n": 2}[rule.tiles]
+        return [
+            f"The tile set is {what}; tiles do not rotate, and each edge label has a bond strength.",
+            "A seed tile starts the structure on the grid.",
+            f"A tile joins an empty site next to the structure when its matching edges add up to at least "
+            f"the temperature {tau}; each step one allowed tile joins, chosen at random.",
+            "The run ends when no tile can join.",
+        ]
     return None
 
 
@@ -177,6 +193,12 @@ def watch(spec: ModelSpec, rule: Any) -> list[str] | None:
         return [
             "the aware share rising while the sold-out share lags behind it, until the crash.",
             "The scalars compare the crash time after t0 and the bubble's size then with Propositions 2 and 3.",
+        ]
+    if isinstance(rule, TileAssemblyRule):
+        return [
+            "the tiles placed and the number of possible additions; the free energy G counts bond strength.",
+            "The scalars say whether the end result is the intended square (or how many counter rows read "
+            "their row number); the events list every tile with its site, in the order it joined.",
         ]
     return None
 

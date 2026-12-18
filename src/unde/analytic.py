@@ -3085,6 +3085,7 @@ from .analytic_supply import *  # noqa: E402, F403  (results for PM-141 and PM-2
 from .analytic_swarms import *  # noqa: E402, F403  (results for PM-118 and PM-261)
 from .analytic_synergy import *  # noqa: E402, F403  (results for PM-384)
 from .analytic_take_grant import *  # noqa: E402, F403  (results for PM-562)
+from .analytic_tiles import *  # noqa: E402, F403  (results for PM-523)
 from .analytic_tokenring import *  # noqa: E402, F403  (results for PM-371)
 from .analytic_transport2 import *  # noqa: E402, F403  (results for PM-034)
 from .analytic_triadic import *  # noqa: E402, F403  (results for PM-567)

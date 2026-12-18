@@ -16890,3 +16890,22 @@ the copy.
   eta, kappa and g - r (Sec. 5.2).
 - Not included: public events and price drops (Secs. 6-7, Propositions
   5-6).
+
+### 29.B.8 PM-523 Tile self-assembly
+
+- Read from the authors' extended abstract (Feb. 23, 2000) as printed in
+  Proc. 32nd ACM STOC, 459-468 (all pages); the ACM Digital Library PDF
+  answered 403, the copy read is the same text. The catalogue links the
+  registry DOI.
+- Chosen: one random allowed addition per step (the source defines which
+  additions are allowed, not their order); tile sets of Figs. 1, 2a, 2b
+  and 4a rebuilt from the text and captions, as the figures are hard to
+  read in the copy. The model runs on its own square lattice, with no
+  network. A tile joins when its summed bond strength is at least tau.
+- Reproduced: the binary counter of Fig. 1 (row n reads n at tau = 2,
+  the same pattern for every order of additions; disordered at tau = 1);
+  Theorem 1 (N^2 tiles give the full square at tau = 1; the 2N - 1 comb
+  gives a square that is not full; 2N tiles overgrow at tau = 1);
+  Theorem 2 with Fig. 4a (2N tiles give the full square at tau = 2).
+- Not built: Fig. 4b (N + 3 tiles), Theorems 3-5 (O(log N), log* N and
+  Turing-machine squares) and the bound of Theorem 6.

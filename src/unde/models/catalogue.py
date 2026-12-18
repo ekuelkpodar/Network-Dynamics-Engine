@@ -4710,3 +4710,7 @@ SPECS = (*SPECS, *STOP_LOSS_SPECS)
 from .catalogue_bubbles import BUBBLE_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *BUBBLE_SPECS)
+
+from .catalogue_tiles import TILE_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *TILE_SPECS)

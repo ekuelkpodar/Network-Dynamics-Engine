@@ -440,6 +440,10 @@ from .e2_bubble_riding import BubbleRidingEngine  # noqa: E402
 
 RULE_ENGINES[("E2", "bubble-riding")] = BubbleRidingEngine()
 
+from .e2_tile_assembly import TileAssemblyEngine  # noqa: E402
+
+RULE_ENGINES[("E2", "tile-assembly")] = TileAssemblyEngine()
+
 def engine_for(code: str, rule: object) -> Engine:
     """The implementation of engine ``code`` that executes ``rule``."""
     return RULE_ENGINES.get((code, getattr(rule, "kind", "")), ENGINES[code])
