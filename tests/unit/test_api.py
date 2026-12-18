@@ -115,6 +115,20 @@ def test_experiment_check(client: TestClient) -> None:
     assert not r["ok"] and "time limit" in r["errors"][0]
 
 
+def test_sandpile_check_needs_an_open_two_dimensional_lattice() -> None:
+    from unde.api import checks
+    from unde.substrates import erdos_renyi, lattice
+
+    params = unde.models.get("PM-086").resolve_params({})
+    for graph in (lattice([8, 8], periodic=True), erdos_renyi(64, 4.0, seed=1), lattice([4, 4, 4], periodic=False)):
+        r = checks.check("PM-086", graph, params, None, None, None)
+        assert not r["ok"], r
+        assert len(r["errors"]) == 1 and "turn off 'Wrap around edges'" in r["errors"][0]
+        assert r["errors"][0][0].isupper() and r["errors"][0].endswith(".")
+    r = checks.check("PM-086", lattice([8, 8], periodic=False), params, None, None, None)
+    assert r["ok"] and not r["errors"], r
+
+
 def _play(client: TestClient, run_id: str) -> tuple[dict[str, Any], list[dict[str, Any]], dict[str, Any]]:
     frames = []
     with client.websocket_connect(f"/api/runs/{run_id}/stream") as ws:
