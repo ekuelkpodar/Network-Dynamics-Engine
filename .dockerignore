@@ -1,0 +1,7 @@
+.git
+**/node_modules
+web/dist
+.venv
+**/__pycache__
+deploy/cloudflare/node_modules
+deploy/cloudflare/.wrangler

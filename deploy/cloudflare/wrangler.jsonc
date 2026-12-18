@@ -1,0 +1,33 @@
+// Cloudflare deployment of the web app: a Worker on networkdynamicsengine.com that forwards
+// every request to one container running `unde serve` (see README.md in this folder).
+{
+	"$schema": "./node_modules/wrangler/config-schema.json",
+	"name": "network-dynamics-engine",
+	"main": "src/index.ts",
+	"compatibility_date": "2026-12-18",
+	"workers_dev": true,
+	"routes": [
+		{ "pattern": "networkdynamicsengine.com", "custom_domain": true },
+		{ "pattern": "www.networkdynamicsengine.com", "custom_domain": true }
+	],
+	"observability": { "enabled": true },
+	"containers": [
+		{
+			"class_name": "App",
+			"scheduling_policy": "durable_object",
+			"images": {
+				"base": {
+					"dockerfile": "./Dockerfile",
+					// the image needs the whole repository (src, data, web)
+					"build_context": "../.."
+				}
+			}
+		}
+	],
+	"durable_objects": {
+		"bindings": [{ "name": "APP", "class_name": "App" }]
+	},
+	"exports": {
+		"App": { "type": "durable-object", "storage": "sqlite" }
+	}
+}
