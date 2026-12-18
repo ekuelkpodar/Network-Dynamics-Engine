@@ -123,7 +123,7 @@ LIMITATIONS = [
     "The dynamics form (f, g and their parameters) must be known; a wrong form gives wrong edges.",
     "Every node acting on the observed nodes must be observed: an unobserved node's influence is attributed "
     "to observed nodes that correlate with it (spurious edges).",
-    "Coupling must be additive and pairwise; higher-order interactions are not represented.",
+    "Coupling must be additive and pairwise; three-body terms are D18 (task higher-order-network).",
     "Derivative estimates bias the weights when sampling is coarse or noise is high; a network that "
     "synchronises quickly gives nearly collinear candidate columns and little information about its links.",
     f"At most {DEFAULT_MAX_NODES} nodes by default (option max_nodes): each node's regression has n - 1 "

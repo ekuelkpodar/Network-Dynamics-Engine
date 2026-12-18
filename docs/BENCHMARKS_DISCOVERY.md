@@ -956,3 +956,99 @@ graph-diffusion switch noise 0: 5 of 5 pass; graph-diffusion control noise 0: 5 
 **Gate: passed.**
 
 For the windows rows, F1 is the median over the windows that lie inside one true segment.
+
+## Higher-order interaction inference (WP-S9, D18)
+
+This section was generated separately, by `usde bench --higher-order --no-symbolic` on 2026-12-18 (git commit `fbdb18f4e653`, Python 3.13.18, Linux-6.18.44-fc-v2836-x86_64-with-glibc2.39). Every number below comes from that run; nothing is typed by hand. The gate passed (USDE decision D-29).
+
+Data come from :mod:`usde.synthetic` (systems ``higher-order-kuramoto`` and
+``simplicial-contagion``; the ground truth, pairwise edges and triangles, is read from the
+manifests by the benchmark only). Nodes: :data:`N_NODES`; pairwise graph: Erdős–Rényi with
+mean degree 3, seeded; :data:`N_TRIANGLES` triangles drawn uniformly over node triples
+(seeded, independent of the pairwise graph: not simplicial). Noise is additive Gaussian, a
+stated fraction of each column's standard deviation.
+
+* ``higher-order-kuramoto`` (Skardal–Arenas: ``dtheta_i/dt = omega_i + K1 sum_j A_ij
+  sin(theta_j - theta_i) + K2 sum_triangles sin(theta_j + theta_k - 2 theta_i)``, ``K1 = K2 =
+  1``, ``omega_i ~ N(0, 1)`` the same in every run): runs from independent uniform phases,
+  ``t`` in ``[0, 2]`` with 101 samples; D18 gets both terms and a free constant per node.
+* ``simplicial-contagion`` (``dx_i/dt = -mu x_i + beta sum_j A_ij (1 - x_i) x_j + beta2
+  sum_triangles (1 - x_i) x_j x_k``, ``mu = beta = 1``, ``beta2 = 2``): runs from independent
+  uniform states in ``[0, 1]``, ``t`` in ``[0, 0.6]`` with 61 samples; D18 gets all three terms.
+
+The number of runs and the record length were set on development seeds 100-102 before this
+gate: the contagion system settles near its endemic state by ``t = 1``, where ``(1 - x_i)``
+is small and the columns carry little information, so its record is short and it needs
+many runs (with 12 runs over ``[0, 2]`` the triangles were not found at 1 % noise). They
+are properties of the data. D18 runs with its defaults.
+
+* **Triangle cases** (gated): a seed passes when the pairwise edge F1 (undirected) and the
+  triangle F1 are both at least :data:`F1_MIN`.
+* **Controls** (gated): the same systems without triangles; a seed passes when D18 reports
+  ``pairwise-suffices`` and no triangle.
+* **Gate (fixed before the run, USDE decision D-29): at least 4 of 5 seeds pass for every
+  system and noise level (0 and 1 %), for triangle cases and controls alike.**
+* For information, not gated (seeds 0 and 1, no noise): simplicial triangles (the pairwise
+  edges of every triangle added), 25 nodes, and D15 on the triangle data (its pairwise
+  edge F1).
+
+| system | case | noise | seed | nodes | true triangles | found | edge F1 | triangle F1 | ΔBIC (order) | kept | pass | warnings | seconds |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| higher-order-kuramoto | triangles | 0 | 0 | 15 | 8 | 8 | 1.000 | 1.000 | 133989294581081 | yes | **pass** | inside-triangle | 4.3 |
+| higher-order-kuramoto | triangles | 0 | 1 | 15 | 8 | 8 | 1.000 | 1.000 | 48386436967316 | yes | **pass** | inside-triangle | 3.6 |
+| higher-order-kuramoto | triangles | 0 | 2 | 15 | 8 | 8 | 1.000 | 1.000 | 125779593920783 | yes | **pass** | inside-triangle | 2.9 |
+| higher-order-kuramoto | triangles | 0 | 3 | 15 | 8 | 8 | 1.000 | 1.000 | 90044407187334 | yes | **pass** | inside-triangle | 3.5 |
+| higher-order-kuramoto | triangles | 0 | 4 | 15 | 8 | 8 | 1.000 | 1.000 | 128577145393722 | yes | **pass** | inside-triangle | 3.5 |
+| higher-order-kuramoto | control | 0 | 0 | 15 | 0 | 0 | 1.000 | 1.000 | -19 | no | **pass** | pairwise-suffices | 5.3 |
+| higher-order-kuramoto | control | 0 | 1 | 15 | 0 | 0 | 1.000 | 1.000 | -19 | no | **pass** | pairwise-suffices | 4.6 |
+| higher-order-kuramoto | control | 0 | 2 | 15 | 0 | 0 | 1.000 | 1.000 | -18 | no | **pass** | pairwise-suffices | 4.9 |
+| higher-order-kuramoto | control | 0 | 3 | 15 | 0 | 0 | 1.000 | 1.000 | -19 | no | **pass** | pairwise-suffices | 5.0 |
+| higher-order-kuramoto | control | 0 | 4 | 15 | 0 | 0 | 1.000 | 1.000 | -7 | no | **pass** | pairwise-suffices | 4.6 |
+| higher-order-kuramoto | triangles | 0.01 | 0 | 15 | 8 | 8 | 1.000 | 1.000 | 167675 | yes | **pass** | inside-triangle | 4.6 |
+| higher-order-kuramoto | triangles | 0.01 | 1 | 15 | 8 | 8 | 0.957 | 1.000 | 166605 | yes | **pass** | inside-triangle | 4.7 |
+| higher-order-kuramoto | triangles | 0.01 | 2 | 15 | 8 | 8 | 0.955 | 1.000 | 100091 | yes | **pass** | inside-triangle | 5.1 |
+| higher-order-kuramoto | triangles | 0.01 | 3 | 15 | 8 | 8 | 0.978 | 1.000 | 144605 | yes | **pass** | inside-triangle | 5.3 |
+| higher-order-kuramoto | triangles | 0.01 | 4 | 15 | 8 | 8 | 0.955 | 1.000 | 141879 | yes | **pass** | inside-triangle | 5.0 |
+| higher-order-kuramoto | control | 0.01 | 0 | 15 | 0 | 0 | 1.000 | 1.000 | -1973 | no | **pass** | pairwise-suffices | 4.8 |
+| higher-order-kuramoto | control | 0.01 | 1 | 15 | 0 | 0 | 1.000 | 1.000 | -343 | no | **pass** | pairwise-suffices | 4.7 |
+| higher-order-kuramoto | control | 0.01 | 2 | 15 | 0 | 0 | 1.000 | 1.000 | -730 | no | **pass** | pairwise-suffices | 4.9 |
+| higher-order-kuramoto | control | 0.01 | 3 | 15 | 0 | 0 | 1.000 | 1.000 | -638 | no | **pass** | pairwise-suffices | 4.8 |
+| higher-order-kuramoto | control | 0.01 | 4 | 15 | 0 | 0 | 1.000 | 1.000 | -2526 | no | **pass** | pairwise-suffices | 5.0 |
+| higher-order-kuramoto | simplicial | 0 | 0 | 15 | 8 | 8 | 1.000 | 1.000 | 28151054403770 | yes | info | inside-triangle | 4.6 |
+| higher-order-kuramoto | simplicial | 0 | 1 | 15 | 8 | 8 | 1.000 | 1.000 | 4920834695070 | yes | info | inside-triangle | 4.7 |
+| higher-order-kuramoto | 25 nodes | 0 | 0 | 25 | 8 | 8 | 1.000 | 1.000 | 140438105467964 | yes | info | few-samples, inside-triangle, non-identifiable | 21.0 |
+| higher-order-kuramoto | 25 nodes | 0 | 1 | 25 | 8 | 8 | 1.000 | 1.000 | 208709827056339 | yes | info | few-samples, inside-triangle, non-identifiable | 22.2 |
+| higher-order-kuramoto | D15 on triangle data | 0 | 0 | 15 | 8 | — | 0.872 | — | — | — | info |  | 1.5 |
+| higher-order-kuramoto | D15 on triangle data | 0 | 1 | 15 | 8 | — | 0.909 | — | — | — | info |  | 1.4 |
+| simplicial-contagion | triangles | 0 | 0 | 15 | 8 | 8 | 1.000 | 1.000 | 77061764512980 | yes | **pass** | inside-triangle | 11.8 |
+| simplicial-contagion | triangles | 0 | 1 | 15 | 8 | 8 | 1.000 | 1.000 | 63830605501799 | yes | **pass** | inside-triangle | 12.8 |
+| simplicial-contagion | triangles | 0 | 2 | 15 | 8 | 8 | 1.000 | 1.000 | 38112085628588 | yes | **pass** | inside-triangle | 11.6 |
+| simplicial-contagion | triangles | 0 | 3 | 15 | 8 | 8 | 1.000 | 1.000 | 855666585912732 | yes | **pass** | inside-triangle | 12.8 |
+| simplicial-contagion | triangles | 0 | 4 | 15 | 8 | 8 | 1.000 | 1.000 | 60414415783007 | yes | **pass** | inside-triangle | 12.0 |
+| simplicial-contagion | control | 0 | 0 | 15 | 0 | 0 | 1.000 | 1.000 | -2164 | no | **pass** | pairwise-suffices | 31.3 |
+| simplicial-contagion | control | 0 | 1 | 15 | 0 | 0 | 1.000 | 1.000 | -24 | no | **pass** | pairwise-suffices | 33.6 |
+| simplicial-contagion | control | 0 | 2 | 15 | 0 | 0 | 1.000 | 1.000 | -1331 | no | **pass** | pairwise-suffices | 37.1 |
+| simplicial-contagion | control | 0 | 3 | 15 | 0 | 0 | 1.000 | 1.000 | -3020 | no | **pass** | pairwise-suffices | 37.9 |
+| simplicial-contagion | control | 0 | 4 | 15 | 0 | 0 | 1.000 | 1.000 | -2037 | no | **pass** | pairwise-suffices | 34.2 |
+| simplicial-contagion | triangles | 0.01 | 0 | 15 | 8 | 8 | 1.000 | 1.000 | 184884 | yes | **pass** | inside-triangle | 32.1 |
+| simplicial-contagion | triangles | 0.01 | 1 | 15 | 8 | 8 | 1.000 | 1.000 | 102473 | yes | **pass** | inside-triangle | 29.4 |
+| simplicial-contagion | triangles | 0.01 | 2 | 15 | 8 | 8 | 1.000 | 1.000 | 86308 | yes | **pass** | inside-triangle | 33.4 |
+| simplicial-contagion | triangles | 0.01 | 3 | 15 | 8 | 8 | 1.000 | 1.000 | 3309164 | yes | **pass** | inside-triangle | 33.8 |
+| simplicial-contagion | triangles | 0.01 | 4 | 15 | 8 | 8 | 1.000 | 1.000 | 87365 | yes | **pass** | inside-triangle | 33.4 |
+| simplicial-contagion | control | 0.01 | 0 | 15 | 0 | 0 | 1.000 | 1.000 | -143 | no | **pass** | pairwise-suffices | 38.6 |
+| simplicial-contagion | control | 0.01 | 1 | 15 | 0 | 0 | 1.000 | 1.000 | -47 | no | **pass** | pairwise-suffices | 29.5 |
+| simplicial-contagion | control | 0.01 | 2 | 15 | 0 | 0 | 1.000 | 1.000 | -2732 | no | **pass** | pairwise-suffices | 30.5 |
+| simplicial-contagion | control | 0.01 | 3 | 15 | 0 | 0 | 1.000 | 1.000 | -72 | no | **pass** | pairwise-suffices | 28.0 |
+| simplicial-contagion | control | 0.01 | 4 | 15 | 0 | 0 | 1.000 | 1.000 | -240 | no | **pass** | pairwise-suffices | 29.1 |
+| simplicial-contagion | simplicial | 0 | 0 | 15 | 8 | 8 | 1.000 | 1.000 | 200084313905951 | yes | info | inside-triangle | 11.1 |
+| simplicial-contagion | simplicial | 0 | 1 | 15 | 8 | 8 | 1.000 | 1.000 | 164987684233809 | yes | info | inside-triangle | 13.2 |
+| simplicial-contagion | 25 nodes | 0 | 0 | 25 | 8 | 8 | 1.000 | 1.000 | 19351831942475 | yes | info | inside-triangle | 44.4 |
+| simplicial-contagion | 25 nodes | 0 | 1 | 25 | 8 | 8 | 1.000 | 1.000 | 38218581163260 | yes | info | inside-triangle | 48.5 |
+| simplicial-contagion | D15 on triangle data | 0 | 0 | 15 | 8 | — | 0.679 | — | — | — | info |  | 7.1 |
+| simplicial-contagion | D15 on triangle data | 0 | 1 | 15 | 8 | — | 0.667 | — | — | — | info |  | 7.3 |
+
+higher-order-kuramoto triangles noise 0: 5 of 5 pass; higher-order-kuramoto control noise 0: 5 of 5 pass; higher-order-kuramoto triangles noise 0.01: 5 of 5 pass; higher-order-kuramoto control noise 0.01: 5 of 5 pass; simplicial-contagion triangles noise 0: 5 of 5 pass; simplicial-contagion control noise 0: 5 of 5 pass; simplicial-contagion triangles noise 0.01: 5 of 5 pass; simplicial-contagion control noise 0.01: 5 of 5 pass (gate: at least 4 of 5 each).
+
+**Gate: passed.**
+
+Edge F1 compares undirected pairwise edges with the true graph (with simplicial triangles the true graph includes their edges); triangle F1 compares the triangles found with the true ones.

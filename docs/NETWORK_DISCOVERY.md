@@ -363,13 +363,52 @@ gate is in [BENCHMARKS_DISCOVERY.md](BENCHMARKS_DISCOVERY.md). Like D15, D17 nee
 runs when the dynamics are linear or settle quickly: each segment must identify its own
 network.
 
+## Higher-order interaction inference (D18, WP-S9)
+
+D18 (USDE decision D-29) is D15 with **three-body terms**. The dynamics form is stated as
+
+    d s_i/dt = f(x_i) + sum_j w_ij g(x_i, x_j) + sum_{j<k} w_ijk h(x_i, x_j, x_k)
+
+with the triadic term `h` written over `<state>_i`, `<state>_j` and `<state>_k` (option
+`triadic_term`) and symmetric in `j` and `k` (checked on the data; an asymmetric term is
+refused). `w_ijk != 0` means that `j` and `k` act **jointly** on `i`. D18 answers which pairs
+interact and which triangles do, and whether three-body terms are needed at all:
+
+* each node is regressed on its `n - 1` pairwise columns and its `(n - 1)(n - 2)/2` triadic
+  columns (105 columns per node at 15 nodes; at most 30 nodes by default, 40 at most);
+  derivatives are estimated as in D15 (option `form = derivative`, the default), or the
+  regression is in D17's integral form (`form = integral`, option `steps`);
+* pairwise and triadic weights have different units, so each order has its own scale and
+  its own threshold: D15's survival scores per order, then Otsu's split of each order's
+  pooled scores (or `threshold_pair`, `threshold_triple`); with `symmetrise` (the default) a
+  triangle's score is the mean over its three directed terms, and each node is refitted on
+  the pairs and triangles kept;
+* **order test:** Otsu always splits, so the triangles are kept only when the selected
+  model beats the pairwise-only model (fitted the same way) by more than `min_delta_bic`
+  (default 10) in a BIC with one noise variance per node and an AR(1) factor. Both
+  supports are refitted in integral form for this test, whatever `form` is: derivative
+  estimates carry structured errors (strongly negatively autocorrelated on noise-free
+  data) that false triangles can absorb. Otherwise the pairwise-only model is reported
+  with the info warning `pairwise-suffices`;
+* triangles are `InferredHyperedge` (three nodes, `target = None` for a triangle or the
+  target node with `symmetrise = false`), evidence status `inferred`; a pairwise edge whose
+  two nodes lie in a found triangle is flagged `inside-triangle`, because a three-body term
+  projects partly onto pairwise columns.
+
+Run it with `usde discover higher-order ID --coupling-term "sin(theta_j - theta_i)"
+--triadic-term "sin(theta_j + theta_k - 2*theta_i)" --node-intercept --trajectory-column run`,
+or as a job with engine `D18` and task `higher-order-network`. The gate is in
+[BENCHMARKS_DISCOVERY.md](BENCHMARKS_DISCOVERY.md). D18 needs much more data than D15: the
+number of columns grows as `n^2` per node, and a system that settles (the contagion model of
+the gate) needs many short runs.
+
 ## Evidence statuses
 
 - D14: candidate models and equations have `evidence_status = "candidate"` (as D11 and
   D12); they are never added to UNDE.
 - D15: edges have `evidence_status = "inferred"`; observed edges live only in graph
-  datasets, which D15 never writes. The two are never mixed. Task 4's and D17's edges are
-  `inferred` too (D17's with the interval in which they hold).
+  datasets, which D15 never writes. The two are never mixed. Task 4's, D17's and D18's edges are
+  `inferred` too (D17's with the interval in which they hold), and so are D18's triangles.
 - Networks built from documents (`usde dataset from-documents`, WP-S6) are stored as
   graph datasets with provenance `evidence_status = "extracted"`: their links are
   co-occurrences of names in text, not observed relations; every link keeps the file,
@@ -392,7 +431,8 @@ the engines never import `usde.synthetic` (a test checks this).
 
 ## Limitations
 
-- Coupling must be additive and pairwise; higher-order links are D18 (proposed).
+- Coupling is additive; D14, D15 and D17 take it as pairwise. Three-body terms are D18, for a
+  known dynamics form and triangles only (no four-body terms).
   Time-varying links are D17, for piecewise-constant networks with a known dynamics form.
 - D14 takes the graph as correct; D15 takes the dynamics form as correct.
 - Derivative estimates bias coefficients and weights when sampling is coarse or noise

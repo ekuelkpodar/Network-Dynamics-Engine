@@ -891,3 +891,65 @@ synthetic factory (`SyntheticSpec.switches`, benchmarks only). No new dependency
 * **Limits:** the dynamics form must be known; switches shared by all runs and resolved to
   one block; Gaussian residuals with an AR(1) correction; at most 100 nodes (default 50);
   no unknown dynamics, contact-sequence input, per-run switch times or web view.
+
+## D-29 Higher-order interaction inference (WP-S9, capability D18)
+
+D18 infers pairwise edges and three-body interactions (triangles) from node time series when
+the dynamics form, including a three-body term `h(x_i, x_j, x_k)`, is known. Built as
+`usde/discovery/network/higher_order.py` (engine `D18`, task `higher-order-network`),
+`usde discover higher-order`, `usde bench --higher-order`, the three-body term in the
+integrator (`usde.simulation.ode.hyper_network_rhs`) and two higher-order systems in the
+synthetic factory (`higher-order-kuramoto`, `simplicial-contagion`, with
+`SyntheticSpec.triangles`; benchmarks only). A new schema record `InferredHyperedge` holds
+the triangles (evidence status `inferred`). No new dependency.
+
+* **Model:** `d s_i/dt = f(x_i) + sum_j w_ij g(x_i, x_j) + sum_{j<k} w_ijk h(x_i, x_j, x_k)`,
+  orders 2 and 3 only, `h` symmetric in `j` and `k` (checked on the data, refused otherwise).
+  Sparse regression on all pairwise and triadic columns per node, in the line of
+  hypergraph reconstruction from dynamics by sparse regression (Malizia et al., Nat.
+  Commun. 2024; Delabays et al. 2025).
+* **Decision:** D15's survival scores with one scale per order (the largest all-candidates
+  weight of that order), Otsu's split per order (or given thresholds), triangle scores
+  averaged over the three directed terms, refit on the kept interactions.
+* **Order test:** Otsu always splits, so triangles are kept only when the selected model
+  beats the pairwise-only model (fitted the same way) by more than `min_delta_bic` (10)
+  in a BIC with one noise variance per node (floored at 1e-6 of the response RMS) and an
+  AR(1) factor.
+* **Deviations from the plan, found on development seeds 100-102 before the gate:**
+  * The plan put the order test on the residuals of the regression that selected the
+    support. With the derivative form on noise-free contagion data, false triangles absorbed
+    the derivative estimator's structured error (residual lag-1 autocorrelation about
+    -0.7, so the AR(1) factor stayed 1) and 2 of 3 controls kept 58-88 false triangles
+    (delta BIC 441, 513). Both supports are now **refitted in D17's integral form** for the
+    test (two-step Simpson increments; no estimator error); all controls then gave
+    `pairwise-suffices`.
+  * The plan did not choose a regression form. The integral form over two steps (D17's)
+    failed at 1 % noise (the noise of a two-step increment is comparable to the increment;
+    Kuramoto triangle F1 0.17-0.26), so the default is D15's **derivative form**; `form =
+    integral` and option `steps` (rows over more steps average noise down) remain options.
+  * Data properties set in the same probe (not engine settings): the contagion system
+    settles near its endemic state by `t = 1`, where `(1 - x_i)` is small and the columns
+    carry little information; with 12 runs over `[0, 2]` its triangles were not found at
+    1 % noise (F1 0.04-0.26), with 60 runs over `[0, 0.6]` partly (0.57-1.0), with 120 runs
+    over `[0, 0.6]` exactly. Kuramoto uses 12 runs over `[0, 2]`.
+* **Gate (fixed before the run): for higher-order Kuramoto and simplicial contagion (15
+  nodes, Erdős–Rényi mean degree 3, 8 random triangles independent of the pairwise graph),
+  noise 0 and 1 %, seeds 0-4: at least 4 of 5 seeds with pairwise edge F1 and triangle F1
+  both at least 0.9; and on the same systems without triangles at least 4 of 5 seeds with
+  `pairwise-suffices` and no triangle.** Result (`usde bench --higher-order`, commit
+  fbdb18f): **every group 5 of 5; the gate passed.** Every triangle case found exactly the 8
+  triangles (F1 1.0); the lowest pairwise edge F1 was 0.955 (Kuramoto, 1 % noise). For
+  information: simplicial triangles (their edges added to the graph) and 25 nodes were
+  recovered exactly on 2 of 2 seeds per system; D15 on the triangle data, which cannot
+  represent triangles, reached pairwise edge F1 0.87-0.91 (Kuramoto) and 0.67-0.68
+  (contagion). After the gate run only status texts, D15's limitation text (it now points to
+  D18), tests and documentation changed.
+* **Not taken:** Bayesian hypergraph inference from pairwise observations (Young et al.
+  2021), which infers hyperedges from a network's cliques rather than from dynamics;
+  information-theoretic measures (O-information), which describe synergy but give no
+  interaction weights; orders above 3 (the columns grow as `n^3` per node).
+* **Limits:** the dynamics form must be known; order 3 at most; at most 40 nodes (default
+  30); the triadic columns need many rows (the contagion gate used 120 runs); a pairwise edge
+  inside a found triangle may be a shadow of it (warning `inside-triangle`); the order test
+  assumes Gaussian residuals with an AR(1) correction; no web view.
+

@@ -95,7 +95,9 @@ _STATUS: dict[str, tuple[EngineStatus, str]] = {
                            "per segment; gate passed on graph diffusion and Kuramoto (one switch, 20 nodes, noise 0 and "
                            "1 %, 5 of 5 seeds each, no false switch on controls)."),
     "D18": ("implemented", "pairwise and three-body terms by per-order sparse regression with a BIC order test against "
-                           "the pairwise-only model; gate pending."),
+                           "the pairwise-only model; gate passed on higher-order Kuramoto and simplicial contagion "
+                           "(15 nodes, 8 triangles, noise 0 and 1 %, 5 of 5 seeds each, no false triangle on "
+                           "controls)."),
     "D21": ("implemented", "four written rules over registry rows, ModelSpecs and the data profile; tested."),
     "D22": ("implemented", "deterministic and stochastic calibration tested on synthetic epidemics (known network, "
                            "mean-field, early-epidemic identifiability)."),
