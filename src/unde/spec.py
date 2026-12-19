@@ -4872,6 +4872,32 @@ class AdaptiveDynamicsRule(_Frozen):
     cluster_param: str
 
 
+class StefanIceRule(_Frozen):
+    """Stefan's moving-boundary problem for growing ice (Ann. Phys. 278
+    (1891); engine E4, no network).  Heat conducts through an ice layer of
+    conductivity ``conductivity_param``, specific heat
+    ``specific_heat_param``, density ``density_param`` and latent heat
+    ``latent_param``, with the surface held ``cold_param`` degrees below
+    freezing and the water at freezing beneath.  The layer starts at
+    ``start_param`` thick and its lower face moves at the speed the heat
+    arriving there can freeze (Eq. 6), on ``cells_param`` cells of the
+    layer's own depth and in steps of ``dt_param``.  With ``winter`` set,
+    the surface cold instead rises from zero to ``cold_param`` and back
+    over a winter of ``season_param``, as in the polar measurements."""
+
+    kind: Literal["stefan-ice"] = "stefan-ice"
+    conductivity_param: str
+    specific_heat_param: str
+    density_param: str
+    latent_param: str
+    cold_param: str
+    season_param: str
+    start_param: str
+    cells_param: str
+    dt_param: str
+    winter: bool = False
+
+
 class HerdingClusterRule(_Frozen):
     """Agents that join information clusters by random links and trade as a
     whole cluster, after which the cluster breaks up (engine E1; no given
@@ -5007,7 +5033,8 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | HipsterDelayRule
            | AdaptiveOscillatorRule
            | InertialSpinRule
-           | AdaptiveDynamicsRule)
+           | AdaptiveDynamicsRule
+           | StefanIceRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 

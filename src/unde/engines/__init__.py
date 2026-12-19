@@ -548,6 +548,10 @@ from .e4_adaptivedyn import AdaptiveDynamicsEngine  # noqa: E402
 
 RULE_ENGINES[("E4", "adaptive-dynamics")] = AdaptiveDynamicsEngine()
 
+from .e4_stefan import StefanIceEngine  # noqa: E402
+
+RULE_ENGINES[("E4", "stefan-ice")] = StefanIceEngine()
+
 def engine_for(code: str, rule: object) -> Engine:
     """The implementation of engine ``code`` that executes ``rule``."""
     return RULE_ENGINES.get((code, getattr(rule, "kind", "")), ENGINES[code])

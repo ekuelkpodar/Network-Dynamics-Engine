@@ -17,6 +17,7 @@ from .spec import (
     HitchhikingRule,
     InertialSpinRule,
     ModelSpec,
+    StefanIceRule,
 )
 
 
@@ -138,6 +139,19 @@ def how(spec: ModelSpec, rule: Any) -> list[str] | None:
             "Where the slope vanishes the population may sit still, or may be at the bottom of a "
             "valley it was drawn into, in which case it splits and the two branches move apart.",
         ]
+    if isinstance(rule, StefanIceRule):
+        a = _sym(spec, rule.cold_param)
+        when = "rises from freezing to its coldest and eases back over a winter" if rule.winter \
+            else f"is held {a} degrees below freezing"
+        return [
+            f"Water at its freezing point lies under a layer of ice whose surface {when}.",
+            "Cold travels down through the ice by conduction, and the ice already there has to be "
+            "chilled on the way, so the temperature does not fall in a straight line.",
+            "At the lower face the arriving cold freezes new ice, which gives off latent heat, so the "
+            "face moves down exactly as fast as that heat can be carried away.",
+            "Every centimetre added makes the next one slower, so the depth follows the square root "
+            "of the cold the winter has delivered so far.",
+        ]
     return None
 
 
@@ -201,5 +215,16 @@ def watch(spec: ModelSpec, rule: Any) -> list[str] | None:
             "lowest_branch and highest_branch are where the outermost branches ended up, which can "
             "be compared with the patch optima, and strategies counts the near-neutral variants "
             "those branches are made of.",
+        ]
+    if isinstance(rule, StefanIceRule):
+        return [
+            "thickness against cold_sum is the law itself: the thickness squared rises in step with "
+            "the cold sum, whatever order the cold days came in.",
+            "growth_constant is the constant of the similarity solution, read from the late slope of "
+            "the thickness squared, so it does not depend on the thickness the run started from.",
+            "straight_profile_thickness is what the straight-line approximation gives, and "
+            "straight_profile_ratio how much it overstates: a few percent, growing with the cold.",
+            "cold_held_in_the_ice against cold_spent_on_freezing is why that approximation works at "
+            "all, and surface_gradient against face_gradient shows the steeper fall at the top.",
         ]
     return None
