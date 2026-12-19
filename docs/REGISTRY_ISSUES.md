@@ -17769,3 +17769,59 @@ does not say how. Fig. 4 gives no external input, so the I_ext = 0.025
 of Fig. 1 was used there; with it the fixed point for alpha = 1.3 at
 N = 500 lands at an interval of 1934, a little past the 1800 the axis of
 Fig. 4 reaches.
+
+### 34.B.6 PM-434 Predictive coding hierarchy
+
+Source: R. P. N. Rao and D. H. Ballard, "Predictive coding in the visual
+cortex: a functional interpretation of some extra-classical
+receptive-field effects", Nature Neuroscience 2 (1999) 79-87, read in
+full from the copy on an author's university page.
+
+Built: the hierarchical generative model of Eq. 3, the optimisation
+function of Eqs. 4 and 5 with Gaussian priors, the response dynamics of
+Eq. 7 and its lateral form Eq. 8, the stationary point of Eq. 7 in the
+linear case, the Hebbian learning rule of Eq. 9 with the decaying rate
+of the Methods, the three-module network of Fig. 1c with the sizes and
+parameter values the Methods give, the length-tuning probe of Fig. 3c,
+the endstopping measure of Fig. 5b, and the oriented-energy correlation
+analysis of Fig. 4.
+
+Not built: the sigmoidal generative model with the kurtotic prior of
+Eq. 6, which serves the localized receptive fields of Fig. 2d and the
+extra-classical surround effects of Fig. 6, and the temporal prediction
+with recurrent weights V, which the Methods describe but do not use.
+
+Reproduced: Eq. 8 is the same dynamics as Eq. 7 to machine precision
+when W = U^T U; integrating Eq. 7 from zero arrives at the stationary
+point the linear solve gives; the optimisation function falls to about
+0.46 of its starting value over 2000 training inputs and the level-1
+residual with it; error-detecting neurons show the length tuning of
+Fig. 3c, rising to a peak at a few pixels and falling to near zero for
+long bars, in 8 or 9 of the 32 neurons by the more-than-half measure of
+Fig. 5b, with the strongest above 95 per cent; and the correlation along
+the dominant orientation of a patch stays above the correlation at right
+angles to it out to 50 pixels in images with extended oriented structure,
+while both vanish in white noise, which is Figs. 4b and 4c.
+
+Gaps. The source trains on five photographs it reproduces only as
+figures, so this engine draws its own images -- straight edges of random
+orientation, filtered with a difference-of-Gaussians operator as the
+source filters its photographs. Those images carry the long-range
+oriented correlation the endstopping result rests on, but they are a
+choice, and the quantitative results do not follow the source: 8 or 9 of
+32 neurons are endstopped against its 28 of 32, and the mean preferred
+bar length is about 10 pixels against its 4.5. The removal of feedback
+of Fig. 5a, which the source reports as eliminating endstopping in all
+but 5 of 28 neurons, is not reproduced at all: with the source's own
+sigma_td^2 = 10 and alpha = 0.05 at level 2, the top-down prediction
+accounts for only a fifth to a third of the level-1 response here
+(level-2 residual 0.8 to 0.95), so removing it changes the error signal
+by a few per cent. The mechanism itself does hold: weighting the
+top-down residual more heavily (sigma_td^2 = 1) drops the level-2
+residual to 0.14 and raises the endstopped count to 14, so the failure
+is in how well level 2 can predict these images, not in the dynamics.
+The source also leaves the width of the Gaussian window on the input
+arbor, the parameters of the difference-of-Gaussians filter, the
+integration step of Eqs. 7 and 9, the initial scale of the bases and the
+number of training inputs unstated; all are choices here, and the
+endstopping counts move with them.

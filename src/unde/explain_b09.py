@@ -12,6 +12,7 @@ from .spec import (
     DynamicalSynapseRule,
     LeakyAccumulatorRule,
     ModelSpec,
+    PredictiveCodingRule,
     QuorumSensingRule,
     SelfOrganizingMapRule,
     StdpRule,
@@ -118,6 +119,22 @@ def how(spec: ModelSpec, rule: Any) -> list[str] | None:
             "avalanche is as likely to grow as to die, which is why avalanches of every size "
             "appear without anyone tuning the network for them.",
         ]
+    if isinstance(rule, PredictiveCodingRule):
+        return [
+            "Each small patch of the image is coded by a group of units whose activity, read "
+            "through their learned basis, is the group's best guess at what the patch looks like.",
+            "A unit one level up does the same for several neighbouring groups at once, and "
+            "sends down its own guess at what their activity should be.",
+            "Each group settles where the mismatch with the patch below and the mismatch with "
+            "the guess from above are together as small as they can be, the guess from above "
+            "counting for less the noisier it is taken to be.",
+            "What is left over, the part of the activity the level above did not predict, is "
+            "what the error-detecting units carry upwards; the bases are then nudged to make "
+            "that leftover smaller next time.",
+            "A short bar is a poor fit to what the level above expects of a natural scene, so "
+            "the leftover is large, while a bar that runs on past the patch is exactly what it "
+            "expects, so the leftover falls away and the unit looks endstopped.",
+        ]
     return None
 
 
@@ -187,5 +204,17 @@ def watch(spec: ModelSpec, rule: Any) -> list[str] | None:
             "each other, and the pair sits where the mean-field curves cross.",
             "The exponent of the best-matching power law, which passes -3/2, the value measured "
             "in cortical recordings, in the middle of the critical range.",
+        ]
+    if isinstance(rule, PredictiveCodingRule):
+        return [
+            "The length-tuning curve in the run's events: the response of the error-detecting "
+            "units rises with the length of the bar and then falls once the bar passes the "
+            "patch, which is endstopping.",
+            "How many of the units are endstopped by more than half, and how strongly the "
+            "strongest of them is.",
+            "The optimisation function and the residual at level 1, which fall as the bases are "
+            "learned.",
+            "The residual at level 2, which says how much of the activity below the higher "
+            "level manages to predict; the smaller it is, the more the feedback can suppress.",
         ]
     return None

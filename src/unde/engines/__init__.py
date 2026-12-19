@@ -572,6 +572,10 @@ from .e4_dynsyn import DynamicalSynapseEngine  # noqa: E402
 
 RULE_ENGINES[("E4", "dynamical-synapses")] = DynamicalSynapseEngine()
 
+from .e4_predcode import PredictiveCodingEngine  # noqa: E402
+
+RULE_ENGINES[("E4", "predictive-coding")] = PredictiveCodingEngine()
+
 def engine_for(code: str, rule: object) -> Engine:
     """The implementation of engine ``code`` that executes ``rule``."""
     return RULE_ENGINES.get((code, getattr(rule, "kind", "")), ENGINES[code])

@@ -5068,6 +5068,55 @@ class DynamicalSynapseRule(_Frozen):
     static: bool = False
 
 
+class PredictiveCodingRule(_Frozen):
+    """Rao and Ballard's hierarchical predictive-coding network (Nature
+    Neuroscience 2 (1999) 79-87; engine E4, no network).
+    ``modules_param`` level-1 modules each code a ``patch_param`` square
+    window of the image, offset by ``offset_param`` pixels, with
+    ``level1_units_param`` responses apiece, and one level-2 module of
+    ``level2_units_param`` responses predicts them all (Eq. 3).  The
+    responses are brought to the stationary point of Eq. 7, which
+    weighs the bottom-up residual by 1 / ``noise_param``, the top-down
+    residual by 1 / ``top_noise_param`` and the Gaussian priors by
+    ``prior1_param`` and ``prior2_param``, and the bases then take one
+    step of the Hebbian rule of Eq. 9 at a rate that starts at
+    ``learning_rate_param`` and is divided by
+    ``learning_decay_param`` every ``inputs_per_decay_param`` inputs,
+    with weight decay ``weight_decay_param``.  With ``no_feedback`` set
+    the prediction from level 2 is removed when the length-tuning
+    curves are measured, which is Fig. 5a, training always keeping it; with
+    ``lateral`` set the responses are integrated from Eq. 8, the same
+    dynamics written with lateral weights, at step
+    ``learning_step_param`` and rate ``rate_param``.  The training
+    images are ``images_param`` canvases of ``image_size_param`` pixels
+    carrying ``lines_per_image_param`` straight edges, and the input
+    arbor is weighted by a Gaussian of width
+    ``window_width_param``."""
+
+    kind: Literal["predictive-coding"] = "predictive-coding"
+    level1_units_param: str
+    level2_units_param: str
+    patch_param: str
+    modules_param: str
+    offset_param: str
+    noise_param: str
+    top_noise_param: str
+    prior1_param: str
+    prior2_param: str
+    weight_decay_param: str
+    learning_rate_param: str
+    learning_decay_param: str
+    inputs_per_decay_param: str
+    learning_step_param: str
+    rate_param: str
+    window_width_param: str
+    image_size_param: str
+    lines_per_image_param: str
+    images_param: str
+    no_feedback: bool = False
+    lateral: bool = False
+
+
 class HerdingClusterRule(_Frozen):
     """Agents that join information clusters by random links and trade as a
     whole cluster, after which the cluster breaks up (engine E1; no given
@@ -5209,7 +5258,8 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | StdpRule
            | QuorumSensingRule
            | SelfOrganizingMapRule
-           | DynamicalSynapseRule)
+           | DynamicalSynapseRule
+           | PredictiveCodingRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 

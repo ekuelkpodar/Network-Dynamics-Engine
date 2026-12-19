@@ -4862,3 +4862,7 @@ SPECS = (*SPECS, *SOM_SPECS)
 from .catalogue_dynsyn import DYNSYN_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *DYNSYN_SPECS)
+
+from .catalogue_predcode import PREDCODE_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *PREDCODE_SPECS)
