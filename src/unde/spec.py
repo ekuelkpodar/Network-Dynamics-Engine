@@ -4786,6 +4786,33 @@ class HipsterDelayRule(_Frozen):
     dt_param: str
 
 
+class AdaptiveOscillatorRule(_Frozen):
+    """Righetti, Buchli and Ijspeert's adaptive frequency oscillator
+    (Physica D 216 (2006); engine E4, no network).  A Hopf oscillator of
+    amplitude parameter ``mu_param`` is driven by the periodic input
+    F = ``mean_param`` + sum over n of ``amp<n>_param`` sin(n
+    ``base_freq_param`` t) with coupling ``eps_param``, and learns the
+    input's frequency through the dynamic Hebbian rule of Eq. 38 from the
+    starting frequency ``omega_init_param`` (Eqs. 36-38), in steps of
+    ``dt_param``.  With ``van_der_pol`` set, the Hopf oscillator is
+    replaced by the relaxation oscillator of Eqs. 49-51 with nonlinearity
+    ``alpha_param``, whose learning rule carries the opposite sign."""
+
+    kind: Literal["adaptive-oscillator"] = "adaptive-oscillator"
+    mu_param: str
+    eps_param: str
+    omega_init_param: str
+    base_freq_param: str
+    amp1_param: str
+    amp2_param: str
+    amp3_param: str
+    amp4_param: str
+    mean_param: str
+    alpha_param: str
+    dt_param: str
+    van_der_pol: bool = False
+
+
 class HerdingClusterRule(_Frozen):
     """Agents that join information clusters by random links and trade as a
     whole cluster, after which the cluster breaks up (engine E1; no given
@@ -4918,7 +4945,8 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | HitchhikingRule
            | CoverageControlRule
            | BiasedAssimilationRule
-           | HipsterDelayRule)
+           | HipsterDelayRule
+           | AdaptiveOscillatorRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 

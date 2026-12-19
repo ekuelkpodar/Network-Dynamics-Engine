@@ -4822,3 +4822,7 @@ SPECS = (*SPECS, *ASSIMILATION_SPECS)
 from .catalogue_hipster import HIPSTER_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *HIPSTER_SPECS)
+
+from .catalogue_adaptosc import ADAPTOSC_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *ADAPTOSC_SPECS)

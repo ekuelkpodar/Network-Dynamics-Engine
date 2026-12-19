@@ -536,6 +536,10 @@ from .e4_hipster import HipsterDelayEngine  # noqa: E402
 
 RULE_ENGINES[("E4", "hipster-delay")] = HipsterDelayEngine()
 
+from .e4_adaptosc import AdaptiveOscillatorEngine  # noqa: E402
+
+RULE_ENGINES[("E4", "adaptive-oscillator")] = AdaptiveOscillatorEngine()
+
 def engine_for(code: str, rule: object) -> Engine:
     """The implementation of engine ``code`` that executes ``rule``."""
     return RULE_ENGINES.get((code, getattr(rule, "kind", "")), ENGINES[code])

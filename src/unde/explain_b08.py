@@ -9,6 +9,7 @@ from __future__ import annotations
 from typing import Any
 
 from .spec import (
+    AdaptiveOscillatorRule,
     BiasedAssimilationRule,
     CoverageControlRule,
     HipsterDelayRule,
@@ -87,6 +88,20 @@ def how(spec: ModelSpec, rule: Any) -> list[str] | None:
             "The mean choice of the whole population is the trend everyone reacts to, and each group "
             "drifts towards its own preferred side of it.",
         ]
+    if isinstance(rule, AdaptiveOscillatorRule):
+        eps, w0 = _sym(spec, rule.eps_param), _sym(spec, rule.omega_init_param)
+        shape = "relaxation oscillator, whose sharp waveform also carries multiples of its own rhythm," \
+            if rule.van_der_pol else "smooth oscillator"
+        return [
+            f"One {shape} runs beside a rhythm it is given, coupled to it with strength {eps}.",
+            "A push that arrives while the oscillator is swinging forward speeds it up, and a push on "
+            "the way back slows it down.",
+            f"The oscillator nudges its own natural frequency, which starts at {w0}, by the same "
+            "amount, so over many cycles it drifts towards the frequency of the rhythm and stops when "
+            "the two agree.",
+            "Because the nudges change the oscillator itself and not just its phase, the frequency "
+            "stays where it ended up once the rhythm is taken away.",
+        ]
     return None
 
 
@@ -114,5 +129,17 @@ def watch(spec: ModelSpec, rule: Any) -> list[str] | None:
         return [
             "the mean choice: it dies away for a short delay, and past the critical delay of Eq. 5 it "
             "swings back and forth for good, with the two groups always on opposite sides.",
+        ]
+    if isinstance(rule, AdaptiveOscillatorRule):
+        return [
+            "final_frequency is what the oscillator has learned, and "
+            "distance_to_nearest_component says which beat of the input it settled on.",
+            "measured_frequency is the frequency it actually swings at over the second half of the "
+            "run, read off its zero crossings; for the relaxation variant that differs from the "
+            "learned parameter, which only sets the rhythm indirectly.",
+            "late_frequency_spread is the ripple left in the frequency, which grows with the "
+            "coupling, so a fast learner is a less precise one.",
+            "frequency_change says how far the run moved, and stays small when the oscillator starts "
+            "near the boundary between two beats of the input.",
         ]
     return None
