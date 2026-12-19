@@ -65,12 +65,12 @@ DYNSYN = ModelSpec(
               "parameters, are not. The text layer of the arXiv copy drops every letter c, so the "
               "wording was read with that in mind.",
     ),
-    analytic=("unde.analytic_dynsyn.mean_strength",
-              "unde.analytic_dynsyn.mean_isi",
-              "unde.analytic_dynsyn.self_consistent",
-              "unde.analytic_dynsyn.avalanche_pmf",
-              "unde.analytic_dynsyn.mean_avalanche_size",
-              "unde.analytic_dynsyn.limit_interval"),
+    analytic=("mean_strength",
+              "mean_isi",
+              "self_consistent",
+              "avalanche_pmf",
+              "mean_avalanche_size",
+              "limit_interval"),
     verification=(
         f"{_T}test_static_network_matches_equation_11",
         f"{_T}test_mean_avalanche_size_follows_the_static_law",

@@ -5222,6 +5222,56 @@ class IdiotypicNetworkRule(_Frozen):
     two_clones: bool = False
 
 
+class PlanarPolarityRule(_Frozen):
+    """The planar cell polarity model of Amonlirdviman, Khare, Tree,
+    Chen, Axelrod and Tomlin (Science 307 (2005) 423-426; engine E4, no
+    network).  ``cells_param`` cells stand in a periodic row, each with
+    a proximal and a distal face, holding ``dsh_total_param`` and
+    ``pk_total_param`` of Dishevelled and Prickle inside and
+    ``fz_total_param`` and ``vang_total_param`` of Frizzled and Van
+    Gogh on the faces.  The ten reversible reactions of Eqs. S1-S10 run
+    at the forward rates named ``forward_param`` 1 to 10 and the
+    reverse rates ``reverse_param`` 1 to 10; Prickle and Van Gogh on a
+    face raise the rate at which Dishevelled leaves Frizzled there by
+    the factor 1 + ``feedback_strength_param`` times the load to the
+    power ``feedback_power_param``, weighting Prickle by
+    ``weight_pk_param`` and Van Gogh by ``weight_vang_param``.  The
+    distal face multiplies the reverse rates of reactions 1, 5 and 8 by
+    the global signal ``bias_param`` = M1 < 1, the only thing that tells
+    the two sides apart.  Species that belong to one cell diffuse
+    between its two faces at ``diffusion_param``, a cell counts as
+    polarized when its Dishevelled asymmetry reaches
+    ``threshold_param``, and each step advances the clock by
+    ``step_param``.  With ``genotype`` other than wild-type a clone of
+    ``clone_cells_param`` cells in the middle of the row loses that
+    protein, or has its Prickle multiplied by
+    ``overexpression_param``."""
+
+    kind: Literal["planar-polarity"] = "planar-polarity"
+    cells_param: str
+    clone_cells_param: str
+    dsh_total_param: str
+    fz_total_param: str
+    pk_total_param: str
+    vang_total_param: str
+    bias_param: str
+    feedback_strength_param: str
+    feedback_power_param: str
+    weight_pk_param: str
+    weight_vang_param: str
+    diffusion_fz_param: str
+    diffusion_vang_param: str
+    diffusion_dshfz_param: str
+    diffusion_vangpk_param: str
+    threshold_param: str
+    overexpression_param: str
+    step_param: str
+    forward_param: str
+    reverse_param: str
+    genotype: Literal["wild-type", "fz-clone", "vang-clone", "dsh-clone", "pk-clone",
+                      "overexpress-pk"] = "wild-type"
+
+
 class HerdingClusterRule(_Frozen):
     """Agents that join information clusters by random links and trade as a
     whole cluster, after which the cluster breaks up (engine E1; no given
@@ -5367,7 +5417,8 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | PredictiveCodingRule
            | KineticProofreadingRule
            | AuxinTransportRule
-           | IdiotypicNetworkRule)
+           | IdiotypicNetworkRule
+           | PlanarPolarityRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 

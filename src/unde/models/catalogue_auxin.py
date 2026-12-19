@@ -69,11 +69,11 @@ AUXIN = ModelSpec(
               "equations, which are in supporting methods held on the publisher's site, and the "
               "confocal template they are fitted to is not published with the text.",
     ),
-    analytic=("unde.analytic_auxin.growth_rate",
-              "unde.analytic_auxin.is_unstable",
-              "unde.analytic_auxin.fastest_wavenumber",
-              "unde.analytic_auxin.peak_spacing",
-              "unde.analytic_auxin.polarisation"),
+    analytic=("growth_rate",
+              "is_unstable",
+              "fastest_wavenumber",
+              "peak_spacing",
+              "polarisation"),
     verification=(
         f"{_T}test_auxin_is_conserved",
         f"{_T}test_the_fixed_point_turns_unstable_at_half",

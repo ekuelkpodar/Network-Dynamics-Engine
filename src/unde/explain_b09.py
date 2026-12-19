@@ -15,6 +15,7 @@ from .spec import (
     KineticProofreadingRule,
     LeakyAccumulatorRule,
     ModelSpec,
+    PlanarPolarityRule,
     PredictiveCodingRule,
     QuorumSensingRule,
     SelfOrganizingMapRule,
@@ -180,6 +181,20 @@ def how(spec: ModelSpec, rule: Any) -> list[str] | None:
             "newcomers must compete to stay, and the ones that do are a selection of the "
             "repertoire the animal keeps.",
         ]
+    if isinstance(rule, PlanarPolarityRule):
+        return [
+            "Cells stand in a row, each with a near (proximal) and a far (distal) face.",
+            "Frizzled on one cell's face binds Van Gogh on the face across the junction, so "
+            "the two proteins pair up with their neighbours rather than with each other.",
+            "Dishevelled binds Frizzled, and Prickle binds Van Gogh.",
+            "Prickle and Van Gogh sitting on a face make Dishevelled fall off the Frizzled "
+            "there faster, which is the feedback: whichever face is ahead drives the other "
+            "protein out of it.",
+            "A global signal makes Dishevelled a little harder to shake off the far face than "
+            "the near one, which is all that decides which way the cell ends up pointing.",
+            "Every protein stays inside the cell it started in; the model only moves it "
+            "between the two faces and in and out of complexes.",
+        ]
     return None
 
 
@@ -295,5 +310,18 @@ def watch(spec: ModelSpec, rule: Any) -> list[str] | None:
             "In the two-clone network, the swing of the antibody concentrations, which keeps "
             "oscillating over a range of the complex-removal rate and stops altogether when "
             "that rate is raised too far.",
+        ]
+    if isinstance(rule, PlanarPolarityRule):
+        return [
+            "asymmetry: how far each cell's Dishevelled has gathered on its far face, from -1 "
+            "to +1. The wild type settles the same way in every cell.",
+            "asymmetry_distal_of_the_clone: a patch missing Frizzled turns the cell on its far "
+            "side around, so this goes negative.",
+            "asymmetry_proximal_of_the_clone: a patch missing Van Gogh does the same on its "
+            "near side.",
+            "A patch missing Dishevelled weakens its neighbours without turning them around, "
+            "because they can still signal through Frizzled and Van Gogh.",
+            "total_dsh, total_fz, total_pk, total_vang: these never move, and a run in which "
+            "they do is a run that has gone wrong.",
         ]
     return None

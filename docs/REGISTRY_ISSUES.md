@@ -17969,3 +17969,64 @@ need of; it does not bind at the default settings. The exact recursion
 for P(match) differs from the source's figures by about a tenth at
 T = 11 (0.0056 against the 0.005 it prints), since it reads them off
 Feller's approximation.
+
+### 34.B.10 PM-459 Planar cell polarity
+
+Built from the last author's university copy of K. Amonlirdviman,
+N. A. Khare, D. R. P. Tree, W.-S. Chen, J. D. Axelrod and C. J. Tomlin,
+'Mathematical modeling of planar cell polarity to understand domineering
+nonautonomy', Science 307 (2005) 423-426, read together with its
+supporting online material.
+
+Built: the ten reversible reactions of Eqs. S1-S10 among Dishevelled,
+Frizzled, Van Gogh, Prickle and the complexes they form, four of which
+span a junction; their net rates P1 to P10 (Eqs. S11-S20); the
+reaction-diffusion system of Eqs. S21-S30 on a periodic row of cells
+with one control volume per face; the inhibition factor B that carries
+the feedback; the global Fatty signal of the source's first mechanism,
+in which the distal face multiplies the reverse rates of reactions 1, 5
+and 8 by M1 < 1; the wild type and clones of cells lacking fz, Vang, dsh
+or pk; and a Prickle overexpression clone.
+
+Not built: the triangular finite-volume mesh and the cell geometry of
+Fig. S2, so a cell here has two faces rather than a shape; the second
+asymmetry mechanism M2, in which a distal region multiplies the
+diffusible fraction of Frizzled and its complexes; the sixteen-equation
+system of Fig. S11 in which Fz and Fz-autonomous are simulated together;
+and the optimisation by which the source searched for its constants.
+
+Reproduced: every protein is conserved cell by cell to nine figures,
+which is what the source says its backward reactions are arranged for
+(page 6 of the supporting material). The wild type settles with
+Dishevelled gathered on the distal face of every cell alike (asymmetry
+0.85, Fig. 3A). With M1 = 1 the asymmetry is zero to nine figures, so
+the global signal is the only thing that tells the two sides apart. An
+fz clone reverses the wild-type cell on its distal side (-0.27) and
+leaves the proximal side alone (+0.89), the distal domineering
+non-autonomy of Fig. 3E; a Vang clone is the mirror image (-0.97
+proximal, +1.00 distal, Fig. 3F); a dsh clone weakens the cell on its
+distal side (+0.31) without reversing it, the nearly autonomous
+phenotype of Fig. 3L; and a pk clone reverses nothing, its lowest
+asymmetry 0.69 against the wild type's 0.85, the very subtle phenotype
+of Fig. 3J,K,M.
+
+Gaps:
+
+- The rate constants are not the source's. The source fits them to the
+  phenotypes and prints them only as crosses on Fig. S4, with no table
+  of values anywhere in the paper or the supporting material, so the
+  thirty constants, the global signal M1 and the three protein totals in
+  the catalogue were fitted here instead, against the five phenotypes
+  above. They reproduce those phenotypes but they are not the published
+  numbers, and no figure of the source is reproduced quantitatively.
+- The two weights by which free Prickle and Van Gogh without Prickle
+  count towards the inhibition load are not printed either; both were
+  held at a half rather than fitted.
+- Prickle overexpression in a clone weakens the cell on its distal side
+  (0.45 against 0.85) but does not reverse it, where Table S1 asks for
+  distal domineering non-autonomy. The overexpression factor was not
+  part of the fit.
+- Fig. 4's band of variable pk overexpression across a wing, the fz
+  autonomous allele of Fig. 5 and Fig. S11, and the diffusion-based
+  asymmetry simulations of Figs. S12-S16 are not built.
+

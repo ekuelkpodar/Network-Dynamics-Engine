@@ -85,12 +85,12 @@ PROOFREAD = ModelSpec(
               "and the DNA-replication and tRNA-charging applications, which the source "
               "discusses without giving rate constants, are not.",
     ),
-    analytic=("unde.analytic_proofread.michaelis_error",
-              "unde.analytic_proofread.two_stage_error",
-              "unde.analytic_proofread.equilibrium_ratio",
-              "unde.analytic_proofread.driving_needed",
-              "unde.analytic_proofread.stacked_limit",
-              "unde.analytic_proofread.intermediate_steady_state"),
+    analytic=("michaelis_error",
+              "two_stage_error",
+              "equilibrium_ratio",
+              "driving_needed",
+              "stacked_limit",
+              "intermediate_steady_state"),
     verification=(
         f"{_T}test_one_intermediate_follows_equation_3",
         f"{_T}test_the_kinetics_settle_where_equation_5_says",
