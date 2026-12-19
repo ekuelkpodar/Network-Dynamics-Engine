@@ -4715,6 +4715,33 @@ class HitchhikingRule(_Frozen):
     diploid: bool = False
 
 
+class CoverageControlRule(_Frozen):
+    """Cortes, Martinez, Karatas and Bullo's coverage control (IEEE Trans.
+    Robotics and Automation 20 (2004); engine E4, no network).
+    ``agents_param`` sensors in the square Q of half-width
+    ``half_width_param``, under the Gaussian density exp(-``sharp_param``
+    ||q - centre||^2) centred at (``cx_param``, ``cy_param``) and
+    represented on a grid of ``cells_param`` by ``cells_param`` points.
+    Each sensor follows the continuous-time Lloyd law of Eq. 6, p_i' =
+    -``gain_param`` (p_i - C_i), in steps of ``dt_param``; with
+    ``discrete`` set, each step instead moves it a fraction
+    ``move_param`` of the way to its centroid, a member of the
+    discrete-time family of Section III-B (a jump to the centroid at
+    ``move_param`` = 1 is the classic Lloyd algorithm)."""
+
+    kind: Literal["coverage-control"] = "coverage-control"
+    agents_param: str
+    gain_param: str
+    sharp_param: str
+    cx_param: str
+    cy_param: str
+    half_width_param: str
+    cells_param: str
+    move_param: str
+    dt_param: str
+    discrete: bool = False
+
+
 class HerdingClusterRule(_Frozen):
     """Agents that join information clusters by random links and trade as a
     whole cluster, after which the cluster breaks up (engine E1; no given
@@ -4844,7 +4871,8 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | AdaptiveContactRule
            | ChemotaxisAggregationRule
            | CrossDiffusionRule
-           | HitchhikingRule)
+           | HitchhikingRule
+           | CoverageControlRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 

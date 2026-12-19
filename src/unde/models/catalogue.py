@@ -4810,3 +4810,7 @@ BLOCKED.update(BLOCKED_B07)
 from .catalogue_hitchhiking import HITCHHIKING_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *HITCHHIKING_SPECS)
+
+from .catalogue_coverage import COVERAGE_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *COVERAGE_SPECS)

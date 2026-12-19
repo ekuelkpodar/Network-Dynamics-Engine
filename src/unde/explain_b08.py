@@ -9,6 +9,7 @@ from __future__ import annotations
 from typing import Any
 
 from .spec import (
+    CoverageControlRule,
     HitchhikingRule,
     ModelSpec,
 )
@@ -34,6 +35,21 @@ def how(spec: ModelSpec, rule: Any) -> list[str] | None:
             lines.append("Individuals carry two chromosomes, and how fast B spreads depends on whether it "
                          "shows its effect in a carrier (its dominance).")
         return lines
+    if isinstance(rule, CoverageControlRule):
+        lines = [
+            "Sensors are spread over a square region where some places matter more than others, given "
+            "by a bell-shaped density.",
+            "Each sensor takes charge of the ground that is closer to it than to any other sensor (its "
+            "Voronoi cell).",
+        ]
+        if rule.discrete:
+            lines.append("Each step every sensor jumps part of the way to the centre of mass of its own "
+                         "cell, and the cells are then redrawn.")
+        else:
+            lines.append("Each sensor moves steadily towards the centre of mass of its own cell, and the "
+                         "cells are redrawn as they go.")
+        lines.append("The team stops moving when every sensor sits at the centre of its own cell.")
+        return lines
     return None
 
 
@@ -43,5 +59,10 @@ def watch(spec: ModelSpec, rule: Any) -> list[str] | None:
         return [
             "the neutral allele A falling away as the favourable allele sweeps; the results give its "
             "final share of the chromosomes, which Eq. 8 predicts.",
+        ]
+    if isinstance(rule, CoverageControlRule):
+        return [
+            "the cost falling at every step and the largest distance to a centroid going to zero; the "
+            "sensors' final places are in the run's events.",
         ]
     return None
