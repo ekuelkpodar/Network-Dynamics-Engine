@@ -30,6 +30,10 @@ npx wrangler login        # once
 npx wrangler deploy       # builds the image (linux/amd64), pushes it, publishes the Worker
 ```
 
+On a slow upload the push to Cloudflare's registry can fail with `timeout awaiting response
+headers`. Run `npx wrangler deploy` again: the registry keeps the layers that finished, and the
+Dockerfile keeps every layer small for this reason.
+
 The first deploy takes several minutes to provision the container. Check with
 `npx wrangler containers list` and open the site.
 
