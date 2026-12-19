@@ -17584,3 +17584,36 @@ registry's text could be found for the other ten.
   Eqs. 5-6 are singular at zero thickness; the similarity solution takes
   over, and the growth constant is read from the late slope of the
   thickness squared so that the head start does not enter it.
+
+## 34. Batch B09: biological and neural models on engine E4
+
+Twelve registry rows (PM-327, PM-328, PM-329, PM-330, PM-346, PM-433,
+PM-434, PM-459, PM-484, PM-511, PM-545, PM-546), all in family L,
+biological and neural signalling, and all on engine E4.
+
+### 34.B.1 PM-327, leaky competing accumulator
+
+Built from the first author's copy of M. Usher and J. L. McClelland, 'On
+the time course of perceptual choice: the leaky competing accumulator
+model', Psychological Review 108 (2001) 550-592
+(people.socsci.tau.ac.il/mu/usherlab/files/2014/03/m5.pdf), which is the
+article the registry DOI points at; the published scan on the second
+author's page has no text layer.
+
+Built: the accumulator equations (Eqs. 1-4) with the truncation at zero,
+the linear form of Eq. 3 as a variant, the most-minus-next criterion,
+the background-then-stimulus start of Fig. 1, and the
+Ornstein-Uhlenbeck results of Eqs. 6-10 as analytic functions.
+
+Not built: the fits to the authors' own experiments (Tables 1-4), which
+need their data, and the response-time distributions of the later
+sections.
+
+Gap. Equation 8's spread holds exactly when its sigma is read as the
+noise of a single accumulator, which is how Eqs. 1-5 define it;
+simulations of Eq. 3 match it within their sampling error. The text
+below Eq. 6 instead calls sigma the noise of the difference variable,
+and in that reading Eq. 8 is too large by a factor sqrt(2). The
+source's own statement for K = 0, that SD(t) = sigma sqrt(t), is written
+in the second reading, while the K -> 0 limit of Eq. 8 is sigma sqrt(2
+t), so the two cannot both be right; this engine follows Eq. 8.

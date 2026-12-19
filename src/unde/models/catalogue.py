@@ -4842,3 +4842,7 @@ SPECS = (*SPECS, *ADAPTIVEDYN_SPECS)
 from .catalogue_stefan import STEFAN_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *STEFAN_SPECS)
+
+from .catalogue_lca import LCA_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *LCA_SPECS)

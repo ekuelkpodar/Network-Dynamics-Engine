@@ -552,6 +552,10 @@ from .e4_stefan import StefanIceEngine  # noqa: E402
 
 RULE_ENGINES[("E4", "stefan-ice")] = StefanIceEngine()
 
+from .e4_lca import LeakyAccumulatorEngine  # noqa: E402
+
+RULE_ENGINES[("E4", "leaky-accumulator")] = LeakyAccumulatorEngine()
+
 def engine_for(code: str, rule: object) -> Engine:
     """The implementation of engine ``code`` that executes ``rule``."""
     return RULE_ENGINES.get((code, getattr(rule, "kind", "")), ENGINES[code])

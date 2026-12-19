@@ -4898,6 +4898,37 @@ class StefanIceRule(_Frozen):
     winter: bool = False
 
 
+class LeakyAccumulatorRule(_Frozen):
+    """Usher and McClelland's leaky competing accumulator (Psychological
+    Review 108 (2001); engine E4, no network).  ``alternatives_param``
+    accumulators integrate their inputs, the first receiving
+    ``rho_correct_param`` and the rest ``rho_other_param``, while leaking
+    at rate ``leak_param``, inhibiting each other with weight
+    ``inhibition_param`` and taking Gaussian noise of standard deviation
+    ``noise_param``, in Euler steps of ``dt_tau_param`` (Eq. 4).  For the
+    first ``onset_param`` steps every unit instead receives the
+    background input ``background_param``, as in Fig. 1.  A trial
+    ends when a unit reaches ``threshold_param``, or when the lead over
+    the next most active unit reaches it if ``difference_criterion`` is
+    set; a threshold of zero leaves the response to the end of the run.
+    With ``linear`` set, activations are not truncated at zero, so the
+    run follows the linear Eq. 3 exactly."""
+
+    kind: Literal["leaky-accumulator"] = "leaky-accumulator"
+    alternatives_param: str
+    rho_correct_param: str
+    rho_other_param: str
+    leak_param: str
+    inhibition_param: str
+    noise_param: str
+    dt_tau_param: str
+    threshold_param: str
+    background_param: str
+    onset_param: str
+    linear: bool = False
+    difference_criterion: bool = False
+
+
 class HerdingClusterRule(_Frozen):
     """Agents that join information clusters by random links and trade as a
     whole cluster, after which the cluster breaks up (engine E1; no given
@@ -5034,7 +5065,8 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | AdaptiveOscillatorRule
            | InertialSpinRule
            | AdaptiveDynamicsRule
-           | StefanIceRule)
+           | StefanIceRule
+           | LeakyAccumulatorRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 
