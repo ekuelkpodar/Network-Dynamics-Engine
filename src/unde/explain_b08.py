@@ -11,6 +11,7 @@ from typing import Any
 from .spec import (
     BiasedAssimilationRule,
     CoverageControlRule,
+    HipsterDelayRule,
     HitchhikingRule,
     ModelSpec,
 )
@@ -76,6 +77,16 @@ def how(spec: ModelSpec, rule: Any) -> list[str] | None:
             "With enough bias the two groups end up at opposite extremes; with little bias they meet "
             "in the middle.",
         ]
+    if isinstance(rule, HipsterDelayRule):
+        q, tau = _sym(spec, rule.q_param), _sym(spec, rule.delay_param)
+        return [
+            f"A share {q} of the population are anti-conformists, who want to do the opposite of the "
+            "crowd; the rest want to follow it.",
+            f"Nobody sees the current trend. They see what the crowd was doing a time {tau} ago, and "
+            "react to that.",
+            "The mean choice of the whole population is the trend everyone reacts to, and each group "
+            "drifts towards its own preferred side of it.",
+        ]
     return None
 
 
@@ -98,5 +109,10 @@ def watch(spec: ModelSpec, rule: Any) -> list[str] | None:
         return [
             "the two islands' mean opinions separating or meeting, and the disagreement index rising "
             "or falling with them.",
+        ]
+    if isinstance(rule, HipsterDelayRule):
+        return [
+            "the mean choice: it dies away for a short delay, and past the critical delay of Eq. 5 it "
+            "swings back and forth for good, with the two groups always on opposite sides.",
         ]
     return None

@@ -4768,6 +4768,24 @@ class BiasedAssimilationRule(_Frozen):
     flocking: bool = False
 
 
+class HipsterDelayRule(_Frozen):
+    """Touboul's hipster model (Discrete Contin. Dyn. Syst. B 24 (2019);
+    engine E4, no network).  The large-population limit of Section 2.1: a
+    share ``q_param`` of the population are anti-conformists, everyone
+    feels the same trend after a delay ``delay_param``, with interaction
+    weight ``weight_param`` and sigmoid gain ``beta_param``.  The mean
+    choice z follows z' = -2 [z + (2q-1) tanh(beta J z(t - tau))], started
+    from the constant history ``z0_param``, in steps of ``dt_param``."""
+
+    kind: Literal["hipster-delay"] = "hipster-delay"
+    q_param: str
+    beta_param: str
+    weight_param: str
+    delay_param: str
+    z0_param: str
+    dt_param: str
+
+
 class HerdingClusterRule(_Frozen):
     """Agents that join information clusters by random links and trade as a
     whole cluster, after which the cluster breaks up (engine E1; no given
@@ -4899,7 +4917,8 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | CrossDiffusionRule
            | HitchhikingRule
            | CoverageControlRule
-           | BiasedAssimilationRule)
+           | BiasedAssimilationRule
+           | HipsterDelayRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 
