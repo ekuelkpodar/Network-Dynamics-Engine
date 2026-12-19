@@ -4826,3 +4826,7 @@ SPECS = (*SPECS, *HIPSTER_SPECS)
 from .catalogue_adaptosc import ADAPTOSC_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *ADAPTOSC_SPECS)
+
+from .catalogue_inertialspin import INERTIALSPIN_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *INERTIALSPIN_SPECS)

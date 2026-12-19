@@ -4813,6 +4813,38 @@ class AdaptiveOscillatorRule(_Frozen):
     van_der_pol: bool = False
 
 
+class InertialSpinRule(_Frozen):
+    """Cavagna et al.'s inertial spin model of collective motion (J. Stat.
+    Phys. 158 (2015); engine E4, no network).  ``count_param`` particles of
+    fixed speed ``speed_param`` fly in a box set by ``density_param``, each
+    aligning with its ``neighbours_param`` nearest neighbours with strength
+    ``alignment_param``.  A turn reaches a particle's flight direction only
+    through its spin, which carries generalised inertia ``inertia_param``,
+    friction ``friction_param`` and noise of temperature
+    ``temperature_param`` (Eqs. 54-56, in steps of ``dt_param``).  One
+    particle is turned by ``turn_param`` over a ramp of ``ramp_param``, as
+    the initiator of Section V, and every particle starts with a spin of
+    size ``spin0_param`` about the z axis (zero, as in Section V, unless a
+    flock already turning is wanted).  With ``vicsek`` set, the overdamped limit
+    of Eq. 40 is run instead, in which the force turns the velocity
+    directly."""
+
+    kind: Literal["inertial-spin"] = "inertial-spin"
+    count_param: str
+    neighbours_param: str
+    alignment_param: str
+    inertia_param: str
+    friction_param: str
+    temperature_param: str
+    speed_param: str
+    density_param: str
+    turn_param: str
+    ramp_param: str
+    spin0_param: str
+    dt_param: str
+    vicsek: bool = False
+
+
 class HerdingClusterRule(_Frozen):
     """Agents that join information clusters by random links and trade as a
     whole cluster, after which the cluster breaks up (engine E1; no given
@@ -4946,7 +4978,8 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | CoverageControlRule
            | BiasedAssimilationRule
            | HipsterDelayRule
-           | AdaptiveOscillatorRule)
+           | AdaptiveOscillatorRule
+           | InertialSpinRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 

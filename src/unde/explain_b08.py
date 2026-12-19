@@ -14,6 +14,7 @@ from .spec import (
     CoverageControlRule,
     HipsterDelayRule,
     HitchhikingRule,
+    InertialSpinRule,
     ModelSpec,
 )
 
@@ -102,6 +103,27 @@ def how(spec: ModelSpec, rule: Any) -> list[str] | None:
             "Because the nudges change the oscillator itself and not just its phase, the frequency "
             "stays where it ended up once the rhythm is taken away.",
         ]
+    if isinstance(rule, InertialSpinRule):
+        nc, chi = _sym(spec, rule.neighbours_param), _sym(spec, rule.inertia_param)
+        if rule.vicsek:
+            return [
+                f"Every particle flies at a fixed speed and turns straight towards the average "
+                f"heading of its {nc} nearest neighbours, which is the Vicsek rule.",
+                "A turn has no inertia here, so a particle that is pulled around stops turning the "
+                "moment its neighbours agree with it again.",
+                "One particle turning therefore disturbs only the few around it, and the disturbance "
+                "dies where it started.",
+            ]
+        return [
+            f"Every particle flies at a fixed speed, and the pull of its {nc} nearest neighbours does "
+            "not change its heading directly: it changes how fast the particle is turning.",
+            f"How fast it is turning carries over from one moment to the next, the more so the larger "
+            f"the inertia {chi}, and friction bleeds it away slowly.",
+            "So a particle dragged around by its neighbours keeps turning, and passes the turn on to "
+            "the particles beyond it.",
+            "One particle's turn therefore travels through the group as a wave at a definite speed, "
+            "and the whole flock turns together.",
+        ]
     return None
 
 
@@ -141,5 +163,18 @@ def watch(spec: ModelSpec, rule: Any) -> list[str] | None:
             "coupling, so a fast learner is a less precise one.",
             "frequency_change says how far the run moved, and stays small when the oscillator starts "
             "near the boundary between two beats of the input.",
+        ]
+    if isinstance(rule, InertialSpinRule):
+        return [
+            "turning_share is the share of the flock that followed the initiator, and spread_ratio "
+            "says whether the flock held its shape while doing so.",
+            "front_speed is the speed of the turning front, read off the propagation curve, and "
+            "front_is_linear says how straight that curve is: a straight curve means the turn "
+            "travels as a wave rather than seeping outwards.",
+            "predicted_front_speed is the speed Eq. 50 gives for these parameters; the measured "
+            "front is slower, but moves with it as the alignment and inertia change.",
+            "damping_ratio against overdamped_threshold is the test of Section V for which regime "
+            "the run is in, and polarisation_before_the_turn says whether the flock was ordered "
+            "when the initiator started.",
         ]
     return None
