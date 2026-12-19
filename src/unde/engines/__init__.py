@@ -520,6 +520,10 @@ from .e4_crossdiff import CrossDiffusionEngine  # noqa: E402
 
 RULE_ENGINES[("E4", "cross-diffusion")] = CrossDiffusionEngine()
 
+from .e4_hitchhiking import HitchhikingEngine  # noqa: E402
+
+RULE_ENGINES[("E4", "hitchhiking")] = HitchhikingEngine()
+
 def engine_for(code: str, rule: object) -> Engine:
     """The implementation of engine ``code`` that executes ``rule``."""
     return RULE_ENGINES.get((code, getattr(rule, "kind", "")), ENGINES[code])

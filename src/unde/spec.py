@@ -4697,6 +4697,24 @@ class CrossDiffusionRule(_Frozen):
     competition: bool = False
 
 
+class HitchhikingRule(_Frozen):
+    """Maynard Smith and Haigh's hitch-hiking effect (Genet. Res. Camb. 23
+    (1974); engine E4, no network).  A favourable allele B of selective
+    advantage ``s_param`` sweeps from frequency ``p0_param``, while neutral
+    alleles A, a segregate a recombination fraction ``c_param`` away, with A
+    at frequency ``r0_param`` on the b chromosomes and absent from the new B
+    chromosome.  ``diploid`` uses Eqs. 15-17 with dominance ``h_param``
+    instead of the haploid Eqs. 1-4."""
+
+    kind: Literal["hitchhiking"] = "hitchhiking"
+    s_param: str
+    c_param: str
+    h_param: str
+    p0_param: str
+    r0_param: str
+    diploid: bool = False
+
+
 class HerdingClusterRule(_Frozen):
     """Agents that join information clusters by random links and trade as a
     whole cluster, after which the cluster breaks up (engine E1; no given
@@ -4825,7 +4843,8 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | CollectiveMemoryRule
            | AdaptiveContactRule
            | ChemotaxisAggregationRule
-           | CrossDiffusionRule)
+           | CrossDiffusionRule
+           | HitchhikingRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 
