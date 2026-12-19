@@ -4870,3 +4870,7 @@ SPECS = (*SPECS, *PREDCODE_SPECS)
 from .catalogue_proofread import PROOFREAD_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *PROOFREAD_SPECS)
+
+from .catalogue_auxin import AUXIN_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *AUXIN_SPECS)

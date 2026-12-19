@@ -9,6 +9,7 @@ from __future__ import annotations
 from typing import Any
 
 from .spec import (
+    AuxinTransportRule,
     DynamicalSynapseRule,
     KineticProofreadingRule,
     LeakyAccumulatorRule,
@@ -150,6 +151,18 @@ def how(spec: ModelSpec, rule: Any) -> list[str] | None:
             "Stacking further driven intermediates in series raises the discrimination to a "
             "higher power still.",
         ]
+    if isinstance(rule, AuxinTransportRule):
+        return [
+            "Every cell holds some auxin, and some of it leaks to the neighbours by itself.",
+            "Each cell also pumps auxin out, and it puts its pumps on the side facing whichever "
+            "neighbour holds the most, in proportion to that neighbour's share.",
+            "So a cell that happens to be a little ahead is pumped at from all sides and gets "
+            "further ahead, while its neighbours are drained.",
+            "The leaking works against that, smoothing the differences out, and the balance "
+            "between the two sets how far apart the peaks end up.",
+            "If the leaking is strong enough, more than half the pumping, no pattern forms at "
+            "all and the auxin stays even.",
+        ]
     return None
 
 
@@ -243,5 +256,15 @@ def watch(spec: ModelSpec, rule: Any) -> list[str] | None:
             "of Eq. 5 is read from.",
             "What happens as the driving is weakened towards equilibrium, where the advantage "
             "disappears, since a delay cannot be had without spending free energy.",
+        ]
+    if isinstance(rule, AuxinTransportRule):
+        return [
+            "The number of peaks and the spacing between them, which widens as passive "
+            "transport is raised towards half the active strength.",
+            "The spread of auxin over time: it grows from almost nothing below the threshold "
+            "and dies away above it.",
+            "The total auxin, which never changes, since the model only moves it about.",
+            "The share of a cell's carrier facing each neighbour, which turns around when a "
+            "neighbouring peak overtakes the one it had been pointing at.",
         ]
     return None

@@ -5152,6 +5152,34 @@ class KineticProofreadingRule(_Frozen):
     no_rejection: bool = False
 
 
+class AuxinTransportRule(_Frozen):
+    """The auxin-driven polarized transport model of Jonsson, Heisler,
+    Shapiro, Meyerowitz and Mjolsness (Proc. Natl. Acad. Sci. USA 103
+    (2006) 1633-1638; engine E4, no network).  ``cells_param`` cells in
+    a periodic row, or a square sheet of that side with ``grid`` set,
+    each hold an auxin concentration starting at ``level_param`` give
+    or take ``spread_param``, and move auxin by Eq. 1: passively at
+    ``passive_param`` and actively at ``active_param`` through
+    ``total_pin_param`` of the efflux carrier PIN1 per cell, whose
+    polarization is taken at the equilibrium of the linear feedback, so
+    that the share facing a neighbour is that neighbour's share of the
+    surrounding auxin.  Only the ratio of the passive strength to the
+    product of the other two matters.  With ``no_active`` set the
+    carrier is removed, leaving plain diffusion.  Each step advances
+    the concentrations by ``step_param`` of time."""
+
+    kind: Literal["auxin-transport"] = "auxin-transport"
+    cells_param: str
+    passive_param: str
+    active_param: str
+    total_pin_param: str
+    level_param: str
+    spread_param: str
+    step_param: str
+    grid: bool = False
+    no_active: bool = False
+
+
 class HerdingClusterRule(_Frozen):
     """Agents that join information clusters by random links and trade as a
     whole cluster, after which the cluster breaks up (engine E1; no given
@@ -5295,7 +5323,8 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | SelfOrganizingMapRule
            | DynamicalSynapseRule
            | PredictiveCodingRule
-           | KineticProofreadingRule)
+           | KineticProofreadingRule
+           | AuxinTransportRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 

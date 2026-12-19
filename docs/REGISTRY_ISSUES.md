@@ -17868,3 +17868,47 @@ m' as "in" and l'_C as "10c"; the reading used here, f = N_D M_C /
 (M_D N_C) with N_X = l'_X(k_X + m') + m' k'_X and M_X = (k_X + m')(W +
 l_X) + k_X m, is the one that reduces to Eq. 3 in both limits the source
 names and agrees with the kinetics of the scheme.
+
+### 34.B.8 PM-546 Polar auxin transport
+
+Source: H. Jonsson, M. G. Heisler, B. E. Shapiro, E. M. Meyerowitz and
+E. Mjolsness, "An auxin-driven polarized transport model for
+phyllotaxis", Proc. Natl. Acad. Sci. USA 103 (2006) 1633-1638, read in
+full from a copy held on a Swarthmore College course page.
+
+Built: Eq. 1 with the equilibrium PIN1 polarization of the linear
+feedback, P_ik = P A_k / sum_j A_j, on a periodic row of cells (the
+one-dimensional system of Fig. 3) and on a periodic square sheet; the
+linear stability of the homogeneous fixed point, whose growth rate works
+out as lambda(q) = A (1 - cos q)(cos q - 2 D / TP); the threshold
+D / TP = 0.5 the source reports; the wavenumber of largest growth,
+cos q* = 1/2 + D / TP; and the polarization reversal of Fig. 6.
+
+Not built: the detailed chemiosmotic transport model of Eq. 3, the PIN1
+cycling model of Eq. 4 with its Hill feedback (the fitted values K = 0.4,
+n = 3.0, k2/k1 = 0.4 are given but the equation is not), and the growing
+shoot with its mechanical model. None of those equations is printed in
+the paper itself: they are in supporting methods held on the publisher's
+site, and the confocal template they are fitted to is not published with
+the text either.
+
+Reproduced: the total auxin never changes, on a row, on a sheet and with
+the carrier removed, since Eq. 1 only moves auxin about; the homogeneous
+fixed point is unstable exactly below D / TP = 0.5, both in the
+linearisation and in simulation, where the spread of auxin grows from
+0.001 to above 0.1 at D / TP = 0.2 and dies to nothing at 0.75; peaks
+stand further apart as D / TP rises, at spacings of 5.7, 10, 10 and 20
+cells for D / TP of 0, 0.1, 0.25 and 0.4, with no pattern at 0.6, which
+is Fig. 3; the wavenumber of the growing pattern matches cos q* = 1/2 +
+D / TP to within 0.15 in q on a 60-cell row; and the carrier of a cell
+between two peaks turns around when the newer peak overtakes the older,
+which is Fig. 6.
+
+Gaps. The source does not say how many cells Fig. 3 uses, nor which
+values of D / TP its four panels show, so the row length and the scanned
+ratios here are choices. The final spacing between peaks is wider than
+the wavelength of the fastest-growing mode -- 20 cells against 13.9 at
+D / TP = 0.4, for instance -- because peaks merge as the pattern
+coarsens; the source states the wavelength only for "the initial auxin
+dynamics away from the unstable fixed point", which is where it is
+checked here.

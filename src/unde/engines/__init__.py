@@ -580,6 +580,10 @@ from .e4_proofread import KineticProofreadingEngine  # noqa: E402
 
 RULE_ENGINES[("E4", "kinetic-proofreading")] = KineticProofreadingEngine()
 
+from .e4_auxin import AuxinTransportEngine  # noqa: E402
+
+RULE_ENGINES[("E4", "auxin-transport")] = AuxinTransportEngine()
+
 def engine_for(code: str, rule: object) -> Engine:
     """The implementation of engine ``code`` that executes ``rule``."""
     return RULE_ENGINES.get((code, getattr(rule, "kind", "")), ENGINES[code])
