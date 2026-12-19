@@ -500,6 +500,58 @@ from .e5_onoff import OnOffAggregationEngine  # noqa: E402
 
 RULE_ENGINES[("E5", "onoff-aggregation")] = OnOffAggregationEngine()
 
+from .e4_viral import TargetCellViralEngine  # noqa: E402
+
+RULE_ENGINES[("E4", "target-cell-viral")] = TargetCellViralEngine()
+
+from .e4_memory import CollectiveMemoryEngine  # noqa: E402
+
+RULE_ENGINES[("E4", "collective-memory")] = CollectiveMemoryEngine()
+
+from .e4_adaptive import AdaptiveContactEngine  # noqa: E402
+
+RULE_ENGINES[("E4", "adaptive-contact")] = AdaptiveContactEngine()
+
+from .e4_chemotaxis import ChemotaxisEngine  # noqa: E402
+
+RULE_ENGINES[("E4", "chemotaxis-aggregation")] = ChemotaxisEngine()
+
+from .e4_crossdiff import CrossDiffusionEngine  # noqa: E402
+
+RULE_ENGINES[("E4", "cross-diffusion")] = CrossDiffusionEngine()
+
+from .e4_hitchhiking import HitchhikingEngine  # noqa: E402
+
+RULE_ENGINES[("E4", "hitchhiking")] = HitchhikingEngine()
+
+from .e4_coverage import CoverageControlEngine  # noqa: E402
+
+RULE_ENGINES[("E4", "coverage-control")] = CoverageControlEngine()
+
+from .e4_assimilation import BiasedAssimilationEngine  # noqa: E402
+
+RULE_ENGINES[("E4", "biased-assimilation")] = BiasedAssimilationEngine()
+
+from .e4_hipster import HipsterDelayEngine  # noqa: E402
+
+RULE_ENGINES[("E4", "hipster-delay")] = HipsterDelayEngine()
+
+from .e4_adaptosc import AdaptiveOscillatorEngine  # noqa: E402
+
+RULE_ENGINES[("E4", "adaptive-oscillator")] = AdaptiveOscillatorEngine()
+
+from .e4_inertialspin import InertialSpinEngine  # noqa: E402
+
+RULE_ENGINES[("E4", "inertial-spin")] = InertialSpinEngine()
+
+from .e4_adaptivedyn import AdaptiveDynamicsEngine  # noqa: E402
+
+RULE_ENGINES[("E4", "adaptive-dynamics")] = AdaptiveDynamicsEngine()
+
+from .e4_stefan import StefanIceEngine  # noqa: E402
+
+RULE_ENGINES[("E4", "stefan-ice")] = StefanIceEngine()
+
 def engine_for(code: str, rule: object) -> Engine:
     """The implementation of engine ``code`` that executes ``rule``."""
     return RULE_ENGINES.get((code, getattr(rule, "kind", "")), ENGINES[code])

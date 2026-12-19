@@ -4782,3 +4782,63 @@ SPECS = (*SPECS, *ONOFF_SPECS)
 from .catalogue_b06 import BLOCKED_B06  # noqa: E402
 
 BLOCKED.update(BLOCKED_B06)
+
+from .catalogue_viral import VIRAL_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *VIRAL_SPECS)
+
+from .catalogue_memory import MEMORY_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *MEMORY_SPECS)
+
+from .catalogue_adaptive import ADAPTIVE_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *ADAPTIVE_SPECS)
+
+from .catalogue_chemotaxis import CHEMOTAXIS_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *CHEMOTAXIS_SPECS)
+
+from .catalogue_crossdiff import CROSSDIFF_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *CROSSDIFF_SPECS)
+
+from .catalogue_b07 import BLOCKED_B07  # noqa: E402
+
+BLOCKED.update(BLOCKED_B07)
+
+from .catalogue_b08 import BLOCKED_B08  # noqa: E402
+
+BLOCKED.update(BLOCKED_B08)
+
+from .catalogue_hitchhiking import HITCHHIKING_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *HITCHHIKING_SPECS)
+
+from .catalogue_coverage import COVERAGE_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *COVERAGE_SPECS)
+
+from .catalogue_assimilation import ASSIMILATION_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *ASSIMILATION_SPECS)
+
+from .catalogue_hipster import HIPSTER_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *HIPSTER_SPECS)
+
+from .catalogue_adaptosc import ADAPTOSC_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *ADAPTOSC_SPECS)
+
+from .catalogue_inertialspin import INERTIALSPIN_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *INERTIALSPIN_SPECS)
+
+from .catalogue_adaptivedyn import ADAPTIVEDYN_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *ADAPTIVEDYN_SPECS)
+
+from .catalogue_stefan import STEFAN_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *STEFAN_SPECS)

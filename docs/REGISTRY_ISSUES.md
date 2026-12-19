@@ -17257,3 +17257,330 @@ source was not readable.
   10); the exact curve reaches the limit only for b in the tens of
   thousands. The Ethernet traces of Sec. III and the heterogeneous
   sources mentioned after Theorem 1 are not built.
+
+## 32. Batch B07: engine E4 models
+
+Fourteen rows of the plan use engine E4 (epidemics, adoption and
+diffusion PDEs). Five were built; eight sources were not readable and
+one source that was read does not contain the registry's mechanism.
+
+### 32.A Sources that could not be used
+
+- No open copy of the registry's text found (DOI without sign-in gave
+  no text): PM-354 (Royal Society), PM-355 (PNAS; the PubMed Central
+  page answered with a CAPTCHA, Europe PMC with 403 and 500, and the
+  PubMed connector gave no full text), PM-366 (Elsevier; the only copy
+  a search offered was a 1985 paper by another author), PM-414
+  (INFORMS), PM-444 (Elsevier), PM-474 (Elsevier), PM-481 (INFORMS),
+  PM-505 (Elsevier).
+- PM-367 (Cahn and Hilliard, J. Chem. Phys. 28, 1958): read in full.
+  Part I derives the free energy of a static nonuniform system and the
+  interfacial energy; it has no time evolution, so it does not give the
+  registry's mechanism. Later papers with the dynamics are different
+  texts and were not used.
+- All nine are recorded as blocked in `catalogue_b07.py`.
+
+### 32.B.1 PM-504 Target-cell-limited viral dynamics
+
+- Read from a scan of the published Science report (5 pages; formulas
+  read from the page images).
+- Eqs. 3-5 with target cells held at T0 (as the source does for the
+  week after treatment), in units of the pre-treatment values, so only
+  c, delta and the drug efficacy eta (note 9) matter. Each step uses
+  the exact matrix exponential. Defaults are the Table 1 means.
+- Checks: Eq. 6 (viral load) and Eq. 7 (infected cells, note 15) solve
+  the model; the initial shoulder and the later decay at rate delta;
+  the half-lives of Table 1 and generation times of Table 2 for every
+  patient; note 12's fits of Eq. 6 to data made with eta = 1, 0.99,
+  0.95 and 0.90 (c = 3.000, 3.003, 3.015, 3.028; delta = 0.500, 0.494,
+  0.470, 0.441), using the source's sampling schedule.
+- Gaps: the registry's "supply of susceptible cells limits growth" is
+  the general form of Eqs. 1-2; the source never gives target-cell
+  dynamics, so T stays at T0. The patients' data are not bundled, so
+  the per-patient fits of Table 1 are not redone. The delayed-production
+  models of note 16 are not built.
+
+### 32.B.2 PM-359 Collective memory decay
+
+- Read from a copy of the published article (main text and Methods; the
+  supplement was not read).
+- Eqs. 2-3 advanced exactly each step; the discrete variant is the
+  update drawn in Fig. 2a. Defaults are the first curve of Fig. 2b
+  (p = 0.75, q = 0.05, r = 0.10 per year, N = 1).
+- Checks: Eqs. 4-6 (and 16) solve Eqs. 2-3; the decay rate of S starts
+  at p, slows monotonically and ends at q; Eq. 7 (Eq. 23 with delta =
+  1) is within 4% of the exact age at which the decay rate reaches 2q
+  for all four Fig. 2b curves; Eq. 23's shift with delta; the discrete
+  update.
+- Gaps: Eq. 7 is the source's approximation (Methods, Eq. 20), so it is
+  checked only to 4%. The fitted parameters of Fig. 5 and the
+  supplement's tables are not reproduced, and the attention data are
+  not bundled.
+
+### 32.B.3 PM-446 Adaptive-behaviour epidemic
+
+- Built from a copy of the published article (main text; the SI was not read). Interventions (Fig. 3) and the apparent-R0 estimate are not built.
+- Eq. 8 is printed with the full horizon tau for every day of the plan; the engine uses the days left in the plan, which gives the source's minimum contacts (3.63 against 3.65; the literal reading gives 3.17).
+- No initial condition is given; I0 = 1e-4 is chosen.
+- Gaps: 71% ever infected against the source's 64%; with b_i = b_z the minimum contacts are 2.76 against 2.49. The ex-ante run gives 92% (source about 90%); Rc0 2.54 and infected R0 1.69 (source 2.5, 1.67). The planning-horizon effect is non-monotonic, lowest near tau = 12, as in Fig. 2.
+
+### 32.B.4 PM-331 Keller-Segel chemotaxis
+
+- Built from a copy of the published article on a wm.edu course page. The simplified model (Eqs. 3.4-3.5) with D1 = delta a / rho (Eq. 2.3) on a 1D ring; the source works in the plane and in drops.
+- The source gives no parameter values and does no simulation; all defaults are chosen (dimensionless, rho0 = 1, k_bar = 1/4). f(rho) is taken linear, f0 + f1 rho.
+- Checked: the growth rate of a single wave in the simulation matches the larger root of Eq. 4.11 within 0.3%, and the onset follows Eq. 4.13 on the ring's longest wave.
+- Source slips: Eqs. 4.15-4.16 drop the rho0 k'(rho0) part of k_bar and agree with 4.14 only when k' = 0. The text says waves with q = 0 always grow fastest; by Eq. 4.11 the amoeba branch has growth rate 0 at q = 0, so the fastest wave is at a finite q (the second wave on the default ring). Onset does start at the longest wave, as the source says.
+
+### 32.B.5 PM-574 Cross-diffusion
+
+- Built from a copy of the published article at wm.edu. The flows of Eq. 17 in finite differences on equal cells with no flow at the ends, integrated implicitly (BDF); the competition variant adds the growth terms of Eq. 26.
+- The potential in the figures is U = 1.5 (x - 1)^2 on [0, 3] (read from the page images; the text layer prints 15 and 13). gamma is not given in the captions and is set to 1.
+- Checked: stationary states against Eq. 13 and Eq. 24 (within 0.1%), the Lyapunov function of Eq. 14 falls, Eq. 16 recovers alpha/beta, Eq. 23's sign rule, Fig. 6 segregation and Fig. 8 coexistence by segregation (with exclusion when beta21 = 0).
+- Gaps: the source says the Fig. 8 pattern becomes unstable with eps, mu three times larger; from the same uniform start the engine still reaches a stable segregated state (totals 8.4 and 2.7). The Fig. 8 species-2 peak is 4.5 here, about 5 read from the figure. The discrete two-patch model of Section 2 is not built.
+
+## 33. Batch B08: engine E4 models
+
+Eighteen rows of the plan use engine E4 for waves, opinion dynamics,
+evolution, synchrony and swarms. Eight were built; no open copy of the
+registry's text could be found for the other ten.
+
+### 33.A Sources that could not be used
+
+- No open copy of the registry's text found (the DOI without sign-in
+  gave no text of the paper): PM-409 (SIAM; the eScholarship record
+  held no file, a university copy answered 403 and the repository copy
+  was unreachable), PM-411 (Elsevier), PM-418 (University of Chicago
+  Press; behind JSTOR's sign-in), PM-476 (American Economic
+  Association), PM-490 (American Physical Society), PM-491 (Springer),
+  PM-513 (CSIRO Publishing), PM-515 (Genetics Society of America; the
+  PubMed Central page answered with a CAPTCHA, the PubMed connector
+  gave no full text, and the institutional copy served a landing page
+  only), PM-537 (Elsevier), PM-539 (University of Chicago Press; the
+  authors' university and working-paper copies were all unreachable).
+- All ten are recorded as blocked in `catalogue_b08.py`.
+### 33.B.1 PM-542 Selective sweep (genetic hitchhiking)
+
+- Read in full from the publisher's open copy of the published
+  article.
+- Sections 2-3: the haploid generation map (Eqs. 1-4) and the diploid
+  map with dominance (Eqs. 15-17), with the closed forms of Eqs. 5, 6,
+  8 and 14 and the equivalent chromosome length of Eq. 29 as results.
+  Defaults are a Table 1 row.
+- Checks: the run follows Eqs. 5 and 6 exactly; Eq. 8 reproduces all 24
+  values of Table 1 to 5e-5; Eq. 14 is within 8% where the source says
+  it is good (below 0.1) and overestimates by more than 30% at 0.5;
+  tighter linkage costs more variation (Figs. 1-2); the dominance cases
+  of Eqs. 22-25, including the recessive sweep being slow enough for
+  recombination to restore A; Eq. 29 gives the source's 0.48 map units
+  for s = 0.1 and p0 = 10^-6.
+- Gaps: the model is deterministic, as Sections 2-3 are. Section 4's
+  branching-process correction and Section 5 (a selectively maintained
+  polymorphism at the linked locus, and its fixation probability
+  exp(-Nc)) are not built.
+
+### 33.B.2 PM-464 Coverage control (Voronoi)
+
+- Read in full from the authors' arXiv copy (math/0212212) of the
+  published article.
+- Sections II-III: the cost of Eq. 5, the Voronoi partition, the
+  parallel axis theorem (Eq. 4) and the gradient dH/dp_i = 2 M_i (p_i -
+  C_i), with the continuous-time law of Eq. 6 and the discrete-time
+  family of Section III-B. The region is a square carrying the Fig. 2
+  Gaussian density on a grid of cells, so the integrals are sums and
+  the Voronoi cells are read off the grid; the source uses exact
+  polygons.
+- Checks: the parallel axis theorem cell by cell; the Voronoi partition
+  beats every other partition (Eq. 7); the gradient against finite
+  differences; Propositions III.1 and III.3 (the cost never rises, the
+  fall per step is 2 k_prop H_V2 dt, and the run reaches a centroidal
+  configuration); sensors crowd where the density is.
+- Gaps: Sections IV-VI (asynchronous distributed implementations,
+  wheeled vehicle dynamics, geometric-pattern densities) are not built.
+  A centroid on a grid is only known to within a cell, so "centroidal"
+  is tested at that scale.
+
+### 33.B.3 PM-358 Biased assimilation
+
+- Read in full from the authors' arXiv preprint (1209.5998) of the
+  published article.
+- Sections 2-4: the update of Eq. 2.3 (DeGroot's Eq. 2.2 at zero bias),
+  the disagreement indices of Eqs. 2.1 and 3.1, the single-person
+  environment of Eq. 2.4 with the threshold of Eq. 2.5, the flocking
+  process of Definition 3.2, and the two-island network of Definition
+  4.1. The source leaves the wiring of a two-island network open; here
+  each person is joined to the n p_s nearest people of their own island
+  on a ring and to n p_d of the other island, evenly spaced, which
+  gives exactly the degrees asked for.
+- Checks: Eq. 2.3 by hand and its DeGroot limit; every part of Theorem
+  1; Theorem 2 on random graphs and on the model's own network; Theorem
+  3; the three regimes of Theorem 4; the consensus bound 2/(h+1) moving
+  with homophily.
+- Gaps: the consensus of Theorem 4's third case is a saddle. Opinions
+  do approach 1/2, but a population that is uniformly a hair off 1/2
+  runs away to an extreme (at zero bias this cannot happen), so after a
+  few hundred rounds rounding error alone carries a run away from the
+  consensus the theorem states. The tests check the approach to 1/2
+  over a horizon where this has not yet bitten. Section 5 (recommender
+  algorithms, Theorems 5-6) and Section 6's other divergence measures
+  are not built.
+
+### 33.B.4 PM-448 Hipster effect
+
+- Read in full from the author's arXiv copy (1410.8001v2) of the
+  published article.
+- Section 2.1 only: the large-population limit, a delayed differential
+  equation for the mean choice z with the per-type means beside it.
+  Each step reads the delayed trend at its middle and holds it fixed,
+  which leaves the equations linear and solvable exactly, so the step
+  is second-order accurate.
+- Checks: the run against an independent Euler solver and against a
+  halved step; the pitchfork of the undelayed system at beta_c = 1 /
+  (J (1 - 2q)) and the stability of the disordered state for a majority
+  of anti-conformists; Eq. 4 solved by i omega with omega = 2
+  sqrt(L^2 - 1) at every delay of Eq. 5; the critical delay 0.6046 that
+  the source's Fig. 3 shows; sustained swings past it with period
+  2 pi / omega; the Hopf being supercritical (the amplitude grows from
+  zero).
+- Gaps: the finite stochastic population of Section 1.1 (and so the
+  exponentially distributed switching times of Fig. 2C), the
+  distributed delays of Section 2.2 and the asymmetric interactions of
+  Section 3 are not built. The source gives no step size or starting
+  history; the history is a constant small imbalance.
+
+### 33.B.5 PM-575 Adaptive-frequency oscillators
+
+- Read in full from the authors' copy in the EPFL Infoscience
+  repository (record 98363), which is the published Physica D article.
+- Sections 2-4: the Hopf oscillator and the dynamic Hebbian learning
+  rule (Eqs. 1-8 and 36-38), the perturbation proof of convergence
+  (Eqs. 9-35 and 39-41), the deviation and the basin boundaries of
+  Section 3.3 (Eqs. 42-44) and the adaptive Van der Pol oscillator of
+  Section 4.1 (Eqs. 48-53), with Figs. 2-4 and 7-9 and Table 1.
+- Not built: the chaotic Lorenz input of Section 3.4, and the Rayleigh,
+  Fitzhugh-Nagumo and Roessler oscillators of Section 4.2 (Fig. 10 gives
+  their equations but no parameters or starting values).
+- Gap: the basin boundaries printed in Section 3.3 for the three-component
+  input of Eq. 43 are omega_down = 21.3598 and omega_up = 37.8233, but the
+  roots of the source's own Eq. 44 are 21.4850 and 37.7523. The engine's
+  runs change direction at the computed values, not the printed ones
+  (starting at 21.42 the frequency falls towards 20, starting at 21.55 it
+  rises towards 30), so the printed bounds look like an arithmetic slip;
+  the closed form the text layer prints for them, sqrt(717 +/- sqrt(134089)),
+  evaluates to 32.91 and 18.73 and matches neither.
+- Gap: the two columns of Table 1 are not in the same units. The second
+  order column is the squared error (the engine reproduces 1.70e-19 at
+  t = 0.001, 1.85e-7 at t = 1 and 4.25e-4 at t = 10 as the square of its
+  own largest error, to within 10%), while the first order column is the
+  plain error. The t = 0.01 row sits at the source's own integration
+  tolerance of 1e-6, which it says is the floor for significant errors.
+- Section 3.1's convergence is slow: with the source's epsilon = 0.9 and
+  an oscillator started at 40 against an input at 30, the frequency needs
+  about 450 s to arrive, since the deviation rate of Eq. 42 is of order
+  epsilon squared and small when the two frequencies are far apart. Fig. 2
+  gives no time axis values to compare with.
+
+### 33.B.6 PM-544 Inertial spin model
+
+- Read in full from the authors' arXiv copy (1403.1202v2) of the
+  published article.
+- Sections II-V: the deterministic equations (22-25), the model with
+  noise and dissipation (31-34), the closed second order equation (37),
+  the Vicsek overdamped limit (40), the spin-wave dispersion law and its
+  regimes (47-53) and the discretised equations of the simulations
+  (54-57), with Figs. 3-4.
+- Not built: the hydrodynamic regime of Section IV A, the polarisation
+  form of the speed (Eq. 59) and the comparison with the starling data of
+  the companion paper.
+- Source misprint: Eq. 55 reads `s_i(t + dt) = v_i(t) + v_i(t) x [...]`,
+  where the first term must be `s_i(t)`; written as printed the spin
+  would not be a state variable at all. Built with `s_i(t)`.
+- The integration step of Section V is printed as `dt = 0.1 sqrt(J/chi)`.
+  Read that way the step grows as the dynamics get faster, which is
+  backwards, so the engine's default uses `0.1 sqrt(chi/J)` instead. With
+  either reading the step is far too long for the strongly damped runs of
+  Fig. 3a-b (eta dt / chi is about 6), where Eq. 55 damps the spin with an
+  explicit step; the engine refuses a step longer than a fifth of chi/eta,
+  and those runs are made with a shorter one.
+- The source gives no starting positions or density; the engine starts the
+  flock uniformly in a cube of the given density, which puts the typical
+  distance between interacting neighbours near 1 at density 1.
+- Gap: the measured speed of the turning front is about 0.35 of
+  sqrt(J n_c a^2 / chi) with a taken as the mean distance to the
+  interacting neighbours. The ratio holds to within 7% across the three
+  parameter sets of Fig. 4a, so the square-root law is reproduced, but the
+  source's own Fig. 4b plots c_s / a against sqrt(J/chi) without giving the
+  slope in the text, so the prefactor cannot be compared.
+- Gap: Fig. 3b (eta = 15) is described as partly propagating, with a
+  fragment of the flock dragged away. In runs of 200 particles only the
+  initiator turns at that friction; the engine reproduces the two clear
+  ends of Fig. 3 (no turn at eta = 60, a whole-flock turn at eta = 0.3)
+  but not the intermediate case.
+- After the turn the flock keeps rotating rather than settling on the
+  initiator's new heading, since with little friction the global spin is
+  nearly conserved. The source's Fig. 3c shows curved trajectories, which
+  agrees, but gives no final heading to check.
+
+### 33.B.7 PM-332 Adaptive dynamics
+
+- Read in full from the authors' IIASA working paper WP-96-114 (IIASA
+  Studies in Adaptive Dynamics no. 12), which is the working-paper version
+  of the registry's Evolutionary Ecology 12 (1998) 35-57 article.
+- Built: the invasion fitness and fitness gradient (Eqs. 1-4), the four
+  properties of a singular strategy with their conditions on the second
+  derivatives (Eqs. 5-11), the fitness gradients and isoclines of a
+  polymorphic population (Eqs. 14, 23), and the haploid Levene
+  soft-selection example (Eqs. 17-22) with the whole of Appendix B
+  (Eqs. B1-B8), including the simulation of Figs. 6b and 7b-c.
+- Not built: the eight pairwise invasibility plots of Fig. 2 as drawings,
+  the proofs of Appendix A, and the extensions to several traits and to
+  diploids that the discussion raises.
+- Reproduced: x* = 0 for evenly spaced patches (Eq. B3); the identity
+  d2s/dx2 - d2s/dy2 = 2 / sigma^2 (Eq. B8); the ESS boundary at
+  d / sigma = sqrt(1.5) = 1.2247 (Appendix B's 1.22); one generalist at
+  d / sigma = 1 (Fig. 5a); branching into a symmetric pair at
+  d / sigma = 1.5, which settles at +/-0.858 where both isoclines cross
+  (Fig. 6); and a specialist in each patch at d / sigma = 2.5
+  (-2.36, 0.00, +2.36, Fig. 7b-c).
+- The source gives no population size, mutation rate, mutation size,
+  inoculation share or extinction threshold, and says they do not change
+  the outcome; the engine's defaults are chosen and the outcomes above hold
+  across the values tried.
+- The thresholds at d / sigma = 2.10 (the pitchfork of the dimorphic
+  coalition) and 1.93 (where the trimorphic coalition appears) are
+  reported in the text with no derivation, and Fig. 8 shows them; they are
+  not checked here, since reading them off would need the continuation of
+  the coalitions that Fig. 8 draws.
+
+### 33.B.8 PM-538 Stefan moving-boundary problem
+
+- Read in full from the scan in the Internet Archive's collection of
+  pre-1909 Crossref-registered articles, which is the published Annalen
+  der Physik article (278 (1891) 269-286), in German.
+- Built: the elementary derivation with a straight temperature profile
+  (Eqs. 1-2), its cold-sum form (Eq. 3), the heat equation and the
+  moving-boundary condition of Eqs. 5-6 solved numerically on a grid that
+  follows the face, and the exact similarity solution of Eqs. 10-11 with
+  the first and second approximations Stefan gives for its constant.
+- Not built: the tables of the polar observations themselves, the separate
+  treatment of the period of falling cold, Eq. 4's correction term, and the
+  second closed-form solution of Eqs. 12-13 (uniform growth under an
+  exponential profile).
+- The scan's text layer keeps the prose but loses every displayed formula,
+  so the equations were reconstructed from the surrounding words and from
+  the results Stefan states for them. The reconstruction is confirmed by
+  three of his own numbers: the first approximation of Eq. 11 reproduces
+  Eq. 2; the second gives u^2 = (c a / 2 lambda) / (1 + a c / 3 lambda),
+  which is his statement that the exact value falls short of Eq. 2 "in the
+  ratio of 1 to 1 + ac/3 lambda"; and at a = 30 with c = 0.5 and
+  lambda = 79 the straight-profile factor of t comes out 6.2% too large
+  and the thickness 3.0% too large, his "6 percent" and "3 percent".
+- Reproduced: the measured coefficient 10.092 cm^2 per degree-day gives
+  K = 362.4 in day units and 0.00419 in centimetre-second units, his
+  362.4 and 0.0042.
+- The surface cold of the winter variant is a half sine over the season.
+  The source describes the real winter as rising to a maximum and then
+  falling somewhat faster than it rose, and gives no functional form.
+- The run starts from a layer 5 cm thick with a straight profile, since
+  Eqs. 5-6 are singular at zero thickness; the similarity solution takes
+  over, and the growth constant is read from the late slope of the
+  thickness squared so that the head start does not enter it.

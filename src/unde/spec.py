@@ -4573,6 +4573,331 @@ class OnOffAggregationRule(_Frozen):
     alternating: bool = False
 
 
+class TargetCellViralRule(_Frozen):
+    """Perelson, Neumann, Markowitz, Leonard and Ho's decay of HIV-1 after a
+    protease inhibitor (Science 271 (1996); engine E4, no network).  From
+    quasi steady state, the drug makes a share ``eta_param`` of new virions
+    noninfectious; virions are cleared at rate ``c_param`` and infected cells
+    die at rate ``delta_param`` (Eqs. 3-5, note 9), with target cells at T0.
+    ``v0_param`` is the plasma load before treatment and ``dt_param`` the
+    output step in days."""
+
+    kind: Literal["target-cell-viral"] = "target-cell-viral"
+    c_param: str
+    delta_param: str
+    eta_param: str
+    v0_param: str
+    dt_param: str
+
+
+class CollectiveMemoryRule(_Frozen):
+    """Candia, Jara-Figueroa, Rodriguez-Sickert, Barabasi and Hidalgo's
+    communicative and cultural memory (Nature Human Behaviour 3 (2019);
+    engine E4, no network).  Communicative memory u starts at ``n_param``,
+    fades at rate ``p_param`` and passes into cultural memory at rate
+    ``r_param``; cultural memory v fades at rate ``q_param`` (Eqs. 2-3).
+    ``dt_param`` is the output step; with ``discrete`` set, the update of
+    Fig. 2a is used, one step per unit of time."""
+
+    kind: Literal["collective-memory"] = "collective-memory"
+    p_param: str
+    q_param: str
+    r_param: str
+    n_param: str
+    dt_param: str
+    discrete: bool = False
+
+
+class AdaptiveContactRule(_Frozen):
+    """Fenichel and co-authors' epidemic with adaptive contacts (PNAS 108
+    (2011); engine E4, no network).  Daily SIR in which susceptibles choose
+    their contacts to maximise expected discounted utility over a planning
+    horizon of ``horizon_param`` days (Eqs. 5-8): utility (b C - C^2)^gamma
+    with ``b_s_param`` for the healthy and ``b_i_param`` for the infected,
+    exponent ``gamma_param``, daily discount factor ``discount_param``,
+    infection parameter ``beta_param`` and recovery rate ``v_param``.  The
+    epidemic starts with a share ``i0_param`` infected.  With ``ex_ante``
+    set, everyone keeps the pre-epidemic contacts b_s/2 (the classic model
+    of Fig. 1)."""
+
+    kind: Literal["adaptive-contact"] = "adaptive-contact"
+    b_s_param: str
+    b_i_param: str
+    gamma_param: str
+    discount_param: str
+    beta_param: str
+    v_param: str
+    horizon_param: str
+    i0_param: str
+    ex_ante: bool = False
+
+
+class ChemotaxisAggregationRule(_Frozen):
+    """Keller and Segel's slime-mould aggregation model (J. Theor. Biol. 26
+    (1970); engine E4, no network).  The simplified Eqs. 3.4-3.5 on a ring of
+    length ``length_param`` cut into ``cells_param`` cells: acrasin rho is
+    made by amoebae at f(rho) = ``f0_param`` + ``f1_param`` rho each, decays
+    at k(rho) = ``k_max_param`` / (1 + ``k_sat_param`` rho) and diffuses with
+    ``d_rho_param``; amoebae diffuse with ``d2_param`` and climb the relative
+    acrasin gradient with sensitivity ``delta_param`` (D1 = delta a / rho,
+    Eq. 2.3).  They start at the uniform state of mean density ``a0_param``
+    plus a perturbation of relative size ``eps_param``: random when
+    ``mode_param`` is 0, else the growing eigenmode with that many waves.
+    ``dt_param`` is the output step."""
+
+    kind: Literal["chemotaxis-aggregation"] = "chemotaxis-aggregation"
+    a0_param: str
+    delta_param: str
+    d2_param: str
+    d_rho_param: str
+    k_max_param: str
+    k_sat_param: str
+    f0_param: str
+    f1_param: str
+    length_param: str
+    cells_param: str
+    eps_param: str
+    mode_param: str
+    dt_param: str
+
+
+class CrossDiffusionRule(_Frozen):
+    """Shigesada, Kawasaki and Teramoto's spatial segregation of interacting
+    species (J. Theor. Biol. 79 (1979); engine E4, no network).  Two species
+    on [0, ``length_param``] with no flow across the ends move with the
+    flows of Eq. 17, J_i = -d/dx[(alpha_i + beta_i1 n1 + beta_i2 n2) n_i]
+    - gamma_i n_i dU/dx, in the potential U = ``u_curv_param`` (x -
+    ``u_min_param``)^2.  The species start uniform with totals
+    ``n1_param`` and ``n2_param``.  With ``competition`` set, the
+    Lotka-Volterra terms (eps_i - mu_i1 n1 - mu_i2 n2) n_i of Eq. 26 are
+    added.  ``cells_param`` cells; ``dt_param`` is the output step."""
+
+    kind: Literal["cross-diffusion"] = "cross-diffusion"
+    alpha1_param: str
+    alpha2_param: str
+    beta11_param: str
+    beta12_param: str
+    beta21_param: str
+    beta22_param: str
+    gamma1_param: str
+    gamma2_param: str
+    u_curv_param: str
+    u_min_param: str
+    length_param: str
+    n1_param: str
+    n2_param: str
+    eps1_param: str
+    eps2_param: str
+    mu11_param: str
+    mu12_param: str
+    mu21_param: str
+    mu22_param: str
+    cells_param: str
+    dt_param: str
+    competition: bool = False
+
+
+class HitchhikingRule(_Frozen):
+    """Maynard Smith and Haigh's hitch-hiking effect (Genet. Res. Camb. 23
+    (1974); engine E4, no network).  A favourable allele B of selective
+    advantage ``s_param`` sweeps from frequency ``p0_param``, while neutral
+    alleles A, a segregate a recombination fraction ``c_param`` away, with A
+    at frequency ``r0_param`` on the b chromosomes and absent from the new B
+    chromosome.  ``diploid`` uses Eqs. 15-17 with dominance ``h_param``
+    instead of the haploid Eqs. 1-4."""
+
+    kind: Literal["hitchhiking"] = "hitchhiking"
+    s_param: str
+    c_param: str
+    h_param: str
+    p0_param: str
+    r0_param: str
+    diploid: bool = False
+
+
+class CoverageControlRule(_Frozen):
+    """Cortes, Martinez, Karatas and Bullo's coverage control (IEEE Trans.
+    Robotics and Automation 20 (2004); engine E4, no network).
+    ``agents_param`` sensors in the square Q of half-width
+    ``half_width_param``, under the Gaussian density exp(-``sharp_param``
+    ||q - centre||^2) centred at (``cx_param``, ``cy_param``) and
+    represented on a grid of ``cells_param`` by ``cells_param`` points.
+    Each sensor follows the continuous-time Lloyd law of Eq. 6, p_i' =
+    -``gain_param`` (p_i - C_i), in steps of ``dt_param``; with
+    ``discrete`` set, each step instead moves it a fraction
+    ``move_param`` of the way to its centroid, a member of the
+    discrete-time family of Section III-B (a jump to the centroid at
+    ``move_param`` = 1 is the classic Lloyd algorithm)."""
+
+    kind: Literal["coverage-control"] = "coverage-control"
+    agents_param: str
+    gain_param: str
+    sharp_param: str
+    cx_param: str
+    cy_param: str
+    half_width_param: str
+    cells_param: str
+    move_param: str
+    dt_param: str
+    discrete: bool = False
+
+
+class BiasedAssimilationRule(_Frozen):
+    """Dandekar, Goel and Lee's biased opinion formation (PNAS 110 (2013);
+    engine E4, no network).  Opinions on a two-island network of
+    ``n1_param`` and ``n2_param`` people, each joined to a share
+    ``ps_param`` of its own island and ``pd_param`` of the other
+    (Definition 4.1), follow Eq. 2.3 with bias ``bias_param`` and
+    self-weight ``self_weight_param``; island 1 starts at ``x0_param`` and
+    island 2 at 1 - ``x0_param``.  With ``environment`` set, one person
+    instead faces a fixed environment of average opinion ``env_param``
+    (Eq. 2.4); with ``flocking`` set, everyone averages towards the mean
+    by a fraction ``flock_param`` (Eq. 3.2)."""
+
+    kind: Literal["biased-assimilation"] = "biased-assimilation"
+    n1_param: str
+    n2_param: str
+    ps_param: str
+    pd_param: str
+    bias_param: str
+    self_weight_param: str
+    x0_param: str
+    env_param: str
+    flock_param: str
+    environment: bool = False
+    flocking: bool = False
+
+
+class HipsterDelayRule(_Frozen):
+    """Touboul's hipster model (Discrete Contin. Dyn. Syst. B 24 (2019);
+    engine E4, no network).  The large-population limit of Section 2.1: a
+    share ``q_param`` of the population are anti-conformists, everyone
+    feels the same trend after a delay ``delay_param``, with interaction
+    weight ``weight_param`` and sigmoid gain ``beta_param``.  The mean
+    choice z follows z' = -2 [z + (2q-1) tanh(beta J z(t - tau))], started
+    from the constant history ``z0_param``, in steps of ``dt_param``."""
+
+    kind: Literal["hipster-delay"] = "hipster-delay"
+    q_param: str
+    beta_param: str
+    weight_param: str
+    delay_param: str
+    z0_param: str
+    dt_param: str
+
+
+class AdaptiveOscillatorRule(_Frozen):
+    """Righetti, Buchli and Ijspeert's adaptive frequency oscillator
+    (Physica D 216 (2006); engine E4, no network).  A Hopf oscillator of
+    amplitude parameter ``mu_param`` is driven by the periodic input
+    F = ``mean_param`` + sum over n of ``amp<n>_param`` sin(n
+    ``base_freq_param`` t) with coupling ``eps_param``, and learns the
+    input's frequency through the dynamic Hebbian rule of Eq. 38 from the
+    starting frequency ``omega_init_param`` (Eqs. 36-38), in steps of
+    ``dt_param``.  With ``van_der_pol`` set, the Hopf oscillator is
+    replaced by the relaxation oscillator of Eqs. 49-51 with nonlinearity
+    ``alpha_param``, whose learning rule carries the opposite sign."""
+
+    kind: Literal["adaptive-oscillator"] = "adaptive-oscillator"
+    mu_param: str
+    eps_param: str
+    omega_init_param: str
+    base_freq_param: str
+    amp1_param: str
+    amp2_param: str
+    amp3_param: str
+    amp4_param: str
+    mean_param: str
+    alpha_param: str
+    dt_param: str
+    van_der_pol: bool = False
+
+
+class InertialSpinRule(_Frozen):
+    """Cavagna et al.'s inertial spin model of collective motion (J. Stat.
+    Phys. 158 (2015); engine E4, no network).  ``count_param`` particles of
+    fixed speed ``speed_param`` fly in a box set by ``density_param``, each
+    aligning with its ``neighbours_param`` nearest neighbours with strength
+    ``alignment_param``.  A turn reaches a particle's flight direction only
+    through its spin, which carries generalised inertia ``inertia_param``,
+    friction ``friction_param`` and noise of temperature
+    ``temperature_param`` (Eqs. 54-56, in steps of ``dt_param``).  One
+    particle is turned by ``turn_param`` over a ramp of ``ramp_param``, as
+    the initiator of Section V, and every particle starts with a spin of
+    size ``spin0_param`` about the z axis (zero, as in Section V, unless a
+    flock already turning is wanted).  With ``vicsek`` set, the overdamped limit
+    of Eq. 40 is run instead, in which the force turns the velocity
+    directly."""
+
+    kind: Literal["inertial-spin"] = "inertial-spin"
+    count_param: str
+    neighbours_param: str
+    alignment_param: str
+    inertia_param: str
+    friction_param: str
+    temperature_param: str
+    speed_param: str
+    density_param: str
+    turn_param: str
+    ramp_param: str
+    spin0_param: str
+    dt_param: str
+    vicsek: bool = False
+
+
+class AdaptiveDynamicsRule(_Frozen):
+    """Geritz, Kisdi, Meszena and Metz's adaptive dynamics (IIASA WP-96-114
+    / Evol. Ecol. 12 (1998); engine E4, no network).  The haploid Levene
+    soft-selection example of their last section: ``patches_param`` patches
+    of equal size, with evenly spaced within-patch optima spanning
+    ``difference_param`` and bell-shaped survival of width ``width_param``
+    (Eq. 22).  The numbers of each resident strategy follow Eq. 19 from a
+    population of ``total_param`` starting at ``start_param``; each
+    generation a mutant appears with probability ``mutation_rate_param``,
+    a step of typical size ``mutation_radius_param`` from a parent chosen
+    by abundance, and enters at a share ``inoculation_param``.  A strategy
+    is dropped below a share of ``extinction_param``, and strategies within
+    ``cluster_param`` of one another count as one branch."""
+
+    kind: Literal["adaptive-dynamics"] = "adaptive-dynamics"
+    patches_param: str
+    difference_param: str
+    width_param: str
+    total_param: str
+    start_param: str
+    mutation_rate_param: str
+    mutation_radius_param: str
+    inoculation_param: str
+    extinction_param: str
+    cluster_param: str
+
+
+class StefanIceRule(_Frozen):
+    """Stefan's moving-boundary problem for growing ice (Ann. Phys. 278
+    (1891); engine E4, no network).  Heat conducts through an ice layer of
+    conductivity ``conductivity_param``, specific heat
+    ``specific_heat_param``, density ``density_param`` and latent heat
+    ``latent_param``, with the surface held ``cold_param`` degrees below
+    freezing and the water at freezing beneath.  The layer starts at
+    ``start_param`` thick and its lower face moves at the speed the heat
+    arriving there can freeze (Eq. 6), on ``cells_param`` cells of the
+    layer's own depth and in steps of ``dt_param``.  With ``winter`` set,
+    the surface cold instead rises from zero to ``cold_param`` and back
+    over a winter of ``season_param``, as in the polar measurements."""
+
+    kind: Literal["stefan-ice"] = "stefan-ice"
+    conductivity_param: str
+    specific_heat_param: str
+    density_param: str
+    latent_param: str
+    cold_param: str
+    season_param: str
+    start_param: str
+    cells_param: str
+    dt_param: str
+    winter: bool = False
+
+
 class HerdingClusterRule(_Frozen):
     """Agents that join information clusters by random links and trade as a
     whole cluster, after which the cluster breaks up (engine E1; no given
@@ -4696,7 +5021,20 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | GeomorphologicIUHRule
            | MomentumDiffusionRule
            | BackpropagationRule
-           | OnOffAggregationRule)
+           | OnOffAggregationRule
+           | TargetCellViralRule
+           | CollectiveMemoryRule
+           | AdaptiveContactRule
+           | ChemotaxisAggregationRule
+           | CrossDiffusionRule
+           | HitchhikingRule
+           | CoverageControlRule
+           | BiasedAssimilationRule
+           | HipsterDelayRule
+           | AdaptiveOscillatorRule
+           | InertialSpinRule
+           | AdaptiveDynamicsRule
+           | StefanIceRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 
