@@ -11,6 +11,7 @@ from typing import Any
 from .spec import (
     AuxinTransportRule,
     DynamicalSynapseRule,
+    IdiotypicNetworkRule,
     KineticProofreadingRule,
     LeakyAccumulatorRule,
     ModelSpec,
@@ -163,6 +164,22 @@ def how(spec: ModelSpec, rule: Any) -> list[str] | None:
             "If the leaking is strong enough, more than half the pumping, no pattern forms at "
             "all and the auxin stays even.",
         ]
+    if isinstance(rule, IdiotypicNetworkRule):
+        return [
+            "Every clone of B cells carries one antibody shape, and an antibody recognises any "
+            "other whose shape complements its own, so the clones stimulate each other.",
+            "A clone answers the total of the antibody aimed at it, but only within a window: "
+            "too little and it does nothing, too much and it is suppressed, so the response is "
+            "bell-shaped.",
+            "A stimulated clone multiplies and, after gearing up over a few days, pours out "
+            "antibody, which is lost both by decaying and by binding into complexes with the "
+            "antibody it recognises.",
+            "The bone marrow keeps sending fresh clones with random shapes, and a clone that "
+            "fails to expand is dropped again.",
+            "Although the supply never stops, the network settles at a size of its own: "
+            "newcomers must compete to stay, and the ones that do are a selection of the "
+            "repertoire the animal keeps.",
+        ]
     return None
 
 
@@ -266,5 +283,17 @@ def watch(spec: ModelSpec, rule: Any) -> list[str] | None:
             "The total auxin, which never changes, since the model only moves it about.",
             "The share of a cell's carrier facing each neighbour, which turns around when a "
             "neighbouring peak overtakes the one it had been pointing at.",
+        ]
+    if isinstance(rule, IdiotypicNetworkRule):
+        return [
+            "The number of clones over time: a peak early on, then a settled size, although far "
+            "more clones were made than stayed.",
+            "How that size changes with the chance that two random shapes match: sticky "
+            "receptors leave a small network, specific ones a large one.",
+            "The average number of connections a clone has, which stays well below what chance "
+            "alone would give and hardly moves with the matching probability.",
+            "In the two-clone network, the swing of the antibody concentrations, which keeps "
+            "oscillating over a range of the complex-removal rate and stops altogether when "
+            "that rate is raised too far.",
         ]
     return None

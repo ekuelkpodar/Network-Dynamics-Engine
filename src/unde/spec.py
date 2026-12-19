@@ -5180,6 +5180,48 @@ class AuxinTransportRule(_Frozen):
     no_active: bool = False
 
 
+class IdiotypicNetworkRule(_Frozen):
+    """De Boer and Perelson's developing idiotypic network (J. theor.
+    Biol. 149 (1991) 381-424; engine E4, no network).  Each clone obeys
+    Eqs. 1 to 5: the field on it is the sum of the complementary
+    antibodies weighted by affinity, cells proliferate at
+    ``proliferation_param`` times the bell-shaped activation of that
+    field, which peaks between ``onset_param`` and
+    ``suppression_param``, and die at ``cell_decay_param``; antibody is
+    secreted at ``secretion_param`` times the cells times the gearing
+    up, and removed at ``antibody_decay_param`` and at
+    ``complex_decay_param`` times the field; and the gearing up follows
+    the activation at ``gearing_param``.  The bone marrow sends
+    ``marrow_clones_param`` new clones a day, each a random bit string
+    of ``string_length_param`` bits, two clones interacting when their
+    aligned strings are complementary over at least
+    ``threshold_param`` adjacent positions; a clone leaves when it
+    holds less than ``least_cells_param`` of a cell and less than
+    ``least_antibody_param`` of antibody, and the network is capped at
+    ``largest_network_param`` clones.  With ``two_clones`` set the pair
+    of complementary clones of Fig. 3 is run instead, each fed from the
+    marrow at ``marrow_param`` cells a day."""
+
+    kind: Literal["idiotypic-network"] = "idiotypic-network"
+    string_length_param: str
+    threshold_param: str
+    marrow_clones_param: str
+    marrow_param: str
+    proliferation_param: str
+    cell_decay_param: str
+    antibody_decay_param: str
+    complex_decay_param: str
+    secretion_param: str
+    gearing_param: str
+    onset_param: str
+    suppression_param: str
+    least_cells_param: str
+    least_antibody_param: str
+    step_param: str
+    largest_network_param: str
+    two_clones: bool = False
+
+
 class HerdingClusterRule(_Frozen):
     """Agents that join information clusters by random links and trade as a
     whole cluster, after which the cluster breaks up (engine E1; no given
@@ -5324,7 +5366,8 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | DynamicalSynapseRule
            | PredictiveCodingRule
            | KineticProofreadingRule
-           | AuxinTransportRule)
+           | AuxinTransportRule
+           | IdiotypicNetworkRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 

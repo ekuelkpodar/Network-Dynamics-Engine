@@ -584,6 +584,10 @@ from .e4_auxin import AuxinTransportEngine  # noqa: E402
 
 RULE_ENGINES[("E4", "auxin-transport")] = AuxinTransportEngine()
 
+from .e4_idiotypic import IdiotypicNetworkEngine  # noqa: E402
+
+RULE_ENGINES[("E4", "idiotypic-network")] = IdiotypicNetworkEngine()
+
 def engine_for(code: str, rule: object) -> Engine:
     """The implementation of engine ``code`` that executes ``rule``."""
     return RULE_ENGINES.get((code, getattr(rule, "kind", "")), ENGINES[code])

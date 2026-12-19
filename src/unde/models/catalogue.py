@@ -4874,3 +4874,7 @@ SPECS = (*SPECS, *PROOFREAD_SPECS)
 from .catalogue_auxin import AUXIN_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *AUXIN_SPECS)
+
+from .catalogue_idiotypic import IDIOTYPIC_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *IDIOTYPIC_SPECS)

@@ -17912,3 +17912,54 @@ D / TP = 0.4, for instance -- because peaks merge as the pattern
 coarsens; the source states the wavelength only for "the initial auxin
 dynamics away from the unstable fixed point", which is where it is
 checked here.
+
+### 34.B.9 PM-484 Idiotypic immune network
+
+Source: R. J. De Boer and A. S. Perelson, "Size and connectivity as
+emergent properties of a developing immune network", Journal of
+Theoretical Biology 149 (1991) 381-424, read in full from the copy in
+the Utrecht University repository.
+
+Built: Eqs. 1 to 5 with the parameter values the source gives after them
+(p = 1, d_B = 0.5, d_A = 0.05, s = 1, k = 0.2, theta_1 = 100,
+theta_2 = 10^4, d_c varied); the bit-string matching rule, which needs a
+complementary run of at least T adjacent positions and assigns a low
+affinity of 0.1 at exactly T and a high one of 1.0 beyond; the exact
+probability of such a run, which the source takes from Feller; the
+maternal antibody the network starts from; the removal of clones that
+fail to expand; the two-clone network of Figs. 3 and 5; and the
+phenomenological estimates for the size and the expected connectivity.
+
+Not built: the Lorenz-like analysis of the chaotic attractor, the
+bifurcation diagrams the source computes with AUTO, and the shape-space
+geometry of the discussion.
+
+Reproduced: the activation of Eq. 1 is one half at either threshold and
+peaks at their geometric mean, 1000, which is where the source
+stimulates its two-clone networks; the virgin state B = m / d_B = 2,
+which the two-clone network falls back to when the complexes carry the
+antibody off too fast (d_c = 10^-2); sustained oscillations of the
+two-clone network over d_c from 10^-4 to 3 x 10^-3, swinging by factors
+of 8 to 54 and passing the most stimulating field, which is Fig. 3; the
+six P(match) values the source lists for L = 32 and T = 6 to 11; the
+early peak in network size and the settling that follows, with twenty
+times as many clones made as kept; the inverse relation between size and
+P(match), with 64, 115 and 195 clones at P(match) of 0.205, 0.103 and
+0.05; the rise of size with the marrow supply rate M; and a mean
+connectivity of 6.8 to 7.4 that is always below the P(match) times size
+that chance would give (13.1, 11.8, 9.8) and hardly moves with P(match).
+
+Gaps. The networks here settle smaller than the source's by a factor of
+about four -- 195 clones at P(match) = 0.05 and M = 10 against the 933
+of its Fig. 4 -- and consequently the phenomenological estimate
+n = log(1 - S)/log(1 - P(match)) sits below the simulated sizes here
+rather than near them. The source does not state the integration
+tolerance of its variable-step Runge-Kutta solver, the random seeding of
+its bit strings, or how the maternal antibody concentrations were drawn
+beyond "random values in the stimulatory range with 10% standard
+deviation", so the sizes are not expected to agree to better than that.
+A cap on the number of clones was added here, which the source has no
+need of; it does not bind at the default settings. The exact recursion
+for P(match) differs from the source's figures by about a tenth at
+T = 11 (0.0056 against the 0.005 it prints), since it reads them off
+Feller's approximation.
