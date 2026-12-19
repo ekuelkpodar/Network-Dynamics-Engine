@@ -17710,3 +17710,62 @@ distribution of training vectors of Simulations 1 and 2 is given as a
 picture only, so the patch of the sphere used here is a choice as well,
 and the response of the resonators of Simulation 4 is not written down
 in the source either.
+
+### 34.B.5 PM-433 Dynamical-synapse neural network
+
+Source: A. Levina, J. M. Herrmann and T. Geisel, "Dynamical synapses
+causing self-organized criticality in neural networks", Nature Physics 3
+(2007) 857-860, read in full from the authors' own copy on arXiv
+(0712.1003v1), whose header carries the journal reference. The text
+layer of that copy drops every letter c, so "criticality" reads as
+"ritiality"; the wording was read with that in mind and no formula is
+affected.
+
+Built: the fully connected network of Eqs. 1 and 2, with one strength
+per presynaptic neuron (Eq. 2 depends on the presynaptic neuron alone,
+so every synapse out of a neuron carries the same strength -- exact, not
+an approximation, for the uniform start the source describes); the
+static network of Fig. 3, whose uniform strength is the a0 of Eq. 11;
+the avalanche-size distribution of Eq. 11 and its mean; the mean-field
+relations of Eqs. 7 and 12 and their simultaneous solution (Eqs. 3,
+Fig. 4); the limit of Eq. 4, case (d); and the power-law fit of Figs. 2
+and 3.
+
+Not built: the leaky generalisation of Eq. 5, and the partially
+connected, small-world and grid networks, which the source reports
+numerically without giving their parameters.
+
+Reproduced: Eq. 11 to within 0.01 in probability at a0 = 0.5, 0.8 and
+0.9 for N = 100, and the mean size N / (N - (N - 1) a0) to within 5 per
+cent; the fixed point of Fig. 4, where a run of the full model at
+N = 300 sits within 2 per cent of the mean-field strength u<J> and 8 per
+cent of the mean inter-spike interval for alpha = 1.3, 1.5 and 1.8, with
+the strength rising and the interval falling as alpha grows, as Fig. 4
+shows from right to left; the rescaling of Fig. 3, where a static
+network of strength a0 = u<J> has the same exponent (within 0.12) and
+the same mean size (within 12 per cent) as the dynamical network it is
+taken from, for alpha = 1.0, 1.2 and 1.4 at N = 100; an exponent of
+-1.47 at the alpha = 1.4 the source calls critical, against the -3/2 of
+the recordings it cites; and the limit of Eq. 4, where u<J> tends to one
+and <isi>/N to -nu (ln(alpha - 1) - ln(alpha - 1 + u)) to within 0.2 per
+cent at N = 300000 when I_ext falls as 1/N.
+
+Gaps. Eq. 5 is not built because the source describes its compensatory
+current C only as depending on the leak time, and the behaviour turns on
+its value: a current that leaves the resting potential below threshold
+stops the network firing altogether, while any current that carries a
+neuron to threshold carries every neuron there at once, giving
+synchronous system-wide events rather than the power law the source
+reports for leak constants up to about 40 ms. The claim of Fig. 2 that
+the deviation from a power law has a minimum near the critical alpha is
+only partly reproduced: at N = 300 that deviation is flat within its
+scatter over the whole range alpha = 1.0 to 1.6 (0.033 to 0.039 over
+three seeds) and rises only above it (0.087 at alpha = 2.5), so the wide
+critical region of Fig. 2 is seen but no minimum inside it. The absolute
+deviations are also far above the ad-hoc threshold of 0.005 the source
+uses in the inset of Fig. 2, which suggests it fits the distribution
+differently -- perhaps on logarithmically binned data -- but the source
+does not say how. Fig. 4 gives no external input, so the I_ext = 0.025
+of Fig. 1 was used there; with it the fixed point for alpha = 1.3 at
+N = 500 lands at an interval of 1934, a little past the 1800 the axis of
+Fig. 4 reaches.

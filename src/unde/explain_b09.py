@@ -9,6 +9,7 @@ from __future__ import annotations
 from typing import Any
 
 from .spec import (
+    DynamicalSynapseRule,
     LeakyAccumulatorRule,
     ModelSpec,
     QuorumSensingRule,
@@ -102,6 +103,21 @@ def how(spec: ModelSpec, rule: Any) -> list[str] | None:
         if rule.constant_gain:
             lines.append("In this variant the gain does not fall, so the array never settles.")
         return lines
+    if isinstance(rule, DynamicalSynapseRule):
+        return [
+            "Every neuron holds a potential below the threshold of one, and nothing happens "
+            "until an outside input nudges one of them over it.",
+            "A neuron that crosses the threshold fires: it drops back by one and passes a share "
+            "of each of its synapses on to every other neuron, which can carry them over in "
+            "turn, so one nudge can set off an avalanche that runs out within the step.",
+            "Each firing leaves its synapses short of transmitter, by the fraction u of what "
+            "they had, so a busy neuron speaks more quietly next time.",
+            "While a neuron is quiet its synapses refill towards their full strength over the "
+            "slow time nu N, so the coupling of the network rises again.",
+            "Those two pulls meet at one mean coupling, and it is close to the value at which an "
+            "avalanche is as likely to grow as to die, which is why avalanches of every size "
+            "appear without anyone tuning the network for them.",
+        ]
     return None
 
 
@@ -159,5 +175,17 @@ def watch(spec: ModelSpec, rule: Any) -> list[str] | None:
             "neighbour_similarity is the same thing measured on the weights rather than the "
             "answers, and is the measure to use on a two-dimensional array.",
             "final_gain says how far the adaptation has died away, which is what settles the map.",
+        ]
+    if isinstance(rule, DynamicalSynapseRule):
+        return [
+            "The share of avalanches of each size, in the run's events: a straight line on a "
+            "log-log plot is the critical state, a steep fall is subcritical, and a bump near "
+            "the size of the network is supercritical.",
+            "The mean synaptic strength times u, which is the coupling the avalanches actually "
+            "see; it settles near one however the recovery parameter alpha is set.",
+            "The mean inter-spike interval against that coupling: the two trade off against "
+            "each other, and the pair sits where the mean-field curves cross.",
+            "The exponent of the best-matching power law, which passes -3/2, the value measured "
+            "in cortical recordings, in the middle of the critical range.",
         ]
     return None

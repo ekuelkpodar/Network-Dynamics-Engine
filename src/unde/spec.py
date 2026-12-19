@@ -5043,6 +5043,31 @@ class SelfOrganizingMapRule(_Frozen):
     winner_only: bool = False
 
 
+class DynamicalSynapseRule(_Frozen):
+    """The spiking network with depressive synapses of Levina, Herrmann
+    and Geisel (Nature Physics 3 (2007) 857-860; engine E4, no network).
+    ``neurons_param`` integrate-and-fire units are driven one at a time
+    by ``external_input_param``, and a unit that passes threshold
+    delivers u J / N to every other unit (Eq. 1), so that an avalanche
+    runs out within the drive interval.  Each synapse recovers towards
+    ``alpha_param`` / u over ``recovery_param`` N steps and loses the
+    fraction ``usage_param`` of what is left at every spike of its
+    presynaptic neuron (Eq. 2), which drives the mean strength towards
+    the critical value.  With ``static`` set the synapses do not move
+    and every connection carries the strength ``alpha_param``, the a0 of
+    Eq. 11 and Fig. 3.  The first ``settle_param`` steps are left out of
+    the avalanche statistics."""
+
+    kind: Literal["dynamical-synapses"] = "dynamical-synapses"
+    neurons_param: str
+    alpha_param: str
+    usage_param: str
+    recovery_param: str
+    external_input_param: str
+    settle_param: str
+    static: bool = False
+
+
 class HerdingClusterRule(_Frozen):
     """Agents that join information clusters by random links and trade as a
     whole cluster, after which the cluster breaks up (engine E1; no given
@@ -5183,7 +5208,8 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | LeakyAccumulatorRule
            | StdpRule
            | QuorumSensingRule
-           | SelfOrganizingMapRule)
+           | SelfOrganizingMapRule
+           | DynamicalSynapseRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 

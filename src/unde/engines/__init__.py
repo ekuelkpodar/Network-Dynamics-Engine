@@ -568,6 +568,10 @@ from .e4_som import SelfOrganizingMapEngine  # noqa: E402
 
 RULE_ENGINES[("E4", "self-organizing-map")] = SelfOrganizingMapEngine()
 
+from .e4_dynsyn import DynamicalSynapseEngine  # noqa: E402
+
+RULE_ENGINES[("E4", "dynamical-synapses")] = DynamicalSynapseEngine()
+
 def engine_for(code: str, rule: object) -> Engine:
     """The implementation of engine ``code`` that executes ``rule``."""
     return RULE_ENGINES.get((code, getattr(rule, "kind", "")), ENGINES[code])

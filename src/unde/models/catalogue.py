@@ -4858,3 +4858,7 @@ SPECS = (*SPECS, *QUORUM_SPECS)
 from .catalogue_som import SOM_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *SOM_SPECS)
+
+from .catalogue_dynsyn import DYNSYN_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *DYNSYN_SPECS)
