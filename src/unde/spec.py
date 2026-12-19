@@ -4742,6 +4742,32 @@ class CoverageControlRule(_Frozen):
     discrete: bool = False
 
 
+class BiasedAssimilationRule(_Frozen):
+    """Dandekar, Goel and Lee's biased opinion formation (PNAS 110 (2013);
+    engine E4, no network).  Opinions on a two-island network of
+    ``n1_param`` and ``n2_param`` people, each joined to a share
+    ``ps_param`` of its own island and ``pd_param`` of the other
+    (Definition 4.1), follow Eq. 2.3 with bias ``bias_param`` and
+    self-weight ``self_weight_param``; island 1 starts at ``x0_param`` and
+    island 2 at 1 - ``x0_param``.  With ``environment`` set, one person
+    instead faces a fixed environment of average opinion ``env_param``
+    (Eq. 2.4); with ``flocking`` set, everyone averages towards the mean
+    by a fraction ``flock_param`` (Eq. 3.2)."""
+
+    kind: Literal["biased-assimilation"] = "biased-assimilation"
+    n1_param: str
+    n2_param: str
+    ps_param: str
+    pd_param: str
+    bias_param: str
+    self_weight_param: str
+    x0_param: str
+    env_param: str
+    flock_param: str
+    environment: bool = False
+    flocking: bool = False
+
+
 class HerdingClusterRule(_Frozen):
     """Agents that join information clusters by random links and trade as a
     whole cluster, after which the cluster breaks up (engine E1; no given
@@ -4872,7 +4898,8 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | ChemotaxisAggregationRule
            | CrossDiffusionRule
            | HitchhikingRule
-           | CoverageControlRule)
+           | CoverageControlRule
+           | BiasedAssimilationRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 

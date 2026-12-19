@@ -528,6 +528,10 @@ from .e4_coverage import CoverageControlEngine  # noqa: E402
 
 RULE_ENGINES[("E4", "coverage-control")] = CoverageControlEngine()
 
+from .e4_assimilation import BiasedAssimilationEngine  # noqa: E402
+
+RULE_ENGINES[("E4", "biased-assimilation")] = BiasedAssimilationEngine()
+
 def engine_for(code: str, rule: object) -> Engine:
     """The implementation of engine ``code`` that executes ``rule``."""
     return RULE_ENGINES.get((code, getattr(rule, "kind", "")), ENGINES[code])

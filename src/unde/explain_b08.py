@@ -9,6 +9,7 @@ from __future__ import annotations
 from typing import Any
 
 from .spec import (
+    BiasedAssimilationRule,
     CoverageControlRule,
     HitchhikingRule,
     ModelSpec,
@@ -50,6 +51,31 @@ def how(spec: ModelSpec, rule: Any) -> list[str] | None:
                          "cells are redrawn as they go.")
         lines.append("The team stops moving when every sensor sits at the centre of its own cell.")
         return lines
+    if isinstance(rule, BiasedAssimilationRule):
+        b = _sym(spec, rule.bias_param)
+        if rule.environment:
+            return [
+                "One person holds an opinion between 0 and 1 and keeps meeting the same mix of views "
+                "from the world around them.",
+                f"They take evidence that agrees with them more seriously than evidence that does not, "
+                f"the more so the larger the bias {b}.",
+                "A strongly biased person is driven to one extreme or the other; a weakly biased one "
+                "settles at a middling view.",
+            ]
+        if rule.flocking:
+            return [
+                "Two groups start with opposite opinions.",
+                "Each round everyone moves part of the way towards the average opinion of the "
+                "population, so the group converges.",
+            ]
+        return [
+            "Two groups start with opposite opinions. People mostly talk to their own group, and less "
+            "often across the divide.",
+            f"Each round everyone takes a weighted average of their neighbours' opinions, but counts "
+            f"what agrees with them more heavily, the more so the larger the bias {b}.",
+            "With enough bias the two groups end up at opposite extremes; with little bias they meet "
+            "in the middle.",
+        ]
     return None
 
 
@@ -64,5 +90,13 @@ def watch(spec: ModelSpec, rule: Any) -> list[str] | None:
         return [
             "the cost falling at every step and the largest distance to a centroid going to zero; the "
             "sensors' final places are in the run's events.",
+        ]
+    if isinstance(rule, BiasedAssimilationRule):
+        if rule.environment:
+            return ["the opinion heading for an extreme or for the threshold of Eq. 2.5, depending on "
+                    "whether the bias is above or below 1."]
+        return [
+            "the two islands' mean opinions separating or meeting, and the disagreement index rising "
+            "or falling with them.",
         ]
     return None

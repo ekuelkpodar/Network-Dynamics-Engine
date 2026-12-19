@@ -4814,3 +4814,7 @@ SPECS = (*SPECS, *HITCHHIKING_SPECS)
 from .catalogue_coverage import COVERAGE_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *COVERAGE_SPECS)
+
+from .catalogue_assimilation import ASSIMILATION_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *ASSIMILATION_SPECS)
