@@ -31,6 +31,7 @@ def how(spec: ModelSpec, rule: Any) -> list[str] | None:
     """The rule in plain sentences, or ``None`` if the rule is not one of this module's."""
     if isinstance(rule, LeakyAccumulatorRule):
         k, beta = _sym(spec, rule.leak_param), _sym(spec, rule.inhibition_param)
+        theta = _sym(spec, rule.threshold_param)
         lines = [
             f"Every alternative has an accumulator. On each step it takes in its own evidence, loses a "
             f"share {k} of what it already holds, and is pushed down by {beta} times the total held by "
@@ -42,12 +43,12 @@ def how(spec: ModelSpec, rule: Any) -> list[str] | None:
             lines.append("An accumulator that falls to zero is held there, so a unit that has lost the "
                          "race cannot push its rivals up.")
         if rule.difference_criterion:
-            lines.append("The choice is made when the leading accumulator is ahead of the next one by "
-                         "the threshold, not when it reaches the threshold itself.")
+            lines.append(f"The choice is made when the leading accumulator is ahead of the next one "
+                         f"by the threshold {theta}, not when it reaches that threshold itself.")
         else:
-            lines.append("The choice is made when an accumulator reaches the threshold; with a "
-                         "threshold of zero the run lasts its whole length and the most active "
-                         "accumulator wins.")
+            lines.append(f"The choice is made when an accumulator reaches the threshold {theta}; "
+                         f"with a threshold of zero the run lasts its whole length and the most "
+                         f"active accumulator wins.")
         return lines
     if isinstance(rule, StdpRule):
         a_plus, ratio = _sym(spec, rule.a_plus_param), _sym(spec, rule.ratio_param)

@@ -5241,7 +5241,7 @@ class PlanarPolarityRule(_Frozen):
     the two sides apart.  Species that belong to one cell diffuse
     between its two faces at ``diffusion_param``, a cell counts as
     polarized when its Dishevelled asymmetry reaches
-    ``threshold_param``, and each step advances the clock by
+    ``hair_threshold_param``, and each step advances the clock by
     ``step_param``.  With ``genotype`` other than wild-type a clone of
     ``clone_cells_param`` cells in the middle of the row loses that
     protein, or has its Prickle multiplied by
@@ -5263,7 +5263,7 @@ class PlanarPolarityRule(_Frozen):
     diffusion_vang_param: str
     diffusion_dshfz_param: str
     diffusion_vangpk_param: str
-    threshold_param: str
+    hair_threshold_param: str
     overexpression_param: str
     step_param: str
     forward_param: str

@@ -11,7 +11,7 @@ from ..spec import ModelSpec, ParamSpec, PlanarPolarityRule, SourceRef
 _T = "tests/verification/test_b09_pcp.py::"
 _KEYS = ("cells", "clone_cells", "dsh_total", "fz_total", "pk_total", "vang_total", "bias",
          "feedback_strength", "feedback_power", "weight_pk", "weight_vang", "diffusion_fz",
-         "diffusion_vang", "diffusion_dshfz", "diffusion_vangpk", "threshold",
+         "diffusion_vang", "diffusion_dshfz", "diffusion_vangpk", "hair_threshold",
          "overexpression", "step")
 _R: dict[str, Any] = {f"{k}_param": k for k in _KEYS}
 _R["forward_param"] = "forward_rate_"
@@ -88,7 +88,7 @@ PCP = ModelSpec(
            0.123189, _FIT),
         _p("diffusion_vangpk", "mu_VangPk", "diffusion of the Vang-Pk complex between the faces",
            0.541515, _FIT),
-        _p("threshold", "-", "asymmetry a cell needs before its hair points away from the "
+        _p("hair_threshold", "-", "asymmetry a cell needs before its hair points away from the "
                              "centre", 0.1,
            "the source draws a hair at the centre below a threshold value it does not print"),
         _p("overexpression", "-", "factor the clone's Prickle is multiplied by in the "

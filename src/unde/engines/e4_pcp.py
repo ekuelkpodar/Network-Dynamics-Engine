@@ -58,7 +58,7 @@ from .stepped import SteppedEngine, SteppedState, generator
 NAMES = ("cells", "clone_cells", "dsh_total", "fz_total", "pk_total", "vang_total",
          "bias", "feedback_strength", "feedback_power", "weight_pk", "weight_vang",
          "diffusion_fz", "diffusion_vang", "diffusion_dshfz", "diffusion_vangpk",
-         "threshold", "overexpression", "step")
+         "hair_threshold", "overexpression", "step")
 
 #: the species that diffuse between the two faces of their own cell, each
 #: with the parameter that gives its diffusion constant
@@ -113,7 +113,7 @@ class PlanarPolarityEngine(SteppedEngine):
                 raise ValueError(f"{spec.id}: {name} must be positive")
         for name in ("feedback_strength", "feedback_power", "weight_pk", "weight_vang",
                      "diffusion_fz", "diffusion_vang", "diffusion_dshfz", "diffusion_vangpk",
-                     "threshold", "overexpression"):
+                     "hair_threshold", "overexpression"):
             if v[name] < 0:
                 raise ValueError(f"{spec.id}: {name} cannot be negative")
         if np.any(forward < 0) or np.any(reverse < 0):
@@ -236,14 +236,14 @@ class PlanarPolarityEngine(SteppedEngine):
 
     def _row(self, state: SteppedState) -> list[float]:
         values, sides, far = self._parts(state)
-        reversed_cells = int(np.count_nonzero(values < -state.compiled.data["threshold"]))
+        reversed_cells = int(np.count_nonzero(values < -state.compiled.data["hair_threshold"]))
         return [far, sides["proximal"], sides["distal"], float(reversed_cells)]
 
     def scalars(self, state: SteppedState) -> dict[str, Any]:
         c = state.compiled.data
         values, sides, far = self._parts(state)
         totals = protein_totals(state.data["dsh"], state.data["pk"], state.data["faces"])
-        hairs = hair_direction(values, c["threshold"])
+        hairs = hair_direction(values, c["hair_threshold"])
         return {"asymmetry_away_from_the_clone": far,
                 "asymmetry_proximal_of_the_clone": sides["proximal"],
                 "asymmetry_distal_of_the_clone": sides["distal"],
@@ -252,7 +252,7 @@ class PlanarPolarityEngine(SteppedEngine):
                 "distal_hairs": int(np.count_nonzero(hairs > 0)),
                 "proximal_hairs": int(np.count_nonzero(hairs < 0)),
                 "hairs_at_the_centre": int(np.count_nonzero(hairs == 0)),
-                "polarized": bool(far > c["threshold"]),
+                "polarized": bool(far > c["hair_threshold"]),
                 "total_dsh": float(totals["Dsh"][0]),
                 "total_fz": float(totals["Fz"][0]),
                 "total_pk": float(totals["Pk"][0]),
@@ -263,7 +263,7 @@ class PlanarPolarityEngine(SteppedEngine):
         totals = protein_totals(state.data["dsh"], state.data["pk"], faces)
         return {"asymmetry": asymmetry(faces),
                 "hair": hair_direction(asymmetry(faces),
-                                       state.compiled.data["threshold"]).astype(np.float64),
+                                       state.compiled.data["hair_threshold"]).astype(np.float64),
                 "distal_dsh": np.asarray(faces[:, 1, INDEX["DshFz"]], dtype=np.float64),
                 "total_dsh": totals["Dsh"],
                 "total_fz": totals["Fz"],
