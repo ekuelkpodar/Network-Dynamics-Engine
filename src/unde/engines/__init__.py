@@ -576,6 +576,10 @@ from .e4_predcode import PredictiveCodingEngine  # noqa: E402
 
 RULE_ENGINES[("E4", "predictive-coding")] = PredictiveCodingEngine()
 
+from .e4_proofread import KineticProofreadingEngine  # noqa: E402
+
+RULE_ENGINES[("E4", "kinetic-proofreading")] = KineticProofreadingEngine()
+
 def engine_for(code: str, rule: object) -> Engine:
     """The implementation of engine ``code`` that executes ``rule``."""
     return RULE_ENGINES.get((code, getattr(rule, "kind", "")), ENGINES[code])

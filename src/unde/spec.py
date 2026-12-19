@@ -5117,6 +5117,41 @@ class PredictiveCodingRule(_Frozen):
     lateral: bool = False
 
 
+class KineticProofreadingRule(_Frozen):
+    """Hopfield's kinetic-proofreading scheme (Proc. Nat. Acad. Sci.
+    USA 71 (1974) 4135-4139; engine E4, no network).  The correct
+    substrate and the wrong one are held at ``substrate_param`` against
+    ``enzyme_param`` recognition sites; each binds at
+    ``on_rate_param``, leaves the Michaelis complex at
+    ``off_rate_param`` for the correct substrate and at that divided by
+    ``f0_param`` for the wrong one, is driven on to the high-energy
+    intermediate at ``forward_param`` and back at ``back_param``,
+    leaves that intermediate by the rejection path at
+    ``star_off_param``, scaled the same way, or reaches it from free
+    substrate at ``star_on_param``, and is turned into product at
+    ``product_rate_param`` (Eqs. 4 and 8).  ``stages_param`` driven
+    intermediates in series stack the discrimination.  With
+    ``undriven`` set the back rate is fixed by the equilibrium
+    constraint of Eq. 6, and with ``no_rejection`` set the rejection
+    path of reaction 3 is removed."""
+
+    kind: Literal["kinetic-proofreading"] = "kinetic-proofreading"
+    f0_param: str
+    on_rate_param: str
+    off_rate_param: str
+    star_on_param: str
+    star_off_param: str
+    forward_param: str
+    back_param: str
+    product_rate_param: str
+    substrate_param: str
+    enzyme_param: str
+    stages_param: str
+    step_param: str
+    undriven: bool = False
+    no_rejection: bool = False
+
+
 class HerdingClusterRule(_Frozen):
     """Agents that join information clusters by random links and trade as a
     whole cluster, after which the cluster breaks up (engine E1; no given
@@ -5259,7 +5294,8 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | QuorumSensingRule
            | SelfOrganizingMapRule
            | DynamicalSynapseRule
-           | PredictiveCodingRule)
+           | PredictiveCodingRule
+           | KineticProofreadingRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 

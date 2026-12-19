@@ -17825,3 +17825,46 @@ arbor, the parameters of the difference-of-Gaussians filter, the
 integration step of Eqs. 7 and 9, the initial scale of the bases and the
 number of training inputs unstated; all are choices here, and the
 endstopping counts move with them.
+
+### 34.B.7 PM-545 Kinetic proofreading
+
+Source: J. J. Hopfield, "Kinetic proofreading: a new mechanism for
+reducing errors in biosynthetic processes requiring high specificity",
+Proc. Nat. Acad. Sci. USA 71 (1974) 4135-4139, read in full from the
+copy on a University of California laboratory page.
+
+Built: the kinetics of the driven scheme of Eq. 8 with any number of
+stacked driven stages, taken implicitly because the rates span orders of
+magnitude; the error fraction of the one-intermediate scheme (Eq. 3);
+the error fraction of the two-intermediate scheme (Eq. 5); the
+equilibrium constraint of Eq. 6; the driving condition of Eq. 10; and
+the hydrolysis-per-incorporation measurement the source proposes for
+testing the scheme in protein synthesis.
+
+Not built: the Michaelis reading of the scheme with a time-dependent
+W(t) (Eq. 11), and the applications to tRNA charging and DNA
+replication, which the source discusses without giving rate constants.
+
+Reproduced: the steady state of the kinetics has exactly the error
+fraction of Eq. 5, to six figures, over a range of driving and product
+rates, and the amounts match the closed form of the steady state; Eq. 5
+reduces to Eq. 3 when the driven step is shut off, which is the source's
+statement that the pathway 3-4 alone is the Michaelis scheme; the driven
+scheme reaches f0^2 within 1 per cent, and f0^(n+1) within 2 per cent
+for two and three stacked stages; under the equilibrium constraint of
+Eq. 6 the error fraction never falls below f0 over 200 random parameter
+draws, which is the source's claim that proofreading cannot be had at
+equilibrium; and the wrong substrate costs more than fifty times as many
+driven steps per product as the correct one, while removing the
+rejection path makes the two equal and the error fraction worse than f0.
+
+Gaps. None of the figures or rate constants of the source are numbers to
+match, since the paper argues in symbols; the default rates here were
+chosen to satisfy the inequalities the source states (m' well below k_C,
+and m and W well below l), and f0 = 0.01 so that two readings give the 1
+in 10^4 error rate of protein synthesis the source opens with. Reading
+the printed Eq. 5 took care, since the scan loses the primes and renders
+m' as "in" and l'_C as "10c"; the reading used here, f = N_D M_C /
+(M_D N_C) with N_X = l'_X(k_X + m') + m' k'_X and M_X = (k_X + m')(W +
+l_X) + k_X m, is the one that reduces to Eq. 3 in both limits the source
+names and agrees with the kinetics of the scheme.

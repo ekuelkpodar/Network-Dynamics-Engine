@@ -3088,6 +3088,7 @@ from .analytic_points2 import *  # noqa: E402, F403  (results for PM-098 and PM-
 from .analytic_popularity import *  # noqa: E402, F403  (results for PM-164, PM-144 and PM-196)
 from .analytic_power_control import *  # noqa: E402, F403  (results for PM-558)
 from .analytic_predcode import *  # noqa: E402, F403  (results for PM-434)
+from .analytic_proofread import *  # noqa: E402, F403  (results for PM-545)
 from .analytic_propagator import *  # noqa: E402, F403  (results for PM-420)
 from .analytic_protocols import *  # noqa: E402, F403  (results for PM-294, PM-295 and PM-299)
 from .analytic_qsw import *  # noqa: E402, F403  (results for PM-436)

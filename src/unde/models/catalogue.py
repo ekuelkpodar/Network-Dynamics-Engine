@@ -4866,3 +4866,7 @@ SPECS = (*SPECS, *DYNSYN_SPECS)
 from .catalogue_predcode import PREDCODE_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *PREDCODE_SPECS)
+
+from .catalogue_proofread import PROOFREAD_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *PROOFREAD_SPECS)

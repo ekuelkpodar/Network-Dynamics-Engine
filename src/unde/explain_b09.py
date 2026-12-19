@@ -10,6 +10,7 @@ from typing import Any
 
 from .spec import (
     DynamicalSynapseRule,
+    KineticProofreadingRule,
     LeakyAccumulatorRule,
     ModelSpec,
     PredictiveCodingRule,
@@ -135,6 +136,20 @@ def how(spec: ModelSpec, rule: Any) -> list[str] | None:
             "the leftover is large, while a bar that runs on past the patch is exactly what it "
             "expects, so the leftover falls away and the unit looks endstopped.",
         ]
+    if isinstance(rule, KineticProofreadingRule):
+        return [
+            "The right building block and a look-alike both bind the enzyme at the same rate, "
+            "and the only difference between them is that the wrong one falls off again sooner.",
+            "A bound block is not used straight away: the enzyme spends energy to push it into a "
+            "short-lived intermediate, and the push is the same for either block.",
+            "From that intermediate the block can still fall off, and again the wrong one falls "
+            "off sooner, so the same single reading is applied a second time.",
+            "Because the push costs energy and the way back is kept shut, the second reading is "
+            "not undone by the first, and the error rate becomes the product of the two, that "
+            "is, the square of what one reading gives.",
+            "Stacking further driven intermediates in series raises the discrimination to a "
+            "higher power still.",
+        ]
     return None
 
 
@@ -216,5 +231,17 @@ def watch(spec: ModelSpec, rule: Any) -> list[str] | None:
             "learned.",
             "The residual at level 2, which says how much of the activity below the higher "
             "level manages to predict; the smaller it is, the more the feedback can suppress.",
+        ]
+    if isinstance(rule, KineticProofreadingRule):
+        return [
+            "The error fraction, against the f0 that one reading affords: driven hard it "
+            "approaches f0 squared, and with the rejection path removed it never beats f0.",
+            "The driven steps spent per product, which is far higher for the wrong block than "
+            "for the right one; the source proposes measuring exactly that as hydrolysis per "
+            "incorporation.",
+            "The amounts of the intermediates, which settle to the steady state the closed form "
+            "of Eq. 5 is read from.",
+            "What happens as the driving is weakened towards equilibrium, where the advantage "
+            "disappears, since a delay cannot be had without spending free energy.",
         ]
     return None
