@@ -4830,3 +4830,7 @@ SPECS = (*SPECS, *ADAPTOSC_SPECS)
 from .catalogue_inertialspin import INERTIALSPIN_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *INERTIALSPIN_SPECS)
+
+from .catalogue_adaptivedyn import ADAPTIVEDYN_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *ADAPTIVEDYN_SPECS)

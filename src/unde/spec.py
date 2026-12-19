@@ -4845,6 +4845,33 @@ class InertialSpinRule(_Frozen):
     vicsek: bool = False
 
 
+class AdaptiveDynamicsRule(_Frozen):
+    """Geritz, Kisdi, Meszena and Metz's adaptive dynamics (IIASA WP-96-114
+    / Evol. Ecol. 12 (1998); engine E4, no network).  The haploid Levene
+    soft-selection example of their last section: ``patches_param`` patches
+    of equal size, with evenly spaced within-patch optima spanning
+    ``difference_param`` and bell-shaped survival of width ``width_param``
+    (Eq. 22).  The numbers of each resident strategy follow Eq. 19 from a
+    population of ``total_param`` starting at ``start_param``; each
+    generation a mutant appears with probability ``mutation_rate_param``,
+    a step of typical size ``mutation_radius_param`` from a parent chosen
+    by abundance, and enters at a share ``inoculation_param``.  A strategy
+    is dropped below a share of ``extinction_param``, and strategies within
+    ``cluster_param`` of one another count as one branch."""
+
+    kind: Literal["adaptive-dynamics"] = "adaptive-dynamics"
+    patches_param: str
+    difference_param: str
+    width_param: str
+    total_param: str
+    start_param: str
+    mutation_rate_param: str
+    mutation_radius_param: str
+    inoculation_param: str
+    extinction_param: str
+    cluster_param: str
+
+
 class HerdingClusterRule(_Frozen):
     """Agents that join information clusters by random links and trade as a
     whole cluster, after which the cluster breaks up (engine E1; no given
@@ -4979,7 +5006,8 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | BiasedAssimilationRule
            | HipsterDelayRule
            | AdaptiveOscillatorRule
-           | InertialSpinRule)
+           | InertialSpinRule
+           | AdaptiveDynamicsRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 

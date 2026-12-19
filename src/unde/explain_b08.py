@@ -9,6 +9,7 @@ from __future__ import annotations
 from typing import Any
 
 from .spec import (
+    AdaptiveDynamicsRule,
     AdaptiveOscillatorRule,
     BiasedAssimilationRule,
     CoverageControlRule,
@@ -124,6 +125,19 @@ def how(spec: ModelSpec, rule: Any) -> list[str] | None:
             "One particle's turn therefore travels through the group as a wave at a definite speed, "
             "and the whole flock turns together.",
         ]
+    if isinstance(rule, AdaptiveDynamicsRule):
+        d, m = _sym(spec, rule.difference_param), _sym(spec, rule.patches_param)
+        return [
+            f"Offspring are scattered over {m} patches, and each patch favours a different trait "
+            f"value, the patches differing by {d}; every patch fills to capacity, so success is "
+            "always relative to whoever else landed there.",
+            "Each generation the numbers of every trait value present are worked out from who wins "
+            "space in which patch, and now and then a mutant appears a small step from a parent.",
+            "A mutant spreads if it grows while rare against the residents, so the population creeps "
+            "uphill on a landscape that its own make-up keeps reshaping.",
+            "Where the slope vanishes the population may sit still, or may be at the bottom of a "
+            "valley it was drawn into, in which case it splits and the two branches move apart.",
+        ]
     return None
 
 
@@ -176,5 +190,16 @@ def watch(spec: ModelSpec, rule: Any) -> list[str] | None:
             "damping_ratio against overdamped_threshold is the test of Section V for which regime "
             "the run is in, and polarisation_before_the_turn says whether the flock was ordered "
             "when the initiator started.",
+        ]
+    if isinstance(rule, AdaptiveDynamicsRule):
+        return [
+            "branches counts the separate branches of the tree, which is the outcome to read first: "
+            "one generalist, a pair, or a specialist per patch.",
+            "singular_is_ess and ess_condition say which side of the boundary of Eq. B7 the run is "
+            "on, that is, whether the singular strategy is a resting point or a branching point.",
+            "branching_generation is when the first split happened, and is absent when none did.",
+            "lowest_branch and highest_branch are where the outermost branches ended up, which can "
+            "be compared with the patch optima, and strategies counts the near-neutral variants "
+            "those branches are made of.",
         ]
     return None
