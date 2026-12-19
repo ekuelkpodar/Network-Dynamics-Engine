@@ -11,6 +11,9 @@ from typing import Any
 from .spec import (
     LeakyAccumulatorRule,
     ModelSpec,
+    QuorumSensingRule,
+    SelfOrganizingMapRule,
+    StdpRule,
 )
 
 
@@ -40,6 +43,65 @@ def how(spec: ModelSpec, rule: Any) -> list[str] | None:
                          "threshold of zero the run lasts its whole length and the most active "
                          "accumulator wins.")
         return lines
+    if isinstance(rule, StdpRule):
+        a_plus, ratio = _sym(spec, rule.a_plus_param), _sym(spec, rule.ratio_param)
+        lines = [
+            "One cell listens to a thousand excitatory inputs and a couple of hundred inhibitory "
+            "ones, all firing at random, and fires whenever enough of them arrive together.",
+            f"A synapse that fires just before the cell does is strengthened by {a_plus}; one that "
+            f"fires just after is weakened by {ratio} times as much, so chance pairings weaken a "
+            "synapse on balance.",
+            "Nothing else holds the synapses in check: each is only kept inside zero and its "
+            "largest allowed strength.",
+        ]
+        if rule.correlated:
+            lines.append("The inputs do not fire independently: each carries a correlation "
+                         "parameter, and those with larger ones fire together more often.")
+        if rule.rate_spread:
+            lines.append("The inputs fire at different rates, spread evenly from the lowest to "
+                         "the highest.")
+        if rule.frozen:
+            lines.append("In this variant the synapses are frozen, so the cell simply responds to "
+                         "its inputs with whatever strengths it started with.")
+        return lines
+    if isinstance(rule, QuorumSensingRule):
+        rho = _sym(spec, rule.rho_param)
+        lines = [
+            "Each cell makes a signal molecule at a steady trickle, and makes much more of it when "
+            "the signal is already there, so the production feeds on itself.",
+            f"The signal leaks through the cell wall into the space between the cells, where the "
+            f"room left for it depends on how tightly the cells are packed, {rho}.",
+        ]
+        if rule.well_mixed:
+            lines.append("The space outside is treated as well mixed, so the whole colony is one "
+                         "pair of numbers: how much signal is inside a cell and how much outside.")
+        else:
+            lines.append("Outside, the signal spreads along the layer of cells, decays, and "
+                         "escapes from the top of the layer into the water above.")
+        if rule.growing:
+            lines.append("The layer thickens towards its final depth, and a detachment event can "
+                         "shear part of it away.")
+        return lines
+    if isinstance(rule, SelfOrganizingMapRule):
+        gain = _sym(spec, rule.gain_param)
+        lines = [
+            "Every unit in the array starts with random weights, and answers a signal by how well "
+            "its weights line up with it.",
+            f"The unit that answers most strongly turns its weights a little further towards that "
+            f"signal, by the gain {gain}, and so do the units next to it in the array.",
+            "The gain falls as the run goes on, so the array is thrown about early and settles "
+            "later.",
+        ]
+        if rule.frequency:
+            lines.append("The signals are sinusoids of random frequency, heard through a bank of "
+                         "resonators; each unit listens to a handful of them, chosen at random, so "
+                         "nothing in the wiring says which unit should prefer which frequency.")
+        if rule.winner_only:
+            lines.append("In this variant only the winning unit adapts, which is the comparison "
+                         "that shows what the neighbours are for.")
+        if rule.constant_gain:
+            lines.append("In this variant the gain does not fall, so the array never settles.")
+        return lines
     return None
 
 
@@ -57,5 +119,45 @@ def watch(spec: ModelSpec, rule: Any) -> list[str] | None:
             "most_minus_next the same gap for whichever unit happens to lead.",
             "reached_threshold says whether the run ended on the criterion or simply ran out of "
             "steps, which is what tells a decision apart from a time-controlled response.",
+        ]
+    if isinstance(rule, StdpRule):
+        return [
+            "strong_synapses and weak_synapses are the shape of the outcome: the synapses end up "
+            "at one end or the other, with few left in between, and the share that ends up strong "
+            "falls as the inputs fire faster.",
+            "excitatory_conductance is what stays put while that happens, which is the point: the "
+            "rule holds the total drive on the cell near the level at which it fires on "
+            "fluctuations.",
+            "output_rate and coefficient_of_variation describe the cell that results: a rate that "
+            "hardly moves with the input rate, and intervals as irregular as a random train.",
+            "inhibition_excitation_ratio is the balance measure of Fig. 2d, slightly above one "
+            "when the cell is in the balanced regime.",
+            "input_gradient says whether the synapses that were strengthened are the ones with "
+            "the stronger correlations, or the faster rates, depending on the variant.",
+        ]
+    if isinstance(rule, QuorumSensingRule):
+        return [
+            "switched_on is the answer in one word, and autoinducer_at_the_substratum the number "
+            "behind it: a colony that has switched carries several times the resting signal.",
+            "low_state and high_state are the two resting levels the well-mixed model allows at "
+            "this density, and bistable says whether both exist, which is where hysteresis lives.",
+            "decay_rate is d(rho), the loss of signal from a cell; it is the quantity the density "
+            "acts through, so watch it fall as the cells pack in.",
+            "thickness matters as much as density in the biofilm: the same colony switches on "
+            "once the layer is deep enough for the signal not to escape from the top.",
+            "external_stays_below_internal is a check on the model rather than a result: the "
+            "signal outside the cells is always the weaker of the two.",
+        ]
+    if isinstance(rule, SelfOrganizingMapRule):
+        return [
+            "order_of_the_map is the result in one number: close to one when the units answer to "
+            "features in order along the array, either way round, and near zero when they do not.",
+            "turns_in_the_map counts the units that break that order, which the source's own maps "
+            "also have one or two of.",
+            "lowest_preference and highest_preference say how much of the range of signals the "
+            "array has spread itself over.",
+            "neighbour_similarity is the same thing measured on the weights rather than the "
+            "answers, and is the measure to use on a two-dimensional array.",
+            "final_gain says how far the adaptation has died away, which is what settles the map.",
         ]
     return None

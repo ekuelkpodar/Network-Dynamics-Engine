@@ -4846,3 +4846,15 @@ SPECS = (*SPECS, *STEFAN_SPECS)
 from .catalogue_lca import LCA_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *LCA_SPECS)
+
+from .catalogue_stdp import STDP_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *STDP_SPECS)
+
+from .catalogue_quorum import QUORUM_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *QUORUM_SPECS)
+
+from .catalogue_som import SOM_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *SOM_SPECS)

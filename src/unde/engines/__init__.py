@@ -556,6 +556,18 @@ from .e4_lca import LeakyAccumulatorEngine  # noqa: E402
 
 RULE_ENGINES[("E4", "leaky-accumulator")] = LeakyAccumulatorEngine()
 
+from .e4_stdp import StdpEngine  # noqa: E402
+
+RULE_ENGINES[("E4", "stdp")] = StdpEngine()
+
+from .e4_quorum import QuorumSensingEngine  # noqa: E402
+
+RULE_ENGINES[("E4", "quorum-sensing")] = QuorumSensingEngine()
+
+from .e4_som import SelfOrganizingMapEngine  # noqa: E402
+
+RULE_ENGINES[("E4", "self-organizing-map")] = SelfOrganizingMapEngine()
+
 def engine_for(code: str, rule: object) -> Engine:
     """The implementation of engine ``code`` that executes ``rule``."""
     return RULE_ENGINES.get((code, getattr(rule, "kind", "")), ENGINES[code])

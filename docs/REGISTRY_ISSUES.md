@@ -17617,3 +17617,96 @@ and in that reading Eq. 8 is too large by a factor sqrt(2). The
 source's own statement for K = 0, that SD(t) = sigma sqrt(t), is written
 in the second reading, while the K -> 0 limit of Eq. 8 is sigma sqrt(2
 t), so the two cannot both be right; this engine follows Eq. 8.
+
+### 34.B.2 PM-328, spike-timing-dependent plasticity network
+
+Built from the second author's laboratory copy of S. Song, K. D. Miller
+and L. F. Abbott, 'Competitive Hebbian learning through
+spike-timing-dependent synaptic plasticity', Nature Neuroscience 3
+(2000) 919-926.
+
+Built: the integrate-and-fire neuron and the trace form of the rule
+from Methods, the balanced state of Fig. 2, the correlated inputs of
+Figs. 5a and 5b, the spread of input rates of Fig. 5c, and a
+frozen-synapse comparison.
+
+Not built: the latency bursts of Fig. 4, and the spread of input
+variability of Fig. 5d.
+
+Reproduced: the conductances split between the two ends of their range;
+about half the synapses are strong at a 10 Hz input and about a tenth at
+40 Hz (the source says roughly half and 10%); the total excitatory drive
+stays within a quarter of itself as the input rate is quadrupled; the
+output rate rises by one to two Hz for each 5 Hz of input, against more
+than a hundred with the synapses frozen; the coefficient of variation
+stays near 0.8; and correlated groups of inputs are strengthened at a
+correlation time of 20 ms but not at 200 ms.
+
+Gaps. The source gives no integration step, and the step matters: at 0.5
+ms the neuron fires about twice as fast as at 0.1 ms. At the 0.2 ms step
+used here the output rate settles near 17 Hz for a 10 Hz input where
+Fig. 2c reads about 9 Hz, and the inhibitory-to-excitatory ratio at
+threshold is 1.0 to 1.1 where Fig. 2d reads 1.15. Separately, Fig. 5c
+reports that spreading the input rates from 10 to 40 Hz across the
+synapses leaves their strengths untouched; here the faster inputs end up
+distinctly weaker (a rank correlation of about -0.6 between rate and
+strength), and that does not change between 1500 and 6000 seconds of
+simulated time.
+
+### 34.B.3 PM-330, quorum sensing
+
+Built from the second author's copy of J. D. Dockery and J. P. Keener,
+'A mathematical model for quorum sensing in Pseudomonas aeruginosa',
+Bulletin of Mathematical Biology 63 (2001) 95-116.
+
+Built: the well-mixed model of Section 2 (Eq. 22 in the engine, Eqs. 20
+and 21 as analytic functions), the biofilm equations of Section 3 with
+their boundary conditions, the growing colony of Eq. 45 and the
+detachment event of Fig. 13.
+
+Not built: the phase-plane construction of the steady-state branches
+(Eqs. 29-34) and the comparison principle of Section 4.
+
+Reproduced: the three steady states of Fig. 2 at middling densities and
+one at either extreme; the switch in density with hysteresis between the
+two saddle nodes; the statement in Section 5 that at rho = 0.3 the small
+amplitude solution no longer exists at L = 2.2, where a layer of
+thickness 2.0 still rests at a low concentration and one of 2.2 rises to
+nine times it; the lag before a growing colony switches on (Fig. 12);
+and the high production that survives shedding the layer back to two
+thirds of its thickness (Fig. 13).
+
+Note. Section 3 writes the cellular equation as dA/dt = F(A) + (delta /
+rho)(E - A) without saying there what F is; it is the production of
+Eq. 22 less the decay k_A A, as Eq. 19 shows, and only that reading
+gives the thickness threshold the source reports.
+
+### 34.B.4 PM-346, self-organizing map
+
+Built from a course copy of T. Kohonen, 'Self-organized formation of
+topologically correct feature maps', Biological Cybernetics 43 (1982)
+59-69.
+
+Built: the array, the dot-product discriminant and the normalised update
+of Eqs. 1-3, the longer interaction range of Simulation 3, the frequency
+map of Simulation 4, and comparisons with the neighbours left out and
+with the gain held constant.
+
+Not built: the physical-system model of Section 3 (Eqs. 4-12,
+Simulations 5 and 6) and the analysis of Section 4.
+
+Reproduced: the frequency map of Table 1, which comes out ordered along
+the array, ascending for some seeds and descending for others, with at
+most one or two units out of place, spread across the training range;
+the loss of that order when only the winning unit adapts; and the faster
+ordering of Simulation 3's longer interaction range.
+
+Gaps. The source gives neither a starting gain nor the constant of the
+1/t fall, and the map does not order itself for every choice: with the
+gain falling as 1/(1 + t), which is the literal reading, most units stop
+moving before the array has ordered, so this engine uses alpha_0 / (1 +
+t / decay) with a decay of a thousand steps, which is a choice. The
+distribution of training vectors of Simulations 1 and 2 is given as a
+picture only, so the patch of the sphere used here is a choice as well,
+and the response of the resonators of Simulation 4 is not written down
+in the source either.

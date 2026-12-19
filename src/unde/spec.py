@@ -4929,6 +4929,120 @@ class LeakyAccumulatorRule(_Frozen):
     difference_criterion: bool = False
 
 
+class StdpRule(_Frozen):
+    """Song, Miller and Abbott's spike-timing-dependent plasticity
+    (Nature Neuroscience 3 (2000); engine E4, no network).  An
+    integrate-and-fire neuron takes ``n_exc_param`` excitatory Poisson
+    inputs at ``rate_exc_param`` and ``n_inh_param`` inhibitory ones at
+    ``rate_inh_param`` with peak conductance ``g_inh_param``, and
+    modifies each excitatory peak conductance, bounded by
+    ``g_max_param``, by the traces of Methods: ``a_plus_param`` for a
+    presynaptic spike before a postsynaptic one and ``ratio_param``
+    times that for the reverse order, both decaying with
+    ``tau_stdp_param``.  The conductances start at ``start_fraction_param``
+    of the maximum, the membrane is stepped by ``dt_param`` and results
+    are recorded once every ``block_param``.  With ``correlated`` set the
+    input rates fluctuate together over ``tau_c_param`` by correlation
+    parameters spread up to ``correlation_param``; with ``rate_spread``
+    set the synapses keep fixed rates spread up to ``rate_high_param``;
+    with ``frozen`` set the conductances do not change at all."""
+
+    kind: Literal["stdp"] = "stdp"
+    n_exc_param: str
+    n_inh_param: str
+    rate_exc_param: str
+    rate_inh_param: str
+    rate_high_param: str
+    g_max_param: str
+    g_inh_param: str
+    a_plus_param: str
+    ratio_param: str
+    tau_stdp_param: str
+    correlation_param: str
+    tau_c_param: str
+    start_fraction_param: str
+    dt_param: str
+    block_param: str
+    correlated: bool = False
+    rate_spread: bool = False
+    frozen: bool = False
+
+
+class QuorumSensingRule(_Frozen):
+    """Dockery and Keener's quorum-sensing model (Bulletin of
+    Mathematical Biology 63 (2001); engine E4, no network).  Cells of
+    volume fraction ``rho_param`` in a layer of thickness
+    ``thickness_param`` make autoinducer at the autocatalytic rate
+    ``v_a_param`` A^2 / (``k_half_param`` + A^2) + ``a0_param``, lose it
+    at ``k_a_param``, and exchange it with the extracellular space
+    through the membrane conductance ``delta_param``; outside it
+    diffuses, decays at ``k_e_param`` and leaves the top of the layer
+    through ``alpha_param`` (Eqs. 22-26).  The layer is held on
+    ``cells_param`` grid points and recorded every ``block_param`` of
+    time, starting from ``start_param`` everywhere.  With ``well_mixed``
+    set the layer is dropped for the single equation of Section 2; with
+    ``growing`` set it thickens as ``growth_rate_param``
+    (``final_thickness_param`` - L), and a ``reset_time_param`` above
+    zero sheds it back to ``reset_thickness_param`` at that time."""
+
+    kind: Literal["quorum-sensing"] = "quorum-sensing"
+    v_a_param: str
+    k_half_param: str
+    a0_param: str
+    delta_param: str
+    k_e_param: str
+    k_a_param: str
+    rho_param: str
+    thickness_param: str
+    alpha_param: str
+    growth_rate_param: str
+    final_thickness_param: str
+    reset_time_param: str
+    reset_thickness_param: str
+    start_param: str
+    cells_param: str
+    block_param: str
+    well_mixed: bool = False
+    growing: bool = False
+
+
+class SelfOrganizingMapRule(_Frozen):
+    """Kohonen's self-organizing map (Biological Cybernetics 43 (1982);
+    engine E4, no network).  A ``rows_param`` by ``cols_param`` array of
+    units answers each input with a dot product, and the winner and its
+    nearest neighbours rotate their weights towards the input with a
+    gain that starts at ``gain_param`` and falls as 1/t over
+    ``gain_decay_param`` steps (Eqs. 1-3); the next ring out is moved
+    by ``outer_gain_param`` of that, which is the longer range of
+    Simulation 3.  The inputs are unit vectors in ``dimension_param``
+    dimensions, or, with ``frequency`` set, the outputs of
+    ``resonators_param`` second-order filters of quality
+    ``quality_param`` tuned between ``resonator_low_param`` and
+    ``resonator_high_param``, driven at frequencies between
+    ``train_low_param`` and ``train_high_param``, of which each unit
+    hears ``inputs_per_unit_param``.  With ``constant_gain`` set the
+    gain does not fall, which is the case Simulation 1 says will not
+    settle."""
+
+    kind: Literal["self-organizing-map"] = "self-organizing-map"
+    rows_param: str
+    cols_param: str
+    gain_param: str
+    gain_decay_param: str
+    outer_gain_param: str
+    dimension_param: str
+    resonators_param: str
+    quality_param: str
+    resonator_low_param: str
+    resonator_high_param: str
+    train_low_param: str
+    train_high_param: str
+    inputs_per_unit_param: str
+    frequency: bool = False
+    constant_gain: bool = False
+    winner_only: bool = False
+
+
 class HerdingClusterRule(_Frozen):
     """Agents that join information clusters by random links and trade as a
     whole cluster, after which the cluster breaks up (engine E1; no given
@@ -5066,7 +5180,10 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | InertialSpinRule
            | AdaptiveDynamicsRule
            | StefanIceRule
-           | LeakyAccumulatorRule)
+           | LeakyAccumulatorRule
+           | StdpRule
+           | QuorumSensingRule
+           | SelfOrganizingMapRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 
