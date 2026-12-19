@@ -17591,6 +17591,12 @@ Twelve registry rows (PM-327, PM-328, PM-329, PM-330, PM-346, PM-433,
 PM-434, PM-459, PM-484, PM-511, PM-545, PM-546), all in family L,
 biological and neural signalling, and all on engine E4.
 
+### 34.A Sources that could not be used
+
+- No open copy of the registry's text found (the DOI without sign-in
+  gave no text of the paper): PM-329 (Springer), PM-511 (Elsevier).
+- Both are recorded as blocked in `catalogue_b09.py`.
+
 ### 34.B.1 PM-327, leaky competing accumulator
 
 Built from the first author's copy of M. Usher and J. L. McClelland, 'On
