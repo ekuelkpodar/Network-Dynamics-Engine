@@ -5730,6 +5730,41 @@ class TrafficGktRule(_Frozen):
     constant_variance: bool = False
 
 
+class OtcRule(_Frozen):
+    """The over-the-counter search market of Duffie, Garleanu and
+    Pedersen (Econometrica 73 (2005); engine E4, a continuum of
+    investors in four types, no network).  A supply ``supply_param`` of
+    an asset paying one unit of dividend is held by investors who
+    discount at ``rate_param`` and who, when of the low intrinsic type,
+    pay the holding cost ``cost_param``; intrinsic types turn over at
+    ``up_param`` and ``down_param``.  Investors with gains from trade
+    find each other at ``investors_param`` and find a marketmaker at
+    ``dealers_param``, and bargain with the seller holding
+    ``seller_param`` of the power against another investor and the
+    marketmaker ``dealer_param`` of it.  The masses are integrated with
+    a step of ``step_param``, recorded every ``block_param``, from a
+    start in which a share ``start_param`` of the low-type investors
+    holds the asset.  With ``monopolistic`` set the marketmaker has all
+    of the bargaining power; with ``no_marketmakers`` set there are
+    none."""
+
+    kind: Literal["otc-search"] = "otc-search"
+    supply_param: str
+    rate_param: str
+    cost_param: str
+    investors_param: str
+    dealers_param: str
+    up_param: str
+    down_param: str
+    seller_param: str
+    dealer_param: str
+    start_param: str
+    step_param: str
+    block_param: str
+    monopolistic: bool = False
+    no_marketmakers: bool = False
+
+
 class HerdingClusterRule(_Frozen):
     """Agents that join information clusters by random links and trade as a
     whole cluster, after which the cluster breaks up (engine E1; no given
@@ -5888,7 +5923,8 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | RecurrentMobilityRule
            | CorePeripheryRule
            | CreditCyclesRule
-           | TrafficGktRule)
+           | TrafficGktRule
+           | OtcRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 

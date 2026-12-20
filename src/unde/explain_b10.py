@@ -16,6 +16,7 @@ from .spec import (
     DaisyworldRule,
     ModelSpec,
     NeuralCellularAutomatonRule,
+    OtcRule,
     PonziRule,
     ProgressiveCollapseRule,
     RecurrentMobilityRule,
@@ -492,6 +493,60 @@ def how(spec: ModelSpec, rule: Any) -> list[str] | None:
                          "for qualitative work; the sharp drop in velocity at the transition "
                          "to congested traffic goes with it.")
         return lines
+    if isinstance(rule, OtcRule):
+        stock = _sym(spec, rule.supply_param)
+        charge = _sym(spec, rule.cost_param)
+        meet = _sym(spec, rule.investors_param)
+        find = _sym(spec, rule.dealers_param)
+        split = _sym(spec, rule.seller_param)
+        cut = _sym(spec, rule.dealer_param)
+        lines = [
+            f"There is an asset that pays a steady dividend, and a share {stock} of the "
+            "investors can hold one unit of it. There is no exchange: to trade it you have to "
+            "find somebody.",
+            f"At any moment an investor either wants the asset or does not. The ones who do "
+            f"not still collect the dividend if they are holding it, but they pay {charge} a "
+            "year for the privilege, which is what makes them want to sell. Who wants it and "
+            "who does not keeps changing.",
+            "So there are four kinds of investor: wanting and holding, wanting and not "
+            "holding, not wanting and holding, not wanting and not holding. Only two of them "
+            "have anything to gain from each other.",
+            f"Two investors with gains from trade run into each other at the rate {meet}, "
+            f"counting both directions. Either of them runs into a dealer at the rate {find}. "
+            "Nothing else happens.",
+            f"When a trade is possible the two parties bargain, and the price lands between "
+            f"what the seller would need and what the buyer would pay: the seller gets "
+            f"{split} of the gains from another investor, and a dealer takes {cut} of them "
+            "from either side.",
+            "What a seller would need and what a buyer would pay are not given from outside. "
+            "They are what each of them expects from carrying on without the trade, which "
+            "depends on how soon somebody else would turn up, which depends on how many of "
+            "the other kind there are. The prices and the population of types settle "
+            "together.",
+            "Dealers hold no inventory: whatever they buy they pass straight on in the "
+            "interdealer market. That means they must buy and sell at the same rate, so "
+            "whichever side of the market is longer gets rationed, and the interdealer price "
+            "sits at that side's own valuation.",
+            "The asset therefore trades below what it would be worth if it could be traded "
+            "instantly, and the gap is the price of having to search for a counterparty. The "
+            "faster either kind of search is, the smaller the gap.",
+            "The spread a dealer quotes moves the other way for the two kinds of search. "
+            "Investors who can find each other easily do not need the dealer and it has to "
+            "quote tighter; investors who can quickly find another dealer also bargain "
+            "better, so long as this one does not have all the power to begin with.",
+            "The run starts with the asset in the worst hands it can be in and watches the "
+            "market sort it out, pricing the asset as it goes.",
+        ]
+        if rule.monopolistic:
+            lines.append("Here one dealer has all of the bargaining power. Easier access to "
+                         "it now makes the spread wider rather than narrower, because the "
+                         "investors' threat to go and find each other instead gets weaker as "
+                         "the dealer does more of the trading.")
+        if rule.no_marketmakers:
+            lines.append("Here there are no dealers at all, which is the market this model "
+                         "started from: investors can only trade when they run into each "
+                         "other.")
+        return lines
     return None
 
 
@@ -706,5 +761,29 @@ def watch(spec: ModelSpec, rule: Any) -> list[str] | None:
             "a relaxation time under about twelve seconds.",
             "overcrowded: a density that reaches a standing queue is the model's signature of "
             "an accident, which is what happens when drivers are given too long to react.",
+        ]
+    if isinstance(rule, OtcRule):
+        return [
+            "low owners: the assets sitting in the wrong hands. It falls fast at first and "
+            "then crawls, because the last few misallocated units are the hardest to find a "
+            "counterparty for.",
+            "inter-investor price against walrasian: the gap between them is the illiquidity "
+            "discount, and it is what the whole model is about.",
+            "bid-ask spread: the dealer's share of the gains from trade. Watch which way it "
+            "moves when the dealer is easier to reach, which is the one place competing and "
+            "monopolistic dealers behave in opposite ways.",
+            "bid-ask spread against the two search intensities: easier search between "
+            "investors always closes it, easier access to a dealer only closes it when the "
+            "dealer's power is short of total.",
+            "illiquidity_discount as either intensity is raised a long way: it goes to "
+            "nothing, and both the allocation and the price end up where a frictionless "
+            "market would put them.",
+            "investors_short_side: which side of the market the dealers ration, which is "
+            "settled by the supply against the share of investors who want the asset, and "
+            "which side it is decides whose valuation the interdealer price sits at.",
+            "trades a year: the volume the market does, which is the direct trades plus "
+            "whatever the dealers can match.",
+            "holding_cost: the dividend the economy throws away each year on assets held by "
+            "investors who do not want them.",
         ]
     return None

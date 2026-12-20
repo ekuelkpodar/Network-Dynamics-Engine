@@ -640,6 +640,10 @@ from .e4_traffic_gkt import TrafficGktEngine  # noqa: E402
 
 RULE_ENGINES[("E4", "traffic-gkt")] = TrafficGktEngine()
 
+from .e4_otc import OtcEngine  # noqa: E402
+
+RULE_ENGINES[("E4", "otc-search")] = OtcEngine()
+
 def engine_for(code: str, rule: object) -> Engine:
     """The implementation of engine ``code`` that executes ``rule``."""
     return RULE_ENGINES.get((code, getattr(rule, "kind", "")), ENGINES[code])
