@@ -592,6 +592,10 @@ from .e4_pcp import PlanarPolarityEngine  # noqa: E402
 
 RULE_ENGINES[("E4", "planar-polarity")] = PlanarPolarityEngine()
 
+from .e4_budworm import BudwormEngine  # noqa: E402
+
+RULE_ENGINES[("E4", "budworm")] = BudwormEngine()
+
 def engine_for(code: str, rule: object) -> Engine:
     """The implementation of engine ``code`` that executes ``rule``."""
     return RULE_ENGINES.get((code, getattr(rule, "kind", "")), ENGINES[code])

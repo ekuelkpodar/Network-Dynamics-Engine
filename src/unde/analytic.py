@@ -3017,6 +3017,7 @@ from .analytic_bistable import *  # noqa: E402, F403  (results for PM-316, PM-27
 from .analytic_boxes import *  # noqa: E402, F403  (results for PM-275 and PM-292)
 from .analytic_broadcast import *  # noqa: E402, F403  (results for PM-456)
 from .analytic_bubbles import *  # noqa: E402, F403  (results for PM-518)
+from .analytic_budworm import *  # noqa: E402, F403  (results for PM-343)
 from .analytic_burning import *  # noqa: E402, F403  (results for PM-499)
 from .analytic_bursts import *  # noqa: E402, F403  (results for PM-121 and PM-165)
 from .analytic_cascades3 import *  # noqa: E402, F403  (results for PM-129 and PM-016)

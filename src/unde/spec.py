@@ -5272,6 +5272,49 @@ class PlanarPolarityRule(_Frozen):
                       "overexpress-pk"] = "wild-type"
 
 
+class BudwormRule(_Frozen):
+    """Ludwig, Jones and Holling's spruce budworm model (Journal of
+    Animal Ecology 47 (1978); engine E4, no network).  The budworm grows
+    at ``budworm_growth_param`` towards ``capacity_param`` larvae per
+    branch and is eaten by birds that take at most
+    ``predation_param`` a year, half-saturating at
+    ``half_density_param`` larvae per branch (Eq. 3 with Eqs. 13-14).
+    The branch surface grows at ``surface_growth_param`` towards
+    ``surface_capacity_param`` scaled by the energy reserve (Eq. 10),
+    and the reserve grows at ``energy_growth_param`` towards
+    ``energy_capacity_param`` while the budworm eats it at
+    ``consumption_param`` a larva (Eq. 11).  The run starts from
+    ``start_surface_param`` branches, ``start_energy_param`` of reserve
+    and ``start_budworm_param`` larvae a branch, is integrated with a
+    step of at most ``step_param`` and recorded every
+    ``block_param``, and counts an outbreak whenever the density passes
+    ``outbreak_param`` larvae a branch.  With ``regenerating`` set the
+    capacity and the consumption are damped below the reserve
+    ``energy_threshold_param`` (Eqs. 20-22), so the forest comes back
+    and outbreaks repeat; with ``fixed_forest`` set the forest is held
+    where it started and only the budworm equation is stepped."""
+
+    kind: Literal["budworm"] = "budworm"
+    budworm_growth_param: str
+    capacity_param: str
+    predation_param: str
+    half_density_param: str
+    surface_growth_param: str
+    surface_capacity_param: str
+    energy_capacity_param: str
+    energy_growth_param: str
+    consumption_param: str
+    energy_threshold_param: str
+    start_surface_param: str
+    start_energy_param: str
+    start_budworm_param: str
+    outbreak_param: str
+    step_param: str
+    block_param: str
+    regenerating: bool = False
+    fixed_forest: bool = False
+
+
 class HerdingClusterRule(_Frozen):
     """Agents that join information clusters by random links and trade as a
     whole cluster, after which the cluster breaks up (engine E1; no given
@@ -5418,7 +5461,8 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | KineticProofreadingRule
            | AuxinTransportRule
            | IdiotypicNetworkRule
-           | PlanarPolarityRule)
+           | PlanarPolarityRule
+           | BudwormRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 

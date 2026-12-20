@@ -4886,3 +4886,7 @@ SPECS = (*SPECS, *IDIOTYPIC_SPECS)
 from .catalogue_pcp import PCP_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *PCP_SPECS)
+
+from .catalogue_budworm import BUDWORM_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *BUDWORM_SPECS)
