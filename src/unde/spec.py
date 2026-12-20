@@ -5272,6 +5272,564 @@ class PlanarPolarityRule(_Frozen):
                       "overexpress-pk"] = "wild-type"
 
 
+class BudwormRule(_Frozen):
+    """Ludwig, Jones and Holling's spruce budworm model (Journal of
+    Animal Ecology 47 (1978); engine E4, no network).  The budworm grows
+    at ``budworm_growth_param`` towards ``capacity_param`` larvae per
+    branch and is eaten by birds that take at most
+    ``predation_param`` a year, half-saturating at
+    ``half_density_param`` larvae per branch (Eq. 3 with Eqs. 13-14).
+    The branch surface grows at ``surface_growth_param`` towards
+    ``surface_capacity_param`` scaled by the energy reserve (Eq. 10),
+    and the reserve grows at ``energy_growth_param`` towards
+    ``energy_capacity_param`` while the budworm eats it at
+    ``consumption_param`` a larva (Eq. 11).  The run starts from
+    ``start_surface_param`` branches, ``start_energy_param`` of reserve
+    and ``start_budworm_param`` larvae a branch, is integrated with a
+    step of at most ``step_param`` and recorded every
+    ``block_param``, and counts an outbreak whenever the density passes
+    ``outbreak_param`` larvae a branch.  With ``regenerating`` set the
+    capacity and the consumption are damped below the reserve
+    ``energy_threshold_param`` (Eqs. 20-22), so the forest comes back
+    and outbreaks repeat; with ``fixed_forest`` set the forest is held
+    where it started and only the budworm equation is stepped."""
+
+    kind: Literal["budworm"] = "budworm"
+    budworm_growth_param: str
+    capacity_param: str
+    predation_param: str
+    half_density_param: str
+    surface_growth_param: str
+    surface_capacity_param: str
+    energy_capacity_param: str
+    energy_growth_param: str
+    consumption_param: str
+    energy_threshold_param: str
+    start_surface_param: str
+    start_energy_param: str
+    start_budworm_param: str
+    outbreak_param: str
+    step_param: str
+    block_param: str
+    regenerating: bool = False
+    fixed_forest: bool = False
+
+
+class ProgressiveCollapseRule(_Frozen):
+    """Bazant and Verdure's progressive-collapse model (Journal of
+    Engineering Mechanics 133 (2007); engine E4, no network).  A tower
+    of height ``height_param`` carries ``density_param`` of mass per
+    unit height, rising by ``density_slope_param`` over its height, and
+    each of its ``story_param``-high stories absorbs
+    ``crush_energy_param`` of energy as it is crushed, rising by
+    ``energy_slope_param`` over the height; the story at
+    ``start_depth_param`` keeps only ``heated_strength_param`` of that.
+    A crushed story is compacted to ``compaction_param`` of its height
+    and loses the fraction ``ejected_param`` of its mass over the side.
+    Gravity is ``gravity_param``, the front is integrated with a step
+    of ``step_param`` and the run is recorded every ``block_param``.
+    With ``demolition`` set the front starts at rest in the bottom
+    story and only the crush-up equation is used; with
+    ``crush_down_only`` set the run stops when the front reaches the
+    ground."""
+
+    kind: Literal["progressive-collapse"] = "progressive-collapse"
+    height_param: str
+    gravity_param: str
+    compaction_param: str
+    density_param: str
+    density_slope_param: str
+    start_depth_param: str
+    story_param: str
+    crush_energy_param: str
+    energy_slope_param: str
+    heated_strength_param: str
+    ejected_param: str
+    step_param: str
+    block_param: str
+    demolition: bool = False
+    crush_down_only: bool = False
+
+
+class DaisyworldRule(_Frozen):
+    """Watson and Lovelock's Daisyworld (Tellus 35B (1983); engine E4,
+    no network).  Black and white daisies of albedo
+    ``albedo_black_param`` and ``albedo_white_param`` spread over
+    ground of albedo ``albedo_ground_param``, growing by Eq. 1 at a
+    rate that peaks at ``optimum_param`` and falls off with
+    ``curvature_param``, and dying at ``death_param``; the fertile
+    fraction of the planet is ``fertile_param``.  The planet is lit by
+    ``solar_param`` times the luminosity and radiates with
+    ``stefan_param``, and each patch sits ``insulation_param`` times
+    its albedo difference away from the planetary temperature (Eq. 7).
+    The run sweeps the luminosity from ``luminosity_start_param`` in
+    steps of ``luminosity_step_param``, settling the areas at each
+    value with a step of ``step_param`` for at most ``settle_param``
+    steps or until nothing moves by more than ``tolerance_param``, and
+    seeding a kind that has died out back to ``start_area_param``.
+    With ``black_only`` or ``white_only`` set the other kind is kept
+    out; with ``cooling`` set the sweep runs downward, and with
+    ``quartic`` set the local temperatures follow Eq. 6 rather than its
+    linear form."""
+
+    kind: Literal["daisyworld"] = "daisyworld"
+    death_param: str
+    fertile_param: str
+    solar_param: str
+    stefan_param: str
+    insulation_param: str
+    albedo_ground_param: str
+    albedo_black_param: str
+    albedo_white_param: str
+    optimum_param: str
+    curvature_param: str
+    start_area_param: str
+    luminosity_start_param: str
+    luminosity_step_param: str
+    step_param: str
+    settle_param: str
+    tolerance_param: str
+    black_only: bool = False
+    white_only: bool = False
+    cooling: bool = False
+    quartic: bool = False
+
+
+class BitTorrentRule(_Frozen):
+    """Qiu and Srikant's BitTorrent fluid model (SIGCOMM CCR 34
+    (2004); engine E4, no network).  Downloaders arrive at
+    ``arrival_param``, give up at ``abort_param``, download at
+    ``download_param`` and upload at ``upload_param``, sharing with one
+    another at the efficiency ``efficiency_param``; a downloader that
+    finishes becomes a seed, and seeds leave at
+    ``seed_departure_param``.  The run starts from
+    ``start_downloaders_param`` downloaders and ``start_seeds_param``
+    seeds, is integrated with a step of ``step_param`` and recorded
+    every ``block_param``.  With ``piece_sharing`` set the efficiency
+    is computed instead from ``pieces_param`` pieces and at most
+    ``max_peers_param`` connections (Eq. 7); with ``fluctuations`` set
+    the Ornstein-Uhlenbeck wander of Eqs. 12-13 is added to the two
+    counts."""
+
+    kind: Literal["bittorrent"] = "bittorrent"
+    arrival_param: str
+    upload_param: str
+    download_param: str
+    abort_param: str
+    seed_departure_param: str
+    efficiency_param: str
+    pieces_param: str
+    max_peers_param: str
+    start_downloaders_param: str
+    start_seeds_param: str
+    step_param: str
+    block_param: str
+    fluctuations: bool = False
+    piece_sharing: bool = False
+
+
+class ShellTurbulenceRule(_Frozen):
+    """Ohkitani and Yamada's shell model of three-dimensional
+    turbulence (Progress of Theoretical Physics 81 (1989); engine E4,
+    no network).  ``shells_param`` shells at wavenumbers
+    ``base_wavenumber_param`` times ``ratio_param`` to the power of the
+    shell number each carry one complex amplitude, coupled to their two
+    neighbours on each side with the coefficients of Eq. 2.2 built from
+    ``coupling_param``.  Energy is put in at ``forced_shell_param`` by
+    a steady force of components ``force_real_param`` and
+    ``force_imaginary_param`` and taken out by ``viscosity_param``.
+    The chain is marched with a step of ``step_param`` and recorded
+    every ``block_param``; statistics are accumulated after
+    ``burn_in_param`` every ``sample_param`` steps, over the shells
+    from ``inertial_low_param`` to ``inertial_high_param``.  With
+    ``conservative`` set the viscosity and the forcing are dropped and
+    the nonlinear term runs alone."""
+
+    kind: Literal["shell-turbulence"] = "shell-turbulence"
+    shells_param: str
+    ratio_param: str
+    base_wavenumber_param: str
+    viscosity_param: str
+    coupling_param: str
+    force_real_param: str
+    force_imaginary_param: str
+    forced_shell_param: str
+    inertial_low_param: str
+    inertial_high_param: str
+    step_param: str
+    block_param: str
+    burn_in_param: str
+    sample_param: str
+    conservative: bool = False
+
+
+class PonziRule(_Frozen):
+    """Artzrouni's Ponzi-scheme model (Mathematical Social Sciences 58
+    (2009); engine E4, no network).  A fund opens with
+    ``deposit_param`` of promised capital and ``start_param`` of real
+    money, takes in new deposits at ``inflow_param`` growing at
+    ``investment_param``, promises ``promised_param`` on the capital it
+    has promised, pays out ``withdrawal_param`` of that capital a unit
+    of time, and earns ``nominal_param`` on what it actually holds.  At
+    ``switch_time_param`` the flow of new deposits changes to
+    ``new_inflow_param`` growing at ``new_investment_param``, which is
+    how the source follows a scheme whose intake stalls.  Integrated
+    with a step of ``step_param`` and recorded every ``block_param``.
+    With ``no_switch`` set the first flow runs to the end of the run."""
+
+    kind: Literal["ponzi"] = "ponzi"
+    deposit_param: str
+    start_param: str
+    inflow_param: str
+    investment_param: str
+    withdrawal_param: str
+    promised_param: str
+    nominal_param: str
+    switch_time_param: str
+    new_inflow_param: str
+    new_investment_param: str
+    step_param: str
+    block_param: str
+    no_switch: bool = False
+
+
+class SeismicityRule(_Frozen):
+    """Dieterich's rate-and-state law for the rate of earthquake
+    production (Journal of Geophysical Research 99 (1994); engine E4,
+    no network).  One state variable carries the distribution of
+    nucleation sources over a volume stressed at ``stressing_rate``
+    against a reference ``reference_rate`` at which the volume
+    produces ``background_param`` earthquakes a year.  The friction
+    parameter ``friction_param`` and the effective normal stress
+    ``normal_stress_param`` set the combination A sigma on which
+    everything turns.  A mainshock applies a step of
+    ``shear_step_param`` in shear stress and ``normal_step_param`` in
+    normal stress at ``step_time_param``, the normal step acting
+    through ``alpha_param``.  The spatial pattern around a crack of
+    radius ``crack_radius_param`` with a stress drop of
+    ``mainshock_drop_param`` is reported over ``samples_param``
+    distances out to ``outer_distance_param`` crack radii, and the
+    rate from the ring between ``region_inner_param`` and
+    ``region_outer_param`` is followed through the run.  Integrated
+    with a step of ``step_param``, the recorded interval starting at
+    ``first_block_param`` and growing by ``growth_param`` a row.  With
+    ``held_fixed`` set the stressing stops at the step, which is the
+    pure Omori case; with ``logarithmic`` set the stress afterwards
+    rises as ``log_amplitude_param`` times the logarithm of
+    ``log_scale_param`` times the time."""
+
+    kind: Literal["seismicity"] = "seismicity"
+    friction_param: str
+    normal_stress_param: str
+    shear_stress_param: str
+    stressing_rate_param: str
+    reference_rate_param: str
+    background_param: str
+    shear_step_param: str
+    normal_step_param: str
+    alpha_param: str
+    step_time_param: str
+    mainshock_drop_param: str
+    crack_radius_param: str
+    outer_distance_param: str
+    samples_param: str
+    region_inner_param: str
+    region_outer_param: str
+    log_amplitude_param: str
+    log_scale_param: str
+    step_param: str
+    first_block_param: str
+    growth_param: str
+    held_fixed: bool = False
+    logarithmic: bool = False
+
+
+class NeuralCellularAutomatonRule(_Frozen):
+    """A neural cellular automaton trained to grow a pattern from one
+    cell (Mordvintsev and others, Distill 2020; engine E4, no network).
+    Each cell of a ``size_param`` square grid carries
+    ``channels_param`` numbers; the update rule is a dense layer to
+    ``hidden_param`` with a ReLU and a second layer back, trained for
+    ``iterations_param`` steps of Adam at ``learning_rate_param`` on
+    batches of ``batch_param`` grids drawn from a pool of
+    ``pool_param``, each run for between ``min_steps_param`` and
+    ``max_steps_param`` steps before the loss against a disc of
+    ``radius_param`` is taken.  Updates are dropped with probability
+    ``dropout_param`` and a cell counts as mature above
+    ``threshold_param``.  The perception kernels are turned by
+    ``angle_param``.  With ``synchronous`` set every cell updates at
+    every step; with ``no_alive_masking`` set dead cells are left to
+    carry state; with ``damaged`` set the pattern is cut in half at
+    ``damage_step_param`` to see whether it comes back."""
+
+    kind: Literal["neural-cellular-automaton"] = "neural-cellular-automaton"
+    size_param: str
+    channels_param: str
+    hidden_param: str
+    radius_param: str
+    threshold_param: str
+    dropout_param: str
+    angle_param: str
+    iterations_param: str
+    learning_rate_param: str
+    batch_param: str
+    pool_param: str
+    min_steps_param: str
+    max_steps_param: str
+    damage_step_param: str
+    synchronous: bool = False
+    no_alive_masking: bool = False
+    damaged: bool = False
+
+
+class RecurrentMobilityRule(_Frozen):
+    """Balcan and Vespignani's metapopulation with recurrent commuting
+    (Nature Physics 7 (2011); engine E4, on a static network of
+    subpopulations or on one the engine draws itself).  Each node
+    holds ``people_param`` times its degree over the mean degree
+    individuals, who commute to a neighbour at the per capita rate
+    ``commuting_param`` shared out by Eq. 10 and come home at
+    ``return_param``.  An SIR epidemic of reproductive number
+    ``reproduction_param`` and recovery rate ``recovery_param`` runs
+    wherever people are standing, seeded with ``seeds_param``
+    infectious people in one subpopulation, and a subpopulation counts
+    as invaded once ``invaded_param`` of its residents have been
+    infected.  When no network is given the engine draws one with
+    ``nodes_param`` nodes, Poisson with mean ``degree_param`` or, with
+    ``heavy_tailed`` set, a power law of exponent
+    ``exponent_param``.  Integrated with a step of ``step_param`` and
+    recorded every ``block_param``.  With ``no_commuting`` set nobody
+    leaves home."""
+
+    kind: Literal["recurrent-mobility"] = "recurrent-mobility"
+    people_param: str
+    commuting_param: str
+    return_param: str
+    reproduction_param: str
+    recovery_param: str
+    seeds_param: str
+    invaded_param: str
+    nodes_param: str
+    degree_param: str
+    exponent_param: str
+    step_param: str
+    block_param: str
+    heavy_tailed: bool = False
+    no_commuting: bool = False
+
+
+class CorePeripheryRule(_Frozen):
+    """Krugman's core-periphery model of economic geography (Journal
+    of Political Economy 99 (1991); engine E4, two regions, no
+    network).  A share ``manufacturing_param`` of spending goes on
+    manufactures whose varieties substitute with elasticity
+    ``elasticity_param``, and a fraction ``transport_param`` of
+    anything shipped between the regions arrives.  Workers move
+    towards the higher real wage at the speed ``speed_param``,
+    starting from a share ``start_param`` in the first region, and
+    the short-run wages are solved at every step by
+    ``rounds_param`` damped iterations at ``damping_param``.
+    Integrated with a step of ``step_param`` and recorded every
+    ``block_param``; the share is held inside ``floor_param`` of
+    either end.  With ``nominal_wages`` set the workers chase the
+    money wage instead of the real one, which drops the price-index
+    effect."""
+
+    kind: Literal["core-periphery"] = "core-periphery"
+    manufacturing_param: str
+    elasticity_param: str
+    transport_param: str
+    speed_param: str
+    start_param: str
+    rounds_param: str
+    damping_param: str
+    floor_param: str
+    step_param: str
+    block_param: str
+    nominal_wages: bool = False
+
+
+class CreditCyclesRule(_Frozen):
+    """The credit cycle of Kiyotaki and Moore (Journal of Political
+    Economy 105 (1997); engine E4, two sectors and a fixed stock of
+    land, no network).  Farmers who can only borrow against their
+    collateral and gatherers who can borrow freely divide a stock of
+    land ``stock_param`` times the farmers' steady-state holding.
+    Gross interest is ``interest_param``, a share ``durability_param``
+    of the trees survives a period, a share ``investing_param`` of the
+    farmers can invest in any one period, their tradable crop per unit
+    of land is ``productivity_param`` and their nontradable one
+    ``nontradable_param``, new trees cost ``trees_param`` a unit and
+    the residual supply of land to the farmers has elasticity
+    ``elasticity_param`` at the steady state.  The run is an
+    unanticipated productivity shock ``shock_param`` in the first
+    period, whose equilibrium land price is found by shooting
+    ``horizon_param`` periods ahead with ``rounds_param`` rounds of
+    bisection.  With ``basic_model`` set there are no trees and every
+    farmer invests, which is the source's Section II; with
+    ``pegged_price`` set as well the next period's land price is held
+    at its steady-state value, leaving only the static multiplier."""
+
+    kind: Literal["credit-cycles"] = "credit-cycles"
+    interest_param: str
+    durability_param: str
+    investing_param: str
+    productivity_param: str
+    trees_param: str
+    elasticity_param: str
+    nontradable_param: str
+    stock_param: str
+    shock_param: str
+    horizon_param: str
+    rounds_param: str
+    basic_model: bool = False
+    pegged_price: bool = False
+
+
+class TrafficGktRule(_Frozen):
+    """The gas-kinetic-based non-local traffic model of Treiber,
+    Hennecke and Helbing (Physical Review E 59 (1999); engine E4, one
+    lane of freeway closed into a ring, no network).  Drivers
+    accelerate towards ``desired_param`` with the relaxation time
+    ``relaxation_param`` and brake in response to the traffic a safe
+    distance and ``headway_param`` of time ahead, at the interaction
+    point set by ``anticipation_param`` and the maximum density
+    ``jam_density_param``.  The velocity variance is the fraction of
+    the squared velocity given by ``free_variance_param``,
+    ``extra_variance_param``, ``variance_centre_param`` and
+    ``variance_width_param``.  A road of ``road_param`` is divided into
+    ``cells_param`` cells and stepped by ``step_param``, recorded every
+    ``block_param``, starting from homogeneous traffic of
+    ``density_param`` with a dipole perturbation of amplitude
+    ``amplitude_param``, whose two peaks have the widths
+    ``rise_param`` and ``fall_param`` and are ``offset_param`` apart.
+    With ``local_braking`` set the braking term is read where the
+    driver is rather than ahead; with ``constant_variance`` set the
+    variance prefactor does not vary with density."""
+
+    kind: Literal["traffic-gkt"] = "traffic-gkt"
+    desired_param: str
+    jam_density_param: str
+    relaxation_param: str
+    headway_param: str
+    anticipation_param: str
+    free_variance_param: str
+    extra_variance_param: str
+    variance_centre_param: str
+    variance_width_param: str
+    road_param: str
+    cells_param: str
+    density_param: str
+    amplitude_param: str
+    rise_param: str
+    fall_param: str
+    offset_param: str
+    step_param: str
+    block_param: str
+    local_braking: bool = False
+    constant_variance: bool = False
+
+
+class OtcRule(_Frozen):
+    """The over-the-counter search market of Duffie, Garleanu and
+    Pedersen (Econometrica 73 (2005); engine E4, a continuum of
+    investors in four types, no network).  A supply ``supply_param`` of
+    an asset paying one unit of dividend is held by investors who
+    discount at ``rate_param`` and who, when of the low intrinsic type,
+    pay the holding cost ``cost_param``; intrinsic types turn over at
+    ``up_param`` and ``down_param``.  Investors with gains from trade
+    find each other at ``investors_param`` and find a marketmaker at
+    ``dealers_param``, and bargain with the seller holding
+    ``seller_param`` of the power against another investor and the
+    marketmaker ``dealer_param`` of it.  The masses are integrated with
+    a step of ``step_param``, recorded every ``block_param``, from a
+    start in which a share ``start_param`` of the low-type investors
+    holds the asset.  With ``monopolistic`` set the marketmaker has all
+    of the bargaining power; with ``no_marketmakers`` set there are
+    none."""
+
+    kind: Literal["otc-search"] = "otc-search"
+    supply_param: str
+    rate_param: str
+    cost_param: str
+    investors_param: str
+    dealers_param: str
+    up_param: str
+    down_param: str
+    seller_param: str
+    dealer_param: str
+    start_param: str
+    step_param: str
+    block_param: str
+    monopolistic: bool = False
+    no_marketmakers: bool = False
+
+
+class HedgingFeedbackRule(_Frozen):
+    """The dynamic-hedging feedback of Frey and Stremme (Mathematical
+    Finance 7 (1997); engine E4, a continuum of traders, no network).
+    A share ``weight_param`` of the market replicates option payoffs
+    with Black-Scholes strategies over a book of contracts whose
+    strikes are spread about ``centre_param`` with log-standard-
+    deviation ``spread_param`` and whose maturities run out to
+    ``maturity_param``, holding a further share ``static_param``
+    outright; the rest of the market absorbs their trades, and the
+    underlying economy's volatility is ``reference_param``.  Starting
+    from ``start_param``, the engine runs one path of the resulting
+    feedback diffusion, hedging a call struck at ``strike_param`` with
+    a step of ``step_param`` and recording every ``block_param``.
+    With ``reference_input`` set the hedge is computed at the
+    reference volatility rather than at the super-volatility of
+    Definition 4.3; with ``no_program_traders`` set nobody hedges and
+    the feedback is gone."""
+
+    kind: Literal["hedging-feedback"] = "hedging-feedback"
+    reference_param: str
+    weight_param: str
+    centre_param: str
+    spread_param: str
+    maturity_param: str
+    static_param: str
+    strike_param: str
+    start_param: str
+    step_param: str
+    block_param: str
+    reference_input: bool = False
+    no_program_traders: bool = False
+
+
+class LatentBookRule(_Frozen):
+    """The locally linear latent order book of Donier, Bonart,
+    Mastromatteo and Bouchaud (Quantitative Finance 15 (2015); engine
+    E4, a density on the price axis, no network).  Latent orders
+    diffuse at ``diffusion_param`` and are cancelled at
+    ``cancellation_param``, and the stationary book transacts
+    ``current_param`` of volume per unit time, which fixes its slope.
+    A meta-order trades at ``intensity_param`` times that current for
+    ``duration_param``, and the bid and ask are quoted for a volume
+    ``probe_param``.  The book is integrated on ``cells_param`` cells
+    out to ``span_param`` either side of the price, with a step of
+    ``step_param``, recorded every ``block_param``.  With ``reversal``
+    set the meta-order turns round at the end of its duration instead
+    of stopping; with ``front_loaded`` set the same volume is traded
+    on a rate that starts at twice the average and ramps to
+    nothing."""
+
+    kind: Literal["latent-book"] = "latent-book"
+    diffusion_param: str
+    current_param: str
+    cancellation_param: str
+    intensity_param: str
+    duration_param: str
+    probe_param: str
+    span_param: str
+    cells_param: str
+    step_param: str
+    block_param: str
+    reversal: bool = False
+    front_loaded: bool = False
+
+
 class HerdingClusterRule(_Frozen):
     """Agents that join information clusters by random links and trade as a
     whole cluster, after which the cluster breaks up (engine E1; no given
@@ -5418,7 +5976,22 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | KineticProofreadingRule
            | AuxinTransportRule
            | IdiotypicNetworkRule
-           | PlanarPolarityRule)
+           | PlanarPolarityRule
+           | BudwormRule
+           | ProgressiveCollapseRule
+           | DaisyworldRule
+           | BitTorrentRule
+           | ShellTurbulenceRule
+           | PonziRule
+           | SeismicityRule
+           | NeuralCellularAutomatonRule
+           | RecurrentMobilityRule
+           | CorePeripheryRule
+           | CreditCyclesRule
+           | TrafficGktRule
+           | OtcRule
+           | HedgingFeedbackRule
+           | LatentBookRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 

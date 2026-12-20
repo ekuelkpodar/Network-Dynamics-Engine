@@ -592,6 +592,66 @@ from .e4_pcp import PlanarPolarityEngine  # noqa: E402
 
 RULE_ENGINES[("E4", "planar-polarity")] = PlanarPolarityEngine()
 
+from .e4_budworm import BudwormEngine  # noqa: E402
+
+RULE_ENGINES[("E4", "budworm")] = BudwormEngine()
+
+from .e4_collapse import ProgressiveCollapseEngine  # noqa: E402
+
+RULE_ENGINES[("E4", "progressive-collapse")] = ProgressiveCollapseEngine()
+
+from .e4_daisyworld import DaisyworldEngine  # noqa: E402
+
+RULE_ENGINES[("E4", "daisyworld")] = DaisyworldEngine()
+
+from .e4_bittorrent import BitTorrentEngine  # noqa: E402
+
+RULE_ENGINES[("E4", "bittorrent")] = BitTorrentEngine()
+
+from .e4_shells import ShellTurbulenceEngine  # noqa: E402
+
+RULE_ENGINES[("E4", "shell-turbulence")] = ShellTurbulenceEngine()
+
+from .e4_ponzi import PonziEngine  # noqa: E402
+
+RULE_ENGINES[("E4", "ponzi")] = PonziEngine()
+
+from .e4_seismicity import SeismicityEngine  # noqa: E402
+
+RULE_ENGINES[("E4", "seismicity")] = SeismicityEngine()
+
+from .e4_nca import NeuralCellularAutomatonEngine  # noqa: E402
+
+RULE_ENGINES[("E4", "neural-cellular-automaton")] = NeuralCellularAutomatonEngine()
+
+from .e4_metapopulation import RecurrentMobilityEngine  # noqa: E402
+
+RULE_ENGINES[("E4", "recurrent-mobility")] = RecurrentMobilityEngine()
+
+from .e4_core_periphery import CorePeripheryEngine  # noqa: E402
+
+RULE_ENGINES[("E4", "core-periphery")] = CorePeripheryEngine()
+
+from .e4_credit_cycles import CreditCyclesEngine  # noqa: E402
+
+RULE_ENGINES[("E4", "credit-cycles")] = CreditCyclesEngine()
+
+from .e4_traffic_gkt import TrafficGktEngine  # noqa: E402
+
+RULE_ENGINES[("E4", "traffic-gkt")] = TrafficGktEngine()
+
+from .e4_otc import OtcEngine  # noqa: E402
+
+RULE_ENGINES[("E4", "otc-search")] = OtcEngine()
+
+from .e4_hedging import HedgingFeedbackEngine  # noqa: E402
+
+RULE_ENGINES[("E4", "hedging-feedback")] = HedgingFeedbackEngine()
+
+from .e4_llob import LatentBookEngine  # noqa: E402
+
+RULE_ENGINES[("E4", "latent-book")] = LatentBookEngine()
+
 def engine_for(code: str, rule: object) -> Engine:
     """The implementation of engine ``code`` that executes ``rule``."""
     return RULE_ENGINES.get((code, getattr(rule, "kind", "")), ENGINES[code])

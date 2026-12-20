@@ -4815,6 +4815,10 @@ from .catalogue_b09 import BLOCKED_B09  # noqa: E402
 
 BLOCKED.update(BLOCKED_B09)
 
+from .catalogue_b10 import BLOCKED_B10  # noqa: E402
+
+BLOCKED.update(BLOCKED_B10)
+
 from .catalogue_hitchhiking import HITCHHIKING_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *HITCHHIKING_SPECS)
@@ -4886,3 +4890,63 @@ SPECS = (*SPECS, *IDIOTYPIC_SPECS)
 from .catalogue_pcp import PCP_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *PCP_SPECS)
+
+from .catalogue_budworm import BUDWORM_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *BUDWORM_SPECS)
+
+from .catalogue_collapse import COLLAPSE_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *COLLAPSE_SPECS)
+
+from .catalogue_daisyworld import DAISY_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *DAISY_SPECS)
+
+from .catalogue_bittorrent import BITTORRENT_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *BITTORRENT_SPECS)
+
+from .catalogue_shells import SHELL_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *SHELL_SPECS)
+
+from .catalogue_ponzi import PONZI_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *PONZI_SPECS)
+
+from .catalogue_seismicity import SEISMICITY_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *SEISMICITY_SPECS)
+
+from .catalogue_nca import NCA_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *NCA_SPECS)
+
+from .catalogue_metapopulation import METAPOPULATION_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *METAPOPULATION_SPECS)
+
+from .catalogue_core_periphery import CORE_PERIPHERY_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *CORE_PERIPHERY_SPECS)
+
+from .catalogue_credit_cycles import CREDIT_CYCLES_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *CREDIT_CYCLES_SPECS)
+
+from .catalogue_traffic_gkt import TRAFFIC_GKT_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *TRAFFIC_GKT_SPECS)
+
+from .catalogue_otc import OTC_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *OTC_SPECS)
+
+from .catalogue_hedging import HEDGING_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *HEDGING_SPECS)
+
+from .catalogue_llob import LLOB_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *LLOB_SPECS)
