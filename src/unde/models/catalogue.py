@@ -4906,3 +4906,7 @@ SPECS = (*SPECS, *BITTORRENT_SPECS)
 from .catalogue_shells import SHELL_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *SHELL_SPECS)
+
+from .catalogue_ponzi import PONZI_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *PONZI_SPECS)

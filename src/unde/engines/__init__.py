@@ -612,6 +612,10 @@ from .e4_shells import ShellTurbulenceEngine  # noqa: E402
 
 RULE_ENGINES[("E4", "shell-turbulence")] = ShellTurbulenceEngine()
 
+from .e4_ponzi import PonziEngine  # noqa: E402
+
+RULE_ENGINES[("E4", "ponzi")] = PonziEngine()
+
 def engine_for(code: str, rule: object) -> Engine:
     """The implementation of engine ``code`` that executes ``rule``."""
     return RULE_ENGINES.get((code, getattr(rule, "kind", "")), ENGINES[code])

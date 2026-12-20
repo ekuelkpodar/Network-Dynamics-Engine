@@ -13,6 +13,7 @@ from .spec import (
     BudwormRule,
     DaisyworldRule,
     ModelSpec,
+    PonziRule,
     ProgressiveCollapseRule,
     ShellTurbulenceRule,
 )
@@ -182,6 +183,40 @@ def how(spec: ModelSpec, rule: Any) -> list[str] | None:
                          "with long quiet stretches between them, which is the intermittency "
                          "the source set out to measure.")
         return lines
+    if isinstance(rule, PonziRule):
+        deposit, start = _sym(spec, rule.deposit_param), _sym(spec, rule.start_param)
+        flow, growth = _sym(spec, rule.inflow_param), _sym(spec, rule.investment_param)
+        out, owed = _sym(spec, rule.withdrawal_param), _sym(spec, rule.promised_param)
+        earned = _sym(spec, rule.nominal_param)
+        lines = [
+            "Two sums of money are followed side by side, and the whole model is the difference "
+            "between them.",
+            f"The first is what the fund has promised its investors. It opens at {deposit} and "
+            f"grows at {owed}, the rate the fund advertised.",
+            f"The second is the money the fund actually holds. It opens at {start} and grows at "
+            f"{earned}, which is what the money is really earning.",
+            f"New deposits arrive at {flow} a unit of time at the start, growing at {growth}, and "
+            "they are added to both sums: the fund takes the money in and owes it as well.",
+            f"Investors take out {out} of the promised capital every unit of time, and that comes "
+            "out of the money actually held, not out of the promise.",
+            "So the gap between the promise and the holdings is bridged entirely by new money. "
+            "While the intake grows fast enough the fund looks healthy; the moment it stops "
+            "growing the withdrawals eat what is left.",
+            "The fund fails when its real holdings reach zero, however large the promised capital "
+            "is at that moment, and whether it will is settled by the signs of a few combinations "
+            "of the rates, before the run starts.",
+        ]
+        if rule.no_switch:
+            lines.append("Here the first flow of deposits runs to the end, so the run shows what "
+                         "the scheme looks like while the intake is still growing.")
+        else:
+            moment = _sym(spec, rule.switch_time_param)
+            second = _sym(spec, rule.new_inflow_param)
+            later = _sym(spec, rule.new_investment_param)
+            lines.append(f"At {moment} the intake changes to {second} growing at {later}, while "
+                         "both sums carry on from where they stood. That is how the source "
+                         "follows a scheme whose new money dries up.")
+        return lines
     return None
 
 
@@ -261,5 +296,23 @@ def watch(spec: ModelSpec, rule: Any) -> list[str] | None:
             "top of the chain. If it falls inside it, the chain is too short for this viscosity.",
             "energy with the conservative variant: dead flat, which is the check that the "
             "coupling and the step are right.",
+        ]
+    if isinstance(rule, PonziRule):
+        return [
+            "fund against promised capital: the two lines pull apart from the first day. The gap "
+            "between them is the hole, and it is there long before anything goes wrong.",
+            "fund over time: it climbs while the intake grows, turns over soon after the intake "
+            "stalls, and falls to nothing.",
+            "new deposits against withdrawals: the crossing of these two is the moment the "
+            "scheme is finished, whatever the fund still holds.",
+            "positive_zeros: nought means the fund never runs out, one means it collapses, two "
+            "mean it collapses and would recover if the hole were filled. It is read off the "
+            "rates alone, with no run at all.",
+            "turning_time_after_switch and turning_value_after_switch: the closed form's peak, "
+            "which the run should pass through.",
+            "shortfall: what the fund owes beyond what it holds. For a real endowment this is "
+            "negative.",
+            "critical_start: the money the fund would have had to open with for its holdings to "
+            "grow on their own. Below it the scheme is borrowing from the future from day one.",
         ]
     return None

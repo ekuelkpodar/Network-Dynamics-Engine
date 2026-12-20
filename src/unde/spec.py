@@ -5463,6 +5463,36 @@ class ShellTurbulenceRule(_Frozen):
     conservative: bool = False
 
 
+class PonziRule(_Frozen):
+    """Artzrouni's Ponzi-scheme model (Mathematical Social Sciences 58
+    (2009); engine E4, no network).  A fund opens with
+    ``deposit_param`` of promised capital and ``start_param`` of real
+    money, takes in new deposits at ``inflow_param`` growing at
+    ``investment_param``, promises ``promised_param`` on the capital it
+    has promised, pays out ``withdrawal_param`` of that capital a unit
+    of time, and earns ``nominal_param`` on what it actually holds.  At
+    ``switch_time_param`` the flow of new deposits changes to
+    ``new_inflow_param`` growing at ``new_investment_param``, which is
+    how the source follows a scheme whose intake stalls.  Integrated
+    with a step of ``step_param`` and recorded every ``block_param``.
+    With ``no_switch`` set the first flow runs to the end of the run."""
+
+    kind: Literal["ponzi"] = "ponzi"
+    deposit_param: str
+    start_param: str
+    inflow_param: str
+    investment_param: str
+    withdrawal_param: str
+    promised_param: str
+    nominal_param: str
+    switch_time_param: str
+    new_inflow_param: str
+    new_investment_param: str
+    step_param: str
+    block_param: str
+    no_switch: bool = False
+
+
 class HerdingClusterRule(_Frozen):
     """Agents that join information clusters by random links and trade as a
     whole cluster, after which the cluster breaks up (engine E1; no given
@@ -5614,7 +5644,8 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | ProgressiveCollapseRule
            | DaisyworldRule
            | BitTorrentRule
-           | ShellTurbulenceRule)
+           | ShellTurbulenceRule
+           | PonziRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 
