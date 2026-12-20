@@ -4890,3 +4890,7 @@ SPECS = (*SPECS, *PCP_SPECS)
 from .catalogue_budworm import BUDWORM_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *BUDWORM_SPECS)
+
+from .catalogue_collapse import COLLAPSE_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *COLLAPSE_SPECS)

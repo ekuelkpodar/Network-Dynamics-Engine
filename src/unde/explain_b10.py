@@ -11,6 +11,7 @@ from typing import Any
 from .spec import (
     BudwormRule,
     ModelSpec,
+    ProgressiveCollapseRule,
 )
 
 
@@ -56,6 +57,36 @@ def how(spec: ModelSpec, rule: Any) -> list[str] | None:
             lines.append("Nothing brings the reserve back once it is gone, so the run follows "
                          "one outbreak and stops when the forest collapses.")
         return lines
+    if isinstance(rule, ProgressiveCollapseRule):
+        lam = _sym(spec, rule.compaction_param)
+        mu, h = _sym(spec, rule.density_param), _sym(spec, rule.story_param)
+        w_f, z0 = _sym(spec, rule.crush_energy_param), _sym(spec, rule.start_depth_param)
+        lines = [
+            f"The tower is smeared into a vertical line carrying {mu} of mass for every metre of "
+            f"height, cut into storeys {h} tall.",
+            f"Each storey absorbs {w_f} of energy as it is crushed, and ends up squashed to the "
+            f"fraction {lam} of its original height.",
+            f"A crushing front starts {z0} below the top, where the storey that failed is "
+            "weaker than the rest, and runs downward.",
+            "Everything above the front falls together: the intact block and the rubble it has "
+            "already made. The front picks up each storey it passes, so the falling mass grows "
+            "as it goes, which is why the front cannot easily be stopped.",
+            "The front stops only if the weight above it is smaller than what the next storey "
+            "can resist. Nothing else arrests the collapse, however strong the columns are.",
+            "When the front reaches the ground the second phase begins. The rubble is now a heap "
+            "standing still, and the front turns round and eats upward into the block that is "
+            "still falling.",
+            "In that second phase the mass above the front shrinks instead of growing, so the "
+            "front slows down, and while the storeys still resist it never quite reaches the "
+            "top.",
+        ]
+        if rule.demolition:
+            lines.append("Here the first phase is skipped: the bottom storey is taken out at "
+                         "rest, as in a demolition, and only the upward phase is run.")
+        elif rule.crush_down_only:
+            lines.append("Here the run stops when the front reaches the ground, at the end of "
+                         "the first phase.")
+        return lines
     return None
 
 
@@ -73,5 +104,18 @@ def watch(spec: ModelSpec, rule: Any) -> list[str] | None:
             "outbreak, so the forest has to collapse.",
             "mean_period in the regenerating variant: how long the forest takes to grow back to "
             "the size at which the birds lose their grip again.",
+        ]
+    if isinstance(rule, ProgressiveCollapseRule):
+        return [
+            "tower top: the height of the top of the building. It falls almost as fast as a "
+            "stone would, and flattens out at the height of the rubble heap.",
+            "times_free_fall: the duration against a free fall from the same height. Crushing "
+            "every storey on the way down costs surprisingly little time.",
+            "arrested: whether the front stopped. Raise the crushing energy a storey and watch "
+            "for the value at which this turns true; the tower top then barely moves.",
+            "crush_down_time against duration: how much of the collapse is the first phase. "
+            "Almost all of it, because the second phase has only the rubble height to cover.",
+            "weight_at_start against force_at_start: the comparison the whole model turns on. "
+            "If the first is the larger, the collapse begins.",
         ]
     return None

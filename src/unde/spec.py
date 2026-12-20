@@ -5315,6 +5315,42 @@ class BudwormRule(_Frozen):
     fixed_forest: bool = False
 
 
+class ProgressiveCollapseRule(_Frozen):
+    """Bazant and Verdure's progressive-collapse model (Journal of
+    Engineering Mechanics 133 (2007); engine E4, no network).  A tower
+    of height ``height_param`` carries ``density_param`` of mass per
+    unit height, rising by ``density_slope_param`` over its height, and
+    each of its ``story_param``-high stories absorbs
+    ``crush_energy_param`` of energy as it is crushed, rising by
+    ``energy_slope_param`` over the height; the story at
+    ``start_depth_param`` keeps only ``heated_strength_param`` of that.
+    A crushed story is compacted to ``compaction_param`` of its height
+    and loses the fraction ``ejected_param`` of its mass over the side.
+    Gravity is ``gravity_param``, the front is integrated with a step
+    of ``step_param`` and the run is recorded every ``block_param``.
+    With ``demolition`` set the front starts at rest in the bottom
+    story and only the crush-up equation is used; with
+    ``crush_down_only`` set the run stops when the front reaches the
+    ground."""
+
+    kind: Literal["progressive-collapse"] = "progressive-collapse"
+    height_param: str
+    gravity_param: str
+    compaction_param: str
+    density_param: str
+    density_slope_param: str
+    start_depth_param: str
+    story_param: str
+    crush_energy_param: str
+    energy_slope_param: str
+    heated_strength_param: str
+    ejected_param: str
+    step_param: str
+    block_param: str
+    demolition: bool = False
+    crush_down_only: bool = False
+
+
 class HerdingClusterRule(_Frozen):
     """Agents that join information clusters by random links and trade as a
     whole cluster, after which the cluster breaks up (engine E1; no given
@@ -5462,7 +5498,8 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | AuxinTransportRule
            | IdiotypicNetworkRule
            | PlanarPolarityRule
-           | BudwormRule)
+           | BudwormRule
+           | ProgressiveCollapseRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 

@@ -596,6 +596,10 @@ from .e4_budworm import BudwormEngine  # noqa: E402
 
 RULE_ENGINES[("E4", "budworm")] = BudwormEngine()
 
+from .e4_collapse import ProgressiveCollapseEngine  # noqa: E402
+
+RULE_ENGINES[("E4", "progressive-collapse")] = ProgressiveCollapseEngine()
+
 def engine_for(code: str, rule: object) -> Engine:
     """The implementation of engine ``code`` that executes ``rule``."""
     return RULE_ENGINES.get((code, getattr(rule, "kind", "")), ENGINES[code])
