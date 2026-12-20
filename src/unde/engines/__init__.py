@@ -664,6 +664,10 @@ from .e10_jigsaw import JigsawEngine  # noqa: E402
 
 RULE_ENGINES[("E10", "jigsaw")] = JigsawEngine()
 
+from .e10_observability import ObservabilityEngine  # noqa: E402
+
+RULE_ENGINES[("E10", "observability")] = ObservabilityEngine()
+
 def engine_for(code: str, rule: object) -> Engine:
     """The implementation of engine ``code`` that executes ``rule``."""
     return RULE_ENGINES.get((code, getattr(rule, "kind", "")), ENGINES[code])

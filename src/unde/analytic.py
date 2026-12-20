@@ -2729,6 +2729,7 @@ def spontaneous_recovery_mean_field(external: float, share: float, degrees: Any,
 from .analytic_chains import *  # noqa: E402, F403  (closed forms and static states for PM-171)
 from .analytic_jigsaw import *  # noqa: E402, F403  (results for PM-509)
 from .analytic_neurons2 import *  # noqa: E402, F403  (results for PM-062, PM-071 and PM-219)
+from .analytic_observability import *  # noqa: E402, F403  (results for PM-549)
 from .analytic_oscillators import *  # noqa: E402, F403  (closed forms for PM-184, PM-185, PM-206)
 from .analytic_oscillators3 import *  # noqa: E402, F403  (results for PM-061)
 from .analytic_transients import *  # noqa: E402, F403  (closed forms for PM-241)

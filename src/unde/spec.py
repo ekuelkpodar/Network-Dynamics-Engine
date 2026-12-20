@@ -5914,6 +5914,26 @@ class JigsawRule(_Frozen):
     power_law_people: bool = False
 
 
+class ObservabilityRule(_Frozen):
+    """Network observability transition of Yang, Wang and Motter (Phys.
+    Rev. Lett. 109 (2012) 258701; engine E10, the network is built by the
+    engine).  A configuration-model network of ``nodes_param`` nodes is
+    drawn with a Gamma-shaped degree distribution of mean ``mean_degree_param``
+    and variance ``variance_param`` (or Poisson with ``poisson_degrees``).
+    Each node hosts a measurement unit with chance phi, raised from 0 to
+    ``max_fraction_param`` over ``steps_param`` steps (placements are nested);
+    a unit observes its node and every neighbour, and the run tracks the
+    largest connected set of observable nodes."""
+
+    kind: Literal["observability"] = "observability"
+    nodes_param: str
+    mean_degree_param: str
+    variance_param: str
+    max_fraction_param: str
+    steps_param: str
+    poisson_degrees: bool = False
+
+
 AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProcessRule
            | BranchingRule | LoadRule | StructuralRule
            | TemporalOdeRule | GroupUpdateRule | AgentRule | AssignmentRule | NetworkSolveRule
@@ -6064,7 +6084,8 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | LatentBookRule
            | RadiationRule
            | CliquePercolationRule
-           | JigsawRule)
+           | JigsawRule
+           | ObservabilityRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 

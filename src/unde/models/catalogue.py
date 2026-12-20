@@ -4962,3 +4962,7 @@ SPECS = (*SPECS, *CLIQUE_SPECS)
 from .catalogue_jigsaw import JIGSAW_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *JIGSAW_SPECS)
+
+from .catalogue_observability import OBSERVABILITY_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *OBSERVABILITY_SPECS)

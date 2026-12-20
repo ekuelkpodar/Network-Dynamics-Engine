@@ -175,3 +175,46 @@ def _jigsaw_watch(spec: ModelSpec, rule: Any) -> list[str]:
 
 HOW["jigsaw"] = _jigsaw_how
 WATCH["jigsaw"] = _jigsaw_watch
+
+
+# ------------------------------------------------------------------ PM-549 observability
+def _observability_how(spec: ModelSpec, rule: Any) -> list[str]:
+    n = sym(spec, rule.nodes_param)
+    if rule.poisson_degrees:
+        degrees = f"Poisson degrees of mean {sym(spec, rule.mean_degree_param)}"
+    else:
+        degrees = (f"degrees spread like a Gamma distribution of mean "
+                   f"{sym(spec, rule.mean_degree_param)} and variance "
+                   f"{sym(spec, rule.variance_param)}")
+    return [
+        f"A random network of {n} nodes is drawn with {degrees}, wired at random as in the "
+        "configuration model.",
+        "Each node is given a measurement unit (a PMU) with chance phi. A PMU reveals the "
+        "state of its own node and, through the line currents it measures, of every "
+        "neighbour.",
+        "A node that is observable but has no PMU is joined to an observable neighbour by a "
+        "line whose two ends are known, so connected observable nodes form an observable "
+        "island; the largest is the LOC.",
+        f"Phi is raised step by step up to {sym(spec, rule.max_fraction_param)}, each step "
+        "keeping the PMUs already placed and adding more, and the size of the LOC is "
+        "recorded against the source's exact formula for an infinite network.",
+    ]
+
+
+def _observability_watch(spec: ModelSpec, rule: Any) -> list[str]:
+    return [
+        "LOC size against predicted LOC size: nothing until the threshold, then a sudden "
+        "rise; the simulation should sit on the prediction.",
+        "second largest component: it peaks at the transition, which is how the measured "
+        "threshold is read off.",
+        "predicted_threshold against measured_threshold: the source's Eq. 4 against the "
+        "network in hand.",
+        "observable fraction: far more nodes are observable than carry a PMU, which is why "
+        "so few PMUs are needed.",
+        "pmu and in_loc in the node output: where the units are and which nodes the largest "
+        "island covers.",
+    ]
+
+
+HOW["observability"] = _observability_how
+WATCH["observability"] = _observability_watch
