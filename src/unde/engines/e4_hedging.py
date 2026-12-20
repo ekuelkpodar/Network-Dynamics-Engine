@@ -179,7 +179,7 @@ class HedgingFeedbackEngine(SteppedEngine):
             d["t"] = float(d["t"]) + step
         state.time = float(d["t"])
         if float(d["left"]) <= 1e-15:
-            return "the hedged option has expired"
+            return "absorbed"
         return None
 
     def scalars(self, state: SteppedState) -> dict[str, Any]:

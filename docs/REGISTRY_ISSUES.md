@@ -18030,3 +18030,478 @@ Gaps:
   autonomous allele of Fig. 5 and Fig. S11, and the diffusion-based
   asymmetry simulations of Figs. S12-S16 are not built.
 
+## 35. Batch B10: failure, seismicity, finance, flow and ecology on engine E4
+
+Twenty-seven registry rows (PM-340, PM-343, PM-362, PM-363, PM-364,
+PM-368, PM-374, PM-378, PM-395, PM-396, PM-399, PM-402, PM-406, PM-413,
+PM-421, PM-422, PM-426, PM-452, PM-471, PM-478, PM-483, PM-497, PM-503,
+PM-525, PM-550, PM-552, PM-569), all on engine E4.
+
+### 35.A Sources that could not be used
+
+- No open copy of the registry's text found (the DOI without sign-in
+  gave no text of the paper, and no open copy of the same text was found):
+  PM-340 (APS), PM-362 (AGU), PM-363 (Elsevier), PM-395 (Science), PM-396
+  (Nature), PM-402 (APS), PM-413 (Springer), PM-421 (JSTOR), PM-483
+  (INFORMS), PM-497 (Wiley), PM-503 (Canadian Science Publishing), PM-550
+  (JSTOR).
+- All twelve are recorded as blocked in `catalogue_b10.py`.
+
+### 35.B.1 PM-343, spruce budworm outbreak
+
+Built from D. Ludwig, D. D. Jones and C. S. Holling, 'Qualitative
+analysis of insect outbreak systems: the spruce budworm and forest',
+Journal of Animal Ecology 47 (1978) 315-332, the copy on the San Diego
+State University course pages
+(https://jmahaffy.sdsu.edu/courses/f09/math636/beamer/budworm.pdf),
+which is the text the registry DOI points at. Read: Section 'The budworm
+model' for Eqs. 1-9 and the scaling, 'The forest' for Eqs. 10-17,
+'Regeneration' for Eqs. 20-22, Table 1 and the Level III text (pp.
+326-328) for the parameter values, Fig. 5 for the integrated time
+course, and the Appendix for Eqs. A3-A4 and the cusp.
+
+The three-equation model, its regenerating form and the fast budworm
+subsystem are built, together with the fold curve, its cusp and the
+aggregate parameters R, Q and M. Table 1 prints K' = 355 in the Level
+III column, but the text adopts 335 and both Q = 302 and M = 0.71 follow
+from 335, so 335 is used. The text also prints R = 1.72 (S/K_S) where
+Table 1 and its own parameters give 0.994 (S/K_S); the table's value is
+used. The dimensionless phase portraits of Figs. 2-4 and the
+exploitation policies of the closing section are not built.
+
+### 35.B.2 PM-364, progressive structural collapse
+
+Built from Z. P. Bazant and M. Verdure, 'Mechanics of progressive
+collapse: learning from World Trade Center and building demolitions',
+Journal of Engineering Mechanics 133 (2007) 308-319, the copy indexed by
+typeset.io
+(https://typeset.io/papers/mechanics-of-progressive-collapse-learning-from-world-trade-1a7v7qb6qy),
+which is the text the registry DOI points at. Read: 'Energy Criterion of
+Progressive Collapse Trigger' for Eqs. 3-6, 'Differential Equations of
+Progressive Collapse or Demolition' for Eqs. 11-18, 'Dimensionless
+Formulation' for Eqs. 19-23, 'Numerical Solution and Parametric Study'
+with Figs. 6 and 7 for the World Trade Center values, and Eqs. 31-41 for
+the first integrals of the two phases.
+
+The crush-down and crush-up equations, the trigger criterion, the
+dimensionless form and the first integrals of Eqs. 35 and 39 are built.
+The default run gives a collapse of 11.8 s against the 10.8 s the source
+states for its World Trade Center parameters; the crush-down phase alone
+takes 10.5 s, and the source does not say whether its figure is for the
+energy of 0.5 GN m a storey. The arrest at 2.4 GN m, the rubble height,
+the transition between the two phases and the statement that every case
+of Fig. 6 stays under about twice the free fall are all reproduced. The
+energy potentials of Eqs. 24-30, the within-storey force history of Eq.
+2 and the elastic-wave discussion are not built.
+
+### 35.B.3 PM-368, turbulence shell model
+
+Built from K. Ohkitani and M. Yamada, 'Temporal intermittency in the
+energy cascade process and local Lyapunov analysis in fully-developed
+model turbulence', Progress of Theoretical Physics 81 (1989) 329-341,
+the copy indexed by typeset.io
+(https://typeset.io/papers/temporal-intermittency-in-the-energy-cascade-process-and-2h2kw0qyxq),
+which is the text the registry DOI points at. Read: Section 2.1 for the
+model (Eqs. 2.1-2.2) and its parameter values, Section 2.2 for the
+Kolmogorov scaling (Eqs. 2.3-2.4) with Figs. 1-3, and Section 3 for the
+intermittency of the energy cascade.
+
+The chain, its conserved sums, the Kolmogorov spectrum, the flat energy
+flux and the burstiness of the transfer are built. The measured spectrum
+slope over the inertial range is about -1.70 against the -5/3 the source
+draws. The dissipation rate is strongly intermittent here: twenty-unit
+windows of a long run range from 0.8 x 10^-3 to 3.2 x 10^-3 around a
+mean of 1.6 x 10^-3, which brackets the 1.29 x 10^-3 the source reports
+but does not pin it down. Sixty units of time are not long enough for
+the chain to forget its initial condition: over the default run the
+viscosity takes out about two and a half times what the forcing puts in,
+the difference being the energy the chain started with, and the energy
+budget closes on that difference. The source's turnover time, the square
+root of the mean square of u_n over its own rate of change, falls off as
+k^-0.50 here rather than the k^-2/3 the source reads off Fig. 3, so it
+is not built. The Lyapunov spectrum and the Lyapunov vectors of Sections
+2.3 and 4, which are the second half of the paper, are not built.
+
+### 35.B.4 PM-374, growing neural cellular automaton
+
+Built from A. Mordvintsev, E. Randazzo, E. Niklasson and M. Levin,
+'Growing Neural Cellular Automata', Distill 5 (2020), the article itself
+(https://distill.pub/2020/growing-ca/), which is the text the registry
+DOI points at. Read: The Model section for the cell state, the
+perception step with the Sobel kernels, the update rule and its
+zero-initialised last layer, the stochastic update and the alive
+masking; Experiment 1 for the training regime and Experiment 2 for the
+sample pool; the Rotating the Perceptive Field section for the turned
+kernels.
+
+The automaton, its four steps, the training through the unrolled run and
+the sample pool of Experiment 2 are built, and the parameter count of
+8,336 is the source's 'approximately 8,000'. What is not reproduced is
+the scale: the source grows 40x40 emoji on a 64x64 grid over 8,000
+training steps on a GPU, while this trains on a 16x16 grid for 250
+steps, because the training happens inside the run. The target here is a
+disc rather than an emoji, since the source's targets are image files it
+does not print. On this scale the source's Experiment 1 instability is
+reproduced faithfully: the pattern is grown by the training horizon and
+drifts slowly when run several times longer, and the sample pool slows
+that drift without stopping it. Experiments 3 and 4, regeneration from
+damage and rotation invariance, need damage and rotation during training
+and are not built; the turned perception kernels they rest on are, and
+the damaged variant here shows a model trained without damage failing to
+recover, which is what the source reports for such a model.
+
+### 35.B.5 PM-378, rate-and-state seismicity
+
+Built from J. H. Dieterich, 'A constitutive law for rate of earthquake
+production and its application to earthquake clustering', Journal of
+Geophysical Research 99 (1994) 2601-2618, the copy deposited on Zenodo
+(https://doi.org/10.1029/93jb02581), which is the text the registry DOI
+points at. Read: The Model section for the state variable and Eqs. 9-11,
+the Application to Earthquake Clustering section for Eqs. 12-22 with
+Figs. 2-5, and Appendix B for the general evolution equation B14 and the
+solutions B7, B11, B17, B21 and B25.
+
+The state variable, the rate law, the stress step, the aftershock decay
+of Eqs. 12 and 13, Omori's law with the coefficients of Eqs. 15-17, the
+merge time of Eq. 18, the duration of Eq. 19 and the spatial pattern of
+Eqs. 20-22 are all built, and the run reproduces the source's own
+numbers: the rate just after the step is the exponential of the step
+over A sigma, the decay follows the 1/t line between the merge time and
+the duration, and the rate counted over a wide ring around the rupture
+falls off as t^-0.8 rather than t^-1, as the source reports for Fig. 5.
+The effective normal stress is not given anywhere in the source, which
+works throughout in the product A sigma, so it is chosen here; every
+result depends on the product alone. Appendix A, the nucleation
+calculation that the state variable is derived from, is not built, nor
+are the earthquake-pair statistics of the paper's later sections, which
+are an application of Eq. 12 to catalogue data rather than a mechanism
+of their own.
+
+### 35.B.6 PM-399, recurrent-mobility metapopulation
+
+Built from D. Balcan and A. Vespignani, 'Phase transitions in contagion
+processes mediated by recurrent mobility patterns', Nature Physics 7
+(2011) 581-586, the authors' arXiv copy 1103.4874v1, which carries the
+Methods in full (https://arxiv.org/abs/1103.4874), which is the text the
+registry DOI points at. Read: The main text for the commuting dynamics,
+the stationary populations of Eqs. 1-2, the SIR process and the
+branching ratio R* of Eq. 4; the Methods for the rate equations 5-7, the
+branching process of Eq. 8, the commuting rates of Eqs. 9-10, the seeds
+of Eq. 11 and the matrix G of Eqs. 13-15.
+
+The commuting dynamics, the stationary populations, the stochastic SIR
+on the people actually present, the branching process and the closed
+form for R* with all four moments of the degree distribution are built,
+and the simulation shows the transition the source draws in its Fig. 4:
+below the critical commuting ratio the contagion stays in the town it
+started in, above it a large share of the network is invaded, and the
+measured crossing agrees with the ratio at which R* passes one. A
+heavy-tailed network invades more than a Poisson one of the same mean
+degree and size, as the source's Fig. 3 shows. Three things are not
+built: the US census commuting network of the data-driven section, which
+is a dataset the source does not print; the phase diagram in the
+sigma-tau plane of Fig. 3, which is the same threshold drawn in other
+coordinates and follows from the critical ratio reported here; and the
+degree-correlated case, which the source sets aside as well. The
+source's N = 10^4 residents a town is scaled down to 10^3 here; the
+threshold is predicted for whatever value is used, and that prediction
+is what the tests check.
+
+### 35.B.7 PM-406, bittorrent fluid model
+
+Built from D. Qiu and R. Srikant, 'Modeling and performance analysis of
+BitTorrent-like peer-to-peer networks', ACM SIGCOMM Computer
+Communication Review 34 (2004) 367-378, the copy on the Cornell course
+pages
+(https://www.cs.cornell.edu/people/egs/714-spring05/bt-analysis.pdf),
+which is the text the registry DOI points at. Read: Section 3 for the
+fluid model (Eq. 1), Section 3.1 for the equilibrium and the download
+time (Eqs. 2-6), Section 3.2 for the sharing efficiency (Eq. 7), Section
+3.3 for the local stability (Eqs. 8-11) and Section 3.4 for the Gaussian
+fluctuation (Eqs. 12-14).
+
+The fluid model, the equilibrium and download time of Eqs. 5-6, the
+efficiency of Eq. 7, both Jacobians and their eigenvalues, and the
+Ornstein-Uhlenbeck fluctuation with its Lyapunov covariance are built.
+The source gives no numerical example for this part, so the bandwidths,
+arrival rate and departure rates are chosen; every result checked here
+is an identity between the run and the source's own formulae. Section 4
+on the incentive mechanism and the game between peers, and Section 5 on
+free-riding under optimistic unchoking, are not built.
+
+### 35.B.8 PM-422, core-periphery agglomeration
+
+Built from P. Krugman, 'Increasing Returns and Economic Geography',
+Journal of Political Economy 99 (1991) 483-499, the copy posted by the
+Stone Center on Socio-Economic Inequality at the City University of New
+York
+(https://stonecenter.gc.cuny.edu/files/2020/04/Krugman-1991-Increasing-Returns-and-Economic-Geography.pdf),
+which is the text the registry DOI points at. Read: Section II for the
+model (Eqs. 1-9), Section III for the short-run system (Eqs. 10-16), the
+price indices (Eqs. 17-18), the real wages (Eqs. 19-20) and Fig. 1, and
+Section IV for the defecting firm and the index v of Eqs. 21-27.
+
+The short-run system, the price indices, the real wages and the
+defection index are built, and the model reproduces Fig. 1 exactly: at
+sigma = 4 and mu = 0.3 the relative real wage falls with the share of
+workers when a quarter of a shipment is lost in transit and rises when
+only a tenth is, so the regions converge in the first case and pull
+apart in the second. The source has no dynamics of its own: it says only
+that workers move towards the higher real wage, so the replicator form
+used here is a choice, and the speed is a unit of time rather than a
+parameter of the source. Section V, which works out the boundary between
+the regimes in the three parameters analytically with Eqs. 28-33 and
+draws it in Fig. 3, is built only to the extent of Eq. 27 and the
+transport cost at which v passes one, found here by bisection rather
+than by the source's expansion. The source's own numerical solution of
+Fig. 1 is matched to the three digits the figure can be read to.
+
+### 35.B.9 PM-426, ponzi scheme dynamics
+
+Built from M. Artzrouni, 'The mathematics of Ponzi schemes',
+Mathematical Social Sciences 58 (2009) 190-201, the author's copy
+deposited at MPRA (Munich Personal RePEc Archive) as paper 14420
+(https://mpra.ub.uni-muenchen.de/14420/), which is the text the registry
+DOI points at. Read: Section 2 for the model (Eqs. 1-5) and its solution
+(Eqs. 7-12), Section 3 for Condition 13, the extremum of Eqs. 14-15 and
+Proposition 1 on the number of positive zeros, Section 4 for the
+promised capital of Eq. 26 and the change of parameters of Eqs. 27-30,
+and Table 1 with Section 5 for the Charles Ponzi and philanthropic
+cases.
+
+The two sums, the closed form, the extremum and Proposition 1's count of
+the positive zeros are built, and the run reproduces the source's own
+numbers for Charles Ponzi's scheme: an intake of $200,004 a day at the
+end of July 1920, $10.00 million of deposits taken in by then, $12.00
+million of promised capital against $7.758 million actually held (the
+source prints 7.76), and a collapse near the end of 1920 once the intake
+stops growing. The philanthropic case of Table 1 comes out solvent, with
+no positive zero. Theorem 1 of Section 3, which settles the cases
+Proposition 1 leaves open when the fund has no extremum, is built only
+through the count of zeros; the source's Section 6 on Bernard Madoff is
+a discussion of the same equations with no new mechanism and is not
+built.
+
+### 35.B.10 PM-452, credit cycles
+
+Built from N. Kiyotaki and J. Moore, 'Credit Cycles', Journal of
+Political Economy 105 (1997) 211-248, the JSTOR scan
+(https://doi.org/10.1086/262072), which is the text the registry DOI
+points at. Read: Section II for the model and its basic case (Eqs. 1-12,
+the impacts of Eqs. 15-18 and the pegged-price case of Eqs. 17'-18'),
+Section III for durable trees and staggered investment (Eqs. 23-24, the
+steady state of Eq. 25, the stable manifold of Eq. 26 with footnote 25,
+the decay rate of Eq. 27, the predator-prey reduction of Eq. 28 and the
+impacts of Eqs. 29-30), and the Simulations subsection, with Fig. 3, for
+the numerical example and the shooting method of footnote 31.
+
+The full nonlinear system of Eqs. 12, 23 and 24 is built, with the
+equilibrium land price found by the source's own shooting method, and it
+reproduces the numerical example: the shock raises the land price by
+0.3693 percent against the printed 0.37, the farmers' landholding by
+0.1007 against 0.10 and their debt by 0.1318 against 0.13; landholding
+peaks in period seven at 0.3712 percent against the printed 0.37, debt
+peaks at 0.5462 percent against 0.55, and the cycle is about forty
+periods. Section II's basic case reproduces Eqs. 17-18 and its geometric
+decay, though only for a very small shock: its multiplier is so large,
+and the two conditions that pin it so nearly parallel, that at the
+source's own shock of 1 percent the nonlinear path is a third below the
+formula. The pegged-price case reproduces Eqs. 17'-18' exactly. Two
+things do not match. The steady-state debt/asset ratios come out at 66.5
+and 72.7 percent where the source prints 63 and 71 percent for phi = 20;
+the source's own pair cannot both hold, since Eqs. 24-25 tie them
+together and an aggregate ratio of 63 percent implies a marginal one of
+about 74. And the cumulative movements in output come out at 2.28
+percent over the first half of the cycle and 0.46 over the second where
+the source prints 1.79 and 0.35; the source never writes the gatherers'
+production function down, so the output series here is reconstructed by
+integrating the slope that Eq. 11 fixes for it, and only the shape of
+the series, not its scale, follows from what is printed. Debt peaks in
+period eight here rather than in the source's seventh, though at the
+printed height. The two extensions are not built: the spillovers between
+two farming sectors of Section IV (Eqs. 31-33) and the durable-asset
+variant of Section V.
+
+### 35.B.11 PM-471, gas-kinetic-based traffic model
+
+Built from M. Treiber, A. Hennecke and D. Helbing, 'Derivation,
+properties, and simulation of a gas-kinetic-based, non-local traffic
+model', Physical Review E 59 (1999) 239-253, the authors' arXiv preprint
+(https://arxiv.org/abs/cond-mat/9901240), which is the text the registry
+DOI points at. Read: Section II C for the model as it is summarised
+there (Eqs. 27-31, with the Boltzmann factor of Eq. 19, the variance
+prefactor of Eq. 22, the equilibrium velocity of Eqs. 23-24 and the
+correlation factor of Eq. 26), Section III A for the calibration and the
+fit of Eq. 37, Section III B for the perturbation of Eq. 38 and the
+stability diagram of Figs. 5-6, and Section III C and Table I for the
+fronts and the parameter values.
+
+The two field equations are built with the non-local braking term, the
+Fermi variance prefactor and the dipole perturbation, on the source's
+own ring of 10 km, and the equilibrium relations of Eqs. 22-26 are
+reproduced exactly: the capacity of the road comes out at 2160 vehicles
+an hour and lane at 31 vehicles a km. The stability diagram of Fig. 5 is
+reproduced where it matters: a perturbation of one vehicle a km dies
+away at 20 and at 55 vehicles a km and grows into stop-and-go waves
+between about 26 and 51, against the source's linearly unstable range of
+24 to 51, and the developed jam has the same density, about 67 vehicles
+a km, whatever density it grew out of, which is the property the source
+asks of a realistic traffic model. Two things are not reproduced. The
+lower metastable range of 21 to 24 vehicles a km is not seen here: a
+perturbation of 20 vehicles a km at those densities decays rather than
+forming a cluster, so the lower bistable branch of Fig. 6 is missing,
+while the upper one, from 51 to 55, is there. And the source gives no
+integration scheme beyond 'explicit finite-difference methods', so the
+upwind scheme used here is a choice; at a grid of 100 m rather than 50
+the developed jam density comes out half as high again, so the figures
+above are grid-dependent and are quoted at 50 m. The open-boundary front
+simulations of Section III C (Figs. 10-12), the on- and off-ramps of
+Ref. 26 and the scaled equations (32)-(33) are not built.
+
+### 35.B.12 PM-478, over-the-counter search market
+
+Built from D. Duffie, N. Garleanu and L. H. Pedersen, 'Over-the-Counter
+Markets', Econometrica 73 (2005) 1815-1847, the authors' copy at
+Stanford (https://web.stanford.edu/~duffie/OTCmarkets.pdf), which is the
+text the registry DOI points at. Read: Section 1 for the four investor
+types and the search intensities, Section 2 for the mass dynamics (Eqs.
+3-6), the bargaining (Eqs. 11-13) and the prices of Theorem 2 (Eqs.
+14-16), Section 3 for the monopolistic marketmaker, Section 4 for the
+limits of fast search, Section 5 for the numerical example of Fig. 1,
+and the appendix for the steady-state quadratic of Eq. A.2 and the
+general price formula of Eqs. A.6-A.7.
+
+The mass dynamics, the steady state, the reservation values and the
+three prices are built, in the general form of Eqs. A.6-A.7 rather than
+only under the source's Condition 1, and the run integrates the masses
+from a badly allocated start rather than assuming the steady state. The
+numerical example of Fig. 1 is reproduced: with competing marketmakers
+at z = 0.8 the prices rise from 18.33, 18.39 and 18.50 at an intensity
+of one to within a hundredth of the frictionless value 20 at an
+intensity of a thousand, with the spread closing to nothing, while with
+a monopolistic marketmaker at z = 1 the spread widens with that
+intensity, from 0.22 to 0.25, and the prices stay below 19.5. One number
+is not printed in the source: the holding cost of a low-type investor
+for Fig. 1, which is recorded here as chosen; at the value of one used
+here the three price curves sit just inside the figure's axis of 18 to
+20, which is how it was picked, and every price in the model is linear
+in it, so the shape of the figure does not depend on it. The extensions
+are not built: the heterogeneous investors of Section 6 (Theorem 3), the
+endogenous search intensities and welfare of Section 7, and the
+empirical discussion of Section 8.
+
+### 35.B.13 PM-525, daisyworld
+
+Built from A. J. Watson and J. E. Lovelock, 'Biological homeostasis of
+the global environment: the parable of Daisyworld', Tellus 35B (1983)
+284-289, the scan on the University of Tokyo's atmospheric science pages
+(http://www.iai.ga.a.u-tokyo.ac.jp/earth/member/sato/daisy/WatsonLovelock1983.pdf),
+which is the text the registry DOI points at. Read: Section 2 for Eqs.
+1-8, Section 3 with Fig. 1 for the steady state, Eqs. 10-14 and the
+slope dT_e/dL, and the figure legend for the parameter values.
+
+The two-species model, the one-species cases of Figs. 1(b) and 1(c), the
+downward sweep that shows the hysteresis, and the exact local
+temperature of Eq. 6 alongside its linear form are built, together with
+the closed forms of Eqs. 10-14 and the slope of the planetary
+temperature. Section 4, which removes the negative feedback, and Section
+5, on the response to a catastrophe, are not built.
+
+### 35.B.14 PM-552, dynamic-hedging feedback
+
+Built from R. Frey and A. Stremme, 'Market Volatility and Feedback
+Effects from Dynamic Hedging', Mathematical Finance 7 (1997) 351-374,
+from the authors' discussion paper B-310 of the Bonn
+Sonderforschungsbereich 303
+(https://www.econstor.eu/bitstream/10419/186261/1/bgse310_1995.pdf),
+which is the text the registry DOI points at. Read: Section 2 for the
+market with program traders and the equilibrium price function, Section
+3 for the diffusion limit and the volatility of Eq. 3.15, Section
+4.1-4.2 for Black-Scholes hedging (Eqs. 4.16-4.17), Section 4.3 for the
+aggregate hedge demand of Eq. 4.18, the volatility of Eq. 4.19 and the
+bounds of Proposition 4.1, Proposition 4.2 and Eq. 4.20 for the tracking
+error, Definition 4.3 and Proposition 4.4 for the super-volatility, and
+Section 4.4 with Table 1 for the numerical example.
+
+The volatility of Eq. 3.15, the hedge demand of Eq. 4.18 and its
+elasticity, the bound of Proposition 4.1, the super-volatility of
+Definition 4.3 and the tracking error of Eq. 4.20 are built, and the run
+simulates one path of the feedback diffusion while hedging a call along
+it, so the tracking error can be watched both as it is realised and as
+Eq. 4.20 predicts it. The feedback-model column of the source's Table 1
+is reproduced: at prices 80, 90, 100, 110 and 120 the market volatility
+is 1.011, 1.014, 1.016, 1.015 and 1.012 times the reference one at a
+hedging weight of one percent, 1.057, 1.077, 1.085, 1.079 and 1.066 at
+five percent, and 1.122, 1.170, 1.189, 1.177 and 1.146 at ten percent,
+against the source's 1.01-1.02, 1.06-1.09 and 1.13-1.19. The gap is that
+the source never prints the distribution of strikes and maturities
+behind those numbers, only that it is smooth and compactly supported
+(Assumption A.6), so the book used here -- strikes lognormal about 100
+with a log-standard-deviation of 0.25, maturities uniform out to a
+quarter of a year -- was fitted to Table 1 rather than taken from the
+source, and the strike spread is recorded as chosen. Its Fig. 1 cannot
+be checked against a printed table at all; with a book a fifth as wide
+the volatility at the money is 1.60 times the reference one, and 2.04
+times it if the hedges are computed at the reference volatility rather
+than at the super-volatility, against the roughly 1.8 suggested by that
+figure's axis. One further modelling point, which is not a gap in the
+source: Proposition 4.2 is a continuous-time identity, so the tracking
+error the run realises with a finite rebalancing step is the predicted
+one plus a rebalancing error of order the square root of the step, which
+at a feasible step is several times larger than the predicted error
+itself; the run therefore reports both, and it is the predicted one that
+carries the source's result. The source's own comparison with the
+Platen-Schweizer model, the second column of each pair in Table 1, is
+not built, and neither is the general equilibrium of Section 2 for
+strategies other than replication.
+
+### 35.B.15 PM-569, latent order book (reaction-diffusion)
+
+Built from J. Donier, J. Bonart, I. Mastromatteo and J.-P. Bouchaud, 'A
+fully consistent, minimal model for non-linear market impact',
+arXiv:1412.0141v4, the authors' version of the Quantitative Finance 15
+(2015) 1109-1121 paper (https://arxiv.org/abs/1412.0141), which is the
+text the registry DOI points at. Read: Section II for the
+reaction-diffusion equations of the latent book (Eqs. 1-a, 1-b) and the
+price condition of Eq. 1, Section III for the linear equation in phi
+(Eq. 2) and the stationary shape of Eq. 4, Section IV for the locally
+linear limit (Eqs. 5-6), the meta-order equation of Eq. 7, the
+self-consistent price of Eq. 9, the propagator limit of Eq. 10 and the
+volume-weighted quotes of Eq. 11, Section V and Fig. 2 for the amplitude
+of Eq. 12 and the square-root law of Eq. 15, Section VI with Figs. 3, 4
+and 6 for the decay of Eq. 17 and the reversal, Section VII for the path
+independence of Eq. 19, and Section VIII for the absence of price
+manipulation.
+
+The book is integrated as the source's own footnote 6 recommends -- Eq.
+7 stepped forward with a point source at the price, rather than the
+integral equation of Eq. 9 solved -- so the run gives a price for any
+schedule, not only a constant rate. Reproduced: the amplitude of Eq. 12,
+whose fixed point runs from the propagator value m_0 / (J sqrt(pi)) at a
+slow rate to sqrt(2 m_0 / J) at a fast one, which is the whole of the
+source's Fig. 2 left panel; the square-root growth of the price during
+execution, measured here to within a percent of the Eq. 12 amplitude at
+rates of a tenth and of one times the current and within two percent at
+ten times it; the decay of Eq. 17 after the meta-order ends, to within
+two percent at a slow rate; the asymmetry of the quotes of Eq. 11, which
+a fast meta-order leaves with far less volume behind the price than in
+front of it; and the non-negative cost of Section VIII on the reversed
+round trip. Three gaps. Section VI says a reversed meta-order brings the
+price back a quarter of the duration after the reversal in the
+propagator limit; its own Eq. 10 gives a third of the duration instead,
+which is what the run measures, 0.344 of it at a rate of a tenth, so the
+printed quarter looks like a slip. The fast-rate reversal time of the
+same section, T / (2 m_0 / J), is not reproduced: at rates of a hundred
+and above the price moves several cells a step and the explicit scheme
+can no longer follow it, so the measured amplitude is already six
+percent low there and the reversal time is meaningless; that claim is
+untested here rather than contradicted. The path independence of Eq. 19
+is approached but not reached: a front-loaded schedule of the same
+volume ends seven percent below the uniform one at a rate of ten and
+five percent below it at thirty, which is the size of the correction of
+order J / m that Eq. 18 carries. Not built: the appendices -- the
+alternative drift models of Appendix A and the Ito correction to the
+diffusion constant, the deposition profiles of Appendix B, the
+short-time analysis of Appendix C and the systematic corrections of
+Appendix D -- the informational component of Section IX, and the finite
+reaction rate, whose limit of infinity is assumed throughout.

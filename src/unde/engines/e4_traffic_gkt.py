@@ -223,7 +223,8 @@ class TrafficGktEngine(SteppedEngine):
             d["t"] += step
         state.time = d["t"]
         if not np.all(np.isfinite(d["density"])) or not np.all(np.isfinite(d["velocity"])):
-            return "the integration has gone unstable"
+            d["unstable"] = True
+            return "absorbed"
         return None
 
     def scalars(self, state: SteppedState) -> dict[str, Any]:
@@ -259,6 +260,7 @@ class TrafficGktEngine(SteppedEngine):
             "scaled_desired": float(c["scaled_desired"]),
             "globally_stable": bool(c["scaled_desired"] <= CRITICAL),
             "overcrowded": bool(d["crowded"]),
+            "unstable": bool(d.get("unstable", False)),
         }
 
     def node(self, state: SteppedState) -> dict[str, NDArray[Any]]:

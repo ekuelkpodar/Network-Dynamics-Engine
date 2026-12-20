@@ -239,7 +239,7 @@ class RecurrentMobilityEngine(SteppedEngine):
             d["t"] += dt
         state.time = d["t"]
         if int(d["home"][1].sum() + d["away"][1].sum()) == 0:
-            return "the contagion has died out"
+            return "absorbed"
         return None
 
     def _invaded(self, c: dict[str, Any], d: dict[str, Any]) -> int:

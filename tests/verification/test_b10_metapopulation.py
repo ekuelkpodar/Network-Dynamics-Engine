@@ -129,7 +129,7 @@ def test_nobody_leaves_home_when_the_commuting_is_switched_off() -> None:
     assert run.scalars["subpopulations_with_a_case"] == 1
     assert run.scalars["invasion_number"] == 0.0
     assert run.scalars["commuting_ratio"] == 0.0
-    assert run.stop_reason == "the contagion has died out"
+    assert run.stop_reason == "absorbed"
     # the one town it started in still has its own epidemic
     ever = np.asarray(run.node["ever_infected"])
     assert float(ever.max()) > 20.0
