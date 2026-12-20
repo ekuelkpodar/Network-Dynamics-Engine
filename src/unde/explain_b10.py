@@ -15,6 +15,7 @@ from .spec import (
     ModelSpec,
     PonziRule,
     ProgressiveCollapseRule,
+    SeismicityRule,
     ShellTurbulenceRule,
 )
 
@@ -217,6 +218,47 @@ def how(spec: ModelSpec, rule: Any) -> list[str] | None:
                          "both sums carry on from where they stood. That is how the source "
                          "follows a scheme whose new money dries up.")
         return lines
+    if isinstance(rule, SeismicityRule):
+        friction, stress = _sym(spec, rule.friction_param), _sym(spec, rule.normal_stress_param)
+        rate, reference = (_sym(spec, rule.stressing_rate_param),
+                           _sym(spec, rule.reference_rate_param))
+        background = _sym(spec, rule.background_param)
+        jump = _sym(spec, rule.shear_step_param)
+        lines = [
+            "A patch of crust holds a great many places where an earthquake could start, each "
+            "one creeping towards its own failure at its own pace.",
+            "Rather than follow them one by one, the model carries the whole population in a "
+            f"single number, and the rate of earthquakes is {background} divided by that number "
+            f"times {reference}.",
+            f"Left alone under steady stressing at {rate} the number settles, and the patch "
+            "produces earthquakes at a steady background rate.",
+            f"The one combination that matters is {friction} times {stress}: it is the stress "
+            "change that makes a real difference to how soon these places fail.",
+            f"A nearby earthquake raises the stress here by {jump} all at once. That divides the "
+            "state by the exponential of the step over that combination, so the rate is "
+            "multiplied by the same factor, which for a step of a few times the combination is "
+            "a factor of tens or hundreds.",
+            "The stressing then goes on and the state climbs back, so the rate decays. That "
+            "decay is Omori's law, and the time it takes is the combination divided by the "
+            "stressing rate, whatever the size of the step was.",
+            "A drop in the squeezing across the fault does the same work as a rise in the shear "
+            "stress, which is how the model handles water pumped into or out of the ground.",
+        ]
+        if rule.held_fixed:
+            lines.append("Here the stressing stops at the step, so nothing brings the state "
+                         "back and the rate falls as one over the time for ever: Omori's law "
+                         "in its bare form.")
+        elif rule.logarithmic:
+            lines.append("Here the stress after the step rises with the logarithm of the time "
+                         "rather than steadily, which is what the ground does as a deep "
+                         "afterslip relaxes.")
+        else:
+            lines.append("The run also counts the earthquakes from a ring around the rupture, "
+                         "where the stress change falls off with distance. Because the near "
+                         "parts of the ring quieten before the far parts, the count from the "
+                         "whole ring decays more slowly than any one place in it, and the "
+                         "visible edge of the aftershock zone creeps outwards.")
+        return lines
     return None
 
 
@@ -314,5 +356,22 @@ def watch(spec: ModelSpec, rule: Any) -> list[str] | None:
             "negative.",
             "critical_start: the money the fund would have had to open with for its holdings to "
             "grow on their own. Below it the scheme is borrowing from the future from day one.",
+        ]
+    if isinstance(rule, SeismicityRule):
+        return [
+            "rate over background: the whole story in one line. It jumps at the step and then "
+            "decays back to one.",
+            "initial_rate_over_background: the jump itself, which is the exponential of the "
+            "stress step divided by A times the normal stress, and nothing else.",
+            "aftershock_duration: how long the sequence lasts. It does not depend on how big "
+            "the step was, only on how fast the region is being stressed.",
+            "merge_time against aftershock_duration: between these two the decay is a clean one "
+            "over the time. Outside them it is flat at either end.",
+            "omori_a and omori_b: the two numbers a seismologist fits to an aftershock sequence, "
+            "here read straight off the stress step and the stressing rate.",
+            "rate from the ring: the count from a region rather than a point, which decays more "
+            "slowly, near the t^-0.8 the source reports.",
+            "rate_at_distance against distance: the shape of the aftershock cloud at the end of "
+            "the run, and zone_edge, where its visible edge has reached.",
         ]
     return None

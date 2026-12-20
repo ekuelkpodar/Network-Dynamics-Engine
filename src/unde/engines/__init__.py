@@ -616,6 +616,10 @@ from .e4_ponzi import PonziEngine  # noqa: E402
 
 RULE_ENGINES[("E4", "ponzi")] = PonziEngine()
 
+from .e4_seismicity import SeismicityEngine  # noqa: E402
+
+RULE_ENGINES[("E4", "seismicity")] = SeismicityEngine()
+
 def engine_for(code: str, rule: object) -> Engine:
     """The implementation of engine ``code`` that executes ``rule``."""
     return RULE_ENGINES.get((code, getattr(rule, "kind", "")), ENGINES[code])

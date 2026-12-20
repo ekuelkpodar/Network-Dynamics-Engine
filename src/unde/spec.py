@@ -5493,6 +5493,57 @@ class PonziRule(_Frozen):
     no_switch: bool = False
 
 
+class SeismicityRule(_Frozen):
+    """Dieterich's rate-and-state law for the rate of earthquake
+    production (Journal of Geophysical Research 99 (1994); engine E4,
+    no network).  One state variable carries the distribution of
+    nucleation sources over a volume stressed at ``stressing_rate``
+    against a reference ``reference_rate`` at which the volume
+    produces ``background_param`` earthquakes a year.  The friction
+    parameter ``friction_param`` and the effective normal stress
+    ``normal_stress_param`` set the combination A sigma on which
+    everything turns.  A mainshock applies a step of
+    ``shear_step_param`` in shear stress and ``normal_step_param`` in
+    normal stress at ``step_time_param``, the normal step acting
+    through ``alpha_param``.  The spatial pattern around a crack of
+    radius ``crack_radius_param`` with a stress drop of
+    ``mainshock_drop_param`` is reported over ``samples_param``
+    distances out to ``outer_distance_param`` crack radii, and the
+    rate from the ring between ``region_inner_param`` and
+    ``region_outer_param`` is followed through the run.  Integrated
+    with a step of ``step_param``, the recorded interval starting at
+    ``first_block_param`` and growing by ``growth_param`` a row.  With
+    ``held_fixed`` set the stressing stops at the step, which is the
+    pure Omori case; with ``logarithmic`` set the stress afterwards
+    rises as ``log_amplitude_param`` times the logarithm of
+    ``log_scale_param`` times the time."""
+
+    kind: Literal["seismicity"] = "seismicity"
+    friction_param: str
+    normal_stress_param: str
+    shear_stress_param: str
+    stressing_rate_param: str
+    reference_rate_param: str
+    background_param: str
+    shear_step_param: str
+    normal_step_param: str
+    alpha_param: str
+    step_time_param: str
+    mainshock_drop_param: str
+    crack_radius_param: str
+    outer_distance_param: str
+    samples_param: str
+    region_inner_param: str
+    region_outer_param: str
+    log_amplitude_param: str
+    log_scale_param: str
+    step_param: str
+    first_block_param: str
+    growth_param: str
+    held_fixed: bool = False
+    logarithmic: bool = False
+
+
 class HerdingClusterRule(_Frozen):
     """Agents that join information clusters by random links and trade as a
     whole cluster, after which the cluster breaks up (engine E1; no given
@@ -5645,7 +5696,8 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | DaisyworldRule
            | BitTorrentRule
            | ShellTurbulenceRule
-           | PonziRule)
+           | PonziRule
+           | SeismicityRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 

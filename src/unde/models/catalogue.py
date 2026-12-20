@@ -4910,3 +4910,7 @@ SPECS = (*SPECS, *SHELL_SPECS)
 from .catalogue_ponzi import PONZI_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *PONZI_SPECS)
+
+from .catalogue_seismicity import SEISMICITY_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *SEISMICITY_SPECS)
