@@ -700,6 +700,10 @@ from .e7_coulomb import CoulombStressEngine  # noqa: E402
 
 RULE_ENGINES[("E7", "coulomb-stress")] = CoulombStressEngine()
 
+from .e7_elastoplastic import ElastoplasticEngine  # noqa: E402
+
+RULE_ENGINES[("E7", "elastoplastic")] = ElastoplasticEngine()
+
 
 def engine_for(code: str, rule: object) -> Engine:
     """The implementation of engine ``code`` that executes ``rule``."""

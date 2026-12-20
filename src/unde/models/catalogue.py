@@ -4998,3 +4998,7 @@ SPECS = (*SPECS, *GHS_SPECS)
 from .catalogue_coulomb import COULOMB_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *COULOMB_SPECS)
+
+from .catalogue_elastoplastic import ELASTOPLASTIC_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *ELASTOPLASTIC_SPECS)

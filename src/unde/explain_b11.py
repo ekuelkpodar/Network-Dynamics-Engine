@@ -527,3 +527,44 @@ def _coulomb_watch(spec: ModelSpec, rule: Any) -> list[str]:
 
 HOW["coulomb-stress"] = _coulomb_how
 WATCH["coulomb-stress"] = _coulomb_watch
+
+
+# ------------------------------------------------------------------ PM-351 Elastoplastic model
+def _elastoplastic_how(spec: ModelSpec, rule: Any) -> list[str]:
+    size, mu = sym(spec, rule.size_param), sym(spec, rule.shear_modulus_param)
+    sy, w = sym(spec, rule.yield_stress_param), sym(spec, rule.disorder_param)
+    eps, rate = sym(spec, rule.plastic_strain_param), sym(spec, rule.shear_rate_param)
+    out = [
+        f"The material is a {size} by {size} grid of small elastic regions, wrapped round "
+        "at the edges, each holding a shear stress.",
+        f"The material is sheared at rate {rate}, so every region's stress rises steadily, "
+        f"at {mu} times the rate.",
+        f"Each region has its own yield point, scattered within a fraction {w} of {sy}. A "
+        f"region whose stress reaches it rearranges: it takes a plastic strain {eps} and "
+        "loses most of its stress, and gets a new yield point.",
+    ]
+    if rule.redistribution == "uniform":
+        out.append("For comparison, the stress it gives up is taken evenly from all the "
+                   "other regions, so no region is pushed closer to yielding.")
+    else:
+        out.append("The stress it gives up is pushed onto the others in a four-leafed "
+                   "pattern that fades as one over the distance squared: regions straight "
+                   "along the shear directions gain stress, regions on the diagonals lose "
+                   "it, and the average falls slightly.")
+    out.append("Regions pushed past their yield point rearrange in turn, in the same "
+               "instant, so one rearrangement can set off an avalanche.")
+    return out
+
+
+def _elastoplastic_watch(spec: ModelSpec, rule: Any) -> list[str]:
+    return [
+        "mean shear stress: it rises in step with the strain, then levels off at a flow "
+        "stress where rearrangements release stress as fast as shearing adds it.",
+        "plastic events and triggered events: rearrangements in each step, and how many of "
+        "them were set off by others rather than by the shearing.",
+        "plastic strain: once the material flows it grows at half the shear rate.",
+    ]
+
+
+HOW["elastoplastic"] = _elastoplastic_how
+WATCH["elastoplastic"] = _elastoplastic_watch

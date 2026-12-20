@@ -6121,6 +6121,33 @@ class CoulombStressRule(_Frozen):
     mainshock: bool = False
 
 
+class ElastoplasticRule(_Frozen):
+    """Elastoplastic flow with the plastic-event propagator of Picard, Ajdari,
+    Lequeux and Bocquet (Eur. Phys. J. E 15 (2004) 371; engine E7, the lattice is
+    built by the engine).  A periodic ``size_param`` x ``size_param`` lattice of
+    elastic sites with shear modulus ``shear_modulus_param`` is sheared at
+    ``shear_rate_param``, each step of ``dt_param`` adding mu gamma_dot dt to every
+    local shear stress.  A site whose stress reaches its yield threshold (drawn
+    uniformly within ``disorder_param`` of ``yield_stress_param``, relative, and
+    redrawn after each event) takes a plastic shear strain ``plastic_strain_param``,
+    which changes the stress everywhere by 2 mu eps0 G (Eq. 15) with the quadrupolar
+    propagator G (Eq. 16-17); sites pushed over yield in the next round of the same
+    step.  The run lasts ``duration_param``.  With ``redistribution`` set to
+    uniform, the same local drop and total release are spread evenly over all other
+    sites instead (a mean-field comparison)."""
+
+    kind: Literal["elastoplastic"] = "elastoplastic"
+    size_param: str
+    shear_modulus_param: str
+    yield_stress_param: str
+    disorder_param: str
+    plastic_strain_param: str
+    shear_rate_param: str
+    dt_param: str
+    duration_param: str
+    redistribution: Literal["quadrupolar", "uniform"] = "quadrupolar"
+
+
 AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProcessRule
            | BranchingRule | LoadRule | StructuralRule
            | TemporalOdeRule | GroupUpdateRule | AgentRule | AssignmentRule | NetworkSolveRule
@@ -6280,7 +6307,8 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | RandomAdsorptionRule
            | LiquidDemocracyRule
            | DistributedMstRule
-           | CoulombStressRule)
+           | CoulombStressRule
+           | ElastoplasticRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 
