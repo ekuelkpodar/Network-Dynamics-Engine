@@ -4918,3 +4918,7 @@ SPECS = (*SPECS, *SEISMICITY_SPECS)
 from .catalogue_nca import NCA_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *NCA_SPECS)
+
+from .catalogue_metapopulation import METAPOPULATION_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *METAPOPULATION_SPECS)

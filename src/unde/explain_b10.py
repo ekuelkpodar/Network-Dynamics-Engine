@@ -16,6 +16,7 @@ from .spec import (
     NeuralCellularAutomatonRule,
     PonziRule,
     ProgressiveCollapseRule,
+    RecurrentMobilityRule,
     SeismicityRule,
     ShellTurbulenceRule,
 )
@@ -297,6 +298,46 @@ def how(spec: ModelSpec, rule: Any) -> list[str] | None:
             lines.append("Here the pattern is cut in half once it has grown, to see whether the "
                          "cells can put it back.")
         return lines
+    if isinstance(rule, RecurrentMobilityRule):
+        people = _sym(spec, rule.people_param)
+        out, back = _sym(spec, rule.commuting_param), _sym(spec, rule.return_param)
+        basic, heal = _sym(spec, rule.reproduction_param), _sym(spec, rule.recovery_param)
+        share = _sym(spec, rule.invaded_param)
+        lines = [
+            "Each node of the network is a town, and the bigger towns are the better connected "
+            f"ones: a town with twice the neighbours has twice the residents, {people} on "
+            "average.",
+            f"People commute. Each one leaves home at the rate {out}, picking among the "
+            "neighbouring towns in proportion to how large they are, and comes home after "
+            f"{back}. Nobody wanders: everyone has an address they return to, which is what "
+            "separates this from ordinary diffusion.",
+            "Wherever a person is standing at a given moment, that is who they mix with. A "
+            "town's infection pressure is built from everyone present in it, residents and "
+            "visitors together.",
+            f"Within that mixture the epidemic is the ordinary one: a reproductive number "
+            f"{basic} and recovery at {heal}, so an outbreak takes hold in a town only if "
+            f"{basic} is above one.",
+            "That is the first threshold, and it is not the interesting one. The interesting "
+            "question is whether the contagion gets out of the town it started in, and it does "
+            "so only by riding along with a commuter: either a visitor brings it in, or a "
+            "resident catches it while away and brings it home.",
+            "A few imported cases may simply fail to start anything, and that is why there is a "
+            "second threshold. Count how many fresh towns each invaded town passes the "
+            "contagion to; if that number is below one the outbreak stays local however large "
+            "the epidemic is inside each town.",
+            "That number depends on the commuting rate and the time away only through their "
+            "product, and on the network only through the first four moments of its degrees, "
+            "so a network with a few very well connected towns spreads the contagion at much "
+            "lower commuting rates than an even one.",
+            f"A town is counted as invaded here once {share} of its residents have caught it.",
+        ]
+        if rule.no_commuting:
+            lines.append("Here nobody leaves home at all, so the contagion is stuck in the one "
+                         "town it started in.")
+        if rule.heavy_tailed:
+            lines.append("Here the network is drawn with a heavy-tailed degree distribution, "
+                         "the source's heterogeneous case, rather than a Poisson one.")
+        return lines
     return None
 
 
@@ -428,5 +469,23 @@ def watch(spec: ModelSpec, rule: Any) -> list[str] | None:
             "the damaged variant: whether the cells put the pattern back. Trained without "
             "damage, they largely do not.",
             "parameters: about eight thousand numbers, the whole genome of the organism.",
+        ]
+    if isinstance(rule, RecurrentMobilityRule):
+        return [
+            "invasion_number against one: the whole question, settled before the run starts. "
+            "Above one the contagion goes everywhere, below it nowhere.",
+            "subpopulations invaded over time against commuting_ratio: raise the commuting rate "
+            "past critical_ratio and this jumps from a handful of towns to most of them.",
+            "critical_ratio: the product of commuting rate and time away at which that happens. "
+            "Either one can be the lever, which is the point of the source's phase diagram.",
+            "share_of_people_infected against predicted_attack_rate: where the contagion does "
+            "spread, almost every town has its own outbreak and the two agree.",
+            "subpopulations_with_a_case against subpopulations_invaded: the gap is the towns "
+            "that received cases and shrugged them off, which is the stochastic effect the "
+            "threshold is made of.",
+            "the heavy-tailed variant's critical_ratio against the Poisson one's: lower, even "
+            "with a smaller mean degree, because the threshold lives on the high moments.",
+            "people away from home: flat once the commuting has settled, at the share Eq. 2 "
+            "predicts.",
         ]
     return None

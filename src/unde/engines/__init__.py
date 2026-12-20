@@ -624,6 +624,10 @@ from .e4_nca import NeuralCellularAutomatonEngine  # noqa: E402
 
 RULE_ENGINES[("E4", "neural-cellular-automaton")] = NeuralCellularAutomatonEngine()
 
+from .e4_metapopulation import RecurrentMobilityEngine  # noqa: E402
+
+RULE_ENGINES[("E4", "recurrent-mobility")] = RecurrentMobilityEngine()
+
 def engine_for(code: str, rule: object) -> Engine:
     """The implementation of engine ``code`` that executes ``rule``."""
     return RULE_ENGINES.get((code, getattr(rule, "kind", "")), ENGINES[code])

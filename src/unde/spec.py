@@ -5582,6 +5582,42 @@ class NeuralCellularAutomatonRule(_Frozen):
     damaged: bool = False
 
 
+class RecurrentMobilityRule(_Frozen):
+    """Balcan and Vespignani's metapopulation with recurrent commuting
+    (Nature Physics 7 (2011); engine E4, on a static network of
+    subpopulations or on one the engine draws itself).  Each node
+    holds ``people_param`` times its degree over the mean degree
+    individuals, who commute to a neighbour at the per capita rate
+    ``commuting_param`` shared out by Eq. 10 and come home at
+    ``return_param``.  An SIR epidemic of reproductive number
+    ``reproduction_param`` and recovery rate ``recovery_param`` runs
+    wherever people are standing, seeded with ``seeds_param``
+    infectious people in one subpopulation, and a subpopulation counts
+    as invaded once ``invaded_param`` of its residents have been
+    infected.  When no network is given the engine draws one with
+    ``nodes_param`` nodes, Poisson with mean ``degree_param`` or, with
+    ``heavy_tailed`` set, a power law of exponent
+    ``exponent_param``.  Integrated with a step of ``step_param`` and
+    recorded every ``block_param``.  With ``no_commuting`` set nobody
+    leaves home."""
+
+    kind: Literal["recurrent-mobility"] = "recurrent-mobility"
+    people_param: str
+    commuting_param: str
+    return_param: str
+    reproduction_param: str
+    recovery_param: str
+    seeds_param: str
+    invaded_param: str
+    nodes_param: str
+    degree_param: str
+    exponent_param: str
+    step_param: str
+    block_param: str
+    heavy_tailed: bool = False
+    no_commuting: bool = False
+
+
 class HerdingClusterRule(_Frozen):
     """Agents that join information clusters by random links and trade as a
     whole cluster, after which the cluster breaks up (engine E1; no given
@@ -5736,7 +5772,8 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | ShellTurbulenceRule
            | PonziRule
            | SeismicityRule
-           | NeuralCellularAutomatonRule)
+           | NeuralCellularAutomatonRule
+           | RecurrentMobilityRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 
