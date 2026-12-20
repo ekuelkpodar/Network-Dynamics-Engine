@@ -255,3 +255,37 @@ def _spp_watch(spec: ModelSpec, rule: Any) -> list[str]:
 
 HOW["shortest-path-percolation"] = _spp_how
 WATCH["shortest-path-percolation"] = _spp_watch
+
+
+# ------------------------------------------------------------------ PM-548 colour-avoiding percolation
+def _coloravoid_how(spec: ModelSpec, rule: Any) -> list[str]:
+    n, c = sym(spec, rule.nodes_param), sym(spec, rule.colors_param)
+    k0, k1 = sym(spec, rule.min_degree_param), sym(spec, rule.max_degree_param)
+    return [
+        f"A random network of {n} nodes is grown by adding links in random order, so that "
+        f"its mean degree rises from {k0} to {k1}.",
+        f"Every node is given one of {c} colours at random. A colour stands for an owner "
+        "that might be listening, or a class of nodes that can fail together.",
+        "Two nodes are colour-avoiding connected if, for each colour, some path joins them "
+        "that uses no node of that colour, apart from the two ends themselves.",
+        "To find the largest group of nodes that are all colour-avoiding connected, each "
+        "colour in turn is removed and the largest remaining cluster is found. A node "
+        "belongs to the group if, for every colour, it lies in that cluster or touches it.",
+        f"At each mean degree some random pairs are also checked against the definition "
+        f"directly. The group only appears above a mean degree of {c}/({c} - 1).",
+    ]
+
+
+def _coloravoid_watch(spec: ModelSpec, rule: Any) -> list[str]:
+    return [
+        "colour-avoiding component against the mean degree, beside the predicted one: it "
+        "stays at zero well past the point where an ordinary giant cluster forms, then grows "
+        "very slowly at first.",
+        "giant component: the ordinary largest cluster, always at least as large.",
+        "colour-avoiding pairs: the share of random pairs that are colour-avoiding "
+        "connected. It is close to the square of the component's size.",
+    ]
+
+
+HOW["color-avoiding"] = _coloravoid_how
+WATCH["color-avoiding"] = _coloravoid_watch

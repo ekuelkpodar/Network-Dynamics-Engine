@@ -4970,3 +4970,7 @@ SPECS = (*SPECS, *OBSERVABILITY_SPECS)
 from .catalogue_spp import SPP_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *SPP_SPECS)
+
+from .catalogue_coloravoid import COLOR_AVOIDING_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *COLOR_AVOIDING_SPECS)

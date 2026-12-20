@@ -672,6 +672,10 @@ from .e10_spp import ShortestPathPercolationEngine  # noqa: E402
 
 RULE_ENGINES[("E10", "shortest-path-percolation")] = ShortestPathPercolationEngine()
 
+from .e10_coloravoid import ColorAvoidingEngine  # noqa: E402
+
+RULE_ENGINES[("E10", "color-avoiding")] = ColorAvoidingEngine()
+
 def engine_for(code: str, rule: object) -> Engine:
     """The implementation of engine ``code`` that executes ``rule``."""
     return RULE_ENGINES.get((code, getattr(rule, "kind", "")), ENGINES[code])

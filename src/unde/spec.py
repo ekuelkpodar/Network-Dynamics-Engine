@@ -5954,6 +5954,27 @@ class ShortestPathPercolationRule(_Frozen):
     patience_param: str
 
 
+class ColorAvoidingRule(_Frozen):
+    """Colour-avoiding percolation of Krause, Danziger and Zlatic
+    (arXiv:1503.04058, the preprint of Phys. Rev. X 6 (2016) 041022;
+    engine E10, the graph is built by the engine).  Each of
+    ``nodes_param`` nodes gets one of ``colors_param`` colours uniformly at
+    random.  Random links are added in a fixed random order so that the mean
+    degree rises from ``min_degree_param`` to ``max_degree_param`` over
+    ``steps_param`` steps (an Erdos-Renyi graph at every step); at each step
+    the largest colour-avoiding connected component is found, and
+    ``pairs_param`` random pairs are tested for colour-avoiding
+    connectivity."""
+
+    kind: Literal["color-avoiding"] = "color-avoiding"
+    nodes_param: str
+    colors_param: str
+    min_degree_param: str
+    max_degree_param: str
+    steps_param: str
+    pairs_param: str
+
+
 AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProcessRule
            | BranchingRule | LoadRule | StructuralRule
            | TemporalOdeRule | GroupUpdateRule | AgentRule | AssignmentRule | NetworkSolveRule
@@ -6106,7 +6127,8 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | CliquePercolationRule
            | JigsawRule
            | ObservabilityRule
-           | ShortestPathPercolationRule)
+           | ShortestPathPercolationRule
+           | ColorAvoidingRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 
