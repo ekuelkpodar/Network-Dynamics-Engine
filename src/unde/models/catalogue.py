@@ -4954,3 +4954,7 @@ SPECS = (*SPECS, *LLOB_SPECS)
 from .catalogue_radiation import RADIATION_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *RADIATION_SPECS)
+
+from .catalogue_cliques import CLIQUE_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *CLIQUE_SPECS)

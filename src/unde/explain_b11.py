@@ -86,3 +86,48 @@ def _radiation_watch(spec: ModelSpec, rule: Any) -> list[str]:
 
 HOW["radiation"] = _radiation_how
 WATCH["radiation"] = _radiation_watch
+
+
+# ------------------------------------------------------------------ PM-547 clique percolation
+def _cliques_how(spec: ModelSpec, rule: Any) -> list[str]:
+    k = sym(spec, rule.k_param)
+    lines = [
+        f"A network of {sym(spec, rule.nodes_param)} nodes is built with "
+        f"{sym(spec, rule.communities_param)} overlapping groups planted in it: members of a "
+        f"group are linked with chance {sym(spec, rule.inside_param)} and strong weights, and "
+        f"{sym(spec, rule.background_param)} weak random links per node are added on top.",
+        f"A community is found by rolling a complete group of {k} nodes across the network: "
+        f"two such {k}-cliques are adjacent when they share {k} - 1 nodes, and a community is "
+        "the union of every clique that can be reached from another through adjacent ones.",
+        "That lets a node belong to several communities at once, and a community can never "
+        "hang together through a single node or link.",
+        "The communities are computed the source's way: list the maximal cliques, join two "
+        f"of at least {k} nodes when they share {k} - 1, and take the union of each group.",
+        "The strongest links are kept first and weaker ones are let in step by step. The "
+        "network kept is the one at which the largest community becomes, for good, twice the "
+        "second: just where a giant community starts to swallow the rest.",
+    ]
+    if rule.randomised:
+        lines.insert(1, "Here the links are first rewired at random, every node keeping its "
+                        "degree and every link its weight, which is the source's control.")
+    return lines
+
+
+def _cliques_watch(spec: ModelSpec, rule: Any) -> list[str]:
+    return [
+        "communities, largest and second largest community along the run: communities appear "
+        "as links are let in, then start to fuse.",
+        "f_star: the share of links kept at the source's criterion.",
+        "recovery: how closely the communities found match the ones planted (best Jaccard "
+        "index, averaged), against recovery_modularity for a partition that gives every node "
+        "one community.",
+        "overlap_recall: for nodes planted in several communities, how many of those "
+        "communities find them, which a partition cannot do.",
+        "mean_community_degree, community_clustering and shared_fraction: the source's Table 1 "
+        "for the network of communities.",
+        "membership in the node output: how many communities each node is in.",
+    ]
+
+
+HOW["clique-percolation"] = _cliques_how
+WATCH["clique-percolation"] = _cliques_watch

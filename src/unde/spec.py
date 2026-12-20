@@ -5868,6 +5868,32 @@ class RadiationRule(_Frozen):
     uniform_density: bool = False
 
 
+class CliquePercolationRule(_Frozen):
+    """k-clique communities of Palla, Derenyi, Farkas and Vicsek (Nature
+    435 (2005) 814-818; engine E10, the network is built by the engine).
+    A weighted network of ``nodes_param`` nodes is planted with
+    ``communities_param`` overlapping groups whose sizes follow a power law
+    of cumulative exponent ``size_exponent_param`` between ``k_param`` + 1 and
+    ``largest_param``; members of a group are linked with probability
+    ``inside_param`` and strong weights, and ``background_param`` random links
+    per node with weak weights are added.  Each step keeps a larger share of
+    the strongest links (``steps_param`` steps from none to all) and finds the
+    k-clique communities; the run stops, as the source does, once the largest
+    community is twice the second.  With ``randomised`` the links are first
+    rewired at random keeping every degree, the source's control."""
+
+    kind: Literal["clique-percolation"] = "clique-percolation"
+    nodes_param: str
+    communities_param: str
+    size_exponent_param: str
+    largest_param: str
+    inside_param: str
+    background_param: str
+    k_param: str
+    steps_param: str
+    randomised: bool = False
+
+
 AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProcessRule
            | BranchingRule | LoadRule | StructuralRule
            | TemporalOdeRule | GroupUpdateRule | AgentRule | AssignmentRule | NetworkSolveRule
@@ -6016,7 +6042,8 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | OtcRule
            | HedgingFeedbackRule
            | LatentBookRule
-           | RadiationRule)
+           | RadiationRule
+           | CliquePercolationRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 

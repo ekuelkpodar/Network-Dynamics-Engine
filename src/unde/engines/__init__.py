@@ -656,6 +656,10 @@ from .e10_radiation import RadiationEngine  # noqa: E402
 
 RULE_ENGINES[("E10", "radiation")] = RadiationEngine()
 
+from .e10_cliques import CliquePercolationEngine  # noqa: E402
+
+RULE_ENGINES[("E10", "clique-percolation")] = CliquePercolationEngine()
+
 def engine_for(code: str, rule: object) -> Engine:
     """The implementation of engine ``code`` that executes ``rule``."""
     return RULE_ENGINES.get((code, getattr(rule, "kind", "")), ENGINES[code])
