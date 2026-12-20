@@ -3085,6 +3085,7 @@ from .analytic_mobility import *  # noqa: E402, F403  (results for PM-250, PM-25
 from .analytic_momentum import *  # noqa: E402, F403  (results for PM-479)
 from .analytic_multilevel import *  # noqa: E402, F403  (results for PM-516)
 from .analytic_navigation import *  # noqa: E402, F403  (results for PM-158, PM-279 and PM-147)
+from .analytic_nca import *  # noqa: E402, F403  (results for PM-374)
 from .analytic_onoff import *  # noqa: E402, F403  (results for PM-457)
 from .analytic_operator import *  # noqa: E402, F403  (results for PM-489)
 from .analytic_organisations import *  # noqa: E402, F403  (results for PM-262)

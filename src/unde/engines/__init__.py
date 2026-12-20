@@ -620,6 +620,10 @@ from .e4_seismicity import SeismicityEngine  # noqa: E402
 
 RULE_ENGINES[("E4", "seismicity")] = SeismicityEngine()
 
+from .e4_nca import NeuralCellularAutomatonEngine  # noqa: E402
+
+RULE_ENGINES[("E4", "neural-cellular-automaton")] = NeuralCellularAutomatonEngine()
+
 def engine_for(code: str, rule: object) -> Engine:
     """The implementation of engine ``code`` that executes ``rule``."""
     return RULE_ENGINES.get((code, getattr(rule, "kind", "")), ENGINES[code])

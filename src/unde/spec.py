@@ -5544,6 +5544,44 @@ class SeismicityRule(_Frozen):
     logarithmic: bool = False
 
 
+class NeuralCellularAutomatonRule(_Frozen):
+    """A neural cellular automaton trained to grow a pattern from one
+    cell (Mordvintsev and others, Distill 2020; engine E4, no network).
+    Each cell of a ``size_param`` square grid carries
+    ``channels_param`` numbers; the update rule is a dense layer to
+    ``hidden_param`` with a ReLU and a second layer back, trained for
+    ``iterations_param`` steps of Adam at ``learning_rate_param`` on
+    batches of ``batch_param`` grids drawn from a pool of
+    ``pool_param``, each run for between ``min_steps_param`` and
+    ``max_steps_param`` steps before the loss against a disc of
+    ``radius_param`` is taken.  Updates are dropped with probability
+    ``dropout_param`` and a cell counts as mature above
+    ``threshold_param``.  The perception kernels are turned by
+    ``angle_param``.  With ``synchronous`` set every cell updates at
+    every step; with ``no_alive_masking`` set dead cells are left to
+    carry state; with ``damaged`` set the pattern is cut in half at
+    ``damage_step_param`` to see whether it comes back."""
+
+    kind: Literal["neural-cellular-automaton"] = "neural-cellular-automaton"
+    size_param: str
+    channels_param: str
+    hidden_param: str
+    radius_param: str
+    threshold_param: str
+    dropout_param: str
+    angle_param: str
+    iterations_param: str
+    learning_rate_param: str
+    batch_param: str
+    pool_param: str
+    min_steps_param: str
+    max_steps_param: str
+    damage_step_param: str
+    synchronous: bool = False
+    no_alive_masking: bool = False
+    damaged: bool = False
+
+
 class HerdingClusterRule(_Frozen):
     """Agents that join information clusters by random links and trade as a
     whole cluster, after which the cluster breaks up (engine E1; no given
@@ -5697,7 +5735,8 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | BitTorrentRule
            | ShellTurbulenceRule
            | PonziRule
-           | SeismicityRule)
+           | SeismicityRule
+           | NeuralCellularAutomatonRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 

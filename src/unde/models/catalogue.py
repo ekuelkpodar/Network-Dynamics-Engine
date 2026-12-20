@@ -4914,3 +4914,7 @@ SPECS = (*SPECS, *PONZI_SPECS)
 from .catalogue_seismicity import SEISMICITY_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *SEISMICITY_SPECS)
+
+from .catalogue_nca import NCA_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *NCA_SPECS)

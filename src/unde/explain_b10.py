@@ -13,6 +13,7 @@ from .spec import (
     BudwormRule,
     DaisyworldRule,
     ModelSpec,
+    NeuralCellularAutomatonRule,
     PonziRule,
     ProgressiveCollapseRule,
     SeismicityRule,
@@ -259,6 +260,43 @@ def how(spec: ModelSpec, rule: Any) -> list[str] | None:
                          "whole ring decays more slowly than any one place in it, and the "
                          "visible edge of the aftershock zone creeps outwards.")
         return lines
+    if isinstance(rule, NeuralCellularAutomatonRule):
+        channels, hidden = _sym(spec, rule.channels_param), _sym(spec, rule.hidden_param)
+        mature = _sym(spec, rule.threshold_param)
+        drop = _sym(spec, rule.dropout_param)
+        rounds = _sym(spec, rule.iterations_param)
+        lines = [
+            f"Every cell of a square grid holds {channels} numbers: three of colour, one that "
+            "says how solidly alive it is, and the rest hidden signals it can use as it likes.",
+            "A cell can see only its eight neighbours. What it sees is its own numbers together "
+            "with how fast each of them is changing across the grid and down it, measured with "
+            "the pair of Sobel filters any image processor would use.",
+            f"It feeds that through a small network, {hidden} units wide with a rectifier, and "
+            "the network's output is added to its own numbers. Every cell runs the same "
+            "network, so the whole organism is one rule.",
+            "The output layer starts at zero, so before any training the cells do nothing at "
+            f"all. The network is then trained for {rounds} rounds by running the automaton "
+            "from a seed, comparing the picture it grew with the target, and pushing the error "
+            "back through every step of the run.",
+            f"Cells do not share a clock: at each step a fraction {drop} of the updates is "
+            "simply dropped, so neighbours act at different moments.",
+            f"A cell with no neighbour whose alpha is above {mature} is wiped to zero, which "
+            "stops anything growing where there is no organism and makes the pattern spread "
+            "one ring of cells at a time.",
+            "Training starts not only from the seed but from grids the automaton has already "
+            "reached, so the target becomes a shape the cells return to rather than one they "
+            "pass through on their way to something else.",
+        ]
+        if rule.synchronous:
+            lines.append("Here every cell updates at every step, the usual cellular automaton, "
+                         "which is what the source's stochastic update is a departure from.")
+        if rule.no_alive_masking:
+            lines.append("Here dead cells are left to carry state, so signals can run through "
+                         "empty space instead of only through the organism.")
+        if rule.damaged:
+            lines.append("Here the pattern is cut in half once it has grown, to see whether the "
+                         "cells can put it back.")
+        return lines
     return None
 
 
@@ -373,5 +411,22 @@ def watch(spec: ModelSpec, rule: Any) -> list[str] | None:
             "slowly, near the t^-0.8 the source reports.",
             "rate_at_distance against distance: the shape of the aftershock cloud at the end of "
             "the run, and zone_edge, where its visible edge has reached.",
+        ]
+    if isinstance(rule, NeuralCellularAutomatonRule):
+        return [
+            "loss against the target: high at the seed, down to a few thousandths by the "
+            "training horizon, and then roughly level. That it stays level is the point.",
+            "living cells against target_cells: the organism should settle at about the size of "
+            "the pattern and stop, which is harder than it sounds for a rule with no idea how "
+            "big it is.",
+            "alpha over the grid at the end against target_alpha: the picture the cells grew "
+            "beside the one they were asked for.",
+            "the loss of a run with no training at all: flat, because the output layer starts "
+            "at zero and the cells idle.",
+            "the loss well past the training horizon: it creeps up. The source says the same of "
+            "many of its own models, and the sample pool slows the drift without ending it.",
+            "the damaged variant: whether the cells put the pattern back. Trained without "
+            "damage, they largely do not.",
+            "parameters: about eight thousand numbers, the whole genome of the organism.",
         ]
     return None
