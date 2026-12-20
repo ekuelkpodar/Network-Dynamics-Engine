@@ -6070,6 +6070,24 @@ class LiquidDemocracyRule(_Frozen):
     network: Literal["random", "star"] = "random"
 
 
+class DistributedMstRule(_Frozen):
+    """The distributed minimum spanning tree algorithm of Gallager, Humblet
+    and Spira (ACM TOPLAS 5 (1983) 66; engine E10, the network is built by
+    the engine).  A connected random graph of ``nodes_param`` nodes and mean
+    degree ``mean_degree_param`` with distinct uniform edge weights runs the
+    message-passing algorithm of the source's appendix asynchronously: each
+    message takes a random delay of at most ``max_delay_param`` time units,
+    and messages on a link arrive in order.  All nodes wake at time 0, or
+    only one does (``single_start``).  A step advances one time unit; the
+    run ends when the core nodes halt."""
+
+    kind: Literal["distributed-mst"] = "distributed-mst"
+    nodes_param: str
+    mean_degree_param: str
+    max_delay_param: str
+    single_start: bool = False
+
+
 AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProcessRule
            | BranchingRule | LoadRule | StructuralRule
            | TemporalOdeRule | GroupUpdateRule | AgentRule | AssignmentRule | NetworkSolveRule
@@ -6227,7 +6245,8 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | SelfHealingRule
            | EntanglementPercolationRule
            | RandomAdsorptionRule
-           | LiquidDemocracyRule)
+           | LiquidDemocracyRule
+           | DistributedMstRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 

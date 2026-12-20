@@ -692,6 +692,10 @@ from .e10_liquid import LiquidDemocracyEngine  # noqa: E402
 
 RULE_ENGINES[("E10", "liquid-democracy")] = LiquidDemocracyEngine()
 
+from .e10_ghs import DistributedMstEngine  # noqa: E402
+
+RULE_ENGINES[("E10", "distributed-mst")] = DistributedMstEngine()
+
 
 def engine_for(code: str, rule: object) -> Engine:
     """The implementation of engine ``code`` that executes ``rule``."""

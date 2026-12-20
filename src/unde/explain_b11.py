@@ -445,3 +445,41 @@ def _liquid_watch(spec: ModelSpec, rule: Any) -> list[str]:
 
 HOW["liquid-democracy"] = _liquid_how
 WATCH["liquid-democracy"] = _liquid_watch
+
+
+# ------------------------------------------------------------------ PM-561 distributed minimum spanning tree
+def _ghs_how(spec: ModelSpec, rule: Any) -> list[str]:
+    n, k = sym(spec, rule.nodes_param), sym(spec, rule.mean_degree_param)
+    tau = sym(spec, rule.max_delay_param)
+    start = ("One node wakes up; the others wake when its messages reach them."
+             if rule.single_start else "All nodes wake up at the start.")
+    return [
+        f"A connected network of {n} computers has about {k} links per computer, each with "
+        "its own cost. A computer knows only the costs of its own links.",
+        f"Computers talk only to neighbours, and every message takes a random time of up to "
+        f"{tau} to arrive, in order along each link.",
+        start,
+        "Each computer starts as a fragment of its own and asks to join across its cheapest "
+        "link. Fragments carry a level and a name.",
+        "A fragment finds its cheapest link to the outside: every member tests its cheapest "
+        "untried link by asking the computer at the far end whether it belongs to the same "
+        "fragment, and the answers are reported back to the fragment's core.",
+        "The fragment then joins across that link. Two fragments of the same level that "
+        "pick the same link merge into one of the next level; a lower-level fragment is "
+        "absorbed into a higher one. When no fragment has an outside link left, the core "
+        "stops, and the links joined along the way form the cheapest connecting tree.",
+    ]
+
+
+def _ghs_watch(spec: ModelSpec, rule: Any) -> list[str]:
+    return [
+        "fragments against time: it falls from one per computer to a single fragment.",
+        "highest level: it rises at most to log2 N.",
+        "messages: the running total, which stays under 5 N log2 N + 2 E.",
+        "is_minimum_spanning_tree: whether the links found are the cheapest tree, checked "
+        "against a central algorithm.",
+    ]
+
+
+HOW["distributed-mst"] = _ghs_how
+WATCH["distributed-mst"] = _ghs_watch

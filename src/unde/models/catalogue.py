@@ -4990,3 +4990,7 @@ SPECS = (*SPECS, *ADSORPTION_SPECS)
 from .catalogue_liquid import LIQUID_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *LIQUID_SPECS)
+
+from .catalogue_ghs import GHS_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *GHS_SPECS)
