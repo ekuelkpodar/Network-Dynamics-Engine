@@ -2726,6 +2726,7 @@ def spontaneous_recovery_mean_field(external: float, share: float, degrees: Any,
     for i in np.flatnonzero(values[:-1] * values[1:] < 0):
         roots.append(float(brentq(lambda a: float(excess(a)[0]), xs[i], xs[i + 1], xtol=1e-14)))
     return sorted(roots)
+from .analytic_adsorption import *  # noqa: E402, F403  (results for PM-375)
 from .analytic_chains import *  # noqa: E402, F403  (closed forms and static states for PM-171)
 from .analytic_coloravoid import *  # noqa: E402, F403  (results for PM-548)
 from .analytic_entanglement import *  # noqa: E402, F403  (results for PM-435)

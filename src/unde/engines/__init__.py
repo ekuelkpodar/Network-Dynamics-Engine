@@ -684,6 +684,10 @@ from .e10_entanglement import EntanglementPercolationEngine  # noqa: E402
 
 RULE_ENGINES[("E10", "entanglement-percolation")] = EntanglementPercolationEngine()
 
+from .e10_adsorption import RandomAdsorptionEngine  # noqa: E402
+
+RULE_ENGINES[("E10", "random-sequential-adsorption")] = RandomAdsorptionEngine()
+
 
 def engine_for(code: str, rule: object) -> Engine:
     """The implementation of engine ``code`` that executes ``rule``."""

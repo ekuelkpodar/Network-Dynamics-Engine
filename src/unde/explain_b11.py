@@ -367,3 +367,41 @@ def _entanglement_watch(spec: ModelSpec, rule: Any) -> list[str]:
 
 HOW["entanglement-percolation"] = _entanglement_how
 WATCH["entanglement-percolation"] = _entanglement_watch
+
+
+# ------------------------------------------------------------------ PM-375 random sequential adsorption
+def _adsorption_how(spec: ModelSpec, rule: Any) -> list[str]:
+    n, r = sym(spec, rule.sites_param), sym(spec, rule.exclusion_param)
+    where = (f"a ring of {n} sites" if rule.lattice == "chain"
+             else f"a square lattice of about {n} sites, wrapped around at the edges")
+    if rule.particle == "dimer":
+        what = ("Each particle covers two neighbouring sites, and lands only if both are "
+                "empty.")
+    else:
+        what = (f"Each particle covers one site, and lands only if that site is empty and no "
+                f"particle sits within {r} lattice spacings of it.")
+    return [
+        f"The surface is {where}, all empty at first.",
+        "Particles arrive at random places at a steady rate, one attempt per site (or per "
+        "pair of neighbouring sites) per unit of time on average.",
+        what,
+        "A particle that lands stays for good; one that does not fit is lost.",
+        "Eventually no gap is left that a particle could fit into, and the surface is "
+        "jammed although part of it is still bare.",
+    ]
+
+
+def _adsorption_watch(spec: ModelSpec, rule: Any) -> list[str]:
+    return [
+        "coverage against time: it rises quickly, then creeps towards the jammed value, "
+        "approaching it exponentially on a lattice.",
+        "predicted coverage (on a ring): the exact solution, which the simulation follows.",
+        "sticking probability: the chance that a new attempt would still succeed. It falls "
+        "to zero at jamming.",
+        "jammed_coverage: 0.4323 for nearest-neighbour exclusion on a ring, 0.3641 on a "
+        "square lattice, 0.8647 and 0.9068 for pairs.",
+    ]
+
+
+HOW["random-sequential-adsorption"] = _adsorption_how
+WATCH["random-sequential-adsorption"] = _adsorption_watch

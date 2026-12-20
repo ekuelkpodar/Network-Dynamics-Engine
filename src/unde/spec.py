@@ -6024,6 +6024,26 @@ class EntanglementPercolationRule(_Frozen):
     trials_param: str
 
 
+class RandomAdsorptionRule(_Frozen):
+    """Random sequential adsorption reviewed by Evans (Rev. Mod. Phys. 65
+    (1993) 1281; engine E10, the lattice is built by the engine).  A ring of
+    ``sites_param`` sites, or a periodic square lattice of about as many,
+    receives adsorption attempts at rate 1 per site (per nearest-neighbour
+    pair for dimers).  A monomer lands on an empty site only if no occupied
+    site lies within ``exclusion_param`` lattice spacings; a dimer needs both
+    of its sites empty.  Coverage is recorded at ``steps_param`` evenly
+    spaced times up to ``max_time_param``, and the jammed coverage when no
+    attempt can succeed any more."""
+
+    kind: Literal["random-sequential-adsorption"] = "random-sequential-adsorption"
+    sites_param: str
+    exclusion_param: str
+    max_time_param: str
+    steps_param: str
+    lattice: Literal["chain", "square"] = "chain"
+    particle: Literal["monomer", "dimer"] = "monomer"
+
+
 AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProcessRule
            | BranchingRule | LoadRule | StructuralRule
            | TemporalOdeRule | GroupUpdateRule | AgentRule | AssignmentRule | NetworkSolveRule
@@ -6179,7 +6199,8 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | ShortestPathPercolationRule
            | ColorAvoidingRule
            | SelfHealingRule
-           | EntanglementPercolationRule)
+           | EntanglementPercolationRule
+           | RandomAdsorptionRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 

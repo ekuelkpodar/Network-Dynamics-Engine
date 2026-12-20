@@ -4982,3 +4982,7 @@ SPECS = (*SPECS, *SELF_HEALING_SPECS)
 from .catalogue_entanglement import ENTANGLEMENT_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *ENTANGLEMENT_SPECS)
+
+from .catalogue_adsorption import ADSORPTION_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *ADSORPTION_SPECS)
