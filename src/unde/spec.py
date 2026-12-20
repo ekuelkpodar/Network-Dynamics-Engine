@@ -5894,6 +5894,26 @@ class CliquePercolationRule(_Frozen):
     randomised: bool = False
 
 
+class JigsawRule(_Frozen):
+    """Jigsaw percolation of Brummitt, Chatterjee, Dey and Sivakoff (Ann.
+    Appl. Probab. 25 (2015) 2013-2038; engine E10, both graphs built by
+    the engine).  ``people_param`` people each hold one piece of a puzzle.
+    The people graph is Erdos-Renyi with link probability ``link_param``
+    (or, with ``power_law_people``, a configuration model with degrees
+    k >= ``min_degree_param`` and P(k) ~ k^-``exponent_param``).  The
+    puzzle graph is the ring (``puzzle`` "ring"), a square grid ("grid")
+    or a star ("star").  Each step merges every pair of clusters that are
+    both people-adjacent and puzzle-adjacent."""
+
+    kind: Literal["jigsaw"] = "jigsaw"
+    people_param: str
+    link_param: str
+    exponent_param: str
+    min_degree_param: str
+    puzzle: Literal["ring", "grid", "star"] = "ring"
+    power_law_people: bool = False
+
+
 AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProcessRule
            | BranchingRule | LoadRule | StructuralRule
            | TemporalOdeRule | GroupUpdateRule | AgentRule | AssignmentRule | NetworkSolveRule
@@ -6043,7 +6063,8 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | HedgingFeedbackRule
            | LatentBookRule
            | RadiationRule
-           | CliquePercolationRule)
+           | CliquePercolationRule
+           | JigsawRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 

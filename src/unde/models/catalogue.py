@@ -4958,3 +4958,7 @@ SPECS = (*SPECS, *RADIATION_SPECS)
 from .catalogue_cliques import CLIQUE_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *CLIQUE_SPECS)
+
+from .catalogue_jigsaw import JIGSAW_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *JIGSAW_SPECS)

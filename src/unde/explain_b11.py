@@ -131,3 +131,47 @@ def _cliques_watch(spec: ModelSpec, rule: Any) -> list[str]:
 
 HOW["clique-percolation"] = _cliques_how
 WATCH["clique-percolation"] = _cliques_watch
+
+
+# ------------------------------------------------------------------ PM-509 jigsaw percolation
+def _jigsaw_how(spec: ModelSpec, rule: Any) -> list[str]:
+    n = sym(spec, rule.people_param)
+    if rule.power_law_people:
+        people = (f"Who knows whom is a random graph in which the number of acquaintances "
+                  f"is at least {sym(spec, rule.min_degree_param)} and falls off as a power "
+                  f"{sym(spec, rule.exponent_param)} of itself: a few people know very many.")
+    else:
+        people = (f"Who knows whom is a random graph: any two of the {n} people know each other "
+                  f"with chance {sym(spec, rule.link_param)}.")
+    shape = {"ring": "a ring, each piece fitting the one before and the one after it",
+             "grid": "a square grid, each piece fitting up to four neighbours",
+             "star": "a star, every piece fitting one central piece and nothing else"}
+    return [
+        f"Each of {n} people holds one piece of a puzzle shaped like {shape[rule.puzzle]}.",
+        people,
+        "In every step, any two groups that contain a pair of people who know each other and "
+        "also a pair of pieces that fit are merged, several at once where such pairs chain "
+        "together. To begin with every person is a group of one.",
+        "The people who know each other need not be the ones holding the fitting pieces: once "
+        "a group has merged its pieces, any member can use any of them.",
+        "The run stops when no two groups can merge. The puzzle is solved if one group is left.",
+    ]
+
+
+def _jigsaw_watch(spec: ModelSpec, rule: Any) -> list[str]:
+    lines = [
+        "clusters and largest cluster along the run: below the critical value only small "
+        "groups form and the run stops quickly; near it the largest group grows slowly for a "
+        "long time.",
+        "solved: whether everything ended in one group.",
+        "steps: how long the merging went on, which is longest near the critical value "
+        "(the source's Fig. 5b).",
+        "people_connected: a puzzle cannot be solved by people who are not all connected.",
+    ]
+    if rule.puzzle == "star":
+        lines.append("With a star puzzle, solved and people_connected always agree.")
+    return lines
+
+
+HOW["jigsaw"] = _jigsaw_how
+WATCH["jigsaw"] = _jigsaw_watch

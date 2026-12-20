@@ -660,6 +660,10 @@ from .e10_cliques import CliquePercolationEngine  # noqa: E402
 
 RULE_ENGINES[("E10", "clique-percolation")] = CliquePercolationEngine()
 
+from .e10_jigsaw import JigsawEngine  # noqa: E402
+
+RULE_ENGINES[("E10", "jigsaw")] = JigsawEngine()
+
 def engine_for(code: str, rule: object) -> Engine:
     """The implementation of engine ``code`` that executes ``rule``."""
     return RULE_ENGINES.get((code, getattr(rule, "kind", "")), ENGINES[code])
