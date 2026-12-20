@@ -5395,6 +5395,74 @@ class DaisyworldRule(_Frozen):
     quartic: bool = False
 
 
+class BitTorrentRule(_Frozen):
+    """Qiu and Srikant's BitTorrent fluid model (SIGCOMM CCR 34
+    (2004); engine E4, no network).  Downloaders arrive at
+    ``arrival_param``, give up at ``abort_param``, download at
+    ``download_param`` and upload at ``upload_param``, sharing with one
+    another at the efficiency ``efficiency_param``; a downloader that
+    finishes becomes a seed, and seeds leave at
+    ``seed_departure_param``.  The run starts from
+    ``start_downloaders_param`` downloaders and ``start_seeds_param``
+    seeds, is integrated with a step of ``step_param`` and recorded
+    every ``block_param``.  With ``piece_sharing`` set the efficiency
+    is computed instead from ``pieces_param`` pieces and at most
+    ``max_peers_param`` connections (Eq. 7); with ``fluctuations`` set
+    the Ornstein-Uhlenbeck wander of Eqs. 12-13 is added to the two
+    counts."""
+
+    kind: Literal["bittorrent"] = "bittorrent"
+    arrival_param: str
+    upload_param: str
+    download_param: str
+    abort_param: str
+    seed_departure_param: str
+    efficiency_param: str
+    pieces_param: str
+    max_peers_param: str
+    start_downloaders_param: str
+    start_seeds_param: str
+    step_param: str
+    block_param: str
+    fluctuations: bool = False
+    piece_sharing: bool = False
+
+
+class ShellTurbulenceRule(_Frozen):
+    """Ohkitani and Yamada's shell model of three-dimensional
+    turbulence (Progress of Theoretical Physics 81 (1989); engine E4,
+    no network).  ``shells_param`` shells at wavenumbers
+    ``base_wavenumber_param`` times ``ratio_param`` to the power of the
+    shell number each carry one complex amplitude, coupled to their two
+    neighbours on each side with the coefficients of Eq. 2.2 built from
+    ``coupling_param``.  Energy is put in at ``forced_shell_param`` by
+    a steady force of components ``force_real_param`` and
+    ``force_imaginary_param`` and taken out by ``viscosity_param``.
+    The chain is marched with a step of ``step_param`` and recorded
+    every ``block_param``; statistics are accumulated after
+    ``burn_in_param`` every ``sample_param`` steps, over the shells
+    from ``inertial_low_param`` to ``inertial_high_param``.  With
+    ``conservative`` set the viscosity and the forcing are dropped and
+    the nonlinear term runs alone."""
+
+    kind: Literal["shell-turbulence"] = "shell-turbulence"
+    shells_param: str
+    ratio_param: str
+    base_wavenumber_param: str
+    viscosity_param: str
+    coupling_param: str
+    force_real_param: str
+    force_imaginary_param: str
+    forced_shell_param: str
+    inertial_low_param: str
+    inertial_high_param: str
+    step_param: str
+    block_param: str
+    burn_in_param: str
+    sample_param: str
+    conservative: bool = False
+
+
 class HerdingClusterRule(_Frozen):
     """Agents that join information clusters by random links and trade as a
     whole cluster, after which the cluster breaks up (engine E1; no given
@@ -5544,7 +5612,9 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | PlanarPolarityRule
            | BudwormRule
            | ProgressiveCollapseRule
-           | DaisyworldRule)
+           | DaisyworldRule
+           | BitTorrentRule
+           | ShellTurbulenceRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 

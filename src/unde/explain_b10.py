@@ -9,10 +9,12 @@ from __future__ import annotations
 from typing import Any
 
 from .spec import (
+    BitTorrentRule,
     BudwormRule,
     DaisyworldRule,
     ModelSpec,
     ProgressiveCollapseRule,
+    ShellTurbulenceRule,
 )
 
 
@@ -121,6 +123,65 @@ def how(spec: ModelSpec, rule: Any) -> list[str] | None:
             lines.append("Here each patch temperature is taken from the fourth-power balance "
                          "rather than from the straight-line approximation to it.")
         return lines
+    if isinstance(rule, BitTorrentRule):
+        arrive, give_up = _sym(spec, rule.arrival_param), _sym(spec, rule.abort_param)
+        down, up = _sym(spec, rule.download_param), _sym(spec, rule.upload_param)
+        share, leave = _sym(spec, rule.efficiency_param), _sym(spec, rule.seed_departure_param)
+        lines = [
+            "A file is being shared by a swarm of two kinds of peer: downloaders, who still want "
+            "the file, and seeds, who have it and are handing it out.",
+            f"Downloaders arrive at {arrive} a unit of time, whatever the swarm is doing, and "
+            f"each one gives up at {give_up}, so an unpopular file loses people.",
+            f"Each downloader can take in at most {down}, and each peer of either kind can hand "
+            f"out at most {up}.",
+            f"The swarm's output is the uploading of the seeds plus {share} of the uploading of "
+            "the downloaders, because a downloader has only part of the file and may hold "
+            "nothing its neighbour wants.",
+            "The completion rate is whichever of those two limits binds: what the downloaders "
+            "can swallow, or what the swarm can serve.",
+            f"A downloader that finishes becomes a seed, and seeds leave at {leave}, so the "
+            "swarm's service capacity leaks away unless completions keep refilling it.",
+            "The point of the model is that both sides of the rate grow with the number of "
+            "downloaders, so the time to get the file hardly changes as the swarm grows.",
+        ]
+        if rule.piece_sharing:
+            pieces, peers = _sym(spec, rule.pieces_param), _sym(spec, rule.max_peers_param)
+            lines.append(f"Here the sharing efficiency is not given but worked out from {pieces} "
+                         f"pieces and at most {peers} connections, as the chance that a peer "
+                         "holds nothing any of its neighbours lacks.")
+        if rule.fluctuations:
+            lines.append("Here the two counts also wander: the model is read as its average plus "
+                         "a drift back towards it driven by the randomness of arrivals and "
+                         "departures, which gives the size of the swings around the average.")
+        return lines
+    if isinstance(rule, ShellTurbulenceRule):
+        shells, ratio = _sym(spec, rule.shells_param), _sym(spec, rule.ratio_param)
+        base, beta = _sym(spec, rule.base_wavenumber_param), _sym(spec, rule.coupling_param)
+        nu, forced = _sym(spec, rule.viscosity_param), _sym(spec, rule.forced_shell_param)
+        lines = [
+            f"A turbulent flow is cut down to {shells} scales, each one {ratio} times finer than "
+            f"the last, starting at {base}. One complex number stands for the whole of the "
+            "motion at each scale.",
+            "Each scale pushes on its two nearest neighbours above and its two below, and only "
+            "on those, which is what makes the model cheap enough to run for a long time.",
+            f"The three coupling strengths are fixed by {beta} alone, chosen so that the pushing "
+            "moves energy between the scales without making or destroying any of it.",
+            f"Energy is fed in steadily at scale {forced} and nowhere else.",
+            f"Each scale is also damped at {nu} times the square of its wavenumber, which is "
+            "nothing at all on the coarse scales and overwhelming on the fine ones, so the "
+            "energy is burnt off at the bottom of the chain.",
+            "Between the feeding and the burning there is nothing but passing on, and the "
+            "spectrum there settles on Kolmogorov's -5/3 power law.",
+        ]
+        if rule.conservative:
+            lines.append("Here the forcing and the damping are both switched off, so the chain "
+                         "only shuffles its energy between the scales and the total stands "
+                         "still: a check on the coupling and on the integrator.")
+        else:
+            lines.append("The passing on is not steady. Energy goes down the chain in bursts, "
+                         "with long quiet stretches between them, which is the intermittency "
+                         "the source set out to measure.")
+        return lines
     return None
 
 
@@ -166,5 +227,39 @@ def watch(spec: ModelSpec, rule: Any) -> list[str] | None:
             "planet cools as its sun brightens.",
             "temperature_span_with_life against temperature_span_without_life: the regulation, "
             "in one number.",
+        ]
+    if isinstance(rule, BitTorrentRule):
+        return [
+            "downloaders and seeds: both climb to a level and stay there. Raising the arrival "
+            "rate raises both roughly in step.",
+            "measured_download_time against download_time: the swarm's own number against the "
+            "closed form. It is the headline of the model, and it barely moves with the arrival "
+            "rate.",
+            "upload_limited: which of the two limits binds. When it is false, the file is going "
+            "out as fast as the downloaders can take it.",
+            "sharing_efficiency: with the piece-sharing variant this is worked out rather than "
+            "given, and it is close to one for anything but a tiny swarm.",
+            "swarm_dies: whether the seeds leak away faster than the downloaders can replace "
+            "them, in which case there is no steady swarm at all.",
+            "slowest_decay: how fast the swarm recovers from a disturbance. The closer to zero, "
+            "the longer a shock lingers.",
+        ]
+    if isinstance(rule, ShellTurbulenceRule):
+        return [
+            "spectrum_slope: the slope of the energy spectrum over the middle scales. It should "
+            "sit near -5/3, and it does, a little steeper.",
+            "mean_flux against mean_dissipation: the energy crossing the middle of the chain "
+            "against the energy burnt at the bottom. They are the same number, which is what a "
+            "cascade means.",
+            "flux_spread_over_inertial_range: how flat the flux is across those scales. Small is "
+            "the point: the energy is only passing through, not piling up.",
+            "flux through the inertial range over time: not steady at all, but bursts with quiet "
+            "stretches between them.",
+            "transfer_kurtosis: how burst-like that is, against the 3 of a bell curve. It is "
+            "tens.",
+            "dissipation_wavenumber: where the burning takes over, which should fall near the "
+            "top of the chain. If it falls inside it, the chain is too short for this viscosity.",
+            "energy with the conservative variant: dead flat, which is the check that the "
+            "coupling and the step are right.",
         ]
     return None

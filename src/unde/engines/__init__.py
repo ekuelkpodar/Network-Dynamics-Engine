@@ -604,6 +604,14 @@ from .e4_daisyworld import DaisyworldEngine  # noqa: E402
 
 RULE_ENGINES[("E4", "daisyworld")] = DaisyworldEngine()
 
+from .e4_bittorrent import BitTorrentEngine  # noqa: E402
+
+RULE_ENGINES[("E4", "bittorrent")] = BitTorrentEngine()
+
+from .e4_shells import ShellTurbulenceEngine  # noqa: E402
+
+RULE_ENGINES[("E4", "shell-turbulence")] = ShellTurbulenceEngine()
+
 def engine_for(code: str, rule: object) -> Engine:
     """The implementation of engine ``code`` that executes ``rule``."""
     return RULE_ENGINES.get((code, getattr(rule, "kind", "")), ENGINES[code])

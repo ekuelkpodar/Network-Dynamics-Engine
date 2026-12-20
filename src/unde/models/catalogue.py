@@ -4898,3 +4898,11 @@ SPECS = (*SPECS, *COLLAPSE_SPECS)
 from .catalogue_daisyworld import DAISY_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *DAISY_SPECS)
+
+from .catalogue_bittorrent import BITTORRENT_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *BITTORRENT_SPECS)
+
+from .catalogue_shells import SHELL_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *SHELL_SPECS)
