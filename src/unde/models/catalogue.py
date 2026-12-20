@@ -4974,3 +4974,7 @@ SPECS = (*SPECS, *SPP_SPECS)
 from .catalogue_coloravoid import COLOR_AVOIDING_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *COLOR_AVOIDING_SPECS)
+
+from .catalogue_selfhealing import SELF_HEALING_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *SELF_HEALING_SPECS)

@@ -683,3 +683,6 @@ def engine_for(code: str, rule: object) -> Engine:
 
 __all__ = ["ENGINES", "RULE_ENGINES", "STOP_REASONS", "BatchOutput", "Compiled", "Engine",
            "engine_for"]
+from .e10_selfhealing import SelfHealingEngine  # noqa: E402
+
+RULE_ENGINES[("E10", "self-healing")] = SelfHealingEngine()

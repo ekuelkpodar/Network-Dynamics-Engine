@@ -5975,6 +5975,33 @@ class ColorAvoidingRule(_Frozen):
     pairs_param: str
 
 
+class SelfHealingRule(_Frozen):
+    """Self-healing distribution networks of Quattrociocchi, Caldarelli and
+    Scala (PLoS ONE 9 (2014) e87986; engine E10, the network is built by the
+    engine).  A square grid of ``side_param`` x ``side_param`` nodes (or a
+    small world rewired from it with probability ``rewiring_param``, or a
+    Barabasi-Albert graph of as many nodes with ``attach_param`` links per
+    new node) carries a uniformly random spanning tree (Wilson's algorithm)
+    of active links from a source.  A fraction ``redundancy_param`` of the
+    other links are dormant backups.  At each step the number k of failed
+    tree links grows on a log scale from ``min_failures_param`` to
+    ``max_failures_param`` over ``steps_param`` steps; for each of
+    ``trials_param`` random sets of k failures the distributed healing
+    protocol wakes dormant links until no unserved node touches a served one
+    through a dormant link, and the fraction of served nodes is recorded."""
+
+    kind: Literal["self-healing"] = "self-healing"
+    side_param: str
+    redundancy_param: str
+    rewiring_param: str
+    attach_param: str
+    min_failures_param: str
+    max_failures_param: str
+    steps_param: str
+    trials_param: str
+    topology: Literal["grid", "small_world", "scale_free"] = "grid"
+
+
 AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProcessRule
            | BranchingRule | LoadRule | StructuralRule
            | TemporalOdeRule | GroupUpdateRule | AgentRule | AssignmentRule | NetworkSolveRule
@@ -6128,7 +6155,8 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | JigsawRule
            | ObservabilityRule
            | ShortestPathPercolationRule
-           | ColorAvoidingRule)
+           | ColorAvoidingRule
+           | SelfHealingRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 

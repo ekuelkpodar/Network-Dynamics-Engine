@@ -289,3 +289,43 @@ def _coloravoid_watch(spec: ModelSpec, rule: Any) -> list[str]:
 
 HOW["color-avoiding"] = _coloravoid_how
 WATCH["color-avoiding"] = _coloravoid_watch
+
+
+# ------------------------------------------------------------------ PM-394 self-healing network
+def _selfhealing_how(spec: ModelSpec, rule: Any) -> list[str]:
+    side, r = sym(spec, rule.side_param), sym(spec, rule.redundancy_param)
+    p_, m = sym(spec, rule.rewiring_param), sym(spec, rule.attach_param)
+    shape = {"grid": f"a square street grid of {side} by {side} nodes, fed from a corner",
+             "small_world": f"a {side} by {side} grid in which each line has been moved to a "
+                            f"random far-away node with chance {p_}, fed from a corner",
+             "scale_free": f"a growing network of {side}^2 nodes where each newcomer links to "
+                           f"{m} well-connected nodes, fed from the best-connected one"}
+    return [
+        f"The network is {shape[rule.topology]}.",
+        "A random tree that reaches every node is picked out of it: these are the working "
+        "lines, and every node is served along the single path to the source.",
+        f"Of the lines left over, a random share {r} are spares, switched off but ready.",
+        "A given number of tree lines fail at random. Every node whose path to the source "
+        "crosses a failed line loses service.",
+        "Healing then runs in rounds. In each round, every node without service that has a "
+        "spare line, or an intact line of its old subtree, to a served neighbour picks one "
+        "such neighbour at random and is reconnected through it. The rounds stop when no "
+        "such line is left.",
+        "This is repeated for many random sets of failures at each number of failures.",
+    ]
+
+
+def _selfhealing_watch(spec: ModelSpec, rule: Any) -> list[str]:
+    return [
+        "served after healing against the number of failures: the share of nodes that get "
+        "service back.",
+        "served before healing, beside its prediction from the depths of the tree: how much "
+        "would be lost without any spares.",
+        "healing rounds: how many rounds of asking neighbours it took. Long, thin trees on a "
+        "grid need many more than networks with shortcuts.",
+        "links woken: how many lines were switched on to reconnect the cut-off nodes.",
+    ]
+
+
+HOW["self-healing"] = _selfhealing_how
+WATCH["self-healing"] = _selfhealing_watch
