@@ -632,6 +632,10 @@ from .e4_core_periphery import CorePeripheryEngine  # noqa: E402
 
 RULE_ENGINES[("E4", "core-periphery")] = CorePeripheryEngine()
 
+from .e4_credit_cycles import CreditCyclesEngine  # noqa: E402
+
+RULE_ENGINES[("E4", "credit-cycles")] = CreditCyclesEngine()
+
 def engine_for(code: str, rule: object) -> Engine:
     """The implementation of engine ``code`` that executes ``rule``."""
     return RULE_ENGINES.get((code, getattr(rule, "kind", "")), ENGINES[code])

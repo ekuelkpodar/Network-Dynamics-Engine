@@ -12,6 +12,7 @@ from .spec import (
     BitTorrentRule,
     BudwormRule,
     CorePeripheryRule,
+    CreditCyclesRule,
     DaisyworldRule,
     ModelSpec,
     NeuralCellularAutomatonRule,
@@ -377,6 +378,65 @@ def how(spec: ModelSpec, rule: Any) -> list[str] | None:
                          "could a single firm make money by defecting to the other? If not, a "
                          "core can hold.")
         return lines
+    if isinstance(rule, CreditCyclesRule):
+        rate = _sym(spec, rule.interest_param)
+        keep = _sym(spec, rule.durability_param)
+        turn = _sym(spec, rule.investing_param)
+        crop = _sym(spec, rule.productivity_param)
+        cost = _sym(spec, rule.trees_param)
+        slope = _sym(spec, rule.elasticity_param)
+        hit = _sym(spec, rule.shock_param)
+        lines = [
+            "Land is fixed in supply and two kinds of firm use it. Farmers get more out of a "
+            f"unit of land, {crop} of tradable crop a period, but their skill is their own: "
+            "they cannot be made to keep working, so no lender will advance them more than "
+            "what their land would fetch if they walked away.",
+            "Gatherers get less out of the land and face diminishing returns, but nothing "
+            "about them is special, so they borrow and lend freely at the going rate.",
+            f"That makes the gatherers the ones who price land. They hold it up to the point "
+            f"where its marginal product covers its user cost: today's price less tomorrow's "
+            f"price discounted at {rate}. The same user cost is what a farmer has to find out "
+            "of his own pocket for every unit he buys, because the rest is borrowed against "
+            "the land itself.",
+            "So the farmers' land is limited by their net worth, and their net worth is mostly "
+            "the value of the land they already hold.",
+            f"Now hit the economy with a one-off productivity shock {hit}. The farmers earn "
+            "more, so they can put more down, so they bid for more land, so the user cost "
+            "rises to clear the market. But the land price is the whole discounted stream of "
+            "future user costs, and the shock raises those too, so the price jumps today by "
+            "more than one period's worth. That capital gain lands on the farmers' balance "
+            "sheets, which lets them hold yet more land.",
+            "The shock is over in a period; the effect is not. The land the farmers keep this "
+            "period is what they earn from next period, which is what they can put down next "
+            "period, and so on down the chain.",
+            f"Two things turn that persistence into a cycle. New land needs trees costing "
+            f"{cost} a unit, which the farmers must also pay for and which survive at {keep} a "
+            f"period, so a purchase commits them for years; and only {turn} of them can invest "
+            "in any one period, so the response builds up after the shock instead of decaying "
+            "from it.",
+            "What results is a predator and its prey: the farmers' landholding feeds their "
+            "borrowing, and their borrowing, once it is large enough, eats into the net worth "
+            "that holds the land up. The two chase each other round for about ten years before "
+            "they settle.",
+            f"How far the quantities move rather than the prices is settled by {slope}, how "
+            "readily the gatherers give up land when its user cost rises.",
+            "The land price is not carried forward like the land and the debt: it is whatever "
+            "today's market says the future is worth, so the run has to find it. All but one "
+            "value of it sends the economy off into a bubble or a crash, and that one is found "
+            "by trying values and following each to see whether the economy comes back to "
+            "rest.",
+        ]
+        if rule.pegged_price:
+            lines.append("Here next period's land price is nailed to its old value, so the "
+                         "capital gain of the shock lasts exactly one period. What is left is "
+                         "the static multiplier alone, and the farmers' land moves by no more "
+                         "than the shock itself.")
+        elif rule.basic_model:
+            lines.append("Here there are no trees and every farmer can invest every period, "
+                         "which is the source's simpler model: the same amplification on "
+                         "impact, much larger because there is no cost of trees to dilute the "
+                         "leverage, but a geometric decay afterwards instead of a cycle.")
+        return lines
     return None
 
 
@@ -543,5 +603,29 @@ def watch(spec: ModelSpec, rule: Any) -> list[str] | None:
             "of them is doing the work at a given transport cost.",
             "income ratio at the end: in a fully concentrated world it settles at one plus the "
             "manufacturing share over one minus it, whatever else is true.",
+        ]
+    if isinstance(rule, CreditCyclesRule):
+        return [
+            "price_impact against the size of the shock: a 1 percent shock moves the land "
+            "price by a third of a percent, which sounds small until you notice that in a "
+            "model without credit constraints it would not move at all.",
+            "land_impact and debt_impact: what the shock does on the day. Both are smaller "
+            "than the peak, which is the point of the staggering.",
+            "land_peak_period and debt_peak_period: the quantities go on building for seven "
+            "or eight periods after the shock has gone, and the land price, which peaks at "
+            "once, leads them.",
+            "half_cycle: how long it takes the farmers' land to come back through its old "
+            "level. Double it for the length of the cycle, which is about forty periods, or "
+            "ten years.",
+            "decay_rate against the measured path: the rate of Eq. 27, which falls when fewer "
+            "farmers invest each period and when trees cost more, so both make the cycle last "
+            "longer.",
+            "oscillates, with lower_bound and upper_bound: outside those bounds on the supply "
+            "elasticity the economy returns to rest without cycling at all.",
+            "predicted_price_impact and predicted_land_impact against the measured ones: the "
+            "closed forms are a linearisation, so they sit a few percent above the nonlinear "
+            "path at a shock of this size and converge on it as the shock shrinks.",
+            "output_rise against the 1 percent direct effect of the shock: the cumulative "
+            "indirect effect over the first half of the cycle is the larger of the two.",
         ]
     return None

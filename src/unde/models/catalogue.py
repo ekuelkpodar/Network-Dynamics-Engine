@@ -4926,3 +4926,7 @@ SPECS = (*SPECS, *METAPOPULATION_SPECS)
 from .catalogue_core_periphery import CORE_PERIPHERY_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *CORE_PERIPHERY_SPECS)
+
+from .catalogue_credit_cycles import CREDIT_CYCLES_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *CREDIT_CYCLES_SPECS)

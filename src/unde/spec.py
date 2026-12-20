@@ -5649,6 +5649,43 @@ class CorePeripheryRule(_Frozen):
     nominal_wages: bool = False
 
 
+class CreditCyclesRule(_Frozen):
+    """The credit cycle of Kiyotaki and Moore (Journal of Political
+    Economy 105 (1997); engine E4, two sectors and a fixed stock of
+    land, no network).  Farmers who can only borrow against their
+    collateral and gatherers who can borrow freely divide a stock of
+    land ``stock_param`` times the farmers' steady-state holding.
+    Gross interest is ``interest_param``, a share ``durability_param``
+    of the trees survives a period, a share ``investing_param`` of the
+    farmers can invest in any one period, their tradable crop per unit
+    of land is ``productivity_param`` and their nontradable one
+    ``nontradable_param``, new trees cost ``trees_param`` a unit and
+    the residual supply of land to the farmers has elasticity
+    ``elasticity_param`` at the steady state.  The run is an
+    unanticipated productivity shock ``shock_param`` in the first
+    period, whose equilibrium land price is found by shooting
+    ``horizon_param`` periods ahead with ``rounds_param`` rounds of
+    bisection.  With ``basic_model`` set there are no trees and every
+    farmer invests, which is the source's Section II; with
+    ``pegged_price`` set as well the next period's land price is held
+    at its steady-state value, leaving only the static multiplier."""
+
+    kind: Literal["credit-cycles"] = "credit-cycles"
+    interest_param: str
+    durability_param: str
+    investing_param: str
+    productivity_param: str
+    trees_param: str
+    elasticity_param: str
+    nontradable_param: str
+    stock_param: str
+    shock_param: str
+    horizon_param: str
+    rounds_param: str
+    basic_model: bool = False
+    pegged_price: bool = False
+
+
 class HerdingClusterRule(_Frozen):
     """Agents that join information clusters by random links and trade as a
     whole cluster, after which the cluster breaks up (engine E1; no given
@@ -5805,7 +5842,8 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | SeismicityRule
            | NeuralCellularAutomatonRule
            | RecurrentMobilityRule
-           | CorePeripheryRule)
+           | CorePeripheryRule
+           | CreditCyclesRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 
