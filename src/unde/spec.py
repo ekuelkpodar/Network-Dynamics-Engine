@@ -5618,6 +5618,37 @@ class RecurrentMobilityRule(_Frozen):
     no_commuting: bool = False
 
 
+class CorePeripheryRule(_Frozen):
+    """Krugman's core-periphery model of economic geography (Journal
+    of Political Economy 99 (1991); engine E4, two regions, no
+    network).  A share ``manufacturing_param`` of spending goes on
+    manufactures whose varieties substitute with elasticity
+    ``elasticity_param``, and a fraction ``transport_param`` of
+    anything shipped between the regions arrives.  Workers move
+    towards the higher real wage at the speed ``speed_param``,
+    starting from a share ``start_param`` in the first region, and
+    the short-run wages are solved at every step by
+    ``rounds_param`` damped iterations at ``damping_param``.
+    Integrated with a step of ``step_param`` and recorded every
+    ``block_param``; the share is held inside ``floor_param`` of
+    either end.  With ``nominal_wages`` set the workers chase the
+    money wage instead of the real one, which drops the price-index
+    effect."""
+
+    kind: Literal["core-periphery"] = "core-periphery"
+    manufacturing_param: str
+    elasticity_param: str
+    transport_param: str
+    speed_param: str
+    start_param: str
+    rounds_param: str
+    damping_param: str
+    floor_param: str
+    step_param: str
+    block_param: str
+    nominal_wages: bool = False
+
+
 class HerdingClusterRule(_Frozen):
     """Agents that join information clusters by random links and trade as a
     whole cluster, after which the cluster breaks up (engine E1; no given
@@ -5773,7 +5804,8 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | PonziRule
            | SeismicityRule
            | NeuralCellularAutomatonRule
-           | RecurrentMobilityRule)
+           | RecurrentMobilityRule
+           | CorePeripheryRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 

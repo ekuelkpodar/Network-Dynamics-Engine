@@ -3033,6 +3033,7 @@ from .analytic_consensus import *  # noqa: E402, F403  (results for PM-235, PM-2
 from .analytic_consistency import *  # noqa: E402, F403  (results for PM-430)
 from .analytic_control import *  # noqa: E402, F403  (results for PM-300)
 from .analytic_cooperation import *  # noqa: E402, F403  (results for PM-102, PM-305 and PM-273)
+from .analytic_core_periphery import *  # noqa: E402, F403  (results for PM-422)
 from .analytic_coverage import *  # noqa: E402, F403  (results for PM-464)
 from .analytic_crossdiff import *  # noqa: E402, F403  (results for PM-574)
 from .analytic_crowd import *  # noqa: E402, F403  (closed forms for PM-320)

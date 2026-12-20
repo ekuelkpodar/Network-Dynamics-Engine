@@ -11,6 +11,7 @@ from typing import Any
 from .spec import (
     BitTorrentRule,
     BudwormRule,
+    CorePeripheryRule,
     DaisyworldRule,
     ModelSpec,
     NeuralCellularAutomatonRule,
@@ -338,6 +339,44 @@ def how(spec: ModelSpec, rule: Any) -> list[str] | None:
             lines.append("Here the network is drawn with a heavy-tailed degree distribution, "
                          "the source's heterogeneous case, rather than a Poisson one.")
         return lines
+    if isinstance(rule, CorePeripheryRule):
+        share = _sym(spec, rule.manufacturing_param)
+        swap = _sym(spec, rule.elasticity_param)
+        ship = _sym(spec, rule.transport_param)
+        pace = _sym(spec, rule.speed_param)
+        lines = [
+            "There are two regions and two kinds of people. Peasants grow food, are split "
+            "evenly between the regions and cannot move. Workers make manufactures and can "
+            "move wherever they like.",
+            f"Everybody spends a share {share} of their income on manufactures and the rest on "
+            f"food. The varieties of manufactures substitute for one another at {swap}, which "
+            "is also, upside down, the strength of the economies of scale in making them.",
+            f"Food travels free, but of any manufactured good shipped to the other region only "
+            f"{ship} arrives: the rest melts away on the journey. That is the only cost of "
+            "distance in the model, and it is the whole of geography.",
+            "Given how the workers are divided, the wages and prices settle: each region's "
+            "firms sell to both markets, and what they can pay their workers follows from what "
+            "they sell.",
+            "Three forces then pull in different directions. Firms want to be where the "
+            "customers are, and the customers are the workers, so the bigger region pays "
+            "better. The bigger region also makes more of what people buy at home, so its "
+            "prices are lower and the same money goes further. Against both, the bigger region "
+            "has more firms chasing the same local peasants, which pushes its wages down.",
+            f"Workers compare what their wage will actually buy, prices included, and move "
+            f"towards the better region at the rate {pace}.",
+            "So whether the regions even out or split into a factory core and a farming "
+            "periphery is not a matter of geography or history but of those three numbers.",
+        ]
+        if rule.nominal_wages:
+            lines.append("Here the workers look only at the money wage and ignore what things "
+                         "cost where they are going, which switches off one of the two forces "
+                         "pulling them together.")
+        else:
+            lines.append("There is a second way to ask the same question, which the source "
+                         "answers in closed form: if every factory were already in one region, "
+                         "could a single firm make money by defecting to the other? If not, a "
+                         "core can hold.")
+        return lines
     return None
 
 
@@ -487,5 +526,22 @@ def watch(spec: ModelSpec, rule: Any) -> list[str] | None:
             "with a smaller mean degree, because the threshold lives on the high moments.",
             "people away from home: flat once the commuting has settled, at the share Eq. 2 "
             "predicts.",
+        ]
+    if isinstance(rule, CorePeripheryRule):
+        return [
+            "share of workers in region one: it either returns to a half or runs away to "
+            "nearly one. There is nothing in between, which is the point.",
+            "wage_gap_slope: whether the real wage gap widens or narrows as one region grows. "
+            "Positive and the regions pull apart; negative and they come back together.",
+            "real_wage_ratio against share: the curve of the source's Fig. 1. Lower the "
+            "transport cost and it turns over from falling to rising.",
+            "defection_index against one: the same answer from the other direction, read off "
+            "the three parameters with no run at all.",
+            "sustain_point: how much of a shipment has to survive the journey before a core "
+            "can hold. Below it, no concentration is stable.",
+            "price index ratio and nominal wage ratio: the two forces pulling apart, and which "
+            "of them is doing the work at a given transport cost.",
+            "income ratio at the end: in a fully concentrated world it settles at one plus the "
+            "manufacturing share over one minus it, whatever else is true.",
         ]
     return None

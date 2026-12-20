@@ -628,6 +628,10 @@ from .e4_metapopulation import RecurrentMobilityEngine  # noqa: E402
 
 RULE_ENGINES[("E4", "recurrent-mobility")] = RecurrentMobilityEngine()
 
+from .e4_core_periphery import CorePeripheryEngine  # noqa: E402
+
+RULE_ENGINES[("E4", "core-periphery")] = CorePeripheryEngine()
+
 def engine_for(code: str, rule: object) -> Engine:
     """The implementation of engine ``code`` that executes ``rule``."""
     return RULE_ENGINES.get((code, getattr(rule, "kind", "")), ENGINES[code])

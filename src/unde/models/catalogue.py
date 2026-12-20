@@ -4922,3 +4922,7 @@ SPECS = (*SPECS, *NCA_SPECS)
 from .catalogue_metapopulation import METAPOPULATION_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *METAPOPULATION_SPECS)
+
+from .catalogue_core_periphery import CORE_PERIPHERY_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *CORE_PERIPHERY_SPECS)
