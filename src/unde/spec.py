@@ -6088,6 +6088,39 @@ class DistributedMstRule(_Frozen):
     single_start: bool = False
 
 
+class CoulombStressRule(_Frozen):
+    """Coulomb stress transfer between faults reviewed by Stein (Nature 402
+    (1999) 605; engine E7, the fault population is built by the engine).
+    ``faults_param`` vertical strike-slip faults of length ``length_param``
+    km, placed at random in a square (or end to end along a line in the
+    chain layout), are loaded in shear at ``stressing_rate_param`` bar/yr
+    and fail when their Coulomb stress reaches ``stress_drop_param`` bar,
+    dropping by that amount.  Slip on a fault changes the Coulomb stress
+    Delta sigma_f = Delta tau + mu' Delta sigma_n (Eq. 1, friction
+    ``friction_param``) on every other fault by ``coupling_param`` times the
+    plane-strain elastic field of its slip; failures this pushes over the
+    threshold slip in the same step.  Each fault also hosts small shocks at
+    background rate ``background_param`` per year, modulated by Dieterich's
+    rate-and-state response with A sigma_n = ``a_sigma_param`` bar (Eq. 2).
+    A step is ``dt_param`` years and the run lasts ``duration_param`` years.
+    With ``mainshock`` set, fault 0 starts at its failure stress and every
+    other fault well below it."""
+
+    kind: Literal["coulomb-stress"] = "coulomb-stress"
+    faults_param: str
+    length_param: str
+    stressing_rate_param: str
+    stress_drop_param: str
+    friction_param: str
+    coupling_param: str
+    background_param: str
+    a_sigma_param: str
+    dt_param: str
+    duration_param: str
+    layout: Literal["random", "chain"] = "random"
+    mainshock: bool = False
+
+
 AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProcessRule
            | BranchingRule | LoadRule | StructuralRule
            | TemporalOdeRule | GroupUpdateRule | AgentRule | AssignmentRule | NetworkSolveRule
@@ -6246,7 +6279,8 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | EntanglementPercolationRule
            | RandomAdsorptionRule
            | LiquidDemocracyRule
-           | DistributedMstRule)
+           | DistributedMstRule
+           | CoulombStressRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 

@@ -483,3 +483,47 @@ def _ghs_watch(spec: ModelSpec, rule: Any) -> list[str]:
 
 HOW["distributed-mst"] = _ghs_how
 WATCH["distributed-mst"] = _ghs_watch
+
+
+# ------------------------------------------------------------------ PM-342 Coulomb stress transfer
+def _coulomb_how(spec: ModelSpec, rule: Any) -> list[str]:
+    n, length = sym(spec, rule.faults_param), sym(spec, rule.length_param)
+    rate, drop = sym(spec, rule.stressing_rate_param), sym(spec, rule.stress_drop_param)
+    mu, a = sym(spec, rule.friction_param), sym(spec, rule.a_sigma_param)
+    r = sym(spec, rule.background_param)
+    where = ("end to end along a line, like segments of one long fault"
+             if rule.layout == "chain" else "scattered over a region at random angles")
+    out = [
+        f"{n} faults, each {length} km long, lie {where}.",
+        f"Plate motion loads every fault by {rate} bar a year. A fault ruptures when its "
+        f"stress reaches {drop} bar, and the rupture releases that much.",
+        "The slip of a rupture changes the stress on every other fault: beyond its ends "
+        "faults are pushed towards failure, alongside it they are relaxed. What counts is "
+        f"the Coulomb stress, the change in shear plus {mu} times the change in clamping "
+        "(less clamping helps a fault slip).",
+        "If this pushes another fault to its breaking point, it ruptures at once and passes "
+        "stress on in turn.",
+        f"Each fault also has many small earthquakes, {r} a year on average. A stress "
+        f"increase makes them suddenly more frequent, by a factor exp(change / {a}), and a "
+        "decrease makes them rarer; either way the rate drifts back to normal over a few "
+        "years.",
+    ]
+    if rule.mainshock:
+        out.append("The run starts with one large rupture on the first fault, with all the "
+                   "others far from failure.")
+    return out
+
+
+def _coulomb_watch(spec: ModelSpec, rule: Any) -> list[str]:
+    return [
+        "large ruptures per year: on a chain of faults they come in clusters, one rupture "
+        "setting off its neighbour.",
+        "small-shock rate where stress rose and in stress shadows: after a rupture the first "
+        "jumps above the background rate (aftershocks) and the second drops below it "
+        "(antishocks), and both recover over time.",
+        "mean Coulomb stress: the average loading of the faults, falling at each rupture.",
+    ]
+
+
+HOW["coulomb-stress"] = _coulomb_how
+WATCH["coulomb-stress"] = _coulomb_watch

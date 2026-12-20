@@ -4994,3 +4994,7 @@ SPECS = (*SPECS, *LIQUID_SPECS)
 from .catalogue_ghs import GHS_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *GHS_SPECS)
+
+from .catalogue_coulomb import COULOMB_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *COULOMB_SPECS)

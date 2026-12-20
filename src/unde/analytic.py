@@ -2729,6 +2729,7 @@ def spontaneous_recovery_mean_field(external: float, share: float, degrees: Any,
 from .analytic_adsorption import *  # noqa: E402, F403  (results for PM-375)
 from .analytic_chains import *  # noqa: E402, F403  (closed forms and static states for PM-171)
 from .analytic_coloravoid import *  # noqa: E402, F403  (results for PM-548)
+from .analytic_coulomb import *  # noqa: E402, F403  (results for PM-342)
 from .analytic_entanglement import *  # noqa: E402, F403  (results for PM-435)
 from .analytic_ghs import *  # noqa: E402, F403  (results for PM-561)
 from .analytic_jigsaw import *  # noqa: E402, F403  (results for PM-509)
