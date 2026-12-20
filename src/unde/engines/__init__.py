@@ -688,6 +688,10 @@ from .e10_adsorption import RandomAdsorptionEngine  # noqa: E402
 
 RULE_ENGINES[("E10", "random-sequential-adsorption")] = RandomAdsorptionEngine()
 
+from .e10_liquid import LiquidDemocracyEngine  # noqa: E402
+
+RULE_ENGINES[("E10", "liquid-democracy")] = LiquidDemocracyEngine()
+
 
 def engine_for(code: str, rule: object) -> Engine:
     """The implementation of engine ``code`` that executes ``rule``."""

@@ -6044,6 +6044,32 @@ class RandomAdsorptionRule(_Frozen):
     particle: Literal["monomer", "dimer"] = "monomer"
 
 
+class LiquidDemocracyRule(_Frozen):
+    """Liquid democracy of Kahng, Mackenzie and Procaccia (J. Artif. Intell.
+    Res. 70 (2021) 1223; engine E10, the network is built by the engine).
+    Voters with competences drawn uniformly from [``low_param``,
+    ``high_param``] each know ``degree_param`` random others (a star around
+    one voter of competence 4/5 in the star variant); voter i approves j if
+    she knows j and p_j >= p_i + ``alpha_param``.  At each step the number
+    of voters grows on a log scale from ``min_voters_param`` to
+    ``max_voters_param`` over ``steps_param`` steps; for ``trials_param``
+    networks each, direct voting, transitive delegation to a random approved
+    neighbour (a local mechanism) and GreedyCap with cap ``cap_param`` are
+    compared by their chance of a correct weighted-majority decision."""
+
+    kind: Literal["liquid-democracy"] = "liquid-democracy"
+    low_param: str
+    high_param: str
+    degree_param: str
+    alpha_param: str
+    cap_param: str
+    min_voters_param: str
+    max_voters_param: str
+    steps_param: str
+    trials_param: str
+    network: Literal["random", "star"] = "random"
+
+
 AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProcessRule
            | BranchingRule | LoadRule | StructuralRule
            | TemporalOdeRule | GroupUpdateRule | AgentRule | AssignmentRule | NetworkSolveRule
@@ -6200,7 +6226,8 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | ColorAvoidingRule
            | SelfHealingRule
            | EntanglementPercolationRule
-           | RandomAdsorptionRule)
+           | RandomAdsorptionRule
+           | LiquidDemocracyRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 

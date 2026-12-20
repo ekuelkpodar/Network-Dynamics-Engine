@@ -405,3 +405,43 @@ def _adsorption_watch(spec: ModelSpec, rule: Any) -> list[str]:
 
 HOW["random-sequential-adsorption"] = _adsorption_how
 WATCH["random-sequential-adsorption"] = _adsorption_watch
+
+
+# ------------------------------------------------------------------ PM-540 liquid democracy
+def _liquid_how(spec: ModelSpec, rule: Any) -> list[str]:
+    lo, hi = sym(spec, rule.low_param), sym(spec, rule.high_param)
+    d, a, c = sym(spec, rule.degree_param), sym(spec, rule.alpha_param), sym(spec, rule.cap_param)
+    who = (f"Each voter's chance of being right is drawn between {lo} and {hi}, and each "
+           f"knows {d} other voters picked at random." if rule.network == "random" else
+           "One voter, right with chance 4/5, is known by everyone else, who are each right "
+           "with chance 2/3.")
+    return [
+        "A group of voters must pick the right one of two answers.",
+        who,
+        f"A voter trusts an acquaintance whose chance of being right is at least {a} higher "
+        "than her own.",
+        "Direct voting: everyone votes.",
+        "Random delegation: every voter who trusts someone hands her vote to one of them at "
+        "random, and votes keep moving along such hand-offs until they reach someone who "
+        "votes. That person's vote counts as many times as the votes she collected.",
+        f"GreedyCap: a central rule repeatedly takes the voter trusted by the most remaining "
+        f"voters and lets up to {c} - 1 of them hand her their votes, so nobody carries more "
+        f"than {c} votes.",
+        "For each method, the chance that the weighted majority is right is estimated over "
+        "many simulated ballots.",
+    ]
+
+
+def _liquid_watch(spec: ModelSpec, rule: Any) -> list[str]:
+    return [
+        "correct (direct), correct (random delegation) and correct (GreedyCap) against the "
+        "number of voters. On the star, random delegation stays at 4/5 while direct voting "
+        "climbs to certainty.",
+        "largest weight: the most votes one person carries. It grows with the electorate "
+        "under random delegation and never exceeds the cap under GreedyCap.",
+        "share delegating: how many voters handed their vote on.",
+    ]
+
+
+HOW["liquid-democracy"] = _liquid_how
+WATCH["liquid-democracy"] = _liquid_watch

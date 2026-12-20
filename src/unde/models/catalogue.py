@@ -4986,3 +4986,7 @@ SPECS = (*SPECS, *ENTANGLEMENT_SPECS)
 from .catalogue_adsorption import ADSORPTION_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *ADSORPTION_SPECS)
+
+from .catalogue_liquid import LIQUID_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *LIQUID_SPECS)
