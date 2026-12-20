@@ -21,6 +21,7 @@ from .spec import (
     RecurrentMobilityRule,
     SeismicityRule,
     ShellTurbulenceRule,
+    TrafficGktRule,
 )
 
 
@@ -437,6 +438,60 @@ def how(spec: ModelSpec, rule: Any) -> list[str] | None:
                          "impact, much larger because there is no cost of trees to dilute the "
                          "leverage, but a geometric decay afterwards instead of a cycle.")
         return lines
+    if isinstance(rule, TrafficGktRule):
+        aim = _sym(spec, rule.desired_param)
+        queue = _sym(spec, rule.jam_density_param)
+        ease = _sym(spec, rule.relaxation_param)
+        gap = _sym(spec, rule.headway_param)
+        look = _sym(spec, rule.anticipation_param)
+        lines = [
+            "A lane of freeway is treated as a fluid: at every point of the road there is a "
+            "density of vehicles and an average velocity, and the two of them are all there "
+            "is. No individual car is followed.",
+            "Vehicles are conserved, so the density only changes because more of them come in "
+            "at one end of a stretch than leave at the other.",
+            f"The velocity does two things. Left alone, drivers work their way up to the "
+            f"velocity {aim} they would like, taking a time of order {ease} about it.",
+            f"Against that they brake. How hard is the whole model: it grows as the gap to "
+            f"the traffic in front closes on the safe gap, which is the time headway {gap} "
+            f"times the velocity plus the length of a standing vehicle, {queue} of them to the "
+            "kilometre.",
+            f"The one thing that sets this apart from the fluid models of traffic before it: "
+            f"the braking is not a response to the traffic where the driver is, but to the "
+            f"traffic {look} safe gaps further down the road, which is where a driver is "
+            "actually looking.",
+            "How hard the braking is also depends on how much faster the driver is than the "
+            "traffic at that point ahead. Much faster and the braking is severe; slower, and "
+            "there is no braking at all, however small the gap, because the gap is opening.",
+            "Drivers do not all travel at the same speed, and the spread matters twice over. "
+            "It makes a cluster of vehicles spread out on its own, as the faster ones leave "
+            "it behind, and it sets how often a driver meets somebody slower. The spread is "
+            "wider in congestion than in free traffic, which the model puts in as a function "
+            "of density alone.",
+            "The road here is closed into a ring, and the run starts from traffic of one "
+            "density everywhere, flowing at the velocity that density settles at, with one "
+            "local disturbance added: a bump of extra density with a shallower dip ahead of "
+            "it, which is the shape any disturbance in traffic turns into within a minute.",
+            "Whether that disturbance dies away or grows is the whole question. At low "
+            "density the drivers coming up behind it can get past without braking and it "
+            "disperses. Higher up, enough of them brake to raise the density further, which "
+            "makes the next ones brake harder, and the feedback runs until the traffic is "
+            "nearly stopped. Higher still, everybody is already going slowly enough that "
+            "there is nothing to amplify, and traffic is steady again.",
+            "What comes out of a jam is the striking part: whatever density the jam grew out "
+            "of, the queue inside it and the flow leaving it come out the same.",
+        ]
+        if rule.local_braking:
+            lines.append("Here the braking is read where the driver is rather than ahead, "
+                         "which is what the earlier fluid models did. Nothing is anticipated, "
+                         "and the sharp upstream edge of a jam has nothing holding it "
+                         "together.")
+        if rule.constant_variance:
+            lines.append("Here the spread of velocities is the same fraction of the squared "
+                         "velocity at every density, which is the source's own simplification "
+                         "for qualitative work; the sharp drop in velocity at the transition "
+                         "to congested traffic goes with it.")
+        return lines
     return None
 
 
@@ -627,5 +682,29 @@ def watch(spec: ModelSpec, rule: Any) -> list[str] | None:
             "path at a shock of this size and converge on it as the shock shrinks.",
             "output_rise against the 1 percent direct effect of the shock: the cumulative "
             "indirect effect over the first half of the cycle is the larger of the two.",
+        ]
+    if isinstance(rule, TrafficGktRule):
+        return [
+            "jam amplitude: the difference between the highest and lowest density on the "
+            "road. It either falls back to nothing or grows to tens of vehicles a kilometre, "
+            "with very little in between.",
+            "jam_density and outflow_density at the end of runs started from different "
+            "average densities: they come out the same, which is what real traffic does and "
+            "what a model has to reproduce.",
+            "outflow: about 1800 vehicles an hour and lane, the figure measured behind every "
+            "kind of congestion from a motorway jam to a queue at a traffic light.",
+            "group_velocity: the downstream edge of a jam walks backwards at about 15 km an "
+            "hour, again a number that hardly depends on anything else.",
+            "clusters: one cluster or a whole cascade of stop-and-go waves, which is the "
+            "difference between traffic that is merely metastable and traffic that is "
+            "linearly unstable.",
+            "capacity and capacity_density against the average flow of the run: once the "
+            "waves have formed the road carries noticeably less than its equilibrium curve "
+            "says, which is why that curve cannot be calibrated on congested data.",
+            "scaled_desired against 59, and globally_stable with it: below that, no "
+            "perturbation of any size breaks the traffic up, which at these parameters means "
+            "a relaxation time under about twelve seconds.",
+            "overcrowded: a density that reaches a standing queue is the model's signature of "
+            "an accident, which is what happens when drivers are given too long to react.",
         ]
     return None

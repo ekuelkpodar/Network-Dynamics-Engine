@@ -4930,3 +4930,7 @@ SPECS = (*SPECS, *CORE_PERIPHERY_SPECS)
 from .catalogue_credit_cycles import CREDIT_CYCLES_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *CREDIT_CYCLES_SPECS)
+
+from .catalogue_traffic_gkt import TRAFFIC_GKT_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *TRAFFIC_GKT_SPECS)

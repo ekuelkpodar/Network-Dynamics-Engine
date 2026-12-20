@@ -5686,6 +5686,50 @@ class CreditCyclesRule(_Frozen):
     pegged_price: bool = False
 
 
+class TrafficGktRule(_Frozen):
+    """The gas-kinetic-based non-local traffic model of Treiber,
+    Hennecke and Helbing (Physical Review E 59 (1999); engine E4, one
+    lane of freeway closed into a ring, no network).  Drivers
+    accelerate towards ``desired_param`` with the relaxation time
+    ``relaxation_param`` and brake in response to the traffic a safe
+    distance and ``headway_param`` of time ahead, at the interaction
+    point set by ``anticipation_param`` and the maximum density
+    ``jam_density_param``.  The velocity variance is the fraction of
+    the squared velocity given by ``free_variance_param``,
+    ``extra_variance_param``, ``variance_centre_param`` and
+    ``variance_width_param``.  A road of ``road_param`` is divided into
+    ``cells_param`` cells and stepped by ``step_param``, recorded every
+    ``block_param``, starting from homogeneous traffic of
+    ``density_param`` with a dipole perturbation of amplitude
+    ``amplitude_param``, whose two peaks have the widths
+    ``rise_param`` and ``fall_param`` and are ``offset_param`` apart.
+    With ``local_braking`` set the braking term is read where the
+    driver is rather than ahead; with ``constant_variance`` set the
+    variance prefactor does not vary with density."""
+
+    kind: Literal["traffic-gkt"] = "traffic-gkt"
+    desired_param: str
+    jam_density_param: str
+    relaxation_param: str
+    headway_param: str
+    anticipation_param: str
+    free_variance_param: str
+    extra_variance_param: str
+    variance_centre_param: str
+    variance_width_param: str
+    road_param: str
+    cells_param: str
+    density_param: str
+    amplitude_param: str
+    rise_param: str
+    fall_param: str
+    offset_param: str
+    step_param: str
+    block_param: str
+    local_braking: bool = False
+    constant_variance: bool = False
+
+
 class HerdingClusterRule(_Frozen):
     """Agents that join information clusters by random links and trade as a
     whole cluster, after which the cluster breaks up (engine E1; no given
@@ -5843,7 +5887,8 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | NeuralCellularAutomatonRule
            | RecurrentMobilityRule
            | CorePeripheryRule
-           | CreditCyclesRule)
+           | CreditCyclesRule
+           | TrafficGktRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 
