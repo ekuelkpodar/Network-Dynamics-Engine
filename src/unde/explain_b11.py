@@ -568,3 +568,50 @@ def _elastoplastic_watch(spec: ModelSpec, rule: Any) -> list[str]:
 
 HOW["elastoplastic"] = _elastoplastic_how
 WATCH["elastoplastic"] = _elastoplastic_watch
+
+
+# ------------------------------------------------------------------ PM-568 Colliding cascades
+def _colliding_how(spec: ModelSpec, rule: Any) -> list[str]:
+    depth, c = sym(spec, rule.depth_param), sym(spec, rule.transfer_param)
+    gamma, alpha = sym(spec, rule.gamma_param), sym(spec, rule.alpha_param)
+    q, s = sym(spec, rule.q_param), sym(spec, rule.s_param)
+    lam, heal = sym(spec, rule.crack_delay_param), sym(spec, rule.heal_delay_param)
+    n = sym(spec, rule.heal_children_param)
+    out = [
+        f"Blocks form a hierarchy {depth} levels deep: one block at the top, each block "
+        "split into three smaller ones, down to the smallest blocks at the bottom.",
+        "Load is fed steadily into the top block and passed down: each block takes a share "
+        f"{c} of its load from the block above and the rest from its two neighbours of the "
+        f"same size. A whole block passes load on slowly (constant {gamma}) and never holds "
+        f"enough to break by itself; a broken block passes on all it holds, fast (rate "
+        f"{alpha}), so a failure dumps load onto the blocks below.",
+        f"Once a bottom block is nearly fully loaded it cracks after a random delay, {lam} "
+        "on average.",
+        f"A block breaks more easily when the blocks inside it or beside it are broken: "
+        f"its breaking point is divided by {q} for each broken sub-block and by {s} for "
+        "each broken neighbour. So failures climb the hierarchy, several levels in an "
+        "instant at times; the highest level reached is the event's magnitude.",
+    ]
+    if rule.healing == "held_throughout":
+        out.append(f"A broken block heals only after a random delay, {heal} on average, "
+                   f"during which at least {n} of its sub-blocks stay whole and it stays "
+                   "below its breaking point the whole time.")
+    else:
+        out.append(f"A broken block heals after a random delay, {heal} on average, as soon "
+                   f"as at least {n} of its sub-blocks are whole and it is below its "
+                   "breaking point.")
+    return out
+
+
+def _colliding_watch(spec: ModelSpec, rule: Any) -> list[str]:
+    return [
+        "events and largest magnitude per time unit: many small failures and a few large "
+        "ones, with a major failure of the top block ending each cycle.",
+        "broken elements: high just after a major event, then falling as blocks heal.",
+        "load of the top element: drops to a low level while the top is broken and climbs "
+        "back once it heals; mean load at the bottom follows with a delay.",
+    ]
+
+
+HOW["colliding-cascades"] = _colliding_how
+WATCH["colliding-cascades"] = _colliding_watch

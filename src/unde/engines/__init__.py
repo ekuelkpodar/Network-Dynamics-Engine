@@ -704,6 +704,10 @@ from .e7_elastoplastic import ElastoplasticEngine  # noqa: E402
 
 RULE_ENGINES[("E7", "elastoplastic")] = ElastoplasticEngine()
 
+from .e7_colliding import CollidingCascadesEngine  # noqa: E402
+
+RULE_ENGINES[("E7", "colliding-cascades")] = CollidingCascadesEngine()
+
 
 def engine_for(code: str, rule: object) -> Engine:
     """The implementation of engine ``code`` that executes ``rule``."""

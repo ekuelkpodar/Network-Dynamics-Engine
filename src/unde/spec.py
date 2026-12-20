@@ -6148,6 +6148,40 @@ class ElastoplasticRule(_Frozen):
     redistribution: Literal["quadrupolar", "uniform"] = "quadrupolar"
 
 
+class CollidingCascadesRule(_Frozen):
+    """Colliding cascades in a ternary hierarchy, after Gabrielov, Keilis-Borok,
+    Zaliapin and Newman (Phys. Rev. E 62 (2000) 237; engine E7, the tree is built by
+    the engine), in the dimensionless form of Sec. II F.  A ternary tree of
+    ``depth_param`` levels is loaded at the top; load flows down at rate
+    gamma sigma/(1 - sigma) from a whole element (``gamma_param``) and alpha sigma
+    from a broken one (``alpha_param``), a share ``transfer_param`` (C) of an element's
+    inflow coming from its parent and the rest from its siblings (Eq. 2.10).  A whole
+    element fails when its load reaches q^-(broken children) s^-(broken siblings)
+    (Eq. 2.7, ``q_param``, ``s_param``); bottom elements loaded within
+    ``epsilon_param`` of the whole steady state crack after an exponential delay of mean
+    ``crack_delay_param``.  A broken element heals after an exponential delay of mean
+    ``heal_delay_param`` during which at least ``heal_children_param`` children are
+    whole and its load is below its threshold (Eqs. 2.8-2.9).  Steps of ``dt_param``;
+    the run lasts ``duration_param`` time units.  ``healing`` says whether the healing
+    delay starts at failure (healing at its end once the conditions hold) or must be
+    spent wholly with the conditions holding."""
+
+    kind: Literal["colliding-cascades"] = "colliding-cascades"
+    depth_param: str
+    gamma_param: str
+    alpha_param: str
+    transfer_param: str
+    q_param: str
+    s_param: str
+    epsilon_param: str
+    crack_delay_param: str
+    heal_delay_param: str
+    heal_children_param: str
+    dt_param: str
+    duration_param: str
+    healing: Literal["after_delay", "held_throughout"] = "after_delay"
+
+
 AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProcessRule
            | BranchingRule | LoadRule | StructuralRule
            | TemporalOdeRule | GroupUpdateRule | AgentRule | AssignmentRule | NetworkSolveRule
@@ -6308,7 +6342,8 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | LiquidDemocracyRule
            | DistributedMstRule
            | CoulombStressRule
-           | ElastoplasticRule)
+           | ElastoplasticRule
+           | CollidingCascadesRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 

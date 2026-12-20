@@ -5002,3 +5002,7 @@ SPECS = (*SPECS, *COULOMB_SPECS)
 from .catalogue_elastoplastic import ELASTOPLASTIC_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *ELASTOPLASTIC_SPECS)
+
+from .catalogue_colliding import COLLIDING_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *COLLIDING_SPECS)
