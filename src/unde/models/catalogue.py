@@ -4978,3 +4978,7 @@ SPECS = (*SPECS, *COLOR_AVOIDING_SPECS)
 from .catalogue_selfhealing import SELF_HEALING_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *SELF_HEALING_SPECS)
+
+from .catalogue_entanglement import ENTANGLEMENT_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *ENTANGLEMENT_SPECS)

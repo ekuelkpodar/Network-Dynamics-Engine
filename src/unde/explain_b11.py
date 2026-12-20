@@ -329,3 +329,41 @@ def _selfhealing_watch(spec: ModelSpec, rule: Any) -> list[str]:
 
 HOW["self-healing"] = _selfhealing_how
 WATCH["self-healing"] = _selfhealing_watch
+
+
+# ------------------------------------------------------------------ PM-435 entanglement percolation
+def _entanglement_how(spec: ModelSpec, rule: Any) -> list[str]:
+    side = sym(spec, rule.side_param)
+    lo, hi = sym(spec, rule.min_schmidt_param), sym(spec, rule.max_schmidt_param)
+    return [
+        f"Quantum stations sit on a honeycomb lattice of {side} by {side} sites. Each pair of "
+        "neighbours shares two copies of the same partly entangled state, whose largest "
+        f"Schmidt coefficient lambda_1 is stepped from {lo} to {hi}.",
+        "Classical strategy: each link tries on its own to become a perfect entangled pair, "
+        "and succeeds with chance 2 (1 - lambda_1^2). The stations then look for an "
+        "unbroken path of perfect pairs.",
+        "Swapping strategy: every other station measures one copy from each pair of its "
+        "links together, which hands its two neighbours a new link of their own that is "
+        "perfect with chance 2 (1 - lambda_1). The remaining stations form a triangular "
+        "lattice, which needs fewer good links to be crossed, and the path search is run "
+        "there.",
+        "For each lambda_1 many random lattices are tried, and each strategy is scored on "
+        "whether a path crosses from the left side to the right, and whether two stations "
+        "far apart in the middle row are joined.",
+    ]
+
+
+def _entanglement_watch(spec: ModelSpec, rule: Any) -> list[str]:
+    return [
+        "crossing (classical) and crossing (swapping) against lambda_1: each drops from one "
+        "to zero at its own threshold, 0.8208 for the classical strategy and 0.8264 for "
+        "swapping. In between, only swapping gets across.",
+        "pair joined: how often two distant stations end up with a perfect link. It stays "
+        "near zero below each threshold.",
+        "singlet chance: the chance that a single link of each strategy works, beside the "
+        "lattice thresholds 0.6527 (honeycomb) and 0.3473 (triangular).",
+    ]
+
+
+HOW["entanglement-percolation"] = _entanglement_how
+WATCH["entanglement-percolation"] = _entanglement_watch

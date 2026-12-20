@@ -676,6 +676,15 @@ from .e10_coloravoid import ColorAvoidingEngine  # noqa: E402
 
 RULE_ENGINES[("E10", "color-avoiding")] = ColorAvoidingEngine()
 
+from .e10_selfhealing import SelfHealingEngine  # noqa: E402
+
+RULE_ENGINES[("E10", "self-healing")] = SelfHealingEngine()
+
+from .e10_entanglement import EntanglementPercolationEngine  # noqa: E402
+
+RULE_ENGINES[("E10", "entanglement-percolation")] = EntanglementPercolationEngine()
+
+
 def engine_for(code: str, rule: object) -> Engine:
     """The implementation of engine ``code`` that executes ``rule``."""
     return RULE_ENGINES.get((code, getattr(rule, "kind", "")), ENGINES[code])
@@ -683,6 +692,3 @@ def engine_for(code: str, rule: object) -> Engine:
 
 __all__ = ["ENGINES", "RULE_ENGINES", "STOP_REASONS", "BatchOutput", "Compiled", "Engine",
            "engine_for"]
-from .e10_selfhealing import SelfHealingEngine  # noqa: E402
-
-RULE_ENGINES[("E10", "self-healing")] = SelfHealingEngine()

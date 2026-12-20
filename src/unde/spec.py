@@ -6002,6 +6002,28 @@ class SelfHealingRule(_Frozen):
     topology: Literal["grid", "small_world", "scale_free"] = "grid"
 
 
+class EntanglementPercolationRule(_Frozen):
+    """Entanglement percolation of Acin, Cirac and Lewenstein (Nature
+    Physics 3 (2007) 256, preprint quant-ph/0612167; engine E10, the lattice
+    is built by the engine).  A honeycomb lattice of ``side_param`` x
+    ``side_param`` nodes (brick-wall layout) has every bond made of two
+    copies of a two-qubit pure state with largest Schmidt coefficient
+    lambda_1.  lambda_1 runs from ``min_schmidt_param`` to
+    ``max_schmidt_param`` over ``steps_param`` steps; at each, for
+    ``trials_param`` lattices, classical entanglement percolation (each
+    bond a singlet with chance 2 (1 - lambda_1^2)) and the swapping
+    strategy (one sublattice swaps entanglement, leaving a triangular
+    lattice whose bonds are singlets with chance 2 (1 - lambda_1)) are
+    played out, and crossing and distant-pair connection are recorded."""
+
+    kind: Literal["entanglement-percolation"] = "entanglement-percolation"
+    side_param: str
+    min_schmidt_param: str
+    max_schmidt_param: str
+    steps_param: str
+    trials_param: str
+
+
 AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProcessRule
            | BranchingRule | LoadRule | StructuralRule
            | TemporalOdeRule | GroupUpdateRule | AgentRule | AssignmentRule | NetworkSolveRule
@@ -6156,7 +6178,8 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | ObservabilityRule
            | ShortestPathPercolationRule
            | ColorAvoidingRule
-           | SelfHealingRule)
+           | SelfHealingRule
+           | EntanglementPercolationRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 
