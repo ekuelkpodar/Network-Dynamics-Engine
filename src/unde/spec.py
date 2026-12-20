@@ -5765,6 +5765,39 @@ class OtcRule(_Frozen):
     no_marketmakers: bool = False
 
 
+class HedgingFeedbackRule(_Frozen):
+    """The dynamic-hedging feedback of Frey and Stremme (Mathematical
+    Finance 7 (1997); engine E4, a continuum of traders, no network).
+    A share ``weight_param`` of the market replicates option payoffs
+    with Black-Scholes strategies over a book of contracts whose
+    strikes are spread about ``centre_param`` with log-standard-
+    deviation ``spread_param`` and whose maturities run out to
+    ``maturity_param``, holding a further share ``static_param``
+    outright; the rest of the market absorbs their trades, and the
+    underlying economy's volatility is ``reference_param``.  Starting
+    from ``start_param``, the engine runs one path of the resulting
+    feedback diffusion, hedging a call struck at ``strike_param`` with
+    a step of ``step_param`` and recording every ``block_param``.
+    With ``reference_input`` set the hedge is computed at the
+    reference volatility rather than at the super-volatility of
+    Definition 4.3; with ``no_program_traders`` set nobody hedges and
+    the feedback is gone."""
+
+    kind: Literal["hedging-feedback"] = "hedging-feedback"
+    reference_param: str
+    weight_param: str
+    centre_param: str
+    spread_param: str
+    maturity_param: str
+    static_param: str
+    strike_param: str
+    start_param: str
+    step_param: str
+    block_param: str
+    reference_input: bool = False
+    no_program_traders: bool = False
+
+
 class HerdingClusterRule(_Frozen):
     """Agents that join information clusters by random links and trade as a
     whole cluster, after which the cluster breaks up (engine E1; no given
@@ -5924,7 +5957,8 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | CorePeripheryRule
            | CreditCyclesRule
            | TrafficGktRule
-           | OtcRule)
+           | OtcRule
+           | HedgingFeedbackRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 

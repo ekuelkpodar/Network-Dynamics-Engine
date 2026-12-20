@@ -14,6 +14,7 @@ from .spec import (
     CorePeripheryRule,
     CreditCyclesRule,
     DaisyworldRule,
+    HedgingFeedbackRule,
     ModelSpec,
     NeuralCellularAutomatonRule,
     OtcRule,
@@ -547,6 +548,28 @@ def how(spec: ModelSpec, rule: Any) -> list[str] | None:
                          "started from: investors can only trade when they run into each "
                          "other.")
         return lines
+    if isinstance(rule, HedgingFeedbackRule):
+        return [
+            "A share rho of the market replicates option payoffs. At each price the engine "
+            "works out how much of the underlying those strategies want to hold: the hedge "
+            "demand phi of Eq. 4.18, a mixture of Black-Scholes deltas over the book's "
+            "strikes and maturities, and its elasticity Gamma = x dphi/dx.",
+            "The rest of the market has to take the other side, and it does so at a finite "
+            "elasticity, so the hedgers' trades move the price. In the continuous-trading "
+            "limit that leaves the price a diffusion whose volatility is the reference one "
+            "times (1 - rho phi) / (1 - rho phi - rho Gamma), Eq. 3.15: one when nobody is "
+            "hedging, and larger the steeper the hedge demand is.",
+            "Because the hedging strategies are themselves computed at a fixed input "
+            "volatility, the input has to be consistent with the volatility it produces. The "
+            "engine iterates the map of Proposition 4.4 to the super-volatility of "
+            "Definition 4.3, the smallest input that is nowhere below the market volatility "
+            "it causes, and hedges at that.",
+            "It then runs one path of the resulting diffusion, rebalancing a Black-Scholes "
+            "hedge of a single call at each step out of a cash account that absorbs the "
+            "trades, and accumulates both the error the hedge actually makes and the "
+            "integral of the Eq. 4.20 rate, which is what Proposition 4.2 says that error "
+            "comes to in continuous time.",
+        ]
     return None
 
 
@@ -785,5 +808,28 @@ def watch(spec: ModelSpec, rule: Any) -> list[str] | None:
             "whatever the dealers can match.",
             "holding_cost: the dividend the economy throws away each year on assets held by "
             "investors who do not want them.",
+        ]
+    if isinstance(rule, HedgingFeedbackRule):
+        return [
+            "market volatility against the reference one: the whole point of the model is "
+            "the gap between them, and it is widest where the hedged book has its gamma.",
+            "demand elasticity against elasticity_bound: Proposition 4.1 says the feedback "
+            "can only be as strong as the book is concentrated, and the bound depends on the "
+            "spread of strikes alone, not on the price or the volatility.",
+            "spread: halve it and the feedback roughly doubles. This is the one parameter "
+            "the source never prints, and the one everything else is most sensitive to.",
+            "super_volatility against reference_volatility: how much extra volatility a "
+            "hedger has to assume before the assumption is self-consistent.",
+            "predicted error: with the super-volatility it only ever rises, because the "
+            "input volatility is everywhere at least the market's; with reference_input set "
+            "it only ever falls, and the hedge ends short of the payoff.",
+            "tracking error against predicted error: the first is the second plus a "
+            "rebalancing error that shrinks with the step, so at a feasible step the two "
+            "agree only on average over paths, not path by path.",
+            "hedge demand: how much of the underlying the program traders hold, which runs "
+            "from nothing far below the book to the whole of it far above.",
+            "max_volatility_ratio as the weight is raised: the feedback grows faster than "
+            "the weight, and past some weight no equilibrium price clears at all, which is "
+            "the model's version of a market that has broken.",
         ]
     return None

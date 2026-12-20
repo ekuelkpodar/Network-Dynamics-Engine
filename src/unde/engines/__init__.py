@@ -644,6 +644,10 @@ from .e4_otc import OtcEngine  # noqa: E402
 
 RULE_ENGINES[("E4", "otc-search")] = OtcEngine()
 
+from .e4_hedging import HedgingFeedbackEngine  # noqa: E402
+
+RULE_ENGINES[("E4", "hedging-feedback")] = HedgingFeedbackEngine()
+
 def engine_for(code: str, rule: object) -> Engine:
     """The implementation of engine ``code`` that executes ``rule``."""
     return RULE_ENGINES.get((code, getattr(rule, "kind", "")), ENGINES[code])

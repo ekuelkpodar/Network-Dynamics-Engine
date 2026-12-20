@@ -4938,3 +4938,7 @@ SPECS = (*SPECS, *TRAFFIC_GKT_SPECS)
 from .catalogue_otc import OTC_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *OTC_SPECS)
+
+from .catalogue_hedging import HEDGING_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *HEDGING_SPECS)
