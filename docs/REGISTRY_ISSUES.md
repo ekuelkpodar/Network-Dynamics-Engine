@@ -18505,3 +18505,425 @@ diffusion constant, the deposition profiles of Appendix B, the
 short-time analysis of Appendix C and the systematic corrections of
 Appendix D -- the informational component of Section IX, and the finite
 reaction rate, whose limit of infinity is assumed throughout.
+
+## 36. Batch B11: structural, percolation and load models on engines E10 and E7
+
+Nineteen registry rows (PM-336, PM-342, PM-351, PM-375, PM-383, PM-393,
+PM-394, PM-435, PM-469, PM-509, PM-540, PM-547, PM-548, PM-549, PM-560,
+PM-561, PM-568, PM-576, PM-577): sixteen on engine E10 and three
+(PM-342, PM-351, PM-568) on engine E7. Fourteen sources could be read and their
+models are built; section 36.A lists the other five.
+
+### 36.A Sources that could not be used
+
+- No open copy of the registry's text found (the DOI without sign-in
+  gave no text of the paper, and no open copy of the same text was found):
+  PM-383 (APS), PM-469 (SIAM), PM-576 (JSTOR).
+- PM-336 (Elsevier): the repository copy listed for it is behind a browser
+  check that cannot be passed from here, and a working-paper copy exists
+  only in a web archive this environment cannot reach.
+- PM-560 (Elsevier): the RAND report by the same authors is an earlier
+  text, and its download was refused here.
+- All five are recorded as blocked in `catalogue_b11.py`.
+
+### 36.B.1 PM-577, radiation model of flows
+
+Built from F. Simini, M. C. Gonzalez, A. Maritan and A.-L. Barabasi, 'A
+universal model for mobility and migration patterns', arXiv:1111.0586,
+the authors' version of the Nature 484 (2012) 96-100 paper
+(https://arxiv.org/abs/1111.0586). Read: the main text: the gravity law
+of Eq. 1 and its limitations (i)-(vi), the two-step job search (Fig. 1
+b, c), the flux of Eq. 2 with T_i = m_i N_c / N, its reduction to a
+gravity law with f(r) = r^4 for a uniform density, the saturation as n
+goes to infinity, and the scale invariance of T_ij / T_i (Fig. 4).
+
+The job search is run seeker by seeker, with every job's benefit drawn
+from p(z), so Eq. 2 is a prediction the run is checked against, not the
+rule it applies. Reproduced: the mean fluxes of Eq. 2 (chi-square per
+pair close to one over every pair with five or more expected commuters),
+their independence of p(z) (uniform and exponential benefits) and of the
+job density, the share who find nothing better than home (m_i / M, the
+remainder of Eq. 2 summed over destinations), the r^-4 decay for a
+uniform density and the bound T_ij <= T_i. The arXiv copy has no
+supplementary information, so the variance of T_ij (SI Sect. 2) and the
+data comparisons of Figs. 2-4 (US census commuting, migration, phone
+calls, trade) are not reproduced: the locations here are synthetic. In a
+finite country Eq. 2 summed over all destinations leaves a share m_i / M
+of the seekers at home; the source's T_i counts commuters who leave, so
+its normalisation differs from the run's by the factor 1 - m_i / M,
+which is small for every location but the largest.
+
+### 36.B.2 PM-547, clique percolation
+
+Built from G. Palla, I. Derenyi, I. Farkas and T. Vicsek, 'Uncovering
+the overlapping community structure of complex networks in nature and
+society', arXiv:physics/0506133, the authors' version of the Nature 435
+(2005) 814-818 paper (https://arxiv.org/abs/physics/0506133). Read: The
+definition of a k-clique community and of adjacent k-cliques (main text
+and Fig. 1c), the requirements a community definition should meet (no
+cut-node or cut-link, overlaps allowed), the method through maximal
+cliques and the clique-clique overlap matrix, the effect of raising k or
+w*, the criterion of lowering w* until the largest community is twice
+the second (with f*), the statistics s_com, d_com, s_ov and m of Fig. 4,
+Table 1 (N_com, <d_com>, <C_com>, <r>), the randomised-graph control,
+and the failure of divisive and agglomerative methods when overlaps are
+large (Fig. 1b and the 'bright' example).
+
+The source's results are statements about three empirical networks
+(cond-mat co-authorship, South Florida word association, DIP yeast
+proteins), which are not bundled; the engine plants overlapping
+communities in a weighted random network instead, which lets the
+communities found be scored against the ones put in. Reproduced: the
+communities equal a literal enumeration of adjacent k-cliques; none has
+a cut-node; raising k only shrinks or splits communities, each
+(k+1)-clique community lying inside a k-clique community; the w*
+criterion stops with more than half the links kept (the source asks f*
+>= 0.5) and recovers the planted communities to a mean best Jaccard
+index of 0.45-0.6, losing mainly members that sit in no 4-clique, and it
+places nodes planted in several communities in each of them, where a
+modularity partition (the source's ref. 18, Clauset-Newman-Moore) on the
+same network matches almost none of the planted communities (mean best
+Jaccard below 0.1), the failure of agglomerative methods of Fig. 1b; and
+the degree-preserving randomised control loses nearly all the community
+structure. Not reproduced: the power laws of Fig. 4 and the numbers of
+Table 1, which belong to the source's data (the planted size law is put
+in, so finding it again is not evidence), and the exponential-then-
+power-law community degree distribution. The Supplementary Information
+is not in the arXiv copy. The w* criterion is read as the onset of a
+giant community: early on, with a few small communities, the largest can
+be twice the second by chance and fall back, so the step taken is the
+first from which the ratio stays at two or more as w* is lowered
+further.
+
+### 36.B.3 PM-509, jigsaw percolation
+
+Built from C. D. Brummitt, S. Chatterjee, P. S. Dey and D. Sivakoff,
+'Jigsaw percolation: what social networks can collaboratively solve a
+puzzle?', arXiv:1207.1927v3, the electronic reprint of the Annals of
+Applied Probability 25 (2015) 2013-2038 paper
+(https://arxiv.org/abs/1207.1927). Read: Section 2 for the dynamic (Eq.
+2.1, Figs. 1-3, and the equivalent definition by contraction), Section 3
+for Definition 1 of p_c(n), Remark 2 on connectivity and the star
+puzzle, Theorem 1 (ring), Theorem 2 (bounded degree), Remark 5
+(symmetry), Section 3.2 and Proposition 1 (power-law people graphs), and
+Section 6 with Fig. 5 (simulations of the ring of n = 1000, p_c
+estimated at 0.11, and the number of steps peaking at the transition).
+
+The step is Eq. 2.1 applied to all clusters at once, so three or more
+can merge in one step as in Fig. 2; the verification tests check the
+final clusters against the source's contraction definition. Reproduced:
+the solving probability on the ring of a thousand crossing one half near
+the source's estimate p_c ~ 0.11 (Fig. 5a) and lying between the bounds
+of Theorem 1; the number of steps peaking near the transition (Fig. 5b);
+the star puzzle solved exactly when the people graph is connected, so
+its p_c is the connectivity threshold of Remark 2, while a grid puzzle
+at twice that threshold is never solved; the symmetry of Remark 5; and,
+for Proposition 1, a power-law people graph (alpha = 2.5, d_min = 3) on
+the ring puzzle solving about nine times in ten at n = 10 and never at n
+= 100. Fig. 3's particular 2 x 2 example is not checked: its people
+links are only drawn, and the text layer does not give them. When the
+number of pieces is not a perfect square the grid puzzle is the most
+nearly square rectangle (25 x 40 at the default thousand). The
+asymptotic statements (p_c = Theta(1 / log n), the constants 1/27 and
+pi^2/6, and P(Solve) going to zero) are limits that no finite simulation
+can establish; the source itself expects slow convergence (Conjecture
+1).
+
+The grid puzzle needed a perfect square of pieces, so its variant failed
+with the default thousand people; it now uses the most nearly square
+rectangle (25 x 40) when the number is not a square.
+
+### 36.B.4 PM-549, observability percolation
+
+Built from Y. Yang, J. Wang and A. E. Motter, 'Network observability
+transitions', arXiv:1301.5916, the authors' version of the Phys. Rev.
+Lett. 109 (2012) 258701 paper, with its Supplemental Material
+(https://arxiv.org/abs/1301.5916). Read: Main text: depth-1
+observability by PMUs, random placement with probability phi on
+configuration-model networks, the self-consistent Eqs. 1-2 for s and u
+(Fig. 1), the LOC size of Eq. 3, the threshold of Eq. 4, Fig. 2 (S
+against phi; phi_c against <k> and sigma^2 for Gamma degree
+distributions), Table I and Fig. 3 (optimal placement, network evolution
+and observability attacks on real grids). Supplement: the upper bound
+phi_B depending only on c = G1'(1), its |1 - phi_B| ~ |1 - c|^(1/3)
+scaling, the lower bound phi_b from <k^3>/<k>, and power-law networks.
+
+Reproduced: the LOC size of Eq. 3 against simulation over the whole
+range of phi on configuration-model networks; the threshold of Eq. 4
+against the peak of the second-largest observable component; phi_c well
+below one and falling with both the mean and the variance of the degree
+distribution (the shape of Fig. 2b); phi_c lying between the
+supplement's bounds phi_b and phi_B, phi_B depending on c alone,
+vanishing as c grows and scaling as |1 - c|^(1/3) near c = 1; and phi_c
+tending to zero for power-law degrees with alpha <= 3 as the cut-off
+grows. Gaps: the degree distributions of the four real grids of Fig. 2a
+are not given, and the Gamma distribution of Fig. 2b is not said to be
+discretised in any particular way; here it is the Gamma density at k =
+1, 2, ..., so the isoline values of Fig. 2b are not matched number for
+number. Not built: the optimal placement by community splitting and
+integer programming (Table I), network evolution and observability
+attacks (Fig. 3), which need the IEEE, PJM and Eastern Interconnection
+grids, and the depth-2 and metabolic extensions of the supplement. Zero-
+injection nodes are ignored, as in the source (its ref. 13).
+
+### 36.B.5 PM-393, shortest-path percolation
+
+Built from M. Kim and F. Radicchi, 'Shortest-path percolation on random
+networks', arXiv:2402.06753v2, the authors' version of the Phys. Rev.
+Lett. 133 (2024) 047402 paper (https://arxiv.org/abs/2402.06753). Read:
+The model definition and Fig. 1, the reduction to ordinary bond
+percolation for C = 1 with p_c = 1 - 1/k, Table I (p_c = 0.750, 0.701,
+0.682 and 0.646 for C = 1, 2, 3 and infinity; exponent ratios), Fig. 2
+(P and S against p; p_c(N)), Fig. 3 (event-based ensemble) and Fig. 4
+(the mapping between p and the number of demands t, with t ~ N^2 for
+finite C and the kink t_c(N) ~ N^0.86 for infinite C).
+
+The shortest path is drawn uniformly among all shortest paths, through
+the path counts of the breadth-first search. Reproduced, at N = 2^12
+rather than the source's 2^20: the ordering p_c(C = 1) > p_c(2) > p_c(3)
+> p_c(infinity), with the pseudocritical points (peak of S) close to
+Table I and shifted in the directions the source's finite-size fits give
+(below p_c for finite C, above it for infinite C); C = 1 behaving as
+random bond removal with threshold 1 - 1/k; the infinite-C transition
+being more abrupt (a larger single-edge drop of P, into many clusters of
+similar size); and the number of demands scaling as N^2 for finite C and
+far more slowly before the transition for infinite C. The critical
+exponents of Table I and the collapse exponents of Figs. 3-4 need
+finite-size scaling over graphs up to 2^20-2^27 and are not reproduced;
+nor is the Supplemental Material, which is not in the arXiv copy.
+
+### 36.B.6 PM-548, colour-avoiding percolation
+
+Built from S. M. Krause, M. M. Danziger and V. Zlatic, 'Optimal
+redundancy against disjoint vulnerabilities in networks',
+arXiv:1503.04058v1 (2015), the authors' preprint of 'Hidden connectivity
+in networks with vulnerable classes of nodes', Phys. Rev. X 6 (2016)
+041022 (https://arxiv.org/abs/1503.04058). Read: Section II for the
+definition of colour-avoiding connectivity and the algorithm for L_color
+(Fig. 1a-b), Fig. 1c for the fraction of CAC pairs against S_color,
+Section III for Eqs. 1-6 (S_color for random graphs, the uniform-colour
+closed form, C = 2, and C to infinity as the giant 2-core) and Fig.
+2a-b, Section IV for k_crit = C/(C - 1) and beta = C (Eqs. 7-8, Fig.
+2c), Section V for the AS-level internet (Fig. 3).
+
+The PRX paper itself sits behind a browser check that cannot be passed
+without sign-in, so the model is built from the same authors' preprint,
+which arXiv lists as that paper (journal reference Phys. Rev. X 6,
+041022); Ekue approved this source on 2026-12-20. The preprint has an
+earlier title and may differ from the published text. Reproduced on
+Erdos-Renyi graphs: S_color against Eq. 4 over the whole range of Fig.
+2a for C = 3, Eq. 5 for C = 2, S_color approaching the giant 2-core of
+Eq. 6 as C grows, the threshold k_crit = C/(C - 1) and the exponent beta
+= C of Eq. 8 (from the closed form, and as a vanishing simulated
+component below the threshold), and the fraction of colour-avoiding
+connected pairs matching S_color^2 above the threshold (Fig. 1c). Not
+built: scale-free graphs (Fig. 2b, with the polylogarithm generating
+functions) and the AS-level internet coloured by country (Fig. 3), whose
+data are not bundled; the supplementary information is not in the
+preprint.
+
+Ekue approved building it from the authors' earlier arXiv preprint
+(1503.04058v1) on 2026-12-20, the Physical Review X page being behind a
+browser check.
+
+### 36.B.7 PM-394, self-healing network
+
+Built from W. Quattrociocchi, G. Caldarelli and A. Scala, 'Self-healing
+networks: redundancy and structure', PLoS ONE 9 (2014) e87986
+(https://doi.org/10.1371/journal.pone.0087986). Read: Introduction and
+Results for the model and the three topologies (Fig. 1, Fig. 4),
+Materials and Methods for the formal definition, the healing protocol
+(pseudocode) and the simulation protocol, Fig. 2a-c for the served
+fraction against failures on grids, scale-free and small-world networks,
+Fig. 3 for the comparison at r = 0.3.
+
+Built as the source defines it: healing finds the maximal tree
+containing the source in (V, E_D + E_A - E_F), using the surviving links
+of cut-off subtrees, which the pseudocode turns dormant. Reproduced: the
+protocol reaches that maximal tree, a single failure always heals when
+every spare is a backup (Fig. 1), scale-free networks heal almost fully
+at r = 0.3 and 0.5 and less at 0.1 (Fig. 2b), the ordering scale-free >
+small world > grid at r = 0.3 (Fig. 3), and small worlds depend strongly
+on r (Fig. 2c). Gaps: the source's grid curves (Fig. 2a, Fig. 3 SQ),
+which it says do not depend on r, coincide with the served fraction
+before any healing (about half at k = 30, a few percent at k = 300, from
+a corner source); healed grids keep almost all their service to k of
+several hundred for every r here. The source's small-world curves also
+fall far earlier (half service near k = 800 at r = 0.3) than the healed
+small worlds here (near 4000), while scale-free ones agree roughly (half
+near 5000-6000). The source does not say where the grid's source sits
+(its Fig. 1 puts it in a corner, used here) or the Barabasi-Albert m.
+
+### 36.B.8 PM-435, entanglement percolation
+
+Built from A. Acin, J. I. Cirac and M. Lewenstein, 'Entanglement
+percolation in quantum networks', arXiv:quant-ph/0612167v1 (2006), the
+authors' preprint of Nature Physics 3 (2007) 256
+(https://arxiv.org/abs/quant-ph/0612167). Read: 'Classical entanglement
+percolation' for p_ok = min(1, 2 (1 - lambda_1)) and the reduction to
+bond percolation, '1D chains' and Methods Eqs. 4-11 for the one-repeater
+SCP and the exponential decay of the concurrence, '2D lattices' for the
+2 x 2 square and the honeycomb-to-triangular swapping strategy (Eqs.
+2-3, Fig. 3), Table I for the thresholds.
+
+arXiv lists this preprint as the Nature Physics paper (same authors,
+title and results); it was read in full. Reproduced: the bond thresholds
+of Table I as crossing points of classical percolation on the doubled
+honeycomb, at lambda_1 = sqrt(1/2 + sin(pi/18)) (Eq. 2), and of the
+swapping strategy on the triangular lattice it leaves, at lambda_1 = 1 -
+sin(pi/18) (Eq. 3), so that inside that window only the swapping
+strategy gets across; the 2 x 2 square formulas, the one-repeater SCP
+p_ok against (p_ok)^2 for CEP, and the exponential decay of the
+concurrence along a chain (Eqs. 9 and 11). Not built: the claim that a 2
+x 2 square gives a singlet with certainty for 1/2 <= lambda_1 <= 0.6498
+(no protocol is given), and the d > 2 results. Table I's text layer
+prints the square-lattice threshold as 1; the text and percolation
+theory give 1/2.
+
+### 36.B.9 PM-375, random sequential adsorption
+
+Built from J. W. Evans, 'Random and cooperative sequential adsorption',
+Rev. Mod. Phys. 65 (1993) 1281-1329
+(https://doi.org/10.1103/revmodphys.65.1281). Read: Sec. III.A for
+random dimer filling (Eq. 3, Flory's 1 - e^-2 and the sticking
+probability, the square lattice's 0.9068), Sec. III.B.3 for RSA with
+nearest-neighbour exclusion (the mapping to dimers in 1D, 0.432332, and
+the square lattice's 0.36413), Sec. III.C for car parking and Renyi's
+0.74759792, Sec. V.A.2 for M-mers (MacKenzie's 0.82365 for trimers and
+the large-M expansion).
+
+The copy read is the Iowa State University repository scan of the
+published review. Reproduced: the 1D kinetics and jamming of dimer
+filling and of nearest-neighbour exclusion, with Flory's sticking
+probability; the square lattice values 0.36413 and 0.9068; the
+checkerboard domains of nearest-neighbour exclusion; and the approach of
+a monomer excluding R sites each side, an (R + 1)-mer of the dual
+lattice, to Renyi's car parking constant, with MacKenzie's trimer value.
+Gap: the review prints the 1/M^2 coefficient of the large-M expansion as
+0.362559; the exact M-mer formula gives 0.0362, so the printed value
+seems to have lost a zero. Not built: cooperative filling (Sec.
+III.B.1-2, V.B), continuum parking in 2D, competitive and multilayer
+adsorption, and the percolation of the jammed state (Sec. VI).
+
+### 36.B.10 PM-540, liquid democracy
+
+Built from A. Kahng, S. Mackenzie and A. D. Procaccia, 'Liquid
+democracy: an algorithmic perspective', J. Artif. Intell. Res. 70 (2021)
+1223-1252 (https://doi.org/10.1613/jair.1.12261). Read: Section 3 for
+the model (approval with margin alpha, delegation mechanisms, local
+mechanisms, the PG and DNH axioms), Section 4 for Example 1 and Theorem
+1, Section 5 for GreedyCap (Algorithm 1), Example 2 and Theorem 2.
+
+The source proves theorems and has no simulations; its random network,
+competence range and cap are chosen here. Reproduced: Example 1 (a star
+where delegating to the centre caps the chance of a correct decision at
+4/5 while direct voting tends to 1), Example 2 (GreedyCap loses 1/9 when
+some competences are 0 or 1), GreedyCap never carrying more than C votes
+and doing no harm on the star, and positive gain for both mechanisms on
+random networks where direct voting is a coin flip. Not built: the
+k-center m-uniform star of the proof of Theorem 1 (its parameters grow
+without bound as delta goes to 0); its loss bound (1 - p_c)^k is given
+as a function.
+
+### 36.B.11 PM-561, distributed minimum spanning tree (GHS)
+
+Built from R. G. Gallager, P. A. Humblet and P. M. Spira, 'A distributed
+algorithm for minimum-weight spanning trees', ACM Trans. Program. Lang.
+Syst. 5 (1983) 66-77 (https://doi.org/10.1145/357195.357200). Read:
+Sections 2-5 for fragments, levels and the merging rules, Section 6 for
+the message bound 5 N log2 N + 2 E and the time bound 5 N log2 N, the
+Appendix for the algorithm as executed at each node, responses (1)-(12).
+
+The copy read is a course copy of the published article (University of
+Washington). Reproduced: the appendix's algorithm, run asynchronously
+with random delays, always ends with every node halted around the true
+minimum spanning tree; fragment levels never exceed log2 N; the message
+count stays under 5 N log2 N + 2 E and the completion time under 5 N
+log2 N when all nodes wake at once; and the algorithm also completes
+when a single node wakes up and the rest are woken by its messages. Not
+built: the worst-case graphs of Figs. 2-3.
+
+### 36.B.12 PM-342, Coulomb stress transfer
+
+Built from R. S. Stein, 'The role of stress transfer in earthquake
+occurrence', Nature 402 (1999) 605-609 (https://doi.org/10.1038/45144).
+Read: 'Coulomb failure stress' for Eq. 1, 'Stress change and seismicity
+rate change' for stress triggers, shadows and antishocks (Figs. 2-5),
+'Incorporating stress transfer into probabilistic hazard' for the time
+advance, Dieterich's rate equation (Eq. 2, Fig. 3 inset, Fig. 6) and the
+North Anatolian falling dominoes.
+
+The copy read is a USGS staff copy of the Nature review. The review
+gives no formula for the stress field of a slipping fault; the plane-
+strain field of two edge dislocations at the fault ends (standard
+elasticity, map view, shear modulus 30 GPa, Poisson's ratio 0.25) is
+used, with slip = stress drop x length / shear modulus. Reproduced: Eq.
+1 with stress increases beyond the fault tips and shadows alongside, a
+few bars at a fault length; Eq. 2 for the small-shock rate after a step,
+with antishocks where stress fell and recovery over t_a = A sigma_n /
+stressing rate; the time advance of 1 bar at 0.1 bar/yr (ten years); and
+clustering of large ruptures along a chain of faults. Not built: real
+fault geometry and slip models, dynamic and tidal stresses, viscoelastic
+relaxation, and the probability calculations for named faults. A sigma_n
+is chosen (1/ln 10 bar) rather than read from the Kobe regression, whose
+window and normalisation the review does not give.
+
+### 36.B.13 PM-351, elastoplastic model
+
+Built from G. Picard, A. Ajdari, F. Lequeux and L. Bocquet, 'Elastic
+consequences of a single plastic event: a step towards the microscopic
+modeling of the flow of yield stress fluids', Eur. Phys. J. E 15 (2004)
+371-381 (https://arxiv.org/abs/cond-mat/0403647). Read: Sec. II for the
+elastoplastic stress (Eqs. 1-8), Sec. III.A for the propagator (Eqs.
+15-17, Fig. 3), Sec. III.B for the layer integrals (Eq. 18), Sec. IV.A
+for the wall (Eq. 22) and Sec. IV.B for the force drop in a finite cell
+(Eq. 28) and the periodic formula (Eq. 29).
+
+The copy read is the authors' arXiv version (cond-mat/0403647v1) of the
+EPJE article. The source derives the elastic response to one plastic
+event and runs no collective flow; its conclusion names coupling a local
+plastic law to this propagator as the next step. That step, the
+registry's mechanism, is built here with choices of its own: a periodic
+L x L lattice, uniform yield thresholds redrawn after each event, a
+fixed plastic strain per event, and lattice wave numbers 2 sin(k/2) in
+Eq. 16, which make the far field converge to Eq. 17 (the bare k form
+leaves a 14% error along the axes at any range). Reproduced: the
+quadrupolar cos(4 theta)/(pi r^2) field with stress raised along the
+shear axes and lowered on the diagonals; zero net stress on every layer
+beyond the uniform relaxation (Eq. 18); and the mean-stress drop 2 mu
+eps0 a^2/(H L) of Eq. 28, the same wherever the event happens. The flow
+curve, flow stress and avalanches are this implementation's, with no
+source figure to compare. Not built: walls (Eq. 22 is a formula only),
+the displacement field and the 3D case.
+
+### 36.B.14 PM-568, colliding cascades model
+
+Built from A. Gabrielov, V. Keilis-Borok, I. Zaliapin and W. I. Newman,
+'Critical transitions in colliding cascades', Phys. Rev. E 62 (2000)
+237-249 (https://doi.org/10.1103/physreve.62.237). Read: Sec. II A-G for
+the tree, loading (Eqs. 2.1-2.6), failure (Eq. 2.7), juvenile cracking,
+healing (Eqs. 2.8-2.9) and the dimensionless form (Eq. 2.10); Table I
+for the parameters; Sec. IV and Figs. 2-5 for the cycle, energy
+distribution and aftershocks; Sec. V for premonitory patterns; the
+Appendix for the aftershock definition.
+
+The copy read is a Purdue author copy of the published article. Built:
+the seven-level ternary tree, Eq. 2.10 with Table I's parameters, Eq.
+2.7, juvenile cracking and healing. Choices: healing is read as 'the
+delay starts at failure, and the element heals once it has passed and
+the conditions hold'; the literal reading (conditions held for a whole
+delay) is the healing_held_throughout variant, and with it the upper
+levels never heal after the first major event. A crack delay is
+cancelled if the load falls back. Reproduced: the steady loads
+1/(1+gamma) and 1/alpha (Eqs. 2.5-2.6), load flowing down and failures
+climbing up (Fig. 3), a Gutenberg-Richter distribution (Fig. 5;
+cumulative log10 N falls about 0.5 per magnitude unit here, the source's
+slope is not printed), seismic cycles ending in magnitude-7 events with
+quiet and a premonitory rise of activity. Gaps: the cycles here are
+regular, about 14 time units long, where the source shows intermittent
+cycles with long stretches (900-2200) without a magnitude-7 event;
+aftershocks are about a third of events here, against 'about half'; with
+cycles this short the source's 20-unit D, X and N intervals leave no N
+intervals, so Fig. 7's precursor statistics and Fig. 8's Benioff fit are
+not reproduced. The loading rate v is scaled out by the dimensionless
+form (time unit theta/v; time_unit in the analytic results).

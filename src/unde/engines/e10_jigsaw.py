@@ -29,15 +29,16 @@ NAMES = ("people", "link", "exponent", "min_degree")
 
 
 def puzzle_edges(kind: str, n: int) -> tuple[NDArray[np.int64], NDArray[np.int64]]:
-    """The puzzle graph: the n-cycle, the side x side grid (n a perfect square) or the
-    star centred on the last piece."""
+    """The puzzle graph: the n-cycle, the grid or the star centred on the last piece.
+    The grid is side x side when n is a perfect square, as in the source, and otherwise
+    the most nearly square rows x cols with rows x cols = n (a path when n is prime)."""
     idx = np.arange(n, dtype=np.int64)
     if kind == "ring":
         return idx, (idx + 1) % n
     if kind == "star":
         return idx[:-1], np.full(n - 1, n - 1, np.int64)
-    side = math.isqrt(n)
-    grid = idx.reshape(side, side)
+    rows = next(r for r in range(math.isqrt(n), 0, -1) if n % r == 0)
+    grid = idx.reshape(rows, n // rows)
     a = np.concatenate((grid[:, :-1].ravel(), grid[:-1, :].ravel()))
     b = np.concatenate((grid[:, 1:].ravel(), grid[1:, :].ravel()))
     return a, b
@@ -86,8 +87,6 @@ class JigsawEngine(SteppedEngine):
         if v["people"] != int(v["people"]) or v["people"] < 3:
             raise ValueError(f"{spec.id}: the number of people must be a whole number of at "
                              "least three")
-        if rule.puzzle == "grid" and math.isqrt(int(v["people"])) ** 2 != int(v["people"]):
-            raise ValueError(f"{spec.id}: a grid puzzle needs a perfect square of pieces")
         if v["min_degree"] != int(v["min_degree"]):
             raise ValueError(f"{spec.id}: the smallest degree must be a whole number")
         if rule.power_law_people and v["min_degree"] >= v["people"]:

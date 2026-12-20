@@ -5901,8 +5901,9 @@ class JigsawRule(_Frozen):
     The people graph is Erdos-Renyi with link probability ``link_param``
     (or, with ``power_law_people``, a configuration model with degrees
     k >= ``min_degree_param`` and P(k) ~ k^-``exponent_param``).  The
-    puzzle graph is the ring (``puzzle`` "ring"), a square grid ("grid")
-    or a star ("star").  Each step merges every pair of clusters that are
+    puzzle graph is the ring (``puzzle`` "ring"), a grid ("grid", square when
+    the number of pieces is a perfect square, else the most nearly square
+    rectangle) or a star ("star").  Each step merges every pair of clusters that are
     both people-adjacent and puzzle-adjacent."""
 
     kind: Literal["jigsaw"] = "jigsaw"

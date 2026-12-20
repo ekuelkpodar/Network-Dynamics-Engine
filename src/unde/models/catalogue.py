@@ -4819,6 +4819,10 @@ from .catalogue_b10 import BLOCKED_B10  # noqa: E402
 
 BLOCKED.update(BLOCKED_B10)
 
+from .catalogue_b11 import BLOCKED_B11  # noqa: E402
+
+BLOCKED.update(BLOCKED_B11)
+
 from .catalogue_hitchhiking import HITCHHIKING_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *HITCHHIKING_SPECS)

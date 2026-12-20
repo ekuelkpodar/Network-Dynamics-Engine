@@ -144,7 +144,8 @@ def _jigsaw_how(spec: ModelSpec, rule: Any) -> list[str]:
         people = (f"Who knows whom is a random graph: any two of the {n} people know each other "
                   f"with chance {sym(spec, rule.link_param)}.")
     shape = {"ring": "a ring, each piece fitting the one before and the one after it",
-             "grid": "a square grid, each piece fitting up to four neighbours",
+             "grid": "a grid (square when the number of pieces allows), each piece fitting up to four "
+                     "neighbours",
              "star": "a star, every piece fitting one central piece and nothing else"}
     return [
         f"Each of {n} people holds one piece of a puzzle shaped like {shape[rule.puzzle]}.",

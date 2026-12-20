@@ -68,7 +68,8 @@ JIGSAW = ModelSpec(
               "graph (alpha = 2.5, d_min = 3) on the ring puzzle solving about nine times in "
               "ten at n = 10 and never at n = 100. Fig. 3's particular 2 x 2 example is not "
               "checked: its people links are only drawn, and the text layer does not give "
-              "them. The asymptotic "
+              "them. When the number of pieces is not a perfect square the grid puzzle is the "
+              "most nearly square rectangle (25 x 40 at the default thousand). The asymptotic "
               "statements (p_c = Theta(1 / log n), the constants 1/27 and pi^2/6, and P(Solve) "
               "going to zero) are limits that no finite simulation can establish; the source "
               "itself expects slow convergence (Conjecture 1).",
