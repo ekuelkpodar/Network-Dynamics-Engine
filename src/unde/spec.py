@@ -5798,6 +5798,38 @@ class HedgingFeedbackRule(_Frozen):
     no_program_traders: bool = False
 
 
+class LatentBookRule(_Frozen):
+    """The locally linear latent order book of Donier, Bonart,
+    Mastromatteo and Bouchaud (Quantitative Finance 15 (2015); engine
+    E4, a density on the price axis, no network).  Latent orders
+    diffuse at ``diffusion_param`` and are cancelled at
+    ``cancellation_param``, and the stationary book transacts
+    ``current_param`` of volume per unit time, which fixes its slope.
+    A meta-order trades at ``intensity_param`` times that current for
+    ``duration_param``, and the bid and ask are quoted for a volume
+    ``probe_param``.  The book is integrated on ``cells_param`` cells
+    out to ``span_param`` either side of the price, with a step of
+    ``step_param``, recorded every ``block_param``.  With ``reversal``
+    set the meta-order turns round at the end of its duration instead
+    of stopping; with ``front_loaded`` set the same volume is traded
+    on a rate that starts at twice the average and ramps to
+    nothing."""
+
+    kind: Literal["latent-book"] = "latent-book"
+    diffusion_param: str
+    current_param: str
+    cancellation_param: str
+    intensity_param: str
+    duration_param: str
+    probe_param: str
+    span_param: str
+    cells_param: str
+    step_param: str
+    block_param: str
+    reversal: bool = False
+    front_loaded: bool = False
+
+
 class HerdingClusterRule(_Frozen):
     """Agents that join information clusters by random links and trade as a
     whole cluster, after which the cluster breaks up (engine E1; no given
@@ -5958,7 +5990,8 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | CreditCyclesRule
            | TrafficGktRule
            | OtcRule
-           | HedgingFeedbackRule)
+           | HedgingFeedbackRule
+           | LatentBookRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 

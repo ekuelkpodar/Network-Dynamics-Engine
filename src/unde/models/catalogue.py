@@ -4942,3 +4942,7 @@ SPECS = (*SPECS, *OTC_SPECS)
 from .catalogue_hedging import HEDGING_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *HEDGING_SPECS)
+
+from .catalogue_llob import LLOB_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *LLOB_SPECS)

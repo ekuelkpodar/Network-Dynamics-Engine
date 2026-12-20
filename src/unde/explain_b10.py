@@ -15,6 +15,7 @@ from .spec import (
     CreditCyclesRule,
     DaisyworldRule,
     HedgingFeedbackRule,
+    LatentBookRule,
     ModelSpec,
     NeuralCellularAutomatonRule,
     OtcRule,
@@ -570,6 +571,29 @@ def how(spec: ModelSpec, rule: Any) -> list[str] | None:
             "integral of the Eq. 4.20 rate, which is what Proposition 4.2 says that error "
             "comes to in continuous time.",
         ]
+    if isinstance(rule, LatentBookRule):
+        return [
+            "The state is not a set of nodes but a density on the price axis: the volume of "
+            "buy intentions at each price less the volume of sell intentions there. Where it "
+            "crosses zero is the price.",
+            "Latent orders drift and diffuse as their owners reassess them, they are "
+            "cancelled after a while, new ones rain down on the right side of the price, and "
+            "a buy meeting a sell is a trade that removes both. The reaction rate drops out "
+            "of the equation for the difference of the two densities, which is why the model "
+            "has so few parameters.",
+            "Left alone that equation settles into a book that is flat far from the price "
+            "and linear through it, with a slope set by the volume the market transacts per "
+            "unit time divided by the diffusion constant. That slope is the market's latent "
+            "liquidity, and it is the only thing the impact of a meta-order depends on.",
+            "A meta-order is an extra flow of orders deposited at the price itself. The "
+            "engine steps the diffusion forward on a grid, adds that flow in the two cells "
+            "either side of the current price, and reads the new price off the zero of the "
+            "field, which is the source's own suggestion for handling a schedule that is not "
+            "constant.",
+            "Because the book is linear and a meta-order eats into it from the middle, the "
+            "price it has to reach to find a given volume goes as the square root of that "
+            "volume, which is the square-root impact law the paper exists to explain.",
+        ]
     return None
 
 
@@ -831,5 +855,29 @@ def watch(spec: ModelSpec, rule: Any) -> list[str] | None:
             "max_volatility_ratio as the weight is raised: the feedback grows faster than "
             "the weight, and past some weight no equilibrium price clears at all, which is "
             "the model's version of a market that has broken.",
+        ]
+    if isinstance(rule, LatentBookRule):
+        return [
+            "price against square-root prediction: during the execution they should lie on "
+            "top of each other, which is the exact solution of the source's Eq. 12.",
+            "amplitude against predicted_amplitude: the amplitude of that square root, which "
+            "the source's Fig. 2 shows running from proportional to the trading rate at a "
+            "slow execution to proportional to its square root at a fast one.",
+            "impact against slow_limit and fast_limit: whether this execution is in the "
+            "propagator regime, where the impact still depends on how fast you trade, or in "
+            "the non-linear one, where it depends only on how much.",
+            "decayed: how much of the impact survives once the order stops. It never goes to "
+            "nothing, but it falls as the inverse square root of the time.",
+            "bid and ask against price: a fast meta-order leaves the book asymmetric, with "
+            "much less volume behind the price than in front of it, which is what makes "
+            "turning the order round so expensive.",
+            "reversal_time against predicted_reversal_time: how long a reversed order takes "
+            "to undo its own impact, which is a third of the duration in the propagator "
+            "limit and much shorter when the execution was fast.",
+            "cost: the money the round trip loses. It cannot be negative, which is the "
+            "source's proof that the model cannot be used to manufacture a profit.",
+            "book against linear book in the node output: how far from the price the "
+            "meta-order has dug a hole, and how quickly the stationary shape takes over "
+            "again away from it.",
         ]
     return None
