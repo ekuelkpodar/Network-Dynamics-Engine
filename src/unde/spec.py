@@ -5351,6 +5351,50 @@ class ProgressiveCollapseRule(_Frozen):
     crush_down_only: bool = False
 
 
+class DaisyworldRule(_Frozen):
+    """Watson and Lovelock's Daisyworld (Tellus 35B (1983); engine E4,
+    no network).  Black and white daisies of albedo
+    ``albedo_black_param`` and ``albedo_white_param`` spread over
+    ground of albedo ``albedo_ground_param``, growing by Eq. 1 at a
+    rate that peaks at ``optimum_param`` and falls off with
+    ``curvature_param``, and dying at ``death_param``; the fertile
+    fraction of the planet is ``fertile_param``.  The planet is lit by
+    ``solar_param`` times the luminosity and radiates with
+    ``stefan_param``, and each patch sits ``insulation_param`` times
+    its albedo difference away from the planetary temperature (Eq. 7).
+    The run sweeps the luminosity from ``luminosity_start_param`` in
+    steps of ``luminosity_step_param``, settling the areas at each
+    value with a step of ``step_param`` for at most ``settle_param``
+    steps or until nothing moves by more than ``tolerance_param``, and
+    seeding a kind that has died out back to ``start_area_param``.
+    With ``black_only`` or ``white_only`` set the other kind is kept
+    out; with ``cooling`` set the sweep runs downward, and with
+    ``quartic`` set the local temperatures follow Eq. 6 rather than its
+    linear form."""
+
+    kind: Literal["daisyworld"] = "daisyworld"
+    death_param: str
+    fertile_param: str
+    solar_param: str
+    stefan_param: str
+    insulation_param: str
+    albedo_ground_param: str
+    albedo_black_param: str
+    albedo_white_param: str
+    optimum_param: str
+    curvature_param: str
+    start_area_param: str
+    luminosity_start_param: str
+    luminosity_step_param: str
+    step_param: str
+    settle_param: str
+    tolerance_param: str
+    black_only: bool = False
+    white_only: bool = False
+    cooling: bool = False
+    quartic: bool = False
+
+
 class HerdingClusterRule(_Frozen):
     """Agents that join information clusters by random links and trade as a
     whole cluster, after which the cluster breaks up (engine E1; no given
@@ -5499,7 +5543,8 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | IdiotypicNetworkRule
            | PlanarPolarityRule
            | BudwormRule
-           | ProgressiveCollapseRule)
+           | ProgressiveCollapseRule
+           | DaisyworldRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 

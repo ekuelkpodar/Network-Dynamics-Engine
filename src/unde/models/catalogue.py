@@ -4894,3 +4894,7 @@ SPECS = (*SPECS, *BUDWORM_SPECS)
 from .catalogue_collapse import COLLAPSE_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *COLLAPSE_SPECS)
+
+from .catalogue_daisyworld import DAISY_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *DAISY_SPECS)

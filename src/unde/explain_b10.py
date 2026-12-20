@@ -10,6 +10,7 @@ from typing import Any
 
 from .spec import (
     BudwormRule,
+    DaisyworldRule,
     ModelSpec,
     ProgressiveCollapseRule,
 )
@@ -87,6 +88,39 @@ def how(spec: ModelSpec, rule: Any) -> list[str] | None:
             lines.append("Here the run stops when the front reaches the ground, at the end of "
                          "the first phase.")
         return lines
+    if isinstance(rule, DaisyworldRule):
+        gamma = _sym(spec, rule.death_param)
+        opt = _sym(spec, rule.optimum_param)
+        a_b, a_w = _sym(spec, rule.albedo_black_param), _sym(spec, rule.albedo_white_param)
+        a_g, lift = _sym(spec, rule.albedo_ground_param), _sym(spec, rule.insulation_param)
+        lines = [
+            f"A planet is covered by bare ground of albedo {a_g} and by two kinds of daisy, dark "
+            f"ones of albedo {a_b} and pale ones of albedo {a_w}.",
+            f"Both kinds grow fastest at {opt} and not at all more than about seventeen degrees "
+            f"either side of it, and both die at the rate {gamma}. Nothing distinguishes them "
+            "but their colour.",
+            "The planet's albedo is the average of the three, weighted by area, and that albedo "
+            "sets how much sunlight the planet keeps and so how warm it is.",
+            f"Each patch then sits {lift} degrees away from the planetary temperature for every "
+            "unit its own albedo falls below the planet's, so the dark daisies are warmer than "
+            "their planet and the pale ones cooler.",
+            "That is the whole loop. A cool planet favours the dark daisies, which warm it; a "
+            "warm planet favours the pale ones, which cool it.",
+            "The run turns the sun up a little at a time and lets the areas settle at each "
+            "brightness, so each row is a steady state, not a moment in a transient.",
+        ]
+        if rule.black_only:
+            lines.append("Here only the dark daisies are allowed. Give them the albedo of the "
+                         "bare ground and the feedback disappears altogether.")
+        elif rule.white_only:
+            lines.append("Here only the pale daisies are allowed.")
+        if rule.cooling:
+            lines.append("Here the sun is dimmed instead of brightened, which does not retrace "
+                         "the same path.")
+        if rule.quartic:
+            lines.append("Here each patch temperature is taken from the fourth-power balance "
+                         "rather than from the straight-line approximation to it.")
+        return lines
     return None
 
 
@@ -117,5 +151,20 @@ def watch(spec: ModelSpec, rule: Any) -> list[str] | None:
             "Almost all of it, because the second phase has only the rubble height to cover.",
             "weight_at_start against force_at_start: the comparison the whole model turns on. "
             "If the first is the larger, the collapse begins.",
+        ]
+    if isinstance(rule, DaisyworldRule):
+        return [
+            "effective temperature against lifeless temperature: the first is nearly flat while "
+            "daisies are present and the second climbs steadily. That gap is the whole point.",
+            "black area and white area: the dark ones come first, the pale ones take over, and "
+            "the crossing is where the sun is bright enough to suit neither alone.",
+            "bare ground: the same fraction at every brightness where both kinds live, which is "
+            "what the closed form predicts.",
+            "black temperature and white temperature: fixed at their two values while both kinds "
+            "coexist, however bright the sun.",
+            "the slope of the effective temperature in that range: slightly downward, so the "
+            "planet cools as its sun brightens.",
+            "temperature_span_with_life against temperature_span_without_life: the regulation, "
+            "in one number.",
         ]
     return None
