@@ -5844,6 +5844,30 @@ class HerdingClusterRule(_Frozen):
     activation_param: str
     liquidity_param: str
 
+# ---------------------------------------------------------------- batch B11 rules
+class RadiationRule(_Frozen):
+    """The radiation model of mobility of Simini, Gonzalez, Maritan and
+    Barabasi (Nature 484 (2012) 96-100; engine E10, no input network).
+    ``locations_param`` locations are scattered on a unit square with
+    log-normal populations of median ``population_param`` and log spread
+    ``spread_param``.  A fraction ``commuting_param`` of every location's
+    residents look for a job: each location offers one job per
+    ``job_density_param`` residents, each job carries a benefit drawn from
+    p(z), and the commuter takes the nearest job that beats the best offer
+    at home.  With ``exponential_benefits`` p(z) is exponential rather than
+    uniform; with ``uniform_density`` every location has the same
+    population and they sit on a square lattice."""
+
+    kind: Literal["radiation"] = "radiation"
+    locations_param: str
+    population_param: str
+    spread_param: str
+    commuting_param: str
+    job_density_param: str
+    exponential_benefits: bool = False
+    uniform_density: bool = False
+
+
 AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProcessRule
            | BranchingRule | LoadRule | StructuralRule
            | TemporalOdeRule | GroupUpdateRule | AgentRule | AssignmentRule | NetworkSolveRule
@@ -5991,7 +6015,8 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | TrafficGktRule
            | OtcRule
            | HedgingFeedbackRule
-           | LatentBookRule)
+           | LatentBookRule
+           | RadiationRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 

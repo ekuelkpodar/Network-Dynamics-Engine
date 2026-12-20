@@ -4950,3 +4950,7 @@ SPECS = (*SPECS, *HEDGING_SPECS)
 from .catalogue_llob import LLOB_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *LLOB_SPECS)
+
+from .catalogue_radiation import RADIATION_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *RADIATION_SPECS)

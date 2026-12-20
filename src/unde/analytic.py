@@ -3109,6 +3109,7 @@ from .analytic_protocols import *  # noqa: E402, F403  (results for PM-294, PM-2
 from .analytic_qsw import *  # noqa: E402, F403  (results for PM-436)
 from .analytic_queues import *  # noqa: E402, F403  (results for PM-223)
 from .analytic_quorum import *  # noqa: E402, F403  (results for PM-330)
+from .analytic_radiation import *  # noqa: E402, F403  (results for PM-577)
 from .analytic_repeater import *  # noqa: E402, F403  (results for PM-557)
 from .analytic_resilient import *  # noqa: E402, F403  (results for PM-493)
 from .analytic_roadflow import *  # noqa: E402, F403  (results for PM-280)

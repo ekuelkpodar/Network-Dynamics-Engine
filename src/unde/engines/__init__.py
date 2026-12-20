@@ -652,6 +652,10 @@ from .e4_llob import LatentBookEngine  # noqa: E402
 
 RULE_ENGINES[("E4", "latent-book")] = LatentBookEngine()
 
+from .e10_radiation import RadiationEngine  # noqa: E402
+
+RULE_ENGINES[("E10", "radiation")] = RadiationEngine()
+
 def engine_for(code: str, rule: object) -> Engine:
     """The implementation of engine ``code`` that executes ``rule``."""
     return RULE_ENGINES.get((code, getattr(rule, "kind", "")), ENGINES[code])
