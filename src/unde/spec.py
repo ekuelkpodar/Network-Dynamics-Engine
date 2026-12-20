@@ -5934,6 +5934,26 @@ class ObservabilityRule(_Frozen):
     poisson_degrees: bool = False
 
 
+class ShortestPathPercolationRule(_Frozen):
+    """Shortest-path percolation of Kim and Radicchi (Phys. Rev. Lett. 133
+    (2024) 047402; engine E10, the graph is built by the engine).  An
+    Erdos-Renyi graph of ``nodes_param`` nodes with exactly
+    ``mean_degree_param`` N / 2 edges is drawn.  Agent after agent demands a
+    random origin-destination pair; if a shortest path joins them and is no
+    longer than the budget ``budget_param`` (C; any value of N or more is
+    infinite), one such path chosen at random is removed edge by edge.  One
+    step is one supplied demand; the run stops when the fraction of removed
+    edges reaches ``max_removed_param`` or when ``patience_param`` N^2
+    demands in a row go unsupplied."""
+
+    kind: Literal["shortest-path-percolation"] = "shortest-path-percolation"
+    nodes_param: str
+    mean_degree_param: str
+    budget_param: str
+    max_removed_param: str
+    patience_param: str
+
+
 AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProcessRule
            | BranchingRule | LoadRule | StructuralRule
            | TemporalOdeRule | GroupUpdateRule | AgentRule | AssignmentRule | NetworkSolveRule
@@ -6085,7 +6105,8 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | RadiationRule
            | CliquePercolationRule
            | JigsawRule
-           | ObservabilityRule)
+           | ObservabilityRule
+           | ShortestPathPercolationRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 

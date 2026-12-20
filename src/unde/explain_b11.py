@@ -218,3 +218,40 @@ def _observability_watch(spec: ModelSpec, rule: Any) -> list[str]:
 
 HOW["observability"] = _observability_how
 WATCH["observability"] = _observability_watch
+
+
+# ------------------------------------------------------------------ PM-393 shortest-path percolation
+def _spp_how(spec: ModelSpec, rule: Any) -> list[str]:
+    n, k, c = (sym(spec, rule.nodes_param), sym(spec, rule.mean_degree_param),
+               sym(spec, rule.budget_param))
+    return [
+        f"A random network of {n} nodes is drawn with exactly {k} {n} / 2 links, placed "
+        "uniformly at random.",
+        "Travellers arrive one at a time, each wanting to go from a random node to another.",
+        f"If a shortest route between the two exists and has at most {c} links, one such "
+        "route is picked at random among all the shortest ones, and every link on it is used "
+        "up and removed. Otherwise nothing happens and the traveller goes unserved.",
+        f"With {c} = 1 only neighbours can be served and a random link disappears each time, "
+        f"which is ordinary percolation. With {c} as large as the network, every traveller "
+        "who can reach the destination is served, and routes run through the well-connected "
+        "core until it gives way.",
+        "After each served traveller the clusters are recomputed. The run stops once enough "
+        "links are gone, or when nobody can be served for a long time.",
+    ]
+
+
+def _spp_watch(spec: ModelSpec, rule: Any) -> list[str]:
+    return [
+        "percolation strength against the fraction of edges removed: the share of nodes in "
+        "the largest cluster. It collapses at the critical point.",
+        "average cluster size: it peaks at the critical point, which is where "
+        "pseudocritical_p is read off.",
+        "largest_jump: the most the largest cluster lost to a single removal. Large when "
+        "routes are unlimited, where the core shatters into many pieces at once.",
+        "demands: how many travellers it took. With a short route limit most are turned "
+        "away and it takes of order N^2 of them to wear the network down.",
+    ]
+
+
+HOW["shortest-path-percolation"] = _spp_how
+WATCH["shortest-path-percolation"] = _spp_watch

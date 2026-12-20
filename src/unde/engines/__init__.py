@@ -668,6 +668,10 @@ from .e10_observability import ObservabilityEngine  # noqa: E402
 
 RULE_ENGINES[("E10", "observability")] = ObservabilityEngine()
 
+from .e10_spp import ShortestPathPercolationEngine  # noqa: E402
+
+RULE_ENGINES[("E10", "shortest-path-percolation")] = ShortestPathPercolationEngine()
+
 def engine_for(code: str, rule: object) -> Engine:
     """The implementation of engine ``code`` that executes ``rule``."""
     return RULE_ENGINES.get((code, getattr(rule, "kind", "")), ENGINES[code])
