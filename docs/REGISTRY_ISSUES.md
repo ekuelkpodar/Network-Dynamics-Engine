@@ -17584,3 +17584,449 @@ registry's text could be found for the other ten.
   Eqs. 5-6 are singular at zero thickness; the similarity solution takes
   over, and the growth constant is read from the late slope of the
   thickness squared so that the head start does not enter it.
+
+## 34. Batch B09: biological and neural models on engine E4
+
+Twelve registry rows (PM-327, PM-328, PM-329, PM-330, PM-346, PM-433,
+PM-434, PM-459, PM-484, PM-511, PM-545, PM-546), all in family L,
+biological and neural signalling, and all on engine E4.
+
+### 34.A Sources that could not be used
+
+- No open copy of the registry's text found (the DOI without sign-in
+  gave no text of the paper): PM-329 (Springer), PM-511 (Elsevier).
+- Both are recorded as blocked in `catalogue_b09.py`.
+
+### 34.B.1 PM-327, leaky competing accumulator
+
+Built from the first author's copy of M. Usher and J. L. McClelland, 'On
+the time course of perceptual choice: the leaky competing accumulator
+model', Psychological Review 108 (2001) 550-592
+(people.socsci.tau.ac.il/mu/usherlab/files/2014/03/m5.pdf), which is the
+article the registry DOI points at; the published scan on the second
+author's page has no text layer.
+
+Built: the accumulator equations (Eqs. 1-4) with the truncation at zero,
+the linear form of Eq. 3 as a variant, the most-minus-next criterion,
+the background-then-stimulus start of Fig. 1, and the
+Ornstein-Uhlenbeck results of Eqs. 6-10 as analytic functions.
+
+Not built: the fits to the authors' own experiments (Tables 1-4), which
+need their data, and the response-time distributions of the later
+sections.
+
+Gap. Equation 8's spread holds exactly when its sigma is read as the
+noise of a single accumulator, which is how Eqs. 1-5 define it;
+simulations of Eq. 3 match it within their sampling error. The text
+below Eq. 6 instead calls sigma the noise of the difference variable,
+and in that reading Eq. 8 is too large by a factor sqrt(2). The
+source's own statement for K = 0, that SD(t) = sigma sqrt(t), is written
+in the second reading, while the K -> 0 limit of Eq. 8 is sigma sqrt(2
+t), so the two cannot both be right; this engine follows Eq. 8.
+
+### 34.B.2 PM-328, spike-timing-dependent plasticity network
+
+Built from the second author's laboratory copy of S. Song, K. D. Miller
+and L. F. Abbott, 'Competitive Hebbian learning through
+spike-timing-dependent synaptic plasticity', Nature Neuroscience 3
+(2000) 919-926.
+
+Built: the integrate-and-fire neuron and the trace form of the rule
+from Methods, the balanced state of Fig. 2, the correlated inputs of
+Figs. 5a and 5b, the spread of input rates of Fig. 5c, and a
+frozen-synapse comparison.
+
+Not built: the latency bursts of Fig. 4, and the spread of input
+variability of Fig. 5d.
+
+Reproduced: the conductances split between the two ends of their range;
+about half the synapses are strong at a 10 Hz input and about a tenth at
+40 Hz (the source says roughly half and 10%); the total excitatory drive
+stays within a quarter of itself as the input rate is quadrupled; the
+output rate rises by one to two Hz for each 5 Hz of input, against more
+than a hundred with the synapses frozen; the coefficient of variation
+stays near 0.8; and correlated groups of inputs are strengthened at a
+correlation time of 20 ms but not at 200 ms.
+
+Gaps. The source gives no integration step, and the step matters: at 0.5
+ms the neuron fires about twice as fast as at 0.1 ms. At the 0.2 ms step
+used here the output rate settles near 17 Hz for a 10 Hz input where
+Fig. 2c reads about 9 Hz, and the inhibitory-to-excitatory ratio at
+threshold is 1.0 to 1.1 where Fig. 2d reads 1.15. Separately, Fig. 5c
+reports that spreading the input rates from 10 to 40 Hz across the
+synapses leaves their strengths untouched; here the faster inputs end up
+distinctly weaker (a rank correlation of about -0.6 between rate and
+strength), and that does not change between 1500 and 6000 seconds of
+simulated time.
+
+### 34.B.3 PM-330, quorum sensing
+
+Built from the second author's copy of J. D. Dockery and J. P. Keener,
+'A mathematical model for quorum sensing in Pseudomonas aeruginosa',
+Bulletin of Mathematical Biology 63 (2001) 95-116.
+
+Built: the well-mixed model of Section 2 (Eq. 22 in the engine, Eqs. 20
+and 21 as analytic functions), the biofilm equations of Section 3 with
+their boundary conditions, the growing colony of Eq. 45 and the
+detachment event of Fig. 13.
+
+Not built: the phase-plane construction of the steady-state branches
+(Eqs. 29-34) and the comparison principle of Section 4.
+
+Reproduced: the three steady states of Fig. 2 at middling densities and
+one at either extreme; the switch in density with hysteresis between the
+two saddle nodes; the statement in Section 5 that at rho = 0.3 the small
+amplitude solution no longer exists at L = 2.2, where a layer of
+thickness 2.0 still rests at a low concentration and one of 2.2 rises to
+nine times it; the lag before a growing colony switches on (Fig. 12);
+and the high production that survives shedding the layer back to two
+thirds of its thickness (Fig. 13).
+
+Note. Section 3 writes the cellular equation as dA/dt = F(A) + (delta /
+rho)(E - A) without saying there what F is; it is the production of
+Eq. 22 less the decay k_A A, as Eq. 19 shows, and only that reading
+gives the thickness threshold the source reports.
+
+### 34.B.4 PM-346, self-organizing map
+
+Built from a course copy of T. Kohonen, 'Self-organized formation of
+topologically correct feature maps', Biological Cybernetics 43 (1982)
+59-69.
+
+Built: the array, the dot-product discriminant and the normalised update
+of Eqs. 1-3, the longer interaction range of Simulation 3, the frequency
+map of Simulation 4, and comparisons with the neighbours left out and
+with the gain held constant.
+
+Not built: the physical-system model of Section 3 (Eqs. 4-12,
+Simulations 5 and 6) and the analysis of Section 4.
+
+Reproduced: the frequency map of Table 1, which comes out ordered along
+the array, ascending for some seeds and descending for others, with at
+most one or two units out of place, spread across the training range;
+the loss of that order when only the winning unit adapts; and the faster
+ordering of Simulation 3's longer interaction range.
+
+Gaps. The source gives neither a starting gain nor the constant of the
+1/t fall, and the map does not order itself for every choice: with the
+gain falling as 1/(1 + t), which is the literal reading, most units stop
+moving before the array has ordered, so this engine uses alpha_0 / (1 +
+t / decay) with a decay of a thousand steps, which is a choice. The
+distribution of training vectors of Simulations 1 and 2 is given as a
+picture only, so the patch of the sphere used here is a choice as well,
+and the response of the resonators of Simulation 4 is not written down
+in the source either.
+
+### 34.B.5 PM-433 Dynamical-synapse neural network
+
+Source: A. Levina, J. M. Herrmann and T. Geisel, "Dynamical synapses
+causing self-organized criticality in neural networks", Nature Physics 3
+(2007) 857-860, read in full from the authors' own copy on arXiv
+(0712.1003v1), whose header carries the journal reference. The text
+layer of that copy drops every letter c, so "criticality" reads as
+"ritiality"; the wording was read with that in mind and no formula is
+affected.
+
+Built: the fully connected network of Eqs. 1 and 2, with one strength
+per presynaptic neuron (Eq. 2 depends on the presynaptic neuron alone,
+so every synapse out of a neuron carries the same strength -- exact, not
+an approximation, for the uniform start the source describes); the
+static network of Fig. 3, whose uniform strength is the a0 of Eq. 11;
+the avalanche-size distribution of Eq. 11 and its mean; the mean-field
+relations of Eqs. 7 and 12 and their simultaneous solution (Eqs. 3,
+Fig. 4); the limit of Eq. 4, case (d); and the power-law fit of Figs. 2
+and 3.
+
+Not built: the leaky generalisation of Eq. 5, and the partially
+connected, small-world and grid networks, which the source reports
+numerically without giving their parameters.
+
+Reproduced: Eq. 11 to within 0.01 in probability at a0 = 0.5, 0.8 and
+0.9 for N = 100, and the mean size N / (N - (N - 1) a0) to within 5 per
+cent; the fixed point of Fig. 4, where a run of the full model at
+N = 300 sits within 2 per cent of the mean-field strength u<J> and 8 per
+cent of the mean inter-spike interval for alpha = 1.3, 1.5 and 1.8, with
+the strength rising and the interval falling as alpha grows, as Fig. 4
+shows from right to left; the rescaling of Fig. 3, where a static
+network of strength a0 = u<J> has the same exponent (within 0.12) and
+the same mean size (within 12 per cent) as the dynamical network it is
+taken from, for alpha = 1.0, 1.2 and 1.4 at N = 100; an exponent of
+-1.47 at the alpha = 1.4 the source calls critical, against the -3/2 of
+the recordings it cites; and the limit of Eq. 4, where u<J> tends to one
+and <isi>/N to -nu (ln(alpha - 1) - ln(alpha - 1 + u)) to within 0.2 per
+cent at N = 300000 when I_ext falls as 1/N.
+
+Gaps. Eq. 5 is not built because the source describes its compensatory
+current C only as depending on the leak time, and the behaviour turns on
+its value: a current that leaves the resting potential below threshold
+stops the network firing altogether, while any current that carries a
+neuron to threshold carries every neuron there at once, giving
+synchronous system-wide events rather than the power law the source
+reports for leak constants up to about 40 ms. The claim of Fig. 2 that
+the deviation from a power law has a minimum near the critical alpha is
+only partly reproduced: at N = 300 that deviation is flat within its
+scatter over the whole range alpha = 1.0 to 1.6 (0.033 to 0.039 over
+three seeds) and rises only above it (0.087 at alpha = 2.5), so the wide
+critical region of Fig. 2 is seen but no minimum inside it. The absolute
+deviations are also far above the ad-hoc threshold of 0.005 the source
+uses in the inset of Fig. 2, which suggests it fits the distribution
+differently -- perhaps on logarithmically binned data -- but the source
+does not say how. Fig. 4 gives no external input, so the I_ext = 0.025
+of Fig. 1 was used there; with it the fixed point for alpha = 1.3 at
+N = 500 lands at an interval of 1934, a little past the 1800 the axis of
+Fig. 4 reaches.
+
+### 34.B.6 PM-434 Predictive coding hierarchy
+
+Source: R. P. N. Rao and D. H. Ballard, "Predictive coding in the visual
+cortex: a functional interpretation of some extra-classical
+receptive-field effects", Nature Neuroscience 2 (1999) 79-87, read in
+full from the copy on an author's university page.
+
+Built: the hierarchical generative model of Eq. 3, the optimisation
+function of Eqs. 4 and 5 with Gaussian priors, the response dynamics of
+Eq. 7 and its lateral form Eq. 8, the stationary point of Eq. 7 in the
+linear case, the Hebbian learning rule of Eq. 9 with the decaying rate
+of the Methods, the three-module network of Fig. 1c with the sizes and
+parameter values the Methods give, the length-tuning probe of Fig. 3c,
+the endstopping measure of Fig. 5b, and the oriented-energy correlation
+analysis of Fig. 4.
+
+Not built: the sigmoidal generative model with the kurtotic prior of
+Eq. 6, which serves the localized receptive fields of Fig. 2d and the
+extra-classical surround effects of Fig. 6, and the temporal prediction
+with recurrent weights V, which the Methods describe but do not use.
+
+Reproduced: Eq. 8 is the same dynamics as Eq. 7 to machine precision
+when W = U^T U; integrating Eq. 7 from zero arrives at the stationary
+point the linear solve gives; the optimisation function falls to about
+0.46 of its starting value over 2000 training inputs and the level-1
+residual with it; error-detecting neurons show the length tuning of
+Fig. 3c, rising to a peak at a few pixels and falling to near zero for
+long bars, in 8 or 9 of the 32 neurons by the more-than-half measure of
+Fig. 5b, with the strongest above 95 per cent; and the correlation along
+the dominant orientation of a patch stays above the correlation at right
+angles to it out to 50 pixels in images with extended oriented structure,
+while both vanish in white noise, which is Figs. 4b and 4c.
+
+Gaps. The source trains on five photographs it reproduces only as
+figures, so this engine draws its own images -- straight edges of random
+orientation, filtered with a difference-of-Gaussians operator as the
+source filters its photographs. Those images carry the long-range
+oriented correlation the endstopping result rests on, but they are a
+choice, and the quantitative results do not follow the source: 8 or 9 of
+32 neurons are endstopped against its 28 of 32, and the mean preferred
+bar length is about 10 pixels against its 4.5. The removal of feedback
+of Fig. 5a, which the source reports as eliminating endstopping in all
+but 5 of 28 neurons, is not reproduced at all: with the source's own
+sigma_td^2 = 10 and alpha = 0.05 at level 2, the top-down prediction
+accounts for only a fifth to a third of the level-1 response here
+(level-2 residual 0.8 to 0.95), so removing it changes the error signal
+by a few per cent. The mechanism itself does hold: weighting the
+top-down residual more heavily (sigma_td^2 = 1) drops the level-2
+residual to 0.14 and raises the endstopped count to 14, so the failure
+is in how well level 2 can predict these images, not in the dynamics.
+The source also leaves the width of the Gaussian window on the input
+arbor, the parameters of the difference-of-Gaussians filter, the
+integration step of Eqs. 7 and 9, the initial scale of the bases and the
+number of training inputs unstated; all are choices here, and the
+endstopping counts move with them.
+
+### 34.B.7 PM-545 Kinetic proofreading
+
+Source: J. J. Hopfield, "Kinetic proofreading: a new mechanism for
+reducing errors in biosynthetic processes requiring high specificity",
+Proc. Nat. Acad. Sci. USA 71 (1974) 4135-4139, read in full from the
+copy on a University of California laboratory page.
+
+Built: the kinetics of the driven scheme of Eq. 8 with any number of
+stacked driven stages, taken implicitly because the rates span orders of
+magnitude; the error fraction of the one-intermediate scheme (Eq. 3);
+the error fraction of the two-intermediate scheme (Eq. 5); the
+equilibrium constraint of Eq. 6; the driving condition of Eq. 10; and
+the hydrolysis-per-incorporation measurement the source proposes for
+testing the scheme in protein synthesis.
+
+Not built: the Michaelis reading of the scheme with a time-dependent
+W(t) (Eq. 11), and the applications to tRNA charging and DNA
+replication, which the source discusses without giving rate constants.
+
+Reproduced: the steady state of the kinetics has exactly the error
+fraction of Eq. 5, to six figures, over a range of driving and product
+rates, and the amounts match the closed form of the steady state; Eq. 5
+reduces to Eq. 3 when the driven step is shut off, which is the source's
+statement that the pathway 3-4 alone is the Michaelis scheme; the driven
+scheme reaches f0^2 within 1 per cent, and f0^(n+1) within 2 per cent
+for two and three stacked stages; under the equilibrium constraint of
+Eq. 6 the error fraction never falls below f0 over 200 random parameter
+draws, which is the source's claim that proofreading cannot be had at
+equilibrium; and the wrong substrate costs more than fifty times as many
+driven steps per product as the correct one, while removing the
+rejection path makes the two equal and the error fraction worse than f0.
+
+Gaps. None of the figures or rate constants of the source are numbers to
+match, since the paper argues in symbols; the default rates here were
+chosen to satisfy the inequalities the source states (m' well below k_C,
+and m and W well below l), and f0 = 0.01 so that two readings give the 1
+in 10^4 error rate of protein synthesis the source opens with. Reading
+the printed Eq. 5 took care, since the scan loses the primes and renders
+m' as "in" and l'_C as "10c"; the reading used here, f = N_D M_C /
+(M_D N_C) with N_X = l'_X(k_X + m') + m' k'_X and M_X = (k_X + m')(W +
+l_X) + k_X m, is the one that reduces to Eq. 3 in both limits the source
+names and agrees with the kinetics of the scheme.
+
+### 34.B.8 PM-546 Polar auxin transport
+
+Source: H. Jonsson, M. G. Heisler, B. E. Shapiro, E. M. Meyerowitz and
+E. Mjolsness, "An auxin-driven polarized transport model for
+phyllotaxis", Proc. Natl. Acad. Sci. USA 103 (2006) 1633-1638, read in
+full from a copy held on a Swarthmore College course page.
+
+Built: Eq. 1 with the equilibrium PIN1 polarization of the linear
+feedback, P_ik = P A_k / sum_j A_j, on a periodic row of cells (the
+one-dimensional system of Fig. 3) and on a periodic square sheet; the
+linear stability of the homogeneous fixed point, whose growth rate works
+out as lambda(q) = A (1 - cos q)(cos q - 2 D / TP); the threshold
+D / TP = 0.5 the source reports; the wavenumber of largest growth,
+cos q* = 1/2 + D / TP; and the polarization reversal of Fig. 6.
+
+Not built: the detailed chemiosmotic transport model of Eq. 3, the PIN1
+cycling model of Eq. 4 with its Hill feedback (the fitted values K = 0.4,
+n = 3.0, k2/k1 = 0.4 are given but the equation is not), and the growing
+shoot with its mechanical model. None of those equations is printed in
+the paper itself: they are in supporting methods held on the publisher's
+site, and the confocal template they are fitted to is not published with
+the text either.
+
+Reproduced: the total auxin never changes, on a row, on a sheet and with
+the carrier removed, since Eq. 1 only moves auxin about; the homogeneous
+fixed point is unstable exactly below D / TP = 0.5, both in the
+linearisation and in simulation, where the spread of auxin grows from
+0.001 to above 0.1 at D / TP = 0.2 and dies to nothing at 0.75; peaks
+stand further apart as D / TP rises, at spacings of 5.7, 10, 10 and 20
+cells for D / TP of 0, 0.1, 0.25 and 0.4, with no pattern at 0.6, which
+is Fig. 3; the wavenumber of the growing pattern matches cos q* = 1/2 +
+D / TP to within 0.15 in q on a 60-cell row; and the carrier of a cell
+between two peaks turns around when the newer peak overtakes the older,
+which is Fig. 6.
+
+Gaps. The source does not say how many cells Fig. 3 uses, nor which
+values of D / TP its four panels show, so the row length and the scanned
+ratios here are choices. The final spacing between peaks is wider than
+the wavelength of the fastest-growing mode -- 20 cells against 13.9 at
+D / TP = 0.4, for instance -- because peaks merge as the pattern
+coarsens; the source states the wavelength only for "the initial auxin
+dynamics away from the unstable fixed point", which is where it is
+checked here.
+
+### 34.B.9 PM-484 Idiotypic immune network
+
+Source: R. J. De Boer and A. S. Perelson, "Size and connectivity as
+emergent properties of a developing immune network", Journal of
+Theoretical Biology 149 (1991) 381-424, read in full from the copy in
+the Utrecht University repository.
+
+Built: Eqs. 1 to 5 with the parameter values the source gives after them
+(p = 1, d_B = 0.5, d_A = 0.05, s = 1, k = 0.2, theta_1 = 100,
+theta_2 = 10^4, d_c varied); the bit-string matching rule, which needs a
+complementary run of at least T adjacent positions and assigns a low
+affinity of 0.1 at exactly T and a high one of 1.0 beyond; the exact
+probability of such a run, which the source takes from Feller; the
+maternal antibody the network starts from; the removal of clones that
+fail to expand; the two-clone network of Figs. 3 and 5; and the
+phenomenological estimates for the size and the expected connectivity.
+
+Not built: the Lorenz-like analysis of the chaotic attractor, the
+bifurcation diagrams the source computes with AUTO, and the shape-space
+geometry of the discussion.
+
+Reproduced: the activation of Eq. 1 is one half at either threshold and
+peaks at their geometric mean, 1000, which is where the source
+stimulates its two-clone networks; the virgin state B = m / d_B = 2,
+which the two-clone network falls back to when the complexes carry the
+antibody off too fast (d_c = 10^-2); sustained oscillations of the
+two-clone network over d_c from 10^-4 to 3 x 10^-3, swinging by factors
+of 8 to 54 and passing the most stimulating field, which is Fig. 3; the
+six P(match) values the source lists for L = 32 and T = 6 to 11; the
+early peak in network size and the settling that follows, with twenty
+times as many clones made as kept; the inverse relation between size and
+P(match), with 64, 115 and 195 clones at P(match) of 0.205, 0.103 and
+0.05; the rise of size with the marrow supply rate M; and a mean
+connectivity of 6.8 to 7.4 that is always below the P(match) times size
+that chance would give (13.1, 11.8, 9.8) and hardly moves with P(match).
+
+Gaps. The networks here settle smaller than the source's by a factor of
+about four -- 195 clones at P(match) = 0.05 and M = 10 against the 933
+of its Fig. 4 -- and consequently the phenomenological estimate
+n = log(1 - S)/log(1 - P(match)) sits below the simulated sizes here
+rather than near them. The source does not state the integration
+tolerance of its variable-step Runge-Kutta solver, the random seeding of
+its bit strings, or how the maternal antibody concentrations were drawn
+beyond "random values in the stimulatory range with 10% standard
+deviation", so the sizes are not expected to agree to better than that.
+A cap on the number of clones was added here, which the source has no
+need of; it does not bind at the default settings. The exact recursion
+for P(match) differs from the source's figures by about a tenth at
+T = 11 (0.0056 against the 0.005 it prints), since it reads them off
+Feller's approximation.
+
+### 34.B.10 PM-459 Planar cell polarity
+
+Built from the last author's university copy of K. Amonlirdviman,
+N. A. Khare, D. R. P. Tree, W.-S. Chen, J. D. Axelrod and C. J. Tomlin,
+'Mathematical modeling of planar cell polarity to understand domineering
+nonautonomy', Science 307 (2005) 423-426, read together with its
+supporting online material.
+
+Built: the ten reversible reactions of Eqs. S1-S10 among Dishevelled,
+Frizzled, Van Gogh, Prickle and the complexes they form, four of which
+span a junction; their net rates P1 to P10 (Eqs. S11-S20); the
+reaction-diffusion system of Eqs. S21-S30 on a periodic row of cells
+with one control volume per face; the inhibition factor B that carries
+the feedback; the global Fatty signal of the source's first mechanism,
+in which the distal face multiplies the reverse rates of reactions 1, 5
+and 8 by M1 < 1; the wild type and clones of cells lacking fz, Vang, dsh
+or pk; and a Prickle overexpression clone.
+
+Not built: the triangular finite-volume mesh and the cell geometry of
+Fig. S2, so a cell here has two faces rather than a shape; the second
+asymmetry mechanism M2, in which a distal region multiplies the
+diffusible fraction of Frizzled and its complexes; the sixteen-equation
+system of Fig. S11 in which Fz and Fz-autonomous are simulated together;
+and the optimisation by which the source searched for its constants.
+
+Reproduced: every protein is conserved cell by cell to nine figures,
+which is what the source says its backward reactions are arranged for
+(page 6 of the supporting material). The wild type settles with
+Dishevelled gathered on the distal face of every cell alike (asymmetry
+0.85, Fig. 3A). With M1 = 1 the asymmetry is zero to nine figures, so
+the global signal is the only thing that tells the two sides apart. An
+fz clone reverses the wild-type cell on its distal side (-0.27) and
+leaves the proximal side alone (+0.89), the distal domineering
+non-autonomy of Fig. 3E; a Vang clone is the mirror image (-0.97
+proximal, +1.00 distal, Fig. 3F); a dsh clone weakens the cell on its
+distal side (+0.31) without reversing it, the nearly autonomous
+phenotype of Fig. 3L; and a pk clone reverses nothing, its lowest
+asymmetry 0.69 against the wild type's 0.85, the very subtle phenotype
+of Fig. 3J,K,M.
+
+Gaps:
+
+- The rate constants are not the source's. The source fits them to the
+  phenotypes and prints them only as crosses on Fig. S4, with no table
+  of values anywhere in the paper or the supporting material, so the
+  thirty constants, the global signal M1 and the three protein totals in
+  the catalogue were fitted here instead, against the five phenotypes
+  above. They reproduce those phenotypes but they are not the published
+  numbers, and no figure of the source is reproduced quantitatively.
+- The two weights by which free Prickle and Van Gogh without Prickle
+  count towards the inhibition load are not printed either; both were
+  held at a half rather than fitted.
+- Prickle overexpression in a clone weakens the cell on its distal side
+  (0.45 against 0.85) but does not reverse it, where Table S1 asks for
+  distal domineering non-autonomy. The overexpression factor was not
+  part of the fit.
+- Fig. 4's band of variable pk overexpression across a wing, the fz
+  autonomous allele of Fig. 5 and Fig. S11, and the diffusion-based
+  asymmetry simulations of Figs. S12-S16 are not built.
+

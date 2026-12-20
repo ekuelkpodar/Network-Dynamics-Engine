@@ -4898,6 +4898,380 @@ class StefanIceRule(_Frozen):
     winter: bool = False
 
 
+class LeakyAccumulatorRule(_Frozen):
+    """Usher and McClelland's leaky competing accumulator (Psychological
+    Review 108 (2001); engine E4, no network).  ``alternatives_param``
+    accumulators integrate their inputs, the first receiving
+    ``rho_correct_param`` and the rest ``rho_other_param``, while leaking
+    at rate ``leak_param``, inhibiting each other with weight
+    ``inhibition_param`` and taking Gaussian noise of standard deviation
+    ``noise_param``, in Euler steps of ``dt_tau_param`` (Eq. 4).  For the
+    first ``onset_param`` steps every unit instead receives the
+    background input ``background_param``, as in Fig. 1.  A trial
+    ends when a unit reaches ``threshold_param``, or when the lead over
+    the next most active unit reaches it if ``difference_criterion`` is
+    set; a threshold of zero leaves the response to the end of the run.
+    With ``linear`` set, activations are not truncated at zero, so the
+    run follows the linear Eq. 3 exactly."""
+
+    kind: Literal["leaky-accumulator"] = "leaky-accumulator"
+    alternatives_param: str
+    rho_correct_param: str
+    rho_other_param: str
+    leak_param: str
+    inhibition_param: str
+    noise_param: str
+    dt_tau_param: str
+    threshold_param: str
+    background_param: str
+    onset_param: str
+    linear: bool = False
+    difference_criterion: bool = False
+
+
+class StdpRule(_Frozen):
+    """Song, Miller and Abbott's spike-timing-dependent plasticity
+    (Nature Neuroscience 3 (2000); engine E4, no network).  An
+    integrate-and-fire neuron takes ``n_exc_param`` excitatory Poisson
+    inputs at ``rate_exc_param`` and ``n_inh_param`` inhibitory ones at
+    ``rate_inh_param`` with peak conductance ``g_inh_param``, and
+    modifies each excitatory peak conductance, bounded by
+    ``g_max_param``, by the traces of Methods: ``a_plus_param`` for a
+    presynaptic spike before a postsynaptic one and ``ratio_param``
+    times that for the reverse order, both decaying with
+    ``tau_stdp_param``.  The conductances start at ``start_fraction_param``
+    of the maximum, the membrane is stepped by ``dt_param`` and results
+    are recorded once every ``block_param``.  With ``correlated`` set the
+    input rates fluctuate together over ``tau_c_param`` by correlation
+    parameters spread up to ``correlation_param``; with ``rate_spread``
+    set the synapses keep fixed rates spread up to ``rate_high_param``;
+    with ``frozen`` set the conductances do not change at all."""
+
+    kind: Literal["stdp"] = "stdp"
+    n_exc_param: str
+    n_inh_param: str
+    rate_exc_param: str
+    rate_inh_param: str
+    rate_high_param: str
+    g_max_param: str
+    g_inh_param: str
+    a_plus_param: str
+    ratio_param: str
+    tau_stdp_param: str
+    correlation_param: str
+    tau_c_param: str
+    start_fraction_param: str
+    dt_param: str
+    block_param: str
+    correlated: bool = False
+    rate_spread: bool = False
+    frozen: bool = False
+
+
+class QuorumSensingRule(_Frozen):
+    """Dockery and Keener's quorum-sensing model (Bulletin of
+    Mathematical Biology 63 (2001); engine E4, no network).  Cells of
+    volume fraction ``rho_param`` in a layer of thickness
+    ``thickness_param`` make autoinducer at the autocatalytic rate
+    ``v_a_param`` A^2 / (``k_half_param`` + A^2) + ``a0_param``, lose it
+    at ``k_a_param``, and exchange it with the extracellular space
+    through the membrane conductance ``delta_param``; outside it
+    diffuses, decays at ``k_e_param`` and leaves the top of the layer
+    through ``alpha_param`` (Eqs. 22-26).  The layer is held on
+    ``cells_param`` grid points and recorded every ``block_param`` of
+    time, starting from ``start_param`` everywhere.  With ``well_mixed``
+    set the layer is dropped for the single equation of Section 2; with
+    ``growing`` set it thickens as ``growth_rate_param``
+    (``final_thickness_param`` - L), and a ``reset_time_param`` above
+    zero sheds it back to ``reset_thickness_param`` at that time."""
+
+    kind: Literal["quorum-sensing"] = "quorum-sensing"
+    v_a_param: str
+    k_half_param: str
+    a0_param: str
+    delta_param: str
+    k_e_param: str
+    k_a_param: str
+    rho_param: str
+    thickness_param: str
+    alpha_param: str
+    growth_rate_param: str
+    final_thickness_param: str
+    reset_time_param: str
+    reset_thickness_param: str
+    start_param: str
+    cells_param: str
+    block_param: str
+    well_mixed: bool = False
+    growing: bool = False
+
+
+class SelfOrganizingMapRule(_Frozen):
+    """Kohonen's self-organizing map (Biological Cybernetics 43 (1982);
+    engine E4, no network).  A ``rows_param`` by ``cols_param`` array of
+    units answers each input with a dot product, and the winner and its
+    nearest neighbours rotate their weights towards the input with a
+    gain that starts at ``gain_param`` and falls as 1/t over
+    ``gain_decay_param`` steps (Eqs. 1-3); the next ring out is moved
+    by ``outer_gain_param`` of that, which is the longer range of
+    Simulation 3.  The inputs are unit vectors in ``dimension_param``
+    dimensions, or, with ``frequency`` set, the outputs of
+    ``resonators_param`` second-order filters of quality
+    ``quality_param`` tuned between ``resonator_low_param`` and
+    ``resonator_high_param``, driven at frequencies between
+    ``train_low_param`` and ``train_high_param``, of which each unit
+    hears ``inputs_per_unit_param``.  With ``constant_gain`` set the
+    gain does not fall, which is the case Simulation 1 says will not
+    settle."""
+
+    kind: Literal["self-organizing-map"] = "self-organizing-map"
+    rows_param: str
+    cols_param: str
+    gain_param: str
+    gain_decay_param: str
+    outer_gain_param: str
+    dimension_param: str
+    resonators_param: str
+    quality_param: str
+    resonator_low_param: str
+    resonator_high_param: str
+    train_low_param: str
+    train_high_param: str
+    inputs_per_unit_param: str
+    frequency: bool = False
+    constant_gain: bool = False
+    winner_only: bool = False
+
+
+class DynamicalSynapseRule(_Frozen):
+    """The spiking network with depressive synapses of Levina, Herrmann
+    and Geisel (Nature Physics 3 (2007) 857-860; engine E4, no network).
+    ``neurons_param`` integrate-and-fire units are driven one at a time
+    by ``external_input_param``, and a unit that passes threshold
+    delivers u J / N to every other unit (Eq. 1), so that an avalanche
+    runs out within the drive interval.  Each synapse recovers towards
+    ``alpha_param`` / u over ``recovery_param`` N steps and loses the
+    fraction ``usage_param`` of what is left at every spike of its
+    presynaptic neuron (Eq. 2), which drives the mean strength towards
+    the critical value.  With ``static`` set the synapses do not move
+    and every connection carries the strength ``alpha_param``, the a0 of
+    Eq. 11 and Fig. 3.  The first ``settle_param`` steps are left out of
+    the avalanche statistics."""
+
+    kind: Literal["dynamical-synapses"] = "dynamical-synapses"
+    neurons_param: str
+    alpha_param: str
+    usage_param: str
+    recovery_param: str
+    external_input_param: str
+    settle_param: str
+    static: bool = False
+
+
+class PredictiveCodingRule(_Frozen):
+    """Rao and Ballard's hierarchical predictive-coding network (Nature
+    Neuroscience 2 (1999) 79-87; engine E4, no network).
+    ``modules_param`` level-1 modules each code a ``patch_param`` square
+    window of the image, offset by ``offset_param`` pixels, with
+    ``level1_units_param`` responses apiece, and one level-2 module of
+    ``level2_units_param`` responses predicts them all (Eq. 3).  The
+    responses are brought to the stationary point of Eq. 7, which
+    weighs the bottom-up residual by 1 / ``noise_param``, the top-down
+    residual by 1 / ``top_noise_param`` and the Gaussian priors by
+    ``prior1_param`` and ``prior2_param``, and the bases then take one
+    step of the Hebbian rule of Eq. 9 at a rate that starts at
+    ``learning_rate_param`` and is divided by
+    ``learning_decay_param`` every ``inputs_per_decay_param`` inputs,
+    with weight decay ``weight_decay_param``.  With ``no_feedback`` set
+    the prediction from level 2 is removed when the length-tuning
+    curves are measured, which is Fig. 5a, training always keeping it; with
+    ``lateral`` set the responses are integrated from Eq. 8, the same
+    dynamics written with lateral weights, at step
+    ``learning_step_param`` and rate ``rate_param``.  The training
+    images are ``images_param`` canvases of ``image_size_param`` pixels
+    carrying ``lines_per_image_param`` straight edges, and the input
+    arbor is weighted by a Gaussian of width
+    ``window_width_param``."""
+
+    kind: Literal["predictive-coding"] = "predictive-coding"
+    level1_units_param: str
+    level2_units_param: str
+    patch_param: str
+    modules_param: str
+    offset_param: str
+    noise_param: str
+    top_noise_param: str
+    prior1_param: str
+    prior2_param: str
+    weight_decay_param: str
+    learning_rate_param: str
+    learning_decay_param: str
+    inputs_per_decay_param: str
+    learning_step_param: str
+    rate_param: str
+    window_width_param: str
+    image_size_param: str
+    lines_per_image_param: str
+    images_param: str
+    no_feedback: bool = False
+    lateral: bool = False
+
+
+class KineticProofreadingRule(_Frozen):
+    """Hopfield's kinetic-proofreading scheme (Proc. Nat. Acad. Sci.
+    USA 71 (1974) 4135-4139; engine E4, no network).  The correct
+    substrate and the wrong one are held at ``substrate_param`` against
+    ``enzyme_param`` recognition sites; each binds at
+    ``on_rate_param``, leaves the Michaelis complex at
+    ``off_rate_param`` for the correct substrate and at that divided by
+    ``f0_param`` for the wrong one, is driven on to the high-energy
+    intermediate at ``forward_param`` and back at ``back_param``,
+    leaves that intermediate by the rejection path at
+    ``star_off_param``, scaled the same way, or reaches it from free
+    substrate at ``star_on_param``, and is turned into product at
+    ``product_rate_param`` (Eqs. 4 and 8).  ``stages_param`` driven
+    intermediates in series stack the discrimination.  With
+    ``undriven`` set the back rate is fixed by the equilibrium
+    constraint of Eq. 6, and with ``no_rejection`` set the rejection
+    path of reaction 3 is removed."""
+
+    kind: Literal["kinetic-proofreading"] = "kinetic-proofreading"
+    f0_param: str
+    on_rate_param: str
+    off_rate_param: str
+    star_on_param: str
+    star_off_param: str
+    forward_param: str
+    back_param: str
+    product_rate_param: str
+    substrate_param: str
+    enzyme_param: str
+    stages_param: str
+    step_param: str
+    undriven: bool = False
+    no_rejection: bool = False
+
+
+class AuxinTransportRule(_Frozen):
+    """The auxin-driven polarized transport model of Jonsson, Heisler,
+    Shapiro, Meyerowitz and Mjolsness (Proc. Natl. Acad. Sci. USA 103
+    (2006) 1633-1638; engine E4, no network).  ``cells_param`` cells in
+    a periodic row, or a square sheet of that side with ``grid`` set,
+    each hold an auxin concentration starting at ``level_param`` give
+    or take ``spread_param``, and move auxin by Eq. 1: passively at
+    ``passive_param`` and actively at ``active_param`` through
+    ``total_pin_param`` of the efflux carrier PIN1 per cell, whose
+    polarization is taken at the equilibrium of the linear feedback, so
+    that the share facing a neighbour is that neighbour's share of the
+    surrounding auxin.  Only the ratio of the passive strength to the
+    product of the other two matters.  With ``no_active`` set the
+    carrier is removed, leaving plain diffusion.  Each step advances
+    the concentrations by ``step_param`` of time."""
+
+    kind: Literal["auxin-transport"] = "auxin-transport"
+    cells_param: str
+    passive_param: str
+    active_param: str
+    total_pin_param: str
+    level_param: str
+    spread_param: str
+    step_param: str
+    grid: bool = False
+    no_active: bool = False
+
+
+class IdiotypicNetworkRule(_Frozen):
+    """De Boer and Perelson's developing idiotypic network (J. theor.
+    Biol. 149 (1991) 381-424; engine E4, no network).  Each clone obeys
+    Eqs. 1 to 5: the field on it is the sum of the complementary
+    antibodies weighted by affinity, cells proliferate at
+    ``proliferation_param`` times the bell-shaped activation of that
+    field, which peaks between ``onset_param`` and
+    ``suppression_param``, and die at ``cell_decay_param``; antibody is
+    secreted at ``secretion_param`` times the cells times the gearing
+    up, and removed at ``antibody_decay_param`` and at
+    ``complex_decay_param`` times the field; and the gearing up follows
+    the activation at ``gearing_param``.  The bone marrow sends
+    ``marrow_clones_param`` new clones a day, each a random bit string
+    of ``string_length_param`` bits, two clones interacting when their
+    aligned strings are complementary over at least
+    ``threshold_param`` adjacent positions; a clone leaves when it
+    holds less than ``least_cells_param`` of a cell and less than
+    ``least_antibody_param`` of antibody, and the network is capped at
+    ``largest_network_param`` clones.  With ``two_clones`` set the pair
+    of complementary clones of Fig. 3 is run instead, each fed from the
+    marrow at ``marrow_param`` cells a day."""
+
+    kind: Literal["idiotypic-network"] = "idiotypic-network"
+    string_length_param: str
+    threshold_param: str
+    marrow_clones_param: str
+    marrow_param: str
+    proliferation_param: str
+    cell_decay_param: str
+    antibody_decay_param: str
+    complex_decay_param: str
+    secretion_param: str
+    gearing_param: str
+    onset_param: str
+    suppression_param: str
+    least_cells_param: str
+    least_antibody_param: str
+    step_param: str
+    largest_network_param: str
+    two_clones: bool = False
+
+
+class PlanarPolarityRule(_Frozen):
+    """The planar cell polarity model of Amonlirdviman, Khare, Tree,
+    Chen, Axelrod and Tomlin (Science 307 (2005) 423-426; engine E4, no
+    network).  ``cells_param`` cells stand in a periodic row, each with
+    a proximal and a distal face, holding ``dsh_total_param`` and
+    ``pk_total_param`` of Dishevelled and Prickle inside and
+    ``fz_total_param`` and ``vang_total_param`` of Frizzled and Van
+    Gogh on the faces.  The ten reversible reactions of Eqs. S1-S10 run
+    at the forward rates named ``forward_param`` 1 to 10 and the
+    reverse rates ``reverse_param`` 1 to 10; Prickle and Van Gogh on a
+    face raise the rate at which Dishevelled leaves Frizzled there by
+    the factor 1 + ``feedback_strength_param`` times the load to the
+    power ``feedback_power_param``, weighting Prickle by
+    ``weight_pk_param`` and Van Gogh by ``weight_vang_param``.  The
+    distal face multiplies the reverse rates of reactions 1, 5 and 8 by
+    the global signal ``bias_param`` = M1 < 1, the only thing that tells
+    the two sides apart.  Species that belong to one cell diffuse
+    between its two faces at ``diffusion_param``, a cell counts as
+    polarized when its Dishevelled asymmetry reaches
+    ``hair_threshold_param``, and each step advances the clock by
+    ``step_param``.  With ``genotype`` other than wild-type a clone of
+    ``clone_cells_param`` cells in the middle of the row loses that
+    protein, or has its Prickle multiplied by
+    ``overexpression_param``."""
+
+    kind: Literal["planar-polarity"] = "planar-polarity"
+    cells_param: str
+    clone_cells_param: str
+    dsh_total_param: str
+    fz_total_param: str
+    pk_total_param: str
+    vang_total_param: str
+    bias_param: str
+    feedback_strength_param: str
+    feedback_power_param: str
+    weight_pk_param: str
+    weight_vang_param: str
+    diffusion_fz_param: str
+    diffusion_vang_param: str
+    diffusion_dshfz_param: str
+    diffusion_vangpk_param: str
+    hair_threshold_param: str
+    overexpression_param: str
+    step_param: str
+    forward_param: str
+    reverse_param: str
+    genotype: Literal["wild-type", "fz-clone", "vang-clone", "dsh-clone", "pk-clone",
+                      "overexpress-pk"] = "wild-type"
+
+
 class HerdingClusterRule(_Frozen):
     """Agents that join information clusters by random links and trade as a
     whole cluster, after which the cluster breaks up (engine E1; no given
@@ -5034,7 +5408,17 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | AdaptiveOscillatorRule
            | InertialSpinRule
            | AdaptiveDynamicsRule
-           | StefanIceRule)
+           | StefanIceRule
+           | LeakyAccumulatorRule
+           | StdpRule
+           | QuorumSensingRule
+           | SelfOrganizingMapRule
+           | DynamicalSynapseRule
+           | PredictiveCodingRule
+           | KineticProofreadingRule
+           | AuxinTransportRule
+           | IdiotypicNetworkRule
+           | PlanarPolarityRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 

@@ -4811,6 +4811,10 @@ from .catalogue_b08 import BLOCKED_B08  # noqa: E402
 
 BLOCKED.update(BLOCKED_B08)
 
+from .catalogue_b09 import BLOCKED_B09  # noqa: E402
+
+BLOCKED.update(BLOCKED_B09)
+
 from .catalogue_hitchhiking import HITCHHIKING_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *HITCHHIKING_SPECS)
@@ -4842,3 +4846,43 @@ SPECS = (*SPECS, *ADAPTIVEDYN_SPECS)
 from .catalogue_stefan import STEFAN_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *STEFAN_SPECS)
+
+from .catalogue_lca import LCA_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *LCA_SPECS)
+
+from .catalogue_stdp import STDP_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *STDP_SPECS)
+
+from .catalogue_quorum import QUORUM_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *QUORUM_SPECS)
+
+from .catalogue_som import SOM_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *SOM_SPECS)
+
+from .catalogue_dynsyn import DYNSYN_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *DYNSYN_SPECS)
+
+from .catalogue_predcode import PREDCODE_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *PREDCODE_SPECS)
+
+from .catalogue_proofread import PROOFREAD_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *PROOFREAD_SPECS)
+
+from .catalogue_auxin import AUXIN_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *AUXIN_SPECS)
+
+from .catalogue_idiotypic import IDIOTYPIC_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *IDIOTYPIC_SPECS)
+
+from .catalogue_pcp import PCP_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *PCP_SPECS)
