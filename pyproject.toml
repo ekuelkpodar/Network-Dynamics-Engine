@@ -112,6 +112,7 @@ markers = [
     "growth_gate: the D16 growth-rule discovery benchmark gate, about 1-3 h (excluded by default)",
     "temporal_gate: the D17 temporal network inference gate, about 30 min (excluded by default)",
     "higher_order_gate: the D18 higher-order interaction gate, about 30 min (excluded by default)",
+    "hidden_gate: the D20 hidden-node inference gate, about 1-2 h (excluded by default)",
 ]
 addopts = "-q"
 

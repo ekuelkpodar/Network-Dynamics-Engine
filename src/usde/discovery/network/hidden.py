@@ -162,12 +162,15 @@ LIMITATIONS = [
     "A source driving one node (kind 'local') may be a hidden state of that node or a hidden neighbour of it alone.",
     "A hidden node that quickly follows its observed neighbours is partly explained by proxy edges among them and "
     "leaves little residual; a hidden node with few observed neighbours gives little shared signal.",
+    "The joint refit can drop true edges into a driven node as well as proxies: the fitted hidden state is poorly "
+    "identified within a run when it is close to the driven nodes' neighbours' states (diffusion), and its free "
+    "column then also explains those edges; proxy edges are candidates, and the benchmark reports missed edges.",
     "The null permutes runs: at least min_runs runs (default 8), of equal length where possible.",
 ]
 
 METHOD = ("D15 reconstruction, integral-form refit, hidden-state model of the standardised residuals (smooth state per "
           "run through the coupling term, D15's columns projected out), parallel analysis against run-permuted and "
-          "sign-flipped residuals, joint refit, and partial F-tests for the driven nodes")
+          "sign-flipped residuals, joint refit (D15 rerun), and run-permutation tests for the driven nodes")
 NULL_MODEL = ("no signal shared across observed nodes: each node's residuals re-ordered by run and sign-flipped per run "
               "independently of the other nodes (parallel analysis)")
 
@@ -667,7 +670,7 @@ def driven_test(ds: Designs, supports: list[NDArray[np.bool_]], cols: list[Float
             resid[:, i] = ds.nodes[i].y - qi @ (qi.T @ ds.nodes[i].y)
         q = pad_bases(bases)
 
-        def gain(col: FloatArray) -> FloatArray:
+        def gain(col: FloatArray, q: FloatArray = q, resid: FloatArray = resid) -> FloatArray:
             ct = StateModel._proj(q, col)
             num = np.sum(ct * resid, axis=0) ** 2
             den = np.sum(ct * ct, axis=0)
@@ -824,7 +827,7 @@ class HiddenNodeEngine:
             id=ENGINE_ID, name="Hidden-node inference", package="networks", status="implemented",
             summary="Known dynamics form, possibly unobserved nodes: D15 reconstruction, then a hidden-state model "
                     "of the residuals tested by parallel analysis against run-permuted residuals, a joint refit "
-                    "that flags proxy edges, and partial F-tests for the nodes each hidden source drives; sources "
+                    "that flags proxy edges, and run-permutation tests for the nodes each hidden source drives; sources "
                     "and edges have evidence status 'inferred'.",
             data_kinds=["time-series"], backends=["builtin hidden-state model + parallel analysis"],
             options=dict(OPTIONS), limitations=list(LIMITATIONS), status_reason=STATUS_REASON)
@@ -1032,8 +1035,9 @@ class HiddenNodeEngine:
                 "hidden state of that node or a hidden neighbour of it alone; the data do not tell them apart")))
         if proxies:
             w.append(DiscoveryWarning(code="proxy-edges", message=(
-                f"{len(proxies)} D15 edge(s) are dropped once the hidden sources are in the model; they are likely "
-                "proxies for a hidden node: " + ", ".join(f"{e.source}->{e.target}" for e in proxies[:10]))))
+                f"{len(proxies)} D15 edge(s) are dropped once the hidden sources are in the model: proxies for a "
+                "hidden node, or true edges whose effect the fitted hidden state also explains (when a hidden "
+                "node's state is close to its neighbours' states the data do not tell them apart): " + ", ".join(f"{e.source}->{e.target}" for e in proxies[:10]))))
         if dropped:
             w.append(DiscoveryWarning(code="weak-source", severity="info", message=(
                 f"{dropped} source(s) passed the parallel analysis but drive no node significantly after Holm "
@@ -1055,7 +1059,7 @@ class HiddenNodeEngine:
         if share.size and float(np.median(share)) > MISMATCH_SHARE:
             w.append(DiscoveryWarning(code="form-mismatch", message=(
                 f"the sources leave a median {float(np.median(share)):.0%} of the driven nodes' excess residual "
-                f"unexplained (warning above {MISMATCH_SHARE:.0%}): the coupling may not separate in the given "
+                f"unexplained (warning above {MISMATCH_SHARE:.0%}): "
                 "the coupling term may not describe how the hidden nodes act, their state may not be smooth at "
                 "latent_degree, or there are more sources than max_hidden")))
         med_r2 = float(np.nanmedian(recon.r2)) if np.any(np.isfinite(recon.r2)) else float("nan")

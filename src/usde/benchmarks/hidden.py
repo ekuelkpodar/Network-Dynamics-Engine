@@ -27,8 +27,9 @@ its defaults.
 * **Gate (fixed before the run, USDE decision D-30): at least 4 of 5 seeds pass for every
   system, number of hidden nodes (1 and 2) and noise level (0 and 1 %), and for the
   controls of every system and noise level.**
-* Every row also counts the false edges (observed pairs that are not linked) in D15's
-  reconstruction and in D20's refit, for information.
+* Every row also counts, for information, the false edges (observed pairs that are not
+  linked) and the missed edges (linked observed pairs found in neither direction) in D15's
+  reconstruction and in D20's refit.
 * For information, not gated (seeds 0 and 1, no noise): two hidden nodes that share an
   observed neighbour (``overlap``), and one hidden node at 5 % noise (``noise 5 %``).
 
@@ -83,6 +84,8 @@ class Row:
     false_edges_d15: int | None = None
     false_edges_d20: int | None = None
     proxy_edges: int | None = None
+    missed_edges_d15: int | None = None  # true observed links (undirected) found in neither direction
+    missed_edges_d20: int | None = None
     passed: bool = False
     warnings: list[str] = field(default_factory=list)
     seconds: float = 0.0
@@ -209,6 +212,10 @@ def _case(system: str, kind: str, n_hidden: int, noise: float, seed: int, gated:
         row.false_edges_d20 = _false_edges(d["inferred_edges"], observed_true)
         row.false_edges_d15 = sum(1 for a, b in d["d15_edges"] if frozenset((a, b)) not in observed_true)
         row.proxy_edges = int(d["n_proxy_edges"])
+        found15 = {frozenset((a, b)) for a, b in d["d15_edges"]}
+        found20 = {frozenset((e["source"], e["target"])) for e in d["inferred_edges"]}
+        row.missed_edges_d15 = len(observed_true - found15)
+        row.missed_edges_d20 = len(observed_true - found20)
         row.warnings = [w.code for w in res.warnings]
         if kind == "control":
             row.passed = row.found == 0
@@ -263,13 +270,15 @@ def _fmt(v: float | None, nd: int = 2) -> str:
 def to_markdown(rows: list[Row]) -> str:
     s = summary(rows)
     out = ["| system | kind | hidden | noise | seed | sources | driven-node F1 | false edges D15 | false edges D20 "
-           "| proxies | pass | warnings | s |",
-           "|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
+           "| missed edges D15 | missed edges D20 | proxies | pass | warnings | s |",
+           "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
     for r in rows:
         warn = ", ".join(w for w in r.warnings if w not in ("inferred-not-observed", "merged-sources"))
         out.append(f"| {r.system} | {r.kind}{'' if r.gated else ' (info)'} | {r.n_hidden} | {r.noise:g} | {r.seed} "
                    f"| {r.found} | {_fmt(r.f1)} | {'' if r.false_edges_d15 is None else r.false_edges_d15} "
                    f"| {'' if r.false_edges_d20 is None else r.false_edges_d20} "
+                   f"| {'' if r.missed_edges_d15 is None else r.missed_edges_d15} "
+                   f"| {'' if r.missed_edges_d20 is None else r.missed_edges_d20} "
                    f"| {'' if r.proxy_edges is None else r.proxy_edges} | {'yes' if r.passed else 'no'} "
                    f"| {r.error or warn} | {r.seconds:g} |")
     out.append("")

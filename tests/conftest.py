@@ -39,7 +39,7 @@ def chi_square_p(observed: np.ndarray, expected_prob: np.ndarray, min_expected: 
 
 def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item]) -> None:
     """Skip tests marked ``pysr`` (USDE; they need PySR and Julia) unless ``-m pysr`` selects them,
-    and likewise ``structure_gate`` (the 2-hour D16 benchmark gate) ``sbi_gate`` (the D24 coverage gate) ``growth_gate`` (the WP-S5 growth-rule gate) ``temporal_gate`` (the WP-S8 D17 gate) and ``higher_order_gate`` (the WP-S9 D18 gate).
+    and likewise ``structure_gate`` (the 2-hour D16 benchmark gate) ``sbi_gate`` (the D24 coverage gate) ``growth_gate`` (the WP-S5 growth-rule gate) ``temporal_gate`` (the WP-S8 D17 gate) ``higher_order_gate`` (the WP-S9 D18 gate) and ``hidden_gate`` (the WP-S10 D20 gate).
 
     This hook lives here, not in ``tests/usde/conftest.py``: a second ``conftest`` module
     would shadow this one for the UNDE tests that ``from conftest import ...``.
@@ -50,7 +50,8 @@ def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item
                            ("sbi_gate", "the D24 coverage gate takes about 2 h; run with -m sbi_gate"),
                            ("growth_gate", "the growth-rule gate takes 1-3 h; run with -m growth_gate"),
                            ("temporal_gate", "the D17 gate takes about 30 min; run with -m temporal_gate"),
-                           ("higher_order_gate", "the D18 gate takes about 30 min; run with -m higher_order_gate")):
+                           ("higher_order_gate", "the D18 gate takes about 30 min; run with -m higher_order_gate"),
+                           ("hidden_gate", "the D20 gate takes about 1-2 h; run with -m hidden_gate")):
         if marker in selected and f"not {marker}" not in selected:
             continue
         skip = pytest.mark.skip(reason=reason)
