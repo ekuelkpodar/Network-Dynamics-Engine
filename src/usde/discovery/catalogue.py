@@ -98,8 +98,10 @@ _STATUS: dict[str, tuple[EngineStatus, str]] = {
                            "the pairwise-only model; gate passed on higher-order Kuramoto and simplicial contagion "
                            "(15 nodes, 8 triangles, noise 0 and 1 %, 5 of 5 seeds each, no false triangle on "
                            "controls)."),
-    "D20": ("implemented", "residual latent-factor model with parallel analysis against run-permuted residuals, joint "
-                           "refit for proxy edges and partial F-tests for driven nodes; gate pending."),
+    "D20": ("implemented", "hidden-state model of D15's residuals, parallel analysis against run-permuted residuals, "
+                           "joint refit for proxy edges, run-permutation tests for driven nodes; gate not passed: one "
+                           "hidden node found in 4-5 of 5 seeds and no false source on controls (20 nodes, noise 0 "
+                           "and 1 %), but two hidden nodes in 0-2 of 5 (merged or mixed)."),
     "D21": ("implemented", "four written rules over registry rows, ModelSpecs and the data profile; tested."),
     "D22": ("implemented", "deterministic and stochastic calibration tested on synthetic epidemics (known network, "
                            "mean-field, early-epidemic identifiability)."),

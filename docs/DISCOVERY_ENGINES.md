@@ -63,7 +63,7 @@ from the code, not edited by hand.
 | D17 | Temporal network inference | implemented | time-series | one switch found within 5 % of the record and edge F1 >= 0.9 in both segments on 5 of 5 seeds for graph diffusion and Kuramoto (20 nodes, Erdos-Renyi, noise 0 and 1 %), and no switch on 5 of 5 controls each; gate passed (docs/BENCHMARKS_DISCOVERY.md, temporal network inference) |
 | D18 | Higher-order interaction inference | implemented | time-series | every triangle found with pairwise edge F1 >= 0.9 on 5 of 5 seeds for higher-order Kuramoto and simplicial contagion (15 nodes, Erdos-Renyi plus 8 random triangles, noise 0 and 1 %), and pairwise-suffices with no triangle on 5 of 5 controls each; gate passed (docs/BENCHMARKS_DISCOVERY.md, higher-order interaction inference) |
 | D19 | Source localisation | proposed | network, time-series | not built yet |
-| D20 | Hidden-node inference | proposed | network, time-series | not built yet |
+| D20 | Hidden-node inference | implemented | time-series | gate not passed (D-30): one hidden node found in 4-5 of 5 seeds and no false source on controls; two hidden nodes in 0-2 of 5 (merged into one source or driven nodes mixed) |
 
 ### `calibration-and-inference`
 

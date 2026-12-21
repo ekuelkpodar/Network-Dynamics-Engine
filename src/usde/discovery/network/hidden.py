@@ -1110,7 +1110,8 @@ class HiddenNodeEngine:
         return w
 
 
-STATUS_REASON = "pending its gate (usde bench --hidden)"
+STATUS_REASON = ("gate not passed (D-30): one hidden node found in 4-5 of 5 seeds and no false source on controls; two "
+                 "hidden nodes in 0-2 of 5 (merged into one source or driven nodes mixed)")
 
 __all__ = [
     "ENGINE_ID",

@@ -953,3 +953,88 @@ the triangles (evidence status `inferred`). No new dependency.
   inside a found triangle may be a shadow of it (warning `inside-triangle`); the order test
   assumes Gaussian residuals with an AR(1) correction; no web view.
 
+## D-30 Hidden-node inference (WP-S10, capability D20)
+
+D20 looks for evidence of unobserved nodes acting on the observed nodes when D15's dynamics
+form is known. Built as `usde/discovery/network/hidden.py` (engine `D20`, task
+`hidden-node`), `usde discover hidden`, `usde bench --hidden` (option `--jobs`), a hook in
+D15's `reconstruct` for extra free columns per node (D15 itself passes none), and
+`SyntheticSpec.hide` (`HideRecipe`: the full network is simulated and the hidden nodes'
+columns are dropped; the manifest records them and their observed neighbours; benchmarks
+only). A new schema record `InferredHiddenSource` (driven nodes, loadings, explained
+residual, p-value, kind `network` or `local`; evidence status `inferred`). No new dependency.
+
+* **Model:** D15 runs on the observed nodes; every node's support is refitted in D17's
+  integral form. A hidden source is a smooth state `s(t)` (Legendre polynomial of degree
+  `latent_degree` = 8 within each run) entering through the user's coupling term,
+  `v_i h g(xbar_i, s)` per integration window. Each node's residual and model column are
+  taken after projecting out the node's selected columns and the state-independent part
+  `h g(xbar_i, 0)`. `v` by least squares, `s` by damped Gauss-Newton.
+* **Count:** parallel analysis against residuals re-ordered by run and sign-flipped per run
+  independently for every node (`n_null` = 100, `alpha` = 0.05, `min_effect` = 0.25 node
+  residual variances, at most `max_hidden` = 3), in the line of residual-based hidden-node
+  detection (Su, Wang and Lai, Phys. Rev. E 2012) and latent-confounder reconstruction.
+* **Joint refit:** D15's selection again with the hidden-state columns free in every
+  node's design (at D15's threshold); states and count refitted on supports that only grow
+  (D15's plus edges a rerun added) until no edge is added; D15 edges the last rerun drops
+  are proxy edges.
+* **Driven nodes:** run-permutation test of the gain from a source's column in the node's
+  final model (999 permutations, Holm over nodes); one driven node gives kind `local`, none
+  drops the source (`weak-source`).
+* **Deviations from the plan, found on development seeds 100-102 before the gate:**
+  * The plan's residual factor model with a basis option (`hidden_basis`) was replaced by
+    the hidden-state model: standardising by the noise estimate let single nodes dominate,
+    Kuramoto's two-function basis had a null of about 2 and little power, and free factors
+    per row were slow. The basis-mismatch warning became `form-mismatch`; the basis-mismatch
+    information row became a 5 % noise row.
+  * The null permutes runs **and flips the sign per run**: with runs from similar starts,
+    residual shapes repeat across runs and run permutation alone kept them shared.
+  * The joint refit **reruns D15's selection** with the hidden columns free (`g(x_i, 0)`
+    and `g(x_i, s) - g(x_i, 0)` as separate columns, because the fitted state's scale is
+    free), instead of only dropping edges: D15 missed edges at nodes a hidden node drives,
+    and with the true hidden state as a column D15 recovered the exact support.
+  * The driven-node test is a **run-permutation test**, not a partial F-test: residual
+    autocorrelation made the F-test's correction too strict on noise-free data.
+  * **Supports used for the states and the count only grow.** Replacing them by each
+    rerun's selection let true edges the rerun dropped return as residual structure, which
+    the next round read as further sources (first-source lambda up to 85 against about 2).
+  * `min_effect` is 0.25, not 1: at 1 % noise a hidden node's lambda was 0.9 against a null
+    quantile of 0.52; noisy controls stayed at 0.06-0.13, noise-free controls below 1e-5.
+  * **Revised parallel analysis** (Green et al. 2012; option `pa_null = revised`) was tried
+    for two hidden nodes, because plain parallel analysis scrambles a strong first source
+    into many independent node signals that a second source fits easily (observed second
+    lambda 1.2 against a null quantile of 9.9 on disjoint neighbourhoods). It found second
+    sources but also split single hidden nodes (Kuramoto: one hidden node gave 2-3 sources;
+    with the count tested only on D15's first residuals, every diffusion case gave 2-3), so
+    plain parallel analysis is the default and the revised null an option.
+  * Dev results of the final engine: 11 of 12 one-hidden-node cases, 12 of 12 controls, 1
+    of 12 two-hidden-node cases (20 runs instead of 10 did not change that).
+  * `usde bench --hidden` gained `--jobs` (cases in worker processes; rows do not depend on
+    it).
+* **Gate (fixed before the run): graph diffusion and UNDE Kuramoto on Erdős–Rényi graphs
+  of 20 nodes with mean degree 4, hidden nodes of degree at least 3 and not adjacent, 1 and
+  2 hidden nodes, noise 0 and 1 %, seeds 0-4: at least 4 of 5 seeds with the right number
+  of sources and driven-node F1 at least 0.8; and without hidden nodes at least 4 of 5 seeds
+  with no source.** Result (`usde bench --hidden --jobs 4`, commit
+  09ff99d): **not passed.** One hidden node: 5, 4, 4 and 4 of 5 (diffusion noise 0 and 1 %,
+  Kuramoto noise 0 and 1 %); the misses are one Kuramoto case with three sources for one
+  hidden node (driven nodes right), one with none at 1 %, and one diffusion case at 1 % with
+  driven-node F1 below 0.8. Controls: 5 of 5 in all four groups (no false source in 20
+  runs). **Two hidden nodes: 0, 0, 1 and 2 of 5**: they were merged into one source or
+  their driven nodes mixed (F1 0.36-0.75 in the failed cases). For information: two hidden
+  nodes sharing a neighbour, 0 of 2 (diffusion) and 1 of 2 (Kuramoto); one hidden node at
+  5 % noise, 0 of 2 (diffusion) and 2 of 2 (Kuramoto). Summed over the gated hidden cases,
+  D20's refit left 149 false edges where D15 had 295, and missed 3 true edges where D15
+  missed 1. After the gate run only status texts, the gate test (an expected failure for
+  the two-hidden-node groups), tests and documentation changed.
+* **Not taken:** compressive-sensing detection from anomalies in the reconstructed
+  coefficients' variance (Su, Wang and Lai 2012), which needs many short perturbed
+  experiments; EM over hidden trajectories (a full state-space model per hidden node);
+  the rank of perturbation-response data (Haehne et al. 2019), which needs perturbation
+  experiments.
+* **Limits:** the dynamics form must be known and hidden nodes must act through the same
+  coupling term; hidden nodes with the same observed neighbours are one source; two hidden
+  nodes are usually merged (the gate's two-hidden-node groups); a `local` source may be a
+  hidden state; the joint refit can drop true edges into driven nodes along with proxies
+  (the fitted state is poorly identified within a run when it is close to its neighbours'
+  states; the benchmark counts missed edges); at least 8 runs; no web view.
