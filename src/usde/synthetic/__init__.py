@@ -2,6 +2,7 @@
 
 from .generator import (
     GraphRecipe,
+    HideRecipe,
     Manifest,
     SyntheticSpec,
     TriangleRecipe,
@@ -10,4 +11,4 @@ from .generator import (
     read_manifest,
 )
 
-__all__ = ["GraphRecipe", "Manifest", "SyntheticSpec", "TriangleRecipe", "generate", "manifest_dir", "read_manifest"]
+__all__ = ["GraphRecipe", "HideRecipe", "Manifest", "SyntheticSpec", "TriangleRecipe", "generate", "manifest_dir", "read_manifest"]

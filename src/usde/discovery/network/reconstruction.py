@@ -463,8 +463,13 @@ def survival_scores(g: FloatArray, y: FloatArray, start: FloatArray, grid: Float
     return out
 
 
-def reconstruct(series: NodeSeries, xdot: FloatArray, opts: _Opts, ctx: RunContext) -> Reconstruction:
-    """The per-node regressions, scores and decision of the module docstring."""
+def reconstruct(series: NodeSeries, xdot: FloatArray, opts: _Opts, ctx: RunContext,
+                extra_free: Sequence[FloatArray | None] | None = None) -> Reconstruction:
+    """The per-node regressions, scores and decision of the module docstring.
+
+    ``extra_free`` (D20): per node, further free columns (rows x k, projected out like the
+    node intercept and never thresholded), or None; D15 itself passes none.
+    """
     t = series.t
     n_t = t.size
     n = series.n_nodes
@@ -497,6 +502,8 @@ def reconstruct(series: NodeSeries, xdot: FloatArray, opts: _Opts, ctx: RunConte
                 ucols.append(fvals[:, i])
             else:
                 y = y - fvals[:, i]
+        if extra_free is not None and extra_free[i] is not None:
+            ucols.extend(np.asarray(extra_free[i], np.float64).T)
         u = np.column_stack(ucols) if ucols else None
         g_r, y_r = _project_out(u, g, y)
         coef = _lstsq(g_r, y_r, RIDGE)

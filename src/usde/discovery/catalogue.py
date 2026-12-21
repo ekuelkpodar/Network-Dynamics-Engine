@@ -98,6 +98,8 @@ _STATUS: dict[str, tuple[EngineStatus, str]] = {
                            "the pairwise-only model; gate passed on higher-order Kuramoto and simplicial contagion "
                            "(15 nodes, 8 triangles, noise 0 and 1 %, 5 of 5 seeds each, no false triangle on "
                            "controls)."),
+    "D20": ("implemented", "residual latent-factor model with parallel analysis against run-permuted residuals, joint "
+                           "refit for proxy edges and partial F-tests for driven nodes; gate pending."),
     "D21": ("implemented", "four written rules over registry rows, ModelSpecs and the data profile; tested."),
     "D22": ("implemented", "deterministic and stochastic calibration tested on synthetic epidemics (known network, "
                            "mean-field, early-epidemic identifiability)."),
@@ -118,6 +120,7 @@ _FACTORIES: dict[str, str] = {
     "D16": "usde.discovery.structure.engine:StructureSelectionEngine",
     "D17": "usde.discovery.network.temporal:TemporalNetworkEngine",
     "D18": "usde.discovery.network.higher_order:HigherOrderInteractionEngine",
+    "D20": "usde.discovery.network.hidden:HiddenNodeEngine",
     "D21": "usde.inference.compatibility:CompatibilityEngine",
     "D22": "usde.inference.calibration.engine:CalibrationEngine",
     "D24": "usde.inference.likelihood_free.engine:SbiEngine",

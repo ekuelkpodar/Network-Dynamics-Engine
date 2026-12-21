@@ -60,6 +60,21 @@ class TriangleRecipe(Record):
     simplicial: bool = False
 
 
+class HideRecipe(Record):
+    """Leave ``n_hidden`` nodes of a network system out of the data (hidden nodes, D20 benchmarks).
+
+    The full network is simulated; the hidden nodes' columns are then dropped. They are
+    drawn uniformly at random (seeded) among nodes with degree at least ``min_degree``, no
+    two of them adjacent.
+    """
+
+    n_hidden: int = Field(ge=0, le=1000)
+    min_degree: int = Field(1, ge=0)
+    seed: int = 0
+    #: explicit node indices instead of a random draw
+    nodes: list[int] | None = None
+
+
 #: equations of the higher-order network systems (node term f, pairwise g, triadic h) and default parameters
 HIGHER_ORDER: dict[str, dict[str, Any]] = {
     "higher-order-kuramoto": {"state": "theta", "node": "omega", "pair": "K1*sin(theta_j - theta_i)",
@@ -87,6 +102,8 @@ class SyntheticSpec(Record):
     switches: list[GraphSwitch] = Field(default_factory=list)
     #: three-body terms of a higher-order system (HIGHER_ORDER_SYSTEMS); none: pairwise only
     triangles: TriangleRecipe | None = None
+    #: nodes of a network system left out of the data (D20); none: every node observed
+    hide: HideRecipe | None = None
     seed: int = 0
 
 
@@ -109,6 +126,9 @@ class Manifest(Record):
     segments: list[dict[str, Any]] | None = None
     #: higher-order systems: the triangles ``[a, b, c]`` (``a < b < c``) of the three-body terms
     triangles: list[list[int]] | None = None
+    #: hidden nodes (``spec.hide``): their indices and, per hidden node, its observed neighbours
+    hidden: list[int] | None = None
+    hidden_neighbours: dict[str, list[int]] | None = None
     provenance: dict[str, Any] = Field(default_factory=dict)
 
 
@@ -365,6 +385,31 @@ def degrade(clean: Trajectory, spec: SyntheticSpec, rng: np.random.Generator) ->
     return cols
 
 
+def draw_hidden(edges: list[list[float]], n: int, recipe: HideRecipe) -> list[int]:
+    """The hidden nodes of :class:`HideRecipe` (sorted)."""
+    adj: dict[int, set[int]] = {i: set() for i in range(n)}
+    for e in edges:
+        a, b = int(e[0]), int(e[1])
+        if a != b:
+            adj[a].add(b)
+            adj[b].add(a)
+    if recipe.nodes is not None:
+        bad = [i for i in recipe.nodes if not 0 <= i < n]
+        if bad:
+            raise ValueError(f"hidden nodes {bad} are not nodes of the {n}-node graph")
+        return sorted(set(recipe.nodes))
+    rng = np.random.default_rng([recipe.seed, 5])
+    chosen: list[int] = []
+    for i in rng.permutation(n):
+        i = int(i)
+        if len(adj[i]) >= recipe.min_degree and not adj[i] & set(chosen):
+            chosen.append(i)
+        if len(chosen) == recipe.n_hidden:
+            return sorted(chosen)
+    raise ValueError(f"asked for {recipe.n_hidden} non-adjacent hidden nodes of degree >= {recipe.min_degree}; the "
+                     f"graph has only {len(chosen)}")
+
+
 def to_csv(t: FloatArray, cols: dict[str, FloatArray]) -> bytes:
     buf = io.StringIO()
     names = ["t", *cols]
@@ -388,13 +433,31 @@ def generate(spec: SyntheticSpec, *, dataset_id: str, name: str = "", root: Path
     if not clean.success:
         raise RuntimeError(f"simulation failed: {clean.message}")
     cols = degrade(clean, spec, rng)
-    data = to_csv(clean.t, cols)
-    clean_bytes = to_csv(clean.t, degrade(clean, spec.model_copy(update={"noise": 0.0, "missing": 0.0,
-                                                                       "observe": None}), rng))
+    clean_cols = degrade(clean, spec.model_copy(update={"noise": 0.0, "missing": 0.0, "observe": None}), rng)
     graph_ds = None
     edges = None
     if graph is not None:
         edges = truth.get("edges") or edge_list(graph)
+    hidden: list[int] | None = None
+    hidden_nb: dict[str, list[int]] | None = None
+    if spec.hide is not None:
+        if graph is None or edges is None:
+            raise ValueError("hidden nodes (spec.hide) are only supported for network systems")
+        hidden = draw_hidden(edges, graph.n_nodes, spec.hide)
+        hs = set(hidden)
+        hidden_nb = {str(h): sorted({int(b) for a, b in edges if int(a) == h and int(b) not in hs}
+                                    | {int(a) for a, b in edges if int(b) == h and int(a) not in hs})
+                     for h in hidden}
+
+        def keep(c: str) -> bool:
+            stem, _, idx = c.rpartition("_")
+            return not (stem and idx.isdigit() and int(idx) in hs)
+
+        cols = {c: v for c, v in cols.items() if keep(c)}
+        clean_cols = {c: v for c, v in clean_cols.items() if keep(c)}
+    data = to_csv(clean.t, cols)
+    clean_bytes = to_csv(clean.t, clean_cols)
+    if graph is not None and edges is not None:
         edge_bytes = (f"# undirected edge list of {graph.n_nodes} nodes (labels are node indices)\n" + "".join(f"{int(a)},{int(b)}\n" for a, b in edges)).encode()
         gds, _ = store.import_bytes(edge_bytes, f"{dataset_id}-graph.edgelist", name=f"{name or dataset_id} (graph)",
                                     dataset_id=f"{dataset_id}-graph",
@@ -412,7 +475,7 @@ def generate(spec: SyntheticSpec, *, dataset_id: str, name: str = "", root: Path
                                 for k, v in truth["params"].items()},
                    clean_sha256=storage.sha256_bytes(clean_bytes), graph_dataset=graph_ds,
                    edges=edges, segments=truth.get("segments"), triangles=truth.get("triangles"),
-                   provenance=clean.provenance)
+                   hidden=hidden, hidden_neighbours=hidden_nb, provenance=clean.provenance)
     storage.atomic_write_json(Path(store.root).parent / "synthetic" / "manifests" / f"{ds.id}.json", man)
     return ds, man
 

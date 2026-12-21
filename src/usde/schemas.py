@@ -150,7 +150,7 @@ class ResourceEstimate(Record):
 
 
 Task = Literal["symbolic-regression", "dynamics", "calibration", "model-selection", "network",
-               "network-reconstruction", "network-dynamics", "compatibility", "structure-selection", "growth-rule-discovery", "laplacian-rg", "temporal-network", "higher-order-network",
+               "network-reconstruction", "network-dynamics", "compatibility", "structure-selection", "growth-rule-discovery", "laplacian-rg", "temporal-network", "higher-order-network", "hidden-node",
                "simulation-based-inference", "network-and-dynamics"]
 SplitKind = Literal["random", "blocked", "extrapolate"]
 
@@ -338,6 +338,29 @@ class InferredHyperedge(Record):
     target: str | None = None
     score: Num = None
     weight: Num = None
+    evidence_status: EdgeEvidenceStatus = "inferred"
+    method: str
+    assumptions: list[str] = Field(default_factory=list)
+
+
+class InferredHiddenSource(Record):
+    """Evidence for something unobserved acting on observed nodes (D20), kept apart from any graph.
+
+    A source is a latent signal shared by the observed nodes it drives. ``kind`` is
+    ``"network"`` when it drives two or more observed nodes (a hidden node coupled to
+    them) and ``"local"`` when it drives one (a hidden state of that node or a hidden
+    neighbour of it alone: the data do not tell them apart). Several hidden nodes with the
+    same observed neighbours appear as one source. ``loadings`` are per driven node, in
+    the units of the standardised residuals; ``p_value`` is the parallel-analysis p-value
+    of the source. ``evidence_status`` is always ``"inferred"``.
+    """
+
+    id: str
+    kind: Literal["network", "local"]
+    driven_nodes: list[str]
+    loadings: dict[str, float] = Field(default_factory=dict)
+    explained: Num = None
+    p_value: Num = None
     evidence_status: EdgeEvidenceStatus = "inferred"
     method: str
     assumptions: list[str] = Field(default_factory=list)
