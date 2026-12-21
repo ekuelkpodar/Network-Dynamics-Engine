@@ -932,7 +932,7 @@ def bench(quick: Annotated[bool, typer.Option(help="Fewer cases and smaller sear
                                                                            "gate (WP-S9).")] = False,
           hidden: Annotated[bool, typer.Option("--hidden", help="Run the D20 hidden-node inference gate "
                                                                 "(WP-S10).")] = False,
-          jobs: Annotated[int, typer.Option(help="Worker processes for the --structure, --sbi and --growth "
+          jobs: Annotated[int, typer.Option(help="Worker processes for the --structure, --sbi, --growth and --hidden "
                                                  "benchmarks.")] = 1,
           output: Annotated[Path | None, typer.Option("--output", "-o",
                                                       help="Write the Markdown tables here.")] = None) -> None:
@@ -1037,7 +1037,7 @@ def bench(quick: Annotated[bool, typer.Option(help="Fewer cases and smaller sear
     if hidden:
         from .benchmarks import hidden as hidden_bench
 
-        hdres = hidden_bench.run(quick=quick, progress=say)
+        hdres = hidden_bench.run(quick=quick, progress=say, jobs=jobs)
         md += ("\n## Hidden-node inference (WP-S10, D20)\n\n"
                + (hidden_bench.__doc__ or "").split("\n\n", 1)[1].split("Run ``python")[0]
                + hidden_bench.to_markdown(hdres))

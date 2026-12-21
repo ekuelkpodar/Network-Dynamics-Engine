@@ -37,21 +37,31 @@ vector of what is left, and each of those nodes' own states).
 
 **3. How many sources: parallel analysis.** ``lambda_m``, the residual sum of squares the
 m-th source removes per row (in units of one node's standardised residual variance), is
-compared with its distribution when the residuals carry no shared signal: each node's
-residuals (with its states) are re-ordered by run independently of the other nodes (runs
-of equal length are permuted; a run of unique length is shifted circularly) and
-multiplied by a random sign per run, which keeps every node's autocorrelation and breaks
-any signal shared across nodes, also one whose shape repeats from run to run (residual
-noise is taken as symmetric). Sources are added while ``lambda_m`` exceeds the null's
-``1 - alpha`` quantile and is at least ``min_effect`` (a source must explain at least one
-node's worth of residual; with noise-free data without hidden nodes every residual is
-below the precision floor, so none does).
+compared with its distribution when the residuals carry no shared signal: every node's
+residuals are re-ordered by run independently of the other nodes (runs of equal length
+are permuted; a run of unique length is shifted circularly), multiplied by a random sign
+per run and projected again, which keeps every node's autocorrelation and breaks any
+signal shared across nodes, also one whose shape repeats from run to run (residual noise
+is taken as symmetric). Sources are added while ``lambda_m`` exceeds the null's ``1 -
+alpha`` quantile and is at least ``min_effect`` (default 0.25 node residual variances;
+with noise-free data without hidden nodes every residual is below the precision floor,
+so no source reaches it). Scrambling a strong first source gives the null many
+independent node signals that a later source fits easily, so weaker later sources are
+missed (two hidden nodes often appear as one). Option ``pa_null = revised`` (Green et
+al. 2012) keeps the fit with the sources already found in the null data and permutes
+only its residuals; it finds later sources but also reads the misfit a first source
+leaves as further sources, so it is not the default (USDE decision D-30).
 
-**4. Joint refit.** D15's selection runs again with the columns ``g(x_i, s_c)`` (the
-fitted hidden states, at every sample) free in every node's design, at the threshold of
-the first D15 run; steps 2-4 repeat until the supports stop changing (at most
-``refit_rounds``). D15 edges dropped in the end are reported as **proxy edges** (the
-hidden sources explain them better); edges a hidden node had masked can also appear.
+**4. Joint refit.** D15's selection runs again with the columns ``g(x_i, 0)`` and
+``g(x_i, s_c) - g(x_i, 0)`` (the fitted hidden states, at every sample) free in every
+node's design, at the threshold of the first D15 run. Steps 2-4 repeat (at most
+``refit_rounds`` more times) on supports that only grow: D15's plus every edge a rerun
+added (edges a hidden node had masked, whose residual would otherwise look like further
+sources); an edge a rerun drops stays projected out, so it cannot turn into residual
+structure either. The loop ends when no rerun adds an edge. D15 edges dropped by the last
+rerun are reported as **proxy edges**. A hidden state is poorly identified within a run
+when it is close to its neighbours' states (diffusion), and its free column can then also
+explain true edges into the driven nodes: proxy edges are candidates.
 
 **5. Driven nodes.** Node ``i`` is driven by source ``c`` when adding that source's
 column to the node's final model without it lowers the residual sum of squares by more
@@ -115,7 +125,7 @@ DEFAULT_MAX_HIDDEN = 3
 MAX_HIDDEN = 10
 DEFAULT_REFIT_ROUNDS = 3
 DEFAULT_MIN_RUNS = 8
-DEFAULT_MIN_EFFECT = 1.0
+DEFAULT_MIN_EFFECT = 0.25
 DEFAULT_LATENT_DEGREE = 8
 #: alternating fit of a source: most sweeps, Gauss-Newton steps per sweep, relative tolerance
 SWEEPS = 15
@@ -144,6 +154,8 @@ EXTRA_OPTIONS: dict[str, str] = {
              "measurement noise down",
     "latent_degree": f"a hidden state is a polynomial of this degree in time within each run (default "
                      f"{DEFAULT_LATENT_DEGREE})",
+    "pa_null": "null of the parallel analysis: 'plain' (default; every residual permuted) or 'revised' (the fit "
+               "with the sources already found kept; more sensitive to weaker later sources and to misfit)",
     "precision": f"relative precision of the data (default {DEFAULT_PRECISION:g}): residuals below this fraction of "
                  "the RMS of a node's increments count as zero",
 }
@@ -171,8 +183,9 @@ LIMITATIONS = [
 METHOD = ("D15 reconstruction, integral-form refit, hidden-state model of the standardised residuals (smooth state per "
           "run through the coupling term, D15's columns projected out), parallel analysis against run-permuted and "
           "sign-flipped residuals, joint refit (D15 rerun), and run-permutation tests for the driven nodes")
-NULL_MODEL = ("no signal shared across observed nodes: each node's residuals re-ordered by run and sign-flipped per run "
-              "independently of the other nodes (parallel analysis)")
+NULL_MODEL = ("no signal shared across observed nodes: every node's residuals re-ordered by run and sign-flipped per run "
+              "independently of the other nodes (parallel analysis; with pa_null = 'revised', to test source k the fit "
+              "with k - 1 sources is kept and only its residuals are permuted)")
 
 
 @dataclass
@@ -188,6 +201,7 @@ class _DOpts:
     precision: float
     latent_degree: int
     max_nodes: int
+    pa_null: str
 
 
 def _max_nodes(o: dict[str, Any]) -> int:
@@ -208,6 +222,9 @@ def _options(config: DiscoveryConfiguration, states: list[str]) -> _DOpts:
         if used:
             raise ValueError(f"D20 needs a coupling term in the target state {base.target!r} only (a hidden node's "
                              f"state enters as <target>_j); it uses {sorted(used)}")
+    pa_null = str(o.get("pa_null", "plain"))
+    if pa_null not in ("plain", "revised"):
+        raise ValueError(f"option 'pa_null' must be 'plain' or 'revised', got {pa_null!r}")
     steps = opt_int(o, "steps", DEFAULT_STEPS, 2, MAX_STEPS)
     if steps % 2:
         raise ValueError("option 'steps' must be even (composite Simpson over pairs of steps)")
@@ -218,7 +235,8 @@ def _options(config: DiscoveryConfiguration, states: list[str]) -> _DOpts:
                   refit_rounds=opt_int(o, "refit_rounds", DEFAULT_REFIT_ROUNDS, 0, 20),
                   min_runs=opt_int(o, "min_runs", DEFAULT_MIN_RUNS, 2, 100_000), steps=steps,
                   precision=opt_float(o, "precision", DEFAULT_PRECISION, 0.0, 0.1),
-                  latent_degree=opt_int(o, "latent_degree", DEFAULT_LATENT_DEGREE, 0, 30), max_nodes=_max_nodes(o))
+                  latent_degree=opt_int(o, "latent_degree", DEFAULT_LATENT_DEGREE, 0, 30), max_nodes=_max_nodes(o),
+                  pa_null=pa_null)
 
 
 # ------------------------------------------------------------------ design
@@ -581,55 +599,65 @@ class Parallel:
     p_value: FloatArray
 
 
-class _Draw:
-    """One data set (observed or null) whose sources are added one at a time."""
-
-    def __init__(self, r: FloatArray, xbar: FloatArray, q: FloatArray):
-        self.r, self.xbar, self.q = r, xbar, q
-        self.latent: Latent | None = None
-        self.prev = float(np.sum(r * r))
-
-    def next_lambda(self, model: StateModel) -> float:
-        m = 1 if self.latent is None else self.latent.v.shape[1] + 1
-        self.latent = model.fit(self.r, self.xbar, self.q, m, self.latent)
-        rss = min(self.latent.rss, self.prev)
-        lam = (self.prev - rss) / self.r.shape[0]
-        self.prev = rss
-        return float(lam)
-
-
 def parallel_analysis(r: FloatArray, xbar: FloatArray, q: FloatArray, run: IntArray, model: StateModel,
                       m_max: int, n_null: int, alpha: float, min_effect: float, rng: np.random.Generator,
-                      check: Any = lambda: None) -> Parallel:
-    """Number of sources: sequential comparison of ``lambda_m`` with the permutation null.
+                      check: Any = lambda: None, revised: bool = False) -> Parallel:
+    """Number of sources: parallel analysis against run-permuted, sign-flipped residuals.
 
-    The null draws are made up front (so the random stream does not depend on the data);
-    ``lambda_m`` of the observed and null data is computed only while the test goes on.
+    Plain (default): every node's residuals are re-ordered by run and sign-flipped per run
+    independently of the other nodes (and projected again), and ``lambda_k`` of these null
+    data is computed with the same sequential fit as the observed ``lambda_k``.
+    ``revised`` (Green et al. 2012): source ``k`` is tested against the observed fit with
+    ``k - 1`` sources plus that fit's residuals, permuted in the same way; more sensitive to
+    weaker later sources, and also to the misfit a first source leaves. The permutations are
+    drawn up front (the random stream does not depend on the data); sources are tested only
+    while the test goes on.
     """
-    n = r.shape[1]
-    draws: list[_Draw] = []
-    for _ in range(n_null):
-        orders = null_orders(run, n, rng)
-        qp = np.stack([q[i, orders[i][0]] for i in range(n)])
-        rp = np.column_stack([orders[i][1] * r[orders[i][0], i] for i in range(n)])
-        rp = StateModel._proj(qp, rp)
-        xp = np.column_stack([xbar[orders[i][0], i] for i in range(n)])
-        draws.append(_Draw(rp, xp, qp))
-    obs = _Draw(r, xbar, q)
+    rows, n = r.shape
+    orders = [null_orders(run, n, rng) for _ in range(n_null)]
+
+    def permuted(e: FloatArray, b: int) -> FloatArray:
+        eb = np.column_stack([orders[b][i][1] * e[orders[b][i][0], i] for i in range(n)])
+        return StateModel._proj(q, eb)
+
     lam = np.full(m_max, np.nan)
     qn = np.full(m_max, np.nan)
     p = np.full(m_max, np.nan)
     m = 0
-    for k in range(m_max):
-        lam[k] = obs.next_lambda(model)
+    prev: Latent | None = None
+    prev_rss = float(np.sum(r * r))
+    plain = [permuted(r, b) for b in range(n_null)] if not revised else []
+    plain_fit: list[Latent | None] = [None] * len(plain)
+    plain_rss = [float(np.sum(x * x)) for x in plain]
+    for k in range(1, m_max + 1):
+        check()
+        lat = model.fit(r, xbar, q, k, prev)
+        rss = min(lat.rss, prev_rss)
+        lam[k - 1] = (prev_rss - rss) / rows
         null = np.zeros(n_null)
-        for b, dr in enumerate(draws):
-            check()
-            null[b] = dr.next_lambda(model)
-        qn[k] = float(np.quantile(null, 1.0 - alpha))
-        p[k] = (1.0 + float(np.sum(null >= lam[k]))) / (1.0 + n_null)
-        if lam[k] > qn[k] and lam[k] >= min_effect:
-            m = k + 1
+        if revised:
+            fitted = (np.zeros_like(r) if prev is None
+                      else np.einsum("tic,ic->ti", model.columns(xbar, prev.s, q), prev.v))
+            e = r - fitted
+            for b in range(n_null):
+                check()
+                rb = fitted + permuted(e, b)
+                base = None if prev is None else model.fit(rb, xbar, q, k - 1, prev)
+                base_rss = float(np.sum(rb * rb)) if base is None else base.rss
+                nb = model.fit(rb, xbar, q, k, base)
+                null[b] = (base_rss - min(nb.rss, base_rss)) / rows
+        else:
+            for b in range(n_null):
+                check()
+                nb = model.fit(plain[b], xbar, q, k, plain_fit[b])
+                new_rss = min(nb.rss, plain_rss[b])
+                null[b] = (plain_rss[b] - new_rss) / rows
+                plain_fit[b], plain_rss[b] = nb, new_rss
+        qn[k - 1] = float(np.quantile(null, 1.0 - alpha))
+        p[k - 1] = (1.0 + float(np.sum(null >= lam[k - 1]))) / (1.0 + n_null)
+        if lam[k - 1] > qn[k - 1] and lam[k - 1] >= min_effect:
+            m = k
+            prev, prev_rss = lat, rss
         else:
             break
     return Parallel(m=m, lam=lam, quantile=qn, p_value=p)
@@ -741,6 +769,7 @@ def infer(series: NodeSeries, xdot: FloatArray, ds: Designs, recon: rec.Reconstr
     fixed = replace(d.base, threshold=recon.threshold)
     supports0 = [weight[i, ds.nodes[i].others] != 0.0 for i in range(n)]
     supports = [s.copy() for s in supports0]
+    fit_support = [s.copy() for s in supports0]
     sm = make_smooth(ds.run, ds.tau, d.latent_degree)
     model = StateModel(d.base.coupling, d.base.target, d.base.params, ds.h, ds.tau, sm)
     # the part of a hidden node's term that does not depend on its state (g at s = 0) is a per-node column
@@ -755,17 +784,18 @@ def infer(series: NodeSeries, xdot: FloatArray, ds: Designs, recon: rec.Reconstr
     for rnd in range(d.refit_rounds + 1):
         rounds = rnd + 1
         check()
-        fits = [fit_node(ds.nodes[i], supports[i], cols[i]) for i in range(n)]
+        fits = [fit_node(ds.nodes[i], fit_support[i], cols[i]) for i in range(n)]
         r = np.column_stack([f.r_pair for f in fits])
         if rnd == 0:
             rel = np.sqrt(np.mean(r * r, axis=0)) / np.maximum(ds.rms_y, 1e-300)
             floor = max(d.precision, RELATIVE_FLOOR * float(np.max(rel)))
             scale = np.maximum(rel, floor) * np.maximum(ds.rms_y, 1e-300)
         r = r / scale[None, :]
-        q = pad_bases([node_basis(ds.nodes[i], supports[i], offset[:, i]) for i in range(n)])
+        q = pad_bases([node_basis(ds.nodes[i], fit_support[i], offset[:, i]) for i in range(n)])
         r = StateModel._proj(q, r)
-        ctx.report(0.4 + 0.5 * rnd / (d.refit_rounds + 1), f"parallel analysis, round {rnd + 1}")
-        pa = parallel_analysis(r, ds.xbar, q, ds.run, model, m_max, d.n_null, d.alpha, d.min_effect, rng, check)
+        ctx.report(0.4 + 0.5 * rnd / (d.refit_rounds + 1), f"parallel analysis and joint refit, round {rnd + 1}")
+        pa = parallel_analysis(r, ds.xbar, q, ds.run, model, m_max, d.n_null, d.alpha, d.min_effect, rng, check,
+                               d.pa_null == "revised")
         if pa.m == 0:
             latent = None
             cols = [None] * n
@@ -778,11 +808,14 @@ def infer(series: NodeSeries, xdot: FloatArray, ds: Designs, recon: rec.Reconstr
         cols = [np.column_stack([offset[:, i], raw[:, i, :]]) for i in range(n)]
         # D15's selection again, with the hidden-state columns free in every node's design
         final = rec.reconstruct(series, xdot, fixed, ctx, _sample_columns(series, d, sm, latent.s))
-        new = [final.weight[i, ds.nodes[i].others] != 0.0 for i in range(n)]
-        same = all(np.array_equal(a, b) for a, b in zip(new, supports, strict=True))
-        supports = new
-        if same:
+        supports = [final.weight[i, ds.nodes[i].others] != 0.0 for i in range(n)]
+        # the states and the count are refitted on supports that only grow (D15's plus every edge a rerun added):
+        # an edge the rerun drops stays projected out, so a true edge dropped with the proxies cannot turn into
+        # residual structure that the next round reads as another source
+        grown = [a | b for a, b in zip(fit_support, supports, strict=True)]
+        if all(np.array_equal(a, b) for a, b in zip(grown, fit_support, strict=True)):
             break
+        fit_support = grown
     fits = [fit_node(ds.nodes[i], supports[i], cols[i]) for i in range(n)]
     m = 0 if latent is None else latent.v.shape[1]
     driven = np.zeros((n, m), dtype=bool)
@@ -961,7 +994,7 @@ class HiddenNodeEngine:
             "options": {"max_hidden": d.max_hidden, "latent_degree": d.latent_degree,
                         "alpha": d.alpha, "n_null": d.n_null, "min_effect": d.min_effect,
                         "refit_rounds": d.refit_rounds, "min_runs": d.min_runs, "steps": d.steps,
-                        "precision": d.precision, "derivative": opts.derivative,
+                        "precision": d.precision, "pa_null": d.pa_null, "derivative": opts.derivative,
                         "threshold": "auto" if opts.threshold is None else opts.threshold},
             "node_ids": ids, "states": series.states, "time_column": series.time_column,
             "target_state": opts.target, "coupling_term": opts.coupling_text, "node_term": opts.node_text,

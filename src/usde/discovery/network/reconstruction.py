@@ -122,7 +122,7 @@ LIMITATIONS = [
     "Inferred edges are statements about these data under the stated assumptions, not observed links.",
     "The dynamics form (f, g and their parameters) must be known; a wrong form gives wrong edges.",
     "Every node acting on the observed nodes must be observed: an unobserved node's influence is attributed "
-    "to observed nodes that correlate with it (spurious edges).",
+    "to observed nodes that correlate with it (spurious edges); D20 looks for such hidden nodes.",
     "Coupling must be additive and pairwise; three-body terms are D18 (task higher-order-network).",
     "Derivative estimates bias the weights when sampling is coarse or noise is high; a network that "
     "synchronises quickly gives nearly collinear candidate columns and little information about its links.",
@@ -613,7 +613,7 @@ def _warnings(series: NodeSeries, opts: _Opts, rec: Reconstruction, noise_ratio:
             "poorly determined by these data")))
     w.append(DiscoveryWarning(code="partial-observation", severity="info", message=(
         "D15 assumes every node acting on the observed nodes is observed; an unobserved node's influence is "
-        "attributed to observed nodes and appears as spurious edges")))
+        "attributed to observed nodes and appears as spurious edges (D20 looks for such hidden nodes)")))
     return w
 
 

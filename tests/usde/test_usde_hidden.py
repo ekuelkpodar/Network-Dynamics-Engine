@@ -175,6 +175,14 @@ def test_usde_hidden_parallel_analysis_counts_sources() -> None:
     assert np.isfinite(pa.lam[1]) and pa.lam[1] <= pa.quantile[1]
     white = hd.parallel_analysis(noise, xbar, q, run, model, 2, 39, 0.05, 0.0, np.random.default_rng(0))
     assert white.m == 0 and np.isnan(white.lam[1])
+    rev = hd.parallel_analysis(shared, xbar, q, run, model, 2, 39, 0.05, 0.0, np.random.default_rng(0),
+                               revised=True)
+    assert rev.m >= 1 and rev.lam[0] == pytest.approx(pa.lam[0])
+    v2 = np.zeros(n)
+    v2[4:] = 1.0  # a second source on other nodes (node 4 shared)
+    two = shared + 2.0 * (np.sin(3.0 * tau + run)[:, None] - xbar) * v2
+    pa2 = hd.parallel_analysis(two, xbar, q, run, model, 3, 39, 0.05, 0.0, np.random.default_rng(0), revised=True)
+    assert pa2.m >= 2
     lam = hd.explained(shared, xbar, q, 2, model)
     assert lam[0] == pytest.approx(pa.lam[0], rel=1e-6) and lam[0] > 10 * lam[1]
 
@@ -249,6 +257,7 @@ def test_usde_hidden_refusals(hidden_data: LoadedData) -> None:
     assert "even" in reasons({**OPTS, "steps": 3})
     assert "max_hidden" in reasons({**OPTS, "max_hidden": 11})
     assert "n_null" in reasons({**OPTS, "n_null": 5})
+    assert "pa_null" in reasons({**OPTS, "pa_null": "bootstrap"})
     edges = read(b"0,1\n1,2\n", "g.edgelist", ReaderConfig())
     assert "node time series" in reasons(OPTS, data=edges)
     with pytest.raises(ValueError, match="target state"):

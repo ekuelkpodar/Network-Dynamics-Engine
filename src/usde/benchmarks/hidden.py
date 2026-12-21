@@ -16,7 +16,12 @@ is additive Gaussian, a stated fraction of each column's standard deviation.
 
 The number of runs, the record length and the sampling (:data:`SYSTEMS`) were set on
 development seeds 100-102 before this gate; they are properties of the data. D20 runs with
-its defaults.
+its defaults. On those seeds the final engine passed 11 of 12 one-hidden-node cases (the
+miss: Kuramoto, 1 % noise, one node reported as two sources with the same driven nodes),
+12 of 12 controls, and 1 of 12 two-hidden-node cases (two hidden nodes were mostly merged
+into one source or their driven nodes mixed); twenty runs instead of ten did not separate
+them, and ``pa_null = revised`` separated them but also split single hidden nodes (USDE
+decision D-30). The gate below was fixed before that and is run unchanged.
 
 * **Hidden cases** (gated): a seed passes when D20 reports exactly as many sources as there
   are hidden nodes and the driven-node F1 is at least :data:`F1_MIN`: sources are matched
@@ -227,28 +232,50 @@ def _case(system: str, kind: str, n_hidden: int, noise: float, seed: int, gated:
     return row
 
 
-def run(quick: bool = False, progress: Callable[[str], None] | None = None) -> list[Row]:
-    """The grid of the module docstring; ``quick``: seed 0, no noise, one hidden node, and the controls."""
+def _case_job(job: tuple[str, str, int, float, int, bool]) -> Row:
+    return _case(*job)
+
+
+def run(quick: bool = False, progress: Callable[[str], None] | None = None, jobs: int = 1) -> list[Row]:
+    """The grid of the module docstring; ``quick``: seed 0, no noise, one hidden node, and the controls.
+
+    ``jobs`` worker processes run cases side by side (each case is seeded and single-threaded,
+    so the rows do not depend on it)."""
     say = progress or (lambda m: None)
-    jobs: list[tuple[str, str, int, float, int, bool]] = []
+    grid: list[tuple[str, str, int, float, int, bool]] = []
     seeds = (0,) if quick else SEEDS
     levels = (0.0,) if quick else NOISE_LEVELS
     hidden = (1,) if quick else HIDDEN
     for system in SYSTEMS:
         for z in levels:
             for h in hidden:
-                jobs += [(system, "hidden", h, z, s, True) for s in seeds]
-            jobs += [(system, "control", 0, z, s, True) for s in seeds]
+                grid += [(system, "hidden", h, z, s, True) for s in seeds]
+            grid += [(system, "control", 0, z, s, True) for s in seeds]
         if not quick:
-            jobs += [(system, "overlap", 2, 0.0, s, False) for s in (0, 1)]
-            jobs += [(system, "noise 5 %", 1, 0.05, s, False) for s in (0, 1)]
-    rows = []
-    for k, job in enumerate(jobs):
-        row = _case(*job)
-        say(f"[{k + 1}/{len(jobs)}] {job[0]} {job[1]} h={job[2]} noise={job[3]} seed={job[4]}: "
+            grid += [(system, "overlap", 2, 0.0, s, False) for s in (0, 1)]
+            grid += [(system, "noise 5 %", 1, 0.05, s, False) for s in (0, 1)]
+
+    def report(k: int, job: tuple[str, str, int, float, int, bool], row: Row) -> None:
+        say(f"[{k + 1}/{len(grid)}] {job[0]} {job[1]} h={job[2]} noise={job[3]} seed={job[4]}: "
             f"{'pass' if row.passed else 'FAIL'} found={row.found} f1={row.f1} ({row.seconds}s)"
             + (f" error {row.error}" if row.error else ""))
-        rows.append(row)
+
+    rows: list[Row] = []
+    if jobs <= 1:
+        for k, job in enumerate(grid):
+            rows.append(_case(*job))
+            report(k, job, rows[-1])
+        return rows
+    import multiprocessing
+    from concurrent.futures import ProcessPoolExecutor
+
+    from ..inference.likelihood_free.abc import single_threaded_children
+
+    with single_threaded_children(), ProcessPoolExecutor(max_workers=jobs,
+                                                         mp_context=multiprocessing.get_context("spawn")) as ex:
+        for k, (job, row) in enumerate(zip(grid, ex.map(_case_job, grid), strict=True)):
+            rows.append(row)
+            report(k, job, row)
     return rows
 
 

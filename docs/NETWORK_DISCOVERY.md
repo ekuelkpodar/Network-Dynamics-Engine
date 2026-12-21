@@ -1,4 +1,4 @@
-# Network discovery (D14, D15, D17, and what is not built)
+# Network discovery (D14, D15, D17, D18, D20, and what is not built)
 
 USDE treats dynamics on networks as `dx_i/dt = f(x_i) + sum_j w_ij g(x_i, x_j)`: a node
 term `f` and a pairwise coupling term `g`, summed over the neighbours `j` of node `i`
@@ -18,7 +18,7 @@ in this document; they are produced by running `usde bench --network` (or
 | 2 | known | unknown `f`, `g` | **D14** network dynamics discovery | implemented |
 | 3 | unknown | known form | **D15** network reconstruction | implemented |
 | 4 | unknown | unknown | ND2-style foundation model (D35); joint sparse regression | proposed; adapter interface only |
-| 5 | partly observed (hidden nodes) | any | D20 hidden-node inference | proposed |
+| 5 | partly observed (hidden nodes) | known form | **D20** hidden-node inference | implemented (WP-S10) |
 
 ## Data layout (D14 and D15)
 
@@ -213,14 +213,57 @@ the largest component) and the fitted shape was a cubic in `theta_j - theta_i` (
 unwrapped phases span several periods, which a small network with 1500 steps did not
 learn as a sine. No benchmark beyond these tests.
 
-## Task 5: hidden nodes and partial observation (proposed)
+## Task 5: hidden nodes and partial observation (D20, WP-S10)
 
-D20 hidden-node inference is not built. Both engines assume full observation and say
-so: D14 warns `partial-observation` when graph nodes have no time series (their
-influence is missing from the coupling sums) and when the forward simulation is poor;
-D15 lists full observation among every edge's assumptions, because an unobserved
-node's influence is attributed to observed nodes that correlate with it (spurious
-edges).
+D14 and D15 assume full observation and say so: D14 warns `partial-observation` when graph
+nodes have no time series (their influence is missing from the coupling sums) and when the
+forward simulation is poor; D15 lists full observation among every edge's assumptions,
+because an unobserved node's influence is attributed to observed nodes that correlate with
+it (spurious edges). D20 (USDE decision D-30) looks for that missing influence. Given D15's
+dynamics form,
+
+    d s_i/dt = f(x_i) + sum_{j observed} w_ij g(x_i, x_j)  [+ sum_h v_ih g(x_i, s_h)]
+
+it asks whether the bracketed terms of unobserved nodes `h` are needed, how many separate
+hidden sources there are, which observed nodes each one drives, and which D15 edges may be
+proxies for them:
+
+* D15 runs on the observed nodes; every node's support is refitted in D17's integral form
+  (two-step Simpson increments), whose noise-free residuals are near the integration error;
+* a **hidden source** is a smooth state `s(t)` (a Legendre polynomial of degree
+  `latent_degree`, default 8, within each run) entering through the user's coupling term
+  with one weight per node; each node's residual and model column are taken after projecting
+  out the node's own selected columns, which have already absorbed part of a hidden node's
+  influence;
+* the number of sources comes from **revised parallel analysis**: the residual a further
+  source removes is compared with null data that keep the sources already found and
+  re-order the rest of every node's residuals by run, with a random sign per run,
+  independently per node (option `n_null`, default 100; `alpha` 0.05; a source must also
+  remove at least `min_effect` = 0.25 node residual variances; at most `max_hidden`, default
+  3). At least `min_runs` (8) runs are needed;
+* a **joint refit** reruns D15's selection with the fitted hidden-state columns free in
+  every node's design; D15 edges it drops are reported as **proxy edges**, edges it adds are
+  counted;
+* a node is **driven** by a source when the source's column lowers its residual more than
+  the same state taken from other runs does (999 run permutations, Holm over nodes); a
+  source driving one node is `local` (a hidden state of that node or a hidden neighbour of
+  it alone), a source driving none is dropped (`weak-source`).
+
+Sources are `InferredHiddenSource` records (driven nodes, loadings, explained residual,
+parallel-analysis p-value; evidence status `inferred`); the fitted states are reported only
+as a diagnostic. Warnings: `no-hidden-evidence` (info), `merged-sources` (hidden nodes with
+the same neighbours appear as one source), `local-source`, `proxy-edges`, `weak-source`,
+`max-hidden`, `form-mismatch`, `poor-fit`, `few-samples`, `high-noise`, `non-identifiable`,
+`inferred-not-observed`. Run it with `usde discover hidden ID --coupling-term "x_j - x_i"
+--trajectory-column run`, or as a job with engine `D20` and task `hidden-node`. The gate is in
+[BENCHMARKS_DISCOVERY.md](BENCHMARKS_DISCOVERY.md).
+
+What D20 cannot do: tell a hidden node from a hidden state of a node it alone drives;
+separate hidden nodes with the same observed neighbours; reconstruct a hidden node's
+equation or trajectory; work without a known dynamics form. When a hidden node's state is
+close to its neighbours' states (diffusion), the fitted state is poorly identified within a
+run and the joint refit can drop true edges into the driven nodes along with proxies; the
+benchmark counts missed edges for this reason.
 
 ## Structure fingerprint (WP-S1)
 
