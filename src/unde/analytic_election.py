@@ -1,34 +1,18 @@
-"""Results of Chang and Roberts, 'An improved algorithm for decentralized
-extrema-finding in circular configurations of processes', CACM 22(5),
-281-283 (1979), for PM-528 (chang-roberts rule)."""
+"""Results for the word-of-mouth election model (PM-447; Fortunato and
+Castellano, Phys. Rev. Lett. 99 (2007) 138701)."""
 
 from __future__ import annotations
 
-from math import comb
+import math
 
-__all__ = ["cr_best_passes", "cr_expected_passes", "cr_pass_probability", "cr_worst_passes"]
+__all__ = ["election_lognormal_sf", "ELECTION_MU", "ELECTION_SIGMA2"]
 
-
-def cr_pass_probability(i: int, k: int, n: int) -> float:
-    """P(i, k): chance that message i (of 1..n, i < n) is passed exactly k
-    times on a random ring: its k - 1 clockwise neighbours are below i and
-    the k-th is above."""
-    if not 1 <= i < n or not 1 <= k <= n - 1:
-        return 0.0
-    return comb(i - 1, k - 1) / comb(n - 1, k - 1) * (n - i) / (n - k)
+#: the lognormal fit of Eq. 2 to the universal curve (fitted on the Polish data)
+ELECTION_MU = -0.54
+ELECTION_SIGMA2 = 1.08
 
 
-def cr_expected_passes(n: int) -> float:
-    """E(k) = n + sum_{k=1}^{n-1} n / (k + 1) = n H_n: mean number of message
-    passes when every process starts (O(n log n))."""
-    return n + sum(n / (k + 1) for k in range(1, n))
-
-
-def cr_best_passes(n: int) -> int:
-    """Processes increasing clockwise: 2n - 1 passes."""
-    return 2 * n - 1
-
-
-def cr_worst_passes(n: int) -> int:
-    """Processes decreasing clockwise: n (n + 1) / 2 passes."""
-    return n * (n + 1) // 2
+def election_lognormal_sf(x: float, mu: float = ELECTION_MU, sigma2: float = ELECTION_SIGMA2) -> float:
+    """Share of candidates with vQ/N above ``x`` under the lognormal of Eq. 2; sigma^2 =
+    -2 mu makes the mean of vQ/N exactly 1."""
+    return 0.5 * math.erfc((math.log(x) - mu) / math.sqrt(2.0 * sigma2))

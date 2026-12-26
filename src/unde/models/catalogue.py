@@ -5014,3 +5014,7 @@ SPECS = (*SPECS, *COLLIDING_SPECS)
 from .catalogue_urn import URN_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *URN_SPECS)
+
+from .catalogue_election import ELECTION_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *ELECTION_SPECS)

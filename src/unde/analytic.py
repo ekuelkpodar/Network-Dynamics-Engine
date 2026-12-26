@@ -2743,6 +2743,7 @@ from .analytic_oscillators3 import *  # noqa: E402, F403  (results for PM-061)
 from .analytic_spp import *  # noqa: E402, F403  (results for PM-393)
 from .analytic_transients import *  # noqa: E402, F403  (closed forms for PM-241)
 from .analytic_urn import *  # noqa: E402, F403  (results for PM-400)
+from .analytic_election import *  # noqa: E402, F403  (results for PM-447)
 
 
 def random_links_largest_share(links_per_node: float) -> float:

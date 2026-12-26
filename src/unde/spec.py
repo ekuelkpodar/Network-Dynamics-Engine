@@ -6207,6 +6207,29 @@ class UrnTriggeringRule(_Frozen):
     semantic: bool = False
 
 
+class WordOfMouthElectionRule(_Frozen):
+    """The word-of-mouth election model of Fortunato and Castellano (Phys.
+    Rev. Lett. 99 (2007) 138701; engine E6, no network).  A party list has
+    ``candidates_param`` candidates, each the root of its own tree of voters.
+    Every voter has k acquaintances with p(k) ~ k^-``alpha_param`` for k >=
+    ``kmin_param``; a candidate's acquaintances are all undecided voters
+    below it, a voter's are its persuader and k - 1 undecided voters below it
+    (all k below it when ``parent_counts`` is off).  In each iteration every
+    convinced voter tries each undecided acquaintance once, persuading with
+    probability ``persuasion_param``; the list stops as soon as
+    ``electorate_param`` voters (candidates included) are convinced.  One
+    step simulates one list; ``lists_param`` lists are run."""
+
+    kind: Literal["word-of-mouth-election"] = "word-of-mouth-election"
+    alpha_param: str
+    kmin_param: str
+    persuasion_param: str
+    candidates_param: str
+    electorate_param: str
+    lists_param: str
+    parent_counts: bool = True
+
+
 AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProcessRule
            | BranchingRule | LoadRule | StructuralRule
            | TemporalOdeRule | GroupUpdateRule | AgentRule | AssignmentRule | NetworkSolveRule
@@ -6369,7 +6392,8 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | CoulombStressRule
            | ElastoplasticRule
            | CollidingCascadesRule
-           | UrnTriggeringRule)
+           | UrnTriggeringRule
+           | WordOfMouthElectionRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 

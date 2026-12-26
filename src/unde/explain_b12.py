@@ -75,3 +75,39 @@ def _urn_watch(spec: ModelSpec, rule: Any) -> list[str]:
 
 HOW["urn-triggering"] = _urn_how
 WATCH["urn-triggering"] = _urn_watch
+
+
+# ------------------------------------------------------------------ PM-447 word-of-mouth elections
+def _election_how(spec: ModelSpec, rule: Any) -> list[str]:
+    a, k = sym(spec, rule.alpha_param), sym(spec, rule.kmin_param)
+    r, q = sym(spec, rule.persuasion_param), sym(spec, rule.candidates_param)
+    n = sym(spec, rule.electorate_param)
+    know = ("A voter's acquaintances include the person who persuaded them; the others are "
+            "still undecided." if rule.parent_counts else
+            "All of a voter's acquaintances start undecided.")
+    return [
+        f"A party list has {q} candidates; each starts with one vote, their own.",
+        f"Everyone has some number of acquaintances, at least {k}, with many having few and "
+        f"a few having very many (a power law with exponent {a}).",
+        know,
+        f"In each round every convinced voter tries each undecided acquaintance once and "
+        f"wins them over with chance {r}. The new voters back the same candidate and start "
+        "persuading in the next round.",
+        f"Each candidate's support grows as a tree. The list stops as soon as {n} voters "
+        "are convinced, the party's electorate in the district.",
+        "Each candidate's votes v are divided by the list average N/Q.",
+    ]
+
+
+def _election_watch(spec: ModelSpec, rule: Any) -> list[str]:
+    return [
+        "mean and variance of log(vQ/N) as lists accumulate: the source's lognormal fit has "
+        "-0.54 and 1.08.",
+        "share above the list average: about 0.3 under the lognormal.",
+        "The rescaled votes of every candidate (in the run's events): their histogram is "
+        "the universal curve.",
+    ]
+
+
+HOW["word-of-mouth-election"] = _election_how
+WATCH["word-of-mouth-election"] = _election_watch
