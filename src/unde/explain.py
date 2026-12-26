@@ -37,6 +37,7 @@ from . import explain_b08 as explain_b08
 from . import explain_b09 as explain_b09
 from . import explain_b10 as explain_b10
 from . import explain_b11 as explain_b11
+from . import explain_b12 as explain_b12
 from . import explain_banking as explain_banking
 from . import explain_biology as explain_biology
 from . import explain_biology2 as explain_biology2
@@ -197,6 +198,8 @@ def how_it_works(spec: ModelSpec, variant: str | None = None) -> list[str]:
         return b10
     if (b11 := explain_b11.how(spec, rule)) is not None:
         return b11
+    if (b12 := explain_b12.how(spec, rule)) is not None:
+        return b12
     if (streams := explain_streams.how(spec, rule)) is not None:
         return streams
     if (culture := explain_culture.how(spec, rule)) is not None:
@@ -1739,6 +1742,8 @@ def what_to_watch(spec: ModelSpec, variant: str | None = None) -> list[str]:
         return b10
     if (b11 := explain_b11.watch(spec, rule)) is not None:
         return b11
+    if (b12 := explain_b12.watch(spec, rule)) is not None:
+        return b12
     if (streams := explain_streams.watch(spec, rule)) is not None:
         return streams
     if (culture := explain_culture.watch(spec, rule)) is not None:

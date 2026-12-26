@@ -708,6 +708,10 @@ from .e7_colliding import CollidingCascadesEngine  # noqa: E402
 
 RULE_ENGINES[("E7", "colliding-cascades")] = CollidingCascadesEngine()
 
+from .e6_urn import UrnTriggeringEngine  # noqa: E402
+
+RULE_ENGINES[("E6", "urn-triggering")] = UrnTriggeringEngine()
+
 
 def engine_for(code: str, rule: object) -> Engine:
     """The implementation of engine ``code`` that executes ``rule``."""

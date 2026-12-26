@@ -6183,6 +6183,30 @@ class CollidingCascadesRule(_Frozen):
     healing: Literal["after_delay", "held_throughout"] = "after_delay"
 
 
+class UrnTriggeringRule(_Frozen):
+    """The urn model with triggering of Tria, Loreto, Servedio and Strogatz
+    (Sci. Rep. 4 (2014) 5890; engine E6, no network).  An urn starts with
+    ``initial_param`` distinct balls.  Each draw picks a ball, records it and
+    returns it with ``rho_param`` extra copies; a ball drawn for the first
+    time also brings ``nu_param`` + 1 brand-new balls into the urn.  With
+    ``semantic`` set, the initial balls are split into groups of
+    ``nu_param`` + 1 sharing a label, the new balls of each novelty share a
+    brand-new label, and the next draw gives weight 1 to the balls of the
+    last ball's label, to the ball that brought that label in and to the
+    balls the last ball brought in, and weight ``eta_param`` to all others.
+    ``draws_param`` draws are made, recorded at ``steps_param`` points
+    spaced on a log scale."""
+
+    kind: Literal["urn-triggering"] = "urn-triggering"
+    rho_param: str
+    nu_param: str
+    eta_param: str
+    initial_param: str
+    draws_param: str
+    steps_param: str
+    semantic: bool = False
+
+
 AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProcessRule
            | BranchingRule | LoadRule | StructuralRule
            | TemporalOdeRule | GroupUpdateRule | AgentRule | AssignmentRule | NetworkSolveRule
@@ -6344,7 +6368,8 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | DistributedMstRule
            | CoulombStressRule
            | ElastoplasticRule
-           | CollidingCascadesRule)
+           | CollidingCascadesRule
+           | UrnTriggeringRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 
