@@ -724,6 +724,10 @@ from .e6_threads import DiscussionThreadEngine  # noqa: E402
 
 RULE_ENGINES[("E6", "discussion-thread")] = DiscussionThreadEngine()
 
+from .e6_recruitment import RecursiveIncentiveEngine  # noqa: E402
+
+RULE_ENGINES[("E6", "recursive-incentive")] = RecursiveIncentiveEngine()
+
 
 def engine_for(code: str, rule: object) -> Engine:
     """The implementation of engine ``code`` that executes ``rule``."""

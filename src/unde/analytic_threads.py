@@ -8,7 +8,7 @@ from typing import Any
 import numpy as np
 from scipy.optimize import minimize
 
-__all__ = ["thread_normaliser", "thread_negative_log_likelihood", "fit_thread_model"]
+__all__ = ["fit_thread_model", "thread_negative_log_likelihood", "thread_normaliser"]
 
 
 def thread_normaliser(t: int, alpha: float, beta: float, tau: float) -> float:

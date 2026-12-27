@@ -33,7 +33,8 @@ KMAX = 1_000_000
 def _cdf(alpha: float, kmin: int) -> NDArray[np.float64]:
     k = np.arange(kmin, KMAX + 1, dtype=np.float64)
     c = np.cumsum(k ** -alpha)
-    return c / c[-1]
+    out: NDArray[np.float64] = c / c[-1]
+    return out
 
 
 def contacts(rng: np.random.Generator, alpha: float, kmin: int, n: int) -> NDArray[np.int64]:

@@ -6272,6 +6272,28 @@ class DiscussionThreadRule(_Frozen):
     form: Literal["full", "no_alpha", "no_tau", "no_bias"] = "full"
 
 
+class RecursiveIncentiveRule(_Frozen):
+    """The recursive incentive mechanism of the MIT team in the DARPA Network
+    Challenge (Pickard et al., Science 334 (2011) 509; engine E6, no
+    network).  ``roots_param`` people hear of the task directly; each
+    recruited person recruits K others, K = 0 with probability 1 - q and
+    otherwise drawn with P(K >= k) = k^-``exponent_param`` (k <= 10^4), q set
+    so that the mean is ``branching_param``.  One step is one generation of
+    recruitment; the forest stops growing when no one recruits or after
+    ``max_recruits_param`` people.  Then each of ``tasks_param`` balloons is
+    found by a uniformly random recruit, and every person on the chain from
+    the root to the finder, at position k of r, is paid v / 2^(r - k + 1)
+    with v = ``reward_param`` (Eqs. 1-2)."""
+
+    kind: Literal["recursive-incentive"] = "recursive-incentive"
+    roots_param: str
+    branching_param: str
+    exponent_param: str
+    max_recruits_param: str
+    tasks_param: str
+    reward_param: str
+
+
 AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProcessRule
            | BranchingRule | LoadRule | StructuralRule
            | TemporalOdeRule | GroupUpdateRule | AgentRule | AssignmentRule | NetworkSolveRule
@@ -6437,7 +6459,8 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | UrnTriggeringRule
            | WordOfMouthElectionRule
            | SkillTransmissionRule
-           | DiscussionThreadRule)
+           | DiscussionThreadRule
+           | RecursiveIncentiveRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 

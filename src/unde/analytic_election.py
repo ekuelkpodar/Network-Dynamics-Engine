@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import math
 
-__all__ = ["election_lognormal_sf", "ELECTION_MU", "ELECTION_SIGMA2"]
+__all__ = ["ELECTION_MU", "ELECTION_SIGMA2", "election_lognormal_sf"]
 
 #: the lognormal fit of Eq. 2 to the universal curve (fitted on the Polish data)
 ELECTION_MU = -0.54

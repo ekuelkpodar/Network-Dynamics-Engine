@@ -175,3 +175,33 @@ def _threads_watch(spec: ModelSpec, rule: Any) -> list[str]:
 
 HOW["discussion-thread"] = _threads_how
 WATCH["discussion-thread"] = _threads_watch
+
+
+# ------------------------------------------------------------------ PM-416 recursive incentives
+def _recruitment_how(spec: ModelSpec, rule: Any) -> list[str]:
+    i, m = sym(spec, rule.roots_param), sym(spec, rule.branching_param)
+    a, t, v = sym(spec, rule.exponent_param), sym(spec, rule.tasks_param), sym(spec, rule.reward_param)
+    return [
+        f"{i} people hear about the search directly and sign up.",
+        f"Each person who signs up recruits some friends: most recruit nobody, a few "
+        f"recruit very many (a power law with exponent {a}), {m} on average. Recruits do "
+        "the same, a generation at a time, until no one recruits any more.",
+        f"Then each of {t} balloons is spotted by a random member.",
+        f"The finder gets half the prize {v}, the person who recruited them a quarter, "
+        "the one above an eighth, and so on up to the person who first signed up.",
+    ]
+
+
+def _recruitment_watch(spec: ModelSpec, rule: Any) -> list[str]:
+    return [
+        "people recruited: grows quickly at first, then levels off because each person "
+        "brings in fewer than one other on average.",
+        "trees still growing: most referral trees die out at once; a few keep growing for "
+        "many generations.",
+        "After the last generation, the payments: the total stays below the prize money "
+        "however long the chains are.",
+    ]
+
+
+HOW["recursive-incentive"] = _recruitment_how
+WATCH["recursive-incentive"] = _recruitment_watch

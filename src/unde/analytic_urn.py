@@ -7,7 +7,7 @@ from typing import Any
 
 import numpy as np
 
-__all__ = ["urn_heaps_exponent", "urn_zipf_exponent", "label_entropy", "reshuffled"]
+__all__ = ["label_entropy", "reshuffled", "urn_heaps_exponent", "urn_zipf_exponent"]
 
 
 def urn_heaps_exponent(rho: float, nu: float) -> float:
@@ -30,9 +30,9 @@ def label_entropy(labels: Any) -> dict[int, float]:
     lab = np.asarray(labels, dtype=np.int64)
     n = lab.size
     order = np.argsort(lab, kind="stable")
-    keys, starts, counts = np.unique(lab[order], return_index=True, return_counts=True)
+    _, starts, counts = np.unique(lab[order], return_index=True, return_counts=True)
     sums: dict[int, list[float]] = {}
-    for start, k in zip(starts, counts):
+    for start, k in zip(starts, counts, strict=True):
         if k < 2:
             continue
         pos = order[start:start + k]

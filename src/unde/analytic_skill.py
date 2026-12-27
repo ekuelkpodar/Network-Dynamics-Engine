@@ -7,7 +7,7 @@ import math
 
 from scipy.special import digamma
 
-__all__ = ["skill_change_rate", "critical_learners", "skill_change_rate_logistic"]
+__all__ = ["critical_learners", "skill_change_rate", "skill_change_rate_logistic"]
 
 EULER = 0.5772156649015329
 

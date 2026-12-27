@@ -5026,3 +5026,7 @@ SPECS = (*SPECS, *SKILL_SPECS)
 from .catalogue_threads import THREAD_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *THREAD_SPECS)
+
+from .catalogue_recruitment import RECRUITMENT_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *RECRUITMENT_SPECS)
