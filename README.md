@@ -65,7 +65,7 @@ A blocked model has no code at all. Nothing is filled in by guesswork;
 | E3 | Linear operators, walks and consensus | 33 | random walk, Friedkin–Johnsen, quantum walk, gossip averaging |
 | E4 | ODEs and mean-field | 86 | Bass diffusion, Kuramoto, swing equation, Hodgkin–Huxley, replicator dynamics |
 | E5 | Point processes | 17 | Hawkes process, HawkesN, SEISMIC, renewal-equation epidemic |
-| E6 | Branching and trees | 3 | Galton–Watson |
+| E6 | Branching and trees | 10 | Galton–Watson, urn with triggering, Yule meme variants, fitness wave, recursive-incentive recruitment |
 | E7 | Load and flow | 10 | Motter–Lai, Bak–Tang–Wiesenfeld sandpile, fiber bundle, OPA power grid, Coulomb stress transfer, elastoplastic flow |
 | E8 | Flow optimisation | 2 | auction algorithm, metabolic flux cascade |
 | E9 | Queueing and particles | 10 | supermarket model, TASEP, zero-range process, order book |

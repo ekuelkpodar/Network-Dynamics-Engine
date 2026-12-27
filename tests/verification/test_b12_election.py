@@ -12,7 +12,7 @@ from __future__ import annotations
 import numpy as np
 
 from unde import simulate
-from unde.analytic_election import ELECTION_MU, ELECTION_SIGMA2, election_lognormal_sf
+from unde.analytic_wom_election import ELECTION_MU, ELECTION_SIGMA2, election_lognormal_sf
 from unde.engines.e6_election import one_list
 from unde.models.catalogue import SPECS
 

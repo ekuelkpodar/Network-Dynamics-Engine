@@ -2732,7 +2732,6 @@ from .analytic_colliding import *  # noqa: E402, F403  (results for PM-568)
 from .analytic_coloravoid import *  # noqa: E402, F403  (results for PM-548)
 from .analytic_coulomb import *  # noqa: E402, F403  (results for PM-342)
 from .analytic_elastoplastic import *  # noqa: E402, F403  (results for PM-351)
-from .analytic_election import *  # noqa: E402, F403  (results for PM-447)
 from .analytic_entanglement import *  # noqa: E402, F403  (results for PM-435)
 from .analytic_ghs import *  # noqa: E402, F403  (results for PM-561)
 from .analytic_jigsaw import *  # noqa: E402, F403  (results for PM-509)
@@ -2749,6 +2748,7 @@ from .analytic_threads import *  # noqa: E402, F403  (results for PM-388)
 from .analytic_transients import *  # noqa: E402, F403  (closed forms for PM-241)
 from .analytic_urn import *  # noqa: E402, F403  (results for PM-400)
 from .analytic_wave import *  # noqa: E402, F403  (results for PM-461)
+from .analytic_wom_election import *  # noqa: E402, F403  (results for PM-447)
 
 
 def random_links_largest_share(links_per_node: float) -> float:
