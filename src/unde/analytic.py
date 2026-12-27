@@ -2747,6 +2747,8 @@ from .analytic_spp import *  # noqa: E402, F403  (results for PM-393)
 from .analytic_threads import *  # noqa: E402, F403  (results for PM-388)
 from .analytic_transients import *  # noqa: E402, F403  (closed forms for PM-241)
 from .analytic_urn import *  # noqa: E402, F403  (results for PM-400)
+from .analytic_hughes import *  # noqa: E402, F403  (results for PM-324)
+from .analytic_graph_mfg import *  # noqa: E402, F403  (results for PM-438)
 from .analytic_wave import *  # noqa: E402, F403  (results for PM-461)
 from .analytic_wom_election import *  # noqa: E402, F403  (results for PM-447)
 
