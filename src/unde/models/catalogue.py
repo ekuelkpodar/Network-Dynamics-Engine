@@ -5034,3 +5034,7 @@ SPECS = (*SPECS, *RECRUITMENT_SPECS)
 from .catalogue_meme import MEME_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *MEME_SPECS)
+
+from .catalogue_wave import WAVE_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *WAVE_SPECS)

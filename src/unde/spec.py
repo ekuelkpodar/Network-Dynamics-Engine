@@ -6312,6 +6312,24 @@ class MemeMutationRule(_Frozen):
     steps_param: str
 
 
+class FitnessWaveRule(_Frozen):
+    """Beneficial mutation-selection balance of Desai and Fisher (Genetics
+    176 (2007) 1759; engine E6, no network), run as a Wright-Fisher
+    population of ``population_param`` asexual individuals.  An individual
+    with k beneficial mutations has fitness k s, s = ``selection_param``;
+    each generation parents are drawn in proportion to 1 + s (k - mean k) and
+    each offspring gains one more mutation with probability
+    ``mutation_param``.  One step is ``chunk_param`` generations;
+    ``generations_param`` generations are run."""
+
+    kind: Literal["fitness-wave"] = "fitness-wave"
+    population_param: str
+    mutation_param: str
+    selection_param: str
+    generations_param: str
+    chunk_param: str
+
+
 AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProcessRule
            | BranchingRule | LoadRule | StructuralRule
            | TemporalOdeRule | GroupUpdateRule | AgentRule | AssignmentRule | NetworkSolveRule
@@ -6479,7 +6497,8 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | SkillTransmissionRule
            | DiscussionThreadRule
            | RecursiveIncentiveRule
-           | MemeMutationRule)
+           | MemeMutationRule
+           | FitnessWaveRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 

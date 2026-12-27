@@ -732,6 +732,10 @@ from .e6_meme import MemeMutationEngine  # noqa: E402
 
 RULE_ENGINES[("E6", "meme-mutation")] = MemeMutationEngine()
 
+from .e6_wave import FitnessWaveEngine  # noqa: E402
+
+RULE_ENGINES[("E6", "fitness-wave")] = FitnessWaveEngine()
+
 
 def engine_for(code: str, rule: object) -> Engine:
     """The implementation of engine ``code`` that executes ``rule``."""

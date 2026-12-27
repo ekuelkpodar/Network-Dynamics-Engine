@@ -233,3 +233,32 @@ def _meme_watch(spec: ModelSpec, rule: Any) -> list[str]:
 
 HOW["meme-mutation"] = _meme_how
 WATCH["meme-mutation"] = _meme_watch
+
+
+# ------------------------------------------------------------------ PM-461 fitness wave
+def _wave_how(spec: ModelSpec, rule: Any) -> list[str]:
+    n, u = sym(spec, rule.population_param), sym(spec, rule.mutation_param)
+    s = sym(spec, rule.selection_param)
+    return [
+        f"An asexual population of {n} starts identical.",
+        f"Each generation, every individual is replaced by offspring of parents picked "
+        f"in proportion to their fitness; each beneficial mutation a lineage carries adds "
+        f"{s} to its fitness.",
+        f"Each offspring gains a new beneficial mutation with chance {u}.",
+        "Lineages that pick up several mutations pull ahead; the rest fall behind and die "
+        "out.",
+    ]
+
+
+def _wave_watch(spec: ModelSpec, rule: Any) -> list[str]:
+    return [
+        "mean beneficial mutations: after a short start it climbs in a straight line; its "
+        "slope times s is the speed of adaptation, close to Eq. 43.",
+        "lead q: how many more mutations the fittest carry than the average; it settles to "
+        "a few, so the wave keeps its width as it moves.",
+        "classes occupied: the width of the fitness distribution.",
+    ]
+
+
+HOW["fitness-wave"] = _wave_how
+WATCH["fitness-wave"] = _wave_watch
