@@ -4823,6 +4823,10 @@ from .catalogue_b11 import BLOCKED_B11  # noqa: E402
 
 BLOCKED.update(BLOCKED_B11)
 
+from .catalogue_b12 import BLOCKED_B12  # noqa: E402
+
+BLOCKED.update(BLOCKED_B12)
+
 from .catalogue_hitchhiking import HITCHHIKING_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *HITCHHIKING_SPECS)
@@ -5010,3 +5014,31 @@ SPECS = (*SPECS, *ELASTOPLASTIC_SPECS)
 from .catalogue_colliding import COLLIDING_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *COLLIDING_SPECS)
+
+from .catalogue_urn import URN_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *URN_SPECS)
+
+from .catalogue_election import ELECTION_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *ELECTION_SPECS)
+
+from .catalogue_skill import SKILL_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *SKILL_SPECS)
+
+from .catalogue_threads import THREAD_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *THREAD_SPECS)
+
+from .catalogue_recruitment import RECRUITMENT_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *RECRUITMENT_SPECS)
+
+from .catalogue_meme import MEME_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *MEME_SPECS)
+
+from .catalogue_wave import WAVE_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *WAVE_SPECS)

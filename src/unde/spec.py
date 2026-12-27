@@ -6183,6 +6183,153 @@ class CollidingCascadesRule(_Frozen):
     healing: Literal["after_delay", "held_throughout"] = "after_delay"
 
 
+class UrnTriggeringRule(_Frozen):
+    """The urn model with triggering of Tria, Loreto, Servedio and Strogatz
+    (Sci. Rep. 4 (2014) 5890; engine E6, no network).  An urn starts with
+    ``initial_param`` distinct balls.  Each draw picks a ball, records it and
+    returns it with ``rho_param`` extra copies; a ball drawn for the first
+    time also brings ``nu_param`` + 1 brand-new balls into the urn.  With
+    ``semantic`` set, the initial balls are split into groups of
+    ``nu_param`` + 1 sharing a label, the new balls of each novelty share a
+    brand-new label, and the next draw gives weight 1 to the balls of the
+    last ball's label, to the ball that brought that label in and to the
+    balls the last ball brought in, and weight ``eta_param`` to all others.
+    ``draws_param`` draws are made, recorded at ``steps_param`` points
+    spaced on a log scale."""
+
+    kind: Literal["urn-triggering"] = "urn-triggering"
+    rho_param: str
+    nu_param: str
+    eta_param: str
+    initial_param: str
+    draws_param: str
+    steps_param: str
+    semantic: bool = False
+
+
+class WordOfMouthElectionRule(_Frozen):
+    """The word-of-mouth election model of Fortunato and Castellano (Phys.
+    Rev. Lett. 99 (2007) 138701; engine E6, no network).  A party list has
+    ``candidates_param`` candidates, each the root of its own tree of voters.
+    Every voter has k acquaintances with p(k) ~ k^-``alpha_param`` for k >=
+    ``kmin_param``; a candidate's acquaintances are all undecided voters
+    below it, a voter's are its persuader and k - 1 undecided voters below it
+    (all k below it when ``parent_counts`` is off).  In each iteration every
+    convinced voter tries each undecided acquaintance once, persuading with
+    probability ``persuasion_param``; the list stops as soon as
+    ``electorate_param`` voters (candidates included) are convinced.  One
+    step simulates one list; ``lists_param`` lists are run."""
+
+    kind: Literal["word-of-mouth-election"] = "word-of-mouth-election"
+    alpha_param: str
+    kmin_param: str
+    persuasion_param: str
+    candidates_param: str
+    electorate_param: str
+    lists_param: str
+    parent_counts: bool = True
+
+
+class SkillTransmissionRule(_Frozen):
+    """Henrich's demographic model of cumulative cultural skill (Am.
+    Antiquity 69 (2004) 197; engine E6, no network).  A pool of
+    ``learners_param`` social learners each copies the most skilled member of
+    the previous generation (with probability ``vertical_share_param`` of not
+    doing so and copying a parent instead) and ends up with that model's
+    skill minus ``alpha_param`` plus a random error of spread ``beta_param``:
+    Gumbel (mode at the model's skill minus alpha) or, with
+    ``noise`` "logistic", logistic (mean there).  Skills start at
+    ``initial_param`` plus one such error; one step is one generation, run
+    for ``generations_param`` generations."""
+
+    kind: Literal["skill-transmission"] = "skill-transmission"
+    alpha_param: str
+    beta_param: str
+    learners_param: str
+    vertical_share_param: str
+    initial_param: str
+    generations_param: str
+    noise: Literal["gumbel", "logistic"] = "gumbel"
+
+
+class DiscussionThreadRule(_Frozen):
+    """The growing tree model of discussion threads of Gomez, Kappen, Litvak
+    and Kaltenbrunner (World Wide Web 16 (2013) 645; engine E6, no network).
+    A thread starts with its root post; at each time t the new comment
+    replies to an earlier node k with probability proportional to
+    phi(k) = ``alpha_param`` d_k + b_k + ``tau_param``^(t - k + 1), where
+    d_k is k's degree and b_k is ``beta_param`` for the root and 0
+    otherwise.  ``form`` picks the full model or one of the reduced models
+    of Table 1 (alpha = 0, tau = 1 or beta = 0).  Each thread grows to
+    ``size_param`` nodes; one step is one thread, ``threads_param`` in all."""
+
+    kind: Literal["discussion-thread"] = "discussion-thread"
+    alpha_param: str
+    beta_param: str
+    tau_param: str
+    size_param: str
+    threads_param: str
+    form: Literal["full", "no_alpha", "no_tau", "no_bias"] = "full"
+
+
+class RecursiveIncentiveRule(_Frozen):
+    """The recursive incentive mechanism of the MIT team in the DARPA Network
+    Challenge (Pickard et al., Science 334 (2011) 509; engine E6, no
+    network).  ``roots_param`` people hear of the task directly; each
+    recruited person recruits K others, K = 0 with probability 1 - q and
+    otherwise drawn with P(K >= k) = k^-``exponent_param`` (k <= 10^4), q set
+    so that the mean is ``branching_param``.  One step is one generation of
+    recruitment; the forest stops growing when no one recruits or after
+    ``max_recruits_param`` people.  Then each of ``tasks_param`` balloons is
+    found by a uniformly random recruit, and every person on the chain from
+    the root to the finder, at position k of r, is paid v / 2^(r - k + 1)
+    with v = ``reward_param`` (Eqs. 1-2)."""
+
+    kind: Literal["recursive-incentive"] = "recursive-incentive"
+    roots_param: str
+    branching_param: str
+    exponent_param: str
+    max_recruits_param: str
+    tasks_param: str
+    reward_param: str
+
+
+class MemeMutationRule(_Frozen):
+    """The Yule process of meme variants of Adamic, Lento, Adar and Ng
+    (WSDM 2016; engine E6, no network).  A meme starts as one instance of
+    one variant.  Each new copy is made from an existing instance picked with
+    probability proportional to its variant's fitness; with probability
+    ``mutation_param`` the copy is a brand-new variant, otherwise the same
+    variant.  Fitness is 1 for every variant, or drawn for each new variant
+    from a normal law of mean 1 and spread ``fitness_spread_param`` (cut at
+    0.01 and 1 + 6 spread).  ``copies_param`` copies are made, recorded at
+    ``steps_param`` points spaced on a log scale."""
+
+    kind: Literal["meme-mutation"] = "meme-mutation"
+    mutation_param: str
+    fitness_spread_param: str
+    copies_param: str
+    steps_param: str
+
+
+class FitnessWaveRule(_Frozen):
+    """Beneficial mutation-selection balance of Desai and Fisher (Genetics
+    176 (2007) 1759; engine E6, no network), run as a Wright-Fisher
+    population of ``population_param`` asexual individuals.  An individual
+    with k beneficial mutations has fitness k s, s = ``selection_param``;
+    each generation parents are drawn in proportion to 1 + s (k - mean k) and
+    each offspring gains one more mutation with probability
+    ``mutation_param``.  One step is ``chunk_param`` generations;
+    ``generations_param`` generations are run."""
+
+    kind: Literal["fitness-wave"] = "fitness-wave"
+    population_param: str
+    mutation_param: str
+    selection_param: str
+    generations_param: str
+    chunk_param: str
+
+
 AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProcessRule
            | BranchingRule | LoadRule | StructuralRule
            | TemporalOdeRule | GroupUpdateRule | AgentRule | AssignmentRule | NetworkSolveRule
@@ -6344,7 +6491,14 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | DistributedMstRule
            | CoulombStressRule
            | ElastoplasticRule
-           | CollidingCascadesRule)
+           | CollidingCascadesRule
+           | UrnTriggeringRule
+           | WordOfMouthElectionRule
+           | SkillTransmissionRule
+           | DiscussionThreadRule
+           | RecursiveIncentiveRule
+           | MemeMutationRule
+           | FitnessWaveRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 

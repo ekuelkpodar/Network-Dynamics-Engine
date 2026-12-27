@@ -708,6 +708,34 @@ from .e7_colliding import CollidingCascadesEngine  # noqa: E402
 
 RULE_ENGINES[("E7", "colliding-cascades")] = CollidingCascadesEngine()
 
+from .e6_urn import UrnTriggeringEngine  # noqa: E402
+
+RULE_ENGINES[("E6", "urn-triggering")] = UrnTriggeringEngine()
+
+from .e6_election import WordOfMouthElectionEngine  # noqa: E402
+
+RULE_ENGINES[("E6", "word-of-mouth-election")] = WordOfMouthElectionEngine()
+
+from .e6_skill import SkillTransmissionEngine  # noqa: E402
+
+RULE_ENGINES[("E6", "skill-transmission")] = SkillTransmissionEngine()
+
+from .e6_threads import DiscussionThreadEngine  # noqa: E402
+
+RULE_ENGINES[("E6", "discussion-thread")] = DiscussionThreadEngine()
+
+from .e6_recruitment import RecursiveIncentiveEngine  # noqa: E402
+
+RULE_ENGINES[("E6", "recursive-incentive")] = RecursiveIncentiveEngine()
+
+from .e6_meme import MemeMutationEngine  # noqa: E402
+
+RULE_ENGINES[("E6", "meme-mutation")] = MemeMutationEngine()
+
+from .e6_wave import FitnessWaveEngine  # noqa: E402
+
+RULE_ENGINES[("E6", "fitness-wave")] = FitnessWaveEngine()
+
 
 def engine_for(code: str, rule: object) -> Engine:
     """The implementation of engine ``code`` that executes ``rule``."""
