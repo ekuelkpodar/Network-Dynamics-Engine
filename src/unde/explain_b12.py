@@ -111,3 +111,34 @@ def _election_watch(spec: ModelSpec, rule: Any) -> list[str]:
 
 HOW["word-of-mouth-election"] = _election_how
 WATCH["word-of-mouth-election"] = _election_watch
+
+
+# ------------------------------------------------------------------ PM-334 skill transmission
+def _skill_how(spec: ModelSpec, rule: Any) -> list[str]:
+    a, b = sym(spec, rule.alpha_param), sym(spec, rule.beta_param)
+    n, pv = sym(spec, rule.learners_param), sym(spec, rule.vertical_share_param)
+    shape = ("a logistic distribution" if rule.noise == "logistic" else
+             "a Gumbel distribution, which has a long tail of lucky copies")
+    return [
+        f"A generation of {n} learners each picks someone to learn a skill from.",
+        f"With chance {pv} it is the most skilled person of the previous generation; "
+        "otherwise it is a parent, here a random member of that generation.",
+        f"Copies are imperfect: the learner's skill is the model's, lowered by {a}, plus a "
+        f"random error of spread {b} drawn from {shape}. Most copies are worse than the "
+        "model, a few are better.",
+        "The next generation learns from this one, and so on.",
+    ]
+
+
+def _skill_watch(spec: ModelSpec, rule: Any) -> list[str]:
+    return [
+        "mean skill against generations: a straight line, rising if the pool is larger than "
+        "the threshold N* = exp(alpha/beta - 0.577) and falling if it is smaller.",
+        "highest and lowest skill: the spread stays about the same; only the level moves.",
+        "Rerun with fewer learners (for instance 1,000 instead of 4,000) to see a skill that "
+        "was improving start to decay.",
+    ]
+
+
+HOW["skill-transmission"] = _skill_how
+WATCH["skill-transmission"] = _skill_watch

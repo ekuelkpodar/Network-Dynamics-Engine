@@ -716,6 +716,10 @@ from .e6_election import WordOfMouthElectionEngine  # noqa: E402
 
 RULE_ENGINES[("E6", "word-of-mouth-election")] = WordOfMouthElectionEngine()
 
+from .e6_skill import SkillTransmissionEngine  # noqa: E402
+
+RULE_ENGINES[("E6", "skill-transmission")] = SkillTransmissionEngine()
+
 
 def engine_for(code: str, rule: object) -> Engine:
     """The implementation of engine ``code`` that executes ``rule``."""

@@ -5018,3 +5018,7 @@ SPECS = (*SPECS, *URN_SPECS)
 from .catalogue_election import ELECTION_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *ELECTION_SPECS)
+
+from .catalogue_skill import SKILL_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *SKILL_SPECS)

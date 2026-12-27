@@ -6230,6 +6230,28 @@ class WordOfMouthElectionRule(_Frozen):
     parent_counts: bool = True
 
 
+class SkillTransmissionRule(_Frozen):
+    """Henrich's demographic model of cumulative cultural skill (Am.
+    Antiquity 69 (2004) 197; engine E6, no network).  A pool of
+    ``learners_param`` social learners each copies the most skilled member of
+    the previous generation (with probability ``vertical_share_param`` of not
+    doing so and copying a parent instead) and ends up with that model's
+    skill minus ``alpha_param`` plus a random error of spread ``beta_param``:
+    Gumbel (mode at the model's skill minus alpha) or, with
+    ``noise`` "logistic", logistic (mean there).  Skills start at
+    ``initial_param`` plus one such error; one step is one generation, run
+    for ``generations_param`` generations."""
+
+    kind: Literal["skill-transmission"] = "skill-transmission"
+    alpha_param: str
+    beta_param: str
+    learners_param: str
+    vertical_share_param: str
+    initial_param: str
+    generations_param: str
+    noise: Literal["gumbel", "logistic"] = "gumbel"
+
+
 AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProcessRule
            | BranchingRule | LoadRule | StructuralRule
            | TemporalOdeRule | GroupUpdateRule | AgentRule | AssignmentRule | NetworkSolveRule
@@ -6393,7 +6415,8 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | ElastoplasticRule
            | CollidingCascadesRule
            | UrnTriggeringRule
-           | WordOfMouthElectionRule)
+           | WordOfMouthElectionRule
+           | SkillTransmissionRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 
