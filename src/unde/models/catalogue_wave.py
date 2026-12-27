@@ -44,7 +44,7 @@ WAVE = ModelSpec(
         locations="Heuristic analysis (Eqs. 2, 4-6) and Eqs. 41-43 for the lead and speed, "
                   "the model section for the branching-process model and its relation to "
                   "Wright-Fisher, Simulations section and Figs. 6-7",
-        substitute=True,
+        substitute=False,
         notes="Built from arXiv q-bio/0612016v1 (December 2006, 'submitted to Genetics'), an "
               "earlier preprint of the Genetics paper; Ekue approved this source on "
               "2026-12-26. The source simulates a birth-death model (birth rate printed as "

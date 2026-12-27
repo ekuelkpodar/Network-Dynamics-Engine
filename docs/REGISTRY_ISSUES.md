@@ -18927,3 +18927,137 @@ cycles this short the source's 20-unit D, X and N intervals leave no N
 intervals, so Fig. 7's precursor statistics and Fig. 8's Benioff fit are
 not reproduced. The loading rate v is scaled out by the dimensionless
 form (time unit theta/v; time_unit in the analytic results).
+
+## 37. Batch B12: branching and tree models on engine E6
+
+Twelve registry rows (PM-334, PM-337, PM-348, PM-361, PM-369, PM-388,
+PM-400, PM-416, PM-447, PM-461, PM-463, PM-498), all on engine E6. Seven
+are built: four from a copy of the published text and three (PM-348,
+PM-416, PM-461) from earlier arXiv preprints of the same papers, which
+Ekue approved on 2026-12-26. Section 37.A lists the other five.
+
+### 37.A Sources that could not be used
+
+- No open copy of the registry's text found (the DOI without sign-in
+  gave no text of the paper, and no open copy of the same text was found):
+  PM-361 (Annual Reviews), PM-463 (APS).
+- PM-337 (PNAS): the PubMed Central and publisher pages answer only a
+  browser check, and PubMed Central gives out no full text of it.
+- PM-369 (CUP): the author's collected-papers site that hosts a copy has
+  an expired security certificate, so it was not fetched.
+- PM-498 (Science): the authors' institutional repository holds only
+  its metadata.
+- All five are recorded as blocked in `catalogue_b12.py`.
+
+### 37.B.1 PM-400, urn model with triggering
+
+Built from F. Tria, V. Loreto, V. D. P. Servedio and S. H. Strogatz, 'The
+dynamics of correlated novelties', Sci. Rep. 4 (2014) 5890, read from the
+publisher's JATS full text in Europe PMC (PMC5376195). Its displayed
+formulas are images that could not be fetched, so the Heaps and Zipf laws
+are taken from the Fig. 1 caption (Heaps exponent nu/rho, Zipf exponent
+its inverse) and the text (sublinear growth when reinforcement beats
+triggering, linear when triggering wins); the normalized entropy is the
+Shannon entropy of the interval counts divided by log k, which the
+Methods fix through its maximum log k and minimum 0. Reproduced: Heaps'
+exponent nu/rho (within 0.05 at 3x10^5 draws), linear growth for nu > rho,
+the Zipf tail (-1.8 against -2 for rho = 10, nu = 5, ranks 10-300) and,
+in the semantic model at the Fig. 2 parameters, normalized entropies
+below the reshuffled sequence, with no difference at eta = 1. The
+Supplementary Information (the derivation and the semantic model's Heaps
+exponent) was not read; the data sets are not used.
+
+### 37.B.2 PM-447, word-of-mouth election model
+
+Built from S. Fortunato and C. Castellano, 'Scaling and universality in
+proportional elections', arXiv:physics/0612140v2, the authors' final
+version of Phys. Rev. Lett. 99 (2007) 138701. Choice: the source does not
+say whether a voter's persuader is one of their k acquaintances; here it
+is, and the variant all_contacts_new gives every voter k new ones. The
+source convolves its model curve over the empirical (Q, N) pairs, which
+are not printed; here one (Q, N) is run. Reproduced at the fitted alpha =
+2.45, k_min = 10, r = 0.25: dependence on vQ/N alone, mean vQ/N exactly
+1, and the decreasing part of the lognormal of Eq. 2 (shares above 1, 2
+and 4 within 0.04). Gap: the rising part; the model gives more candidates
+far below the average (8-9% below 0.1 against 4.5% for the lognormal).
+
+### 37.B.3 PM-334, demographic skill-transmission model
+
+Built from J. Henrich, 'Demography and cultural evolution', American
+Antiquity 69 (2004) 197-214, read from a scan of the published article
+whose text layer runs the two columns together; the author's final
+manuscript of 19 January 2004 was used only to read garbled passages and
+equations, which agree. The source derives Eq. 2 analytically; here
+learners are simulated one by one. Reproduced: Eq. 2, the threshold of
+Eq. 3 with the drop from 4,000 to 1,000 learners turning gain into loss
+(alpha = 8, beta = 1, chosen so N* lies between them), and the logistic
+result of Appendix C. Gap: with vertical transmission (a share 1 - p of
+learners copy a random member of the last generation, with the same
+copying error) the signs agree far from the threshold, but the rate is
+not p times Eq. 2 (1.5 against 1.09 at N = 100, alpha = 3, p = 0.5): Eq.
+4 assumes the population stays Gumbel, which parent copying breaks.
+
+### 37.B.4 PM-388, discussion-thread growth
+
+Built from V. Gomez, H. J. Kappen, N. Litvak and A. Kaltenbrunner, 'A
+likelihood-based framework for the analysis of discussion threads',
+arXiv:1203.0652v1, the authors' manuscript in the journal's template,
+posted when the open-access World Wide Web 16 (2013) 645 article came out
+(the publisher's PDF answers only a bot check). Eq. 8 prints phi(pi_t)
+where log phi(pi_t) is meant. Reproduced: Eq. 5 at every step, maximum-
+likelihood recovery (Fig. 3) of the Slashdot, Barrapunto and Meneame
+estimates of Table 3 from 500 synthetic threads, the root bias, and the
+2 + 1/alpha degree tail of the model without novelty, roughly (local
+slopes -3.3 and -4.4 against -3 and -4 between degrees 16 and 32; the law
+is asymptotic). Not built: the four data sets and the likelihood-ratio
+tests. Eq. 6's bounds for the full model are not checked: its constants
+differ by orders of magnitude, as the source says.
+
+### 37.B.5 PM-416, recursive-incentive recruitment
+
+Built from arXiv:1008.3172v1 (August 2010), an earlier preprint of G.
+Pickard et al., 'Time-critical social mobilization', Science 334 (2011)
+509 (approved by Ekue). The source has no growth model for the
+recruitment trees; here recruitment is a branching process whose
+offspring law is the source's power-law fit to the branching factor
+(tail 1.69), scaled to its mean of 0.80, from 845 roots, and balloons are
+found by a random recruit. Reproduced: the payments of Fig. 1,
+Proposition 1, the false-name reward, the recruitment game of Appendix A
+and Theorem 1 / Corollary 1. With the data's branching the forest also
+matches the data's other figures: 3,800-4,400 recruits against almost
+4,400, branching 0.91 against 0.93 and attrition 55% against 56% without
+single-node trees, largest tree about 650 against 602, deepest about 17
+against 14. The tree-size exponent and timing data are not checked.
+
+### 37.B.6 PM-348, message mutation cascade
+
+Built from arXiv:1402.6792v1 (February 2014), an earlier preprint of L. A.
+Adamic, T. M. Lento, E. Adar and P. C. Ng, 'Information evolution in
+social networks', WSDM 2016 (approved by Ekue). Eq. 1 as printed, P(Y >=
+y) = r Gamma(1+r) Gamma(y)/Gamma(y+1+r) with r = mu/(1-mu), neither equals
+1 at y = 1 nor gives the source's own limit 1/(y(y+1)) as mu -> 0; it is
+read as the Yule-Simon share P(Y = y) with 1 + r in place of r, which
+gives both and the source's Eq. 2. The spread of the normal fitness in
+Fig. 4 is not printed (0.3 is used in the check). Reproduced: the
+variant-size law, the y^-(1+r) tail, G = (1 - mu)/(1 + mu) for small mu,
+simulated G between that curve and 1 - mu at every mu (where the source
+finds most memes), and variable fitness raising G. Not built: the
+Facebook data, diffusion trees and political selection.
+
+### 37.B.7 PM-461, fitness-wave model
+
+Built from arXiv:q-bio/0612016v1 (December 2006, 'submitted to
+Genetics'), an earlier preprint of M. M. Desai and D. S. Fisher,
+'Beneficial mutation-selection balance and the effect of linkage on
+positive selection', Genetics 176 (2007) 1759 (approved by Ekue). The
+source simulates a birth-death model whose birth rate is printed as 1 +
+(ybar - y), which must be 1 + (y - ybar); here a Wright-Fisher population
+is run, which the source says has the same deterministic limit and
+changes only a constant inside the logarithms. Reproduced: the speed of
+Eq. 43 at the Fig. 6 parameters, which the simulations exceed by 10-45%
+as the source's own do, and its slow growth with N and U_b, with v not a
+function of N U_b. Gap: the measured lead (fittest occupied class minus
+the mean, 2.0-3.5) lies below Eq. 42's 2.7-4.0 and Eq. 41's 3.6-5.7,
+where the source reports simulations slightly above its theory. Not
+built: distributions of s, deleterious mutations and the fixation
+probability results.

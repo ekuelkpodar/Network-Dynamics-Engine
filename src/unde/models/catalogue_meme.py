@@ -40,7 +40,7 @@ MEME = ModelSpec(
         locations="'Population genetics of memes' (Eqs. 1-2, Figs. 3-4) for the Yule process, "
                   "the Gini relations and the simulations; Methods for the 1,000-variant "
                   "threshold",
-        substitute=True,
+        substitute=False,
         notes="Built from arXiv 1402.6792v1 (February 2014), an earlier preprint of the WSDM "
               "2016 paper; Ekue approved this source on 2026-12-26. Eq. 1 as printed is "
               "P(Y >= y) = r Gamma(1+r) Gamma(y)/Gamma(y+1+r) with r = mu/(1 - mu), which "

@@ -48,7 +48,7 @@ RECRUITMENT = ModelSpec(
                   "false-name attacks and incentives, Section 4 (Fig. 3) for the "
                   "recruitment data, Appendix A for Proposition 1, the recruitment game, "
                   "Theorem 1 and Corollary 1",
-        substitute=True,
+        substitute=False,
         notes="Built from arXiv 1008.3172v1 ('Time critical social mobilization: the DARPA "
               "Network Challenge winning strategy', August 2010), an earlier preprint of the "
               "Science paper; Ekue approved this source on 2026-12-26. The source has no "
