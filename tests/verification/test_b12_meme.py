@@ -8,6 +8,8 @@ spec), its tail (Eq. 2), the Gini relations and the simulations of Fig. 4.
 
 from __future__ import annotations
 
+import itertools
+
 import numpy as np
 
 from unde import simulate
@@ -50,7 +52,7 @@ def test_gini_lies_between_the_two_curves() -> None:
         if mu <= 0.05:
             assert abs(g - yule_gini(mu)) < 0.03
         ginis.append(g)
-    assert all(a > b for a, b in zip(ginis, ginis[1:], strict=False))
+    assert all(a > b for a, b in itertools.pairwise(ginis))
 
 
 def test_variable_fitness_raises_inequality() -> None:

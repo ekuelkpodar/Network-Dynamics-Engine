@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import math
 
-__all__ = ["yule_size_pmf", "yule_tail_exponent", "yule_gini", "nonviable_gini"]
+__all__ = ["nonviable_gini", "yule_gini", "yule_size_pmf", "yule_tail_exponent"]
 
 
 def yule_tail_exponent(mutation: float) -> float:
