@@ -652,6 +652,63 @@ from .e4_llob import LatentBookEngine  # noqa: E402
 
 RULE_ENGINES[("E4", "latent-book")] = LatentBookEngine()
 
+from .e10_radiation import RadiationEngine  # noqa: E402
+
+RULE_ENGINES[("E10", "radiation")] = RadiationEngine()
+
+from .e10_cliques import CliquePercolationEngine  # noqa: E402
+
+RULE_ENGINES[("E10", "clique-percolation")] = CliquePercolationEngine()
+
+from .e10_jigsaw import JigsawEngine  # noqa: E402
+
+RULE_ENGINES[("E10", "jigsaw")] = JigsawEngine()
+
+from .e10_observability import ObservabilityEngine  # noqa: E402
+
+RULE_ENGINES[("E10", "observability")] = ObservabilityEngine()
+
+from .e10_spp import ShortestPathPercolationEngine  # noqa: E402
+
+RULE_ENGINES[("E10", "shortest-path-percolation")] = ShortestPathPercolationEngine()
+
+from .e10_coloravoid import ColorAvoidingEngine  # noqa: E402
+
+RULE_ENGINES[("E10", "color-avoiding")] = ColorAvoidingEngine()
+
+from .e10_selfhealing import SelfHealingEngine  # noqa: E402
+
+RULE_ENGINES[("E10", "self-healing")] = SelfHealingEngine()
+
+from .e10_entanglement import EntanglementPercolationEngine  # noqa: E402
+
+RULE_ENGINES[("E10", "entanglement-percolation")] = EntanglementPercolationEngine()
+
+from .e10_adsorption import RandomAdsorptionEngine  # noqa: E402
+
+RULE_ENGINES[("E10", "random-sequential-adsorption")] = RandomAdsorptionEngine()
+
+from .e10_liquid import LiquidDemocracyEngine  # noqa: E402
+
+RULE_ENGINES[("E10", "liquid-democracy")] = LiquidDemocracyEngine()
+
+from .e10_ghs import DistributedMstEngine  # noqa: E402
+
+RULE_ENGINES[("E10", "distributed-mst")] = DistributedMstEngine()
+
+from .e7_coulomb import CoulombStressEngine  # noqa: E402
+
+RULE_ENGINES[("E7", "coulomb-stress")] = CoulombStressEngine()
+
+from .e7_elastoplastic import ElastoplasticEngine  # noqa: E402
+
+RULE_ENGINES[("E7", "elastoplastic")] = ElastoplasticEngine()
+
+from .e7_colliding import CollidingCascadesEngine  # noqa: E402
+
+RULE_ENGINES[("E7", "colliding-cascades")] = CollidingCascadesEngine()
+
+
 def engine_for(code: str, rule: object) -> Engine:
     """The implementation of engine ``code`` that executes ``rule``."""
     return RULE_ENGINES.get((code, getattr(rule, "kind", "")), ENGINES[code])

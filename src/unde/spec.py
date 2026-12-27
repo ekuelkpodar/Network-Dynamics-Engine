@@ -5844,6 +5844,345 @@ class HerdingClusterRule(_Frozen):
     activation_param: str
     liquidity_param: str
 
+# ---------------------------------------------------------------- batch B11 rules
+class RadiationRule(_Frozen):
+    """The radiation model of mobility of Simini, Gonzalez, Maritan and
+    Barabasi (Nature 484 (2012) 96-100; engine E10, no input network).
+    ``locations_param`` locations are scattered on a unit square with
+    log-normal populations of median ``population_param`` and log spread
+    ``spread_param``.  A fraction ``commuting_param`` of every location's
+    residents look for a job: each location offers one job per
+    ``job_density_param`` residents, each job carries a benefit drawn from
+    p(z), and the commuter takes the nearest job that beats the best offer
+    at home.  With ``exponential_benefits`` p(z) is exponential rather than
+    uniform; with ``uniform_density`` every location has the same
+    population and they sit on a square lattice."""
+
+    kind: Literal["radiation"] = "radiation"
+    locations_param: str
+    population_param: str
+    spread_param: str
+    commuting_param: str
+    job_density_param: str
+    exponential_benefits: bool = False
+    uniform_density: bool = False
+
+
+class CliquePercolationRule(_Frozen):
+    """k-clique communities of Palla, Derenyi, Farkas and Vicsek (Nature
+    435 (2005) 814-818; engine E10, the network is built by the engine).
+    A weighted network of ``nodes_param`` nodes is planted with
+    ``communities_param`` overlapping groups whose sizes follow a power law
+    of cumulative exponent ``size_exponent_param`` between ``k_param`` + 1 and
+    ``largest_param``; members of a group are linked with probability
+    ``inside_param`` and strong weights, and ``background_param`` random links
+    per node with weak weights are added.  Each step keeps a larger share of
+    the strongest links (``steps_param`` steps from none to all) and finds the
+    k-clique communities; the run stops, as the source does, once the largest
+    community is twice the second.  With ``randomised`` the links are first
+    rewired at random keeping every degree, the source's control."""
+
+    kind: Literal["clique-percolation"] = "clique-percolation"
+    nodes_param: str
+    communities_param: str
+    size_exponent_param: str
+    largest_param: str
+    inside_param: str
+    background_param: str
+    k_param: str
+    steps_param: str
+    randomised: bool = False
+
+
+class JigsawRule(_Frozen):
+    """Jigsaw percolation of Brummitt, Chatterjee, Dey and Sivakoff (Ann.
+    Appl. Probab. 25 (2015) 2013-2038; engine E10, both graphs built by
+    the engine).  ``people_param`` people each hold one piece of a puzzle.
+    The people graph is Erdos-Renyi with link probability ``link_param``
+    (or, with ``power_law_people``, a configuration model with degrees
+    k >= ``min_degree_param`` and P(k) ~ k^-``exponent_param``).  The
+    puzzle graph is the ring (``puzzle`` "ring"), a grid ("grid", square when
+    the number of pieces is a perfect square, else the most nearly square
+    rectangle) or a star ("star").  Each step merges every pair of clusters that are
+    both people-adjacent and puzzle-adjacent."""
+
+    kind: Literal["jigsaw"] = "jigsaw"
+    people_param: str
+    link_param: str
+    exponent_param: str
+    min_degree_param: str
+    puzzle: Literal["ring", "grid", "star"] = "ring"
+    power_law_people: bool = False
+
+
+class ObservabilityRule(_Frozen):
+    """Network observability transition of Yang, Wang and Motter (Phys.
+    Rev. Lett. 109 (2012) 258701; engine E10, the network is built by the
+    engine).  A configuration-model network of ``nodes_param`` nodes is
+    drawn with a Gamma-shaped degree distribution of mean ``mean_degree_param``
+    and variance ``variance_param`` (or Poisson with ``poisson_degrees``).
+    Each node hosts a measurement unit with chance phi, raised from 0 to
+    ``max_fraction_param`` over ``steps_param`` steps (placements are nested);
+    a unit observes its node and every neighbour, and the run tracks the
+    largest connected set of observable nodes."""
+
+    kind: Literal["observability"] = "observability"
+    nodes_param: str
+    mean_degree_param: str
+    variance_param: str
+    max_fraction_param: str
+    steps_param: str
+    poisson_degrees: bool = False
+
+
+class ShortestPathPercolationRule(_Frozen):
+    """Shortest-path percolation of Kim and Radicchi (Phys. Rev. Lett. 133
+    (2024) 047402; engine E10, the graph is built by the engine).  An
+    Erdos-Renyi graph of ``nodes_param`` nodes with exactly
+    ``mean_degree_param`` N / 2 edges is drawn.  Agent after agent demands a
+    random origin-destination pair; if a shortest path joins them and is no
+    longer than the budget ``budget_param`` (C; any value of N or more is
+    infinite), one such path chosen at random is removed edge by edge.  One
+    step is one supplied demand; the run stops when the fraction of removed
+    edges reaches ``max_removed_param`` or when ``patience_param`` N^2
+    demands in a row go unsupplied."""
+
+    kind: Literal["shortest-path-percolation"] = "shortest-path-percolation"
+    nodes_param: str
+    mean_degree_param: str
+    budget_param: str
+    max_removed_param: str
+    patience_param: str
+
+
+class ColorAvoidingRule(_Frozen):
+    """Colour-avoiding percolation of Krause, Danziger and Zlatic
+    (arXiv:1503.04058, the preprint of Phys. Rev. X 6 (2016) 041022;
+    engine E10, the graph is built by the engine).  Each of
+    ``nodes_param`` nodes gets one of ``colors_param`` colours uniformly at
+    random.  Random links are added in a fixed random order so that the mean
+    degree rises from ``min_degree_param`` to ``max_degree_param`` over
+    ``steps_param`` steps (an Erdos-Renyi graph at every step); at each step
+    the largest colour-avoiding connected component is found, and
+    ``pairs_param`` random pairs are tested for colour-avoiding
+    connectivity."""
+
+    kind: Literal["color-avoiding"] = "color-avoiding"
+    nodes_param: str
+    colors_param: str
+    min_degree_param: str
+    max_degree_param: str
+    steps_param: str
+    pairs_param: str
+
+
+class SelfHealingRule(_Frozen):
+    """Self-healing distribution networks of Quattrociocchi, Caldarelli and
+    Scala (PLoS ONE 9 (2014) e87986; engine E10, the network is built by the
+    engine).  A square grid of ``side_param`` x ``side_param`` nodes (or a
+    small world rewired from it with probability ``rewiring_param``, or a
+    Barabasi-Albert graph of as many nodes with ``attach_param`` links per
+    new node) carries a uniformly random spanning tree (Wilson's algorithm)
+    of active links from a source.  A fraction ``redundancy_param`` of the
+    other links are dormant backups.  At each step the number k of failed
+    tree links grows on a log scale from ``min_failures_param`` to
+    ``max_failures_param`` over ``steps_param`` steps; for each of
+    ``trials_param`` random sets of k failures the distributed healing
+    protocol wakes dormant links until no unserved node touches a served one
+    through a dormant link, and the fraction of served nodes is recorded."""
+
+    kind: Literal["self-healing"] = "self-healing"
+    side_param: str
+    redundancy_param: str
+    rewiring_param: str
+    attach_param: str
+    min_failures_param: str
+    max_failures_param: str
+    steps_param: str
+    trials_param: str
+    topology: Literal["grid", "small_world", "scale_free"] = "grid"
+
+
+class EntanglementPercolationRule(_Frozen):
+    """Entanglement percolation of Acin, Cirac and Lewenstein (Nature
+    Physics 3 (2007) 256, preprint quant-ph/0612167; engine E10, the lattice
+    is built by the engine).  A honeycomb lattice of ``side_param`` x
+    ``side_param`` nodes (brick-wall layout) has every bond made of two
+    copies of a two-qubit pure state with largest Schmidt coefficient
+    lambda_1.  lambda_1 runs from ``min_schmidt_param`` to
+    ``max_schmidt_param`` over ``steps_param`` steps; at each, for
+    ``trials_param`` lattices, classical entanglement percolation (each
+    bond a singlet with chance 2 (1 - lambda_1^2)) and the swapping
+    strategy (one sublattice swaps entanglement, leaving a triangular
+    lattice whose bonds are singlets with chance 2 (1 - lambda_1)) are
+    played out, and crossing and distant-pair connection are recorded."""
+
+    kind: Literal["entanglement-percolation"] = "entanglement-percolation"
+    side_param: str
+    min_schmidt_param: str
+    max_schmidt_param: str
+    steps_param: str
+    trials_param: str
+
+
+class RandomAdsorptionRule(_Frozen):
+    """Random sequential adsorption reviewed by Evans (Rev. Mod. Phys. 65
+    (1993) 1281; engine E10, the lattice is built by the engine).  A ring of
+    ``sites_param`` sites, or a periodic square lattice of about as many,
+    receives adsorption attempts at rate 1 per site (per nearest-neighbour
+    pair for dimers).  A monomer lands on an empty site only if no occupied
+    site lies within ``exclusion_param`` lattice spacings; a dimer needs both
+    of its sites empty.  Coverage is recorded at ``steps_param`` evenly
+    spaced times up to ``max_time_param``, and the jammed coverage when no
+    attempt can succeed any more."""
+
+    kind: Literal["random-sequential-adsorption"] = "random-sequential-adsorption"
+    sites_param: str
+    exclusion_param: str
+    max_time_param: str
+    steps_param: str
+    lattice: Literal["chain", "square"] = "chain"
+    particle: Literal["monomer", "dimer"] = "monomer"
+
+
+class LiquidDemocracyRule(_Frozen):
+    """Liquid democracy of Kahng, Mackenzie and Procaccia (J. Artif. Intell.
+    Res. 70 (2021) 1223; engine E10, the network is built by the engine).
+    Voters with competences drawn uniformly from [``low_param``,
+    ``high_param``] each know ``degree_param`` random others (a star around
+    one voter of competence 4/5 in the star variant); voter i approves j if
+    she knows j and p_j >= p_i + ``alpha_param``.  At each step the number
+    of voters grows on a log scale from ``min_voters_param`` to
+    ``max_voters_param`` over ``steps_param`` steps; for ``trials_param``
+    networks each, direct voting, transitive delegation to a random approved
+    neighbour (a local mechanism) and GreedyCap with cap ``cap_param`` are
+    compared by their chance of a correct weighted-majority decision."""
+
+    kind: Literal["liquid-democracy"] = "liquid-democracy"
+    low_param: str
+    high_param: str
+    degree_param: str
+    alpha_param: str
+    cap_param: str
+    min_voters_param: str
+    max_voters_param: str
+    steps_param: str
+    trials_param: str
+    network: Literal["random", "star"] = "random"
+
+
+class DistributedMstRule(_Frozen):
+    """The distributed minimum spanning tree algorithm of Gallager, Humblet
+    and Spira (ACM TOPLAS 5 (1983) 66; engine E10, the network is built by
+    the engine).  A connected random graph of ``nodes_param`` nodes and mean
+    degree ``mean_degree_param`` with distinct uniform edge weights runs the
+    message-passing algorithm of the source's appendix asynchronously: each
+    message takes a random delay of at most ``max_delay_param`` time units,
+    and messages on a link arrive in order.  All nodes wake at time 0, or
+    only one does (``single_start``).  A step advances one time unit; the
+    run ends when the core nodes halt."""
+
+    kind: Literal["distributed-mst"] = "distributed-mst"
+    nodes_param: str
+    mean_degree_param: str
+    max_delay_param: str
+    single_start: bool = False
+
+
+class CoulombStressRule(_Frozen):
+    """Coulomb stress transfer between faults reviewed by Stein (Nature 402
+    (1999) 605; engine E7, the fault population is built by the engine).
+    ``faults_param`` vertical strike-slip faults of length ``length_param``
+    km, placed at random in a square (or end to end along a line in the
+    chain layout), are loaded in shear at ``stressing_rate_param`` bar/yr
+    and fail when their Coulomb stress reaches ``stress_drop_param`` bar,
+    dropping by that amount.  Slip on a fault changes the Coulomb stress
+    Delta sigma_f = Delta tau + mu' Delta sigma_n (Eq. 1, friction
+    ``friction_param``) on every other fault by ``coupling_param`` times the
+    plane-strain elastic field of its slip; failures this pushes over the
+    threshold slip in the same step.  Each fault also hosts small shocks at
+    background rate ``background_param`` per year, modulated by Dieterich's
+    rate-and-state response with A sigma_n = ``a_sigma_param`` bar (Eq. 2).
+    A step is ``dt_param`` years and the run lasts ``duration_param`` years.
+    With ``mainshock`` set, fault 0 starts at its failure stress and every
+    other fault well below it."""
+
+    kind: Literal["coulomb-stress"] = "coulomb-stress"
+    faults_param: str
+    length_param: str
+    stressing_rate_param: str
+    stress_drop_param: str
+    friction_param: str
+    coupling_param: str
+    background_param: str
+    a_sigma_param: str
+    dt_param: str
+    duration_param: str
+    layout: Literal["random", "chain"] = "random"
+    mainshock: bool = False
+
+
+class ElastoplasticRule(_Frozen):
+    """Elastoplastic flow with the plastic-event propagator of Picard, Ajdari,
+    Lequeux and Bocquet (Eur. Phys. J. E 15 (2004) 371; engine E7, the lattice is
+    built by the engine).  A periodic ``size_param`` x ``size_param`` lattice of
+    elastic sites with shear modulus ``shear_modulus_param`` is sheared at
+    ``shear_rate_param``, each step of ``dt_param`` adding mu gamma_dot dt to every
+    local shear stress.  A site whose stress reaches its yield threshold (drawn
+    uniformly within ``disorder_param`` of ``yield_stress_param``, relative, and
+    redrawn after each event) takes a plastic shear strain ``plastic_strain_param``,
+    which changes the stress everywhere by 2 mu eps0 G (Eq. 15) with the quadrupolar
+    propagator G (Eq. 16-17); sites pushed over yield in the next round of the same
+    step.  The run lasts ``duration_param``.  With ``redistribution`` set to
+    uniform, the same local drop and total release are spread evenly over all other
+    sites instead (a mean-field comparison)."""
+
+    kind: Literal["elastoplastic"] = "elastoplastic"
+    size_param: str
+    shear_modulus_param: str
+    yield_stress_param: str
+    disorder_param: str
+    plastic_strain_param: str
+    shear_rate_param: str
+    dt_param: str
+    duration_param: str
+    redistribution: Literal["quadrupolar", "uniform"] = "quadrupolar"
+
+
+class CollidingCascadesRule(_Frozen):
+    """Colliding cascades in a ternary hierarchy, after Gabrielov, Keilis-Borok,
+    Zaliapin and Newman (Phys. Rev. E 62 (2000) 237; engine E7, the tree is built by
+    the engine), in the dimensionless form of Sec. II F.  A ternary tree of
+    ``depth_param`` levels is loaded at the top; load flows down at rate
+    gamma sigma/(1 - sigma) from a whole element (``gamma_param``) and alpha sigma
+    from a broken one (``alpha_param``), a share ``transfer_param`` (C) of an element's
+    inflow coming from its parent and the rest from its siblings (Eq. 2.10).  A whole
+    element fails when its load reaches q^-(broken children) s^-(broken siblings)
+    (Eq. 2.7, ``q_param``, ``s_param``); bottom elements loaded within
+    ``epsilon_param`` of the whole steady state crack after an exponential delay of mean
+    ``crack_delay_param``.  A broken element heals after an exponential delay of mean
+    ``heal_delay_param`` during which at least ``heal_children_param`` children are
+    whole and its load is below its threshold (Eqs. 2.8-2.9).  Steps of ``dt_param``;
+    the run lasts ``duration_param`` time units.  ``healing`` says whether the healing
+    delay starts at failure (healing at its end once the conditions hold) or must be
+    spent wholly with the conditions holding."""
+
+    kind: Literal["colliding-cascades"] = "colliding-cascades"
+    depth_param: str
+    gamma_param: str
+    alpha_param: str
+    transfer_param: str
+    q_param: str
+    s_param: str
+    epsilon_param: str
+    crack_delay_param: str
+    heal_delay_param: str
+    heal_children_param: str
+    dt_param: str
+    duration_param: str
+    healing: Literal["after_delay", "held_throughout"] = "after_delay"
+
+
 AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProcessRule
            | BranchingRule | LoadRule | StructuralRule
            | TemporalOdeRule | GroupUpdateRule | AgentRule | AssignmentRule | NetworkSolveRule
@@ -5991,7 +6330,21 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | TrafficGktRule
            | OtcRule
            | HedgingFeedbackRule
-           | LatentBookRule)
+           | LatentBookRule
+           | RadiationRule
+           | CliquePercolationRule
+           | JigsawRule
+           | ObservabilityRule
+           | ShortestPathPercolationRule
+           | ColorAvoidingRule
+           | SelfHealingRule
+           | EntanglementPercolationRule
+           | RandomAdsorptionRule
+           | LiquidDemocracyRule
+           | DistributedMstRule
+           | CoulombStressRule
+           | ElastoplasticRule
+           | CollidingCascadesRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 

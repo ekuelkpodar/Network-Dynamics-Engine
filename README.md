@@ -50,9 +50,9 @@ from the paper.
 
 | State | Models |
 |---|---|
-| Implemented and verified | 317 |
-| Blocked: the source could not be read, or disagrees with the registry | 182 |
-| Not started: added to the registry on 2026-12-17, to be built in batches | 80 |
+| Implemented and verified | 331 |
+| Blocked: the source could not be read, or disagrees with the registry | 187 |
+| Not started: added to the registry on 2026-12-17, to be built in batches | 61 |
 
 A blocked model has no code at all. Nothing is filled in by guesswork;
 `docs/STATUS.md` gives the state of every model and the reason, and
@@ -66,10 +66,10 @@ A blocked model has no code at all. Nothing is filled in by guesswork;
 | E4 | ODEs and mean-field | 86 | Bass diffusion, Kuramoto, swing equation, Hodgkin–Huxley, replicator dynamics |
 | E5 | Point processes | 17 | Hawkes process, HawkesN, SEISMIC, renewal-equation epidemic |
 | E6 | Branching and trees | 3 | Galton–Watson |
-| E7 | Load and flow | 7 | Motter–Lai, Bak–Tang–Wiesenfeld sandpile, fiber bundle, OPA power grid |
+| E7 | Load and flow | 10 | Motter–Lai, Bak–Tang–Wiesenfeld sandpile, fiber bundle, OPA power grid, Coulomb stress transfer, elastoplastic flow |
 | E8 | Flow optimisation | 2 | auction algorithm, metabolic flux cascade |
 | E9 | Queueing and particles | 10 | supermarket model, TASEP, zero-range process, order book |
-| E10 | Structure and percolation | 13 | site, bond, k-core and explosive percolation, interdependent failure |
+| E10 | Structure and percolation | 24 | site, bond, k-core, explosive and clique percolation, interdependent failure, liquid democracy |
 | E11 | Fixed-point clearing | 6 | Eisenberg–Noe, DebtRank, Rogers–Veraart, fire-sale clearing |
 | E12 | Agent-based | 22 | Vicsek, Hegselmann–Krause, Deffuant–Weisbuch, naming game, minority game |
 | E13 | Network solves | 4 | DC and AC power flow, random fuse network, Physarum flow network |

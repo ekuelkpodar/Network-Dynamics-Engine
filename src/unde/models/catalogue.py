@@ -4819,6 +4819,10 @@ from .catalogue_b10 import BLOCKED_B10  # noqa: E402
 
 BLOCKED.update(BLOCKED_B10)
 
+from .catalogue_b11 import BLOCKED_B11  # noqa: E402
+
+BLOCKED.update(BLOCKED_B11)
+
 from .catalogue_hitchhiking import HITCHHIKING_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *HITCHHIKING_SPECS)
@@ -4950,3 +4954,59 @@ SPECS = (*SPECS, *HEDGING_SPECS)
 from .catalogue_llob import LLOB_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *LLOB_SPECS)
+
+from .catalogue_radiation import RADIATION_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *RADIATION_SPECS)
+
+from .catalogue_cliques import CLIQUE_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *CLIQUE_SPECS)
+
+from .catalogue_jigsaw import JIGSAW_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *JIGSAW_SPECS)
+
+from .catalogue_observability import OBSERVABILITY_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *OBSERVABILITY_SPECS)
+
+from .catalogue_spp import SPP_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *SPP_SPECS)
+
+from .catalogue_coloravoid import COLOR_AVOIDING_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *COLOR_AVOIDING_SPECS)
+
+from .catalogue_selfhealing import SELF_HEALING_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *SELF_HEALING_SPECS)
+
+from .catalogue_entanglement import ENTANGLEMENT_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *ENTANGLEMENT_SPECS)
+
+from .catalogue_adsorption import ADSORPTION_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *ADSORPTION_SPECS)
+
+from .catalogue_liquid import LIQUID_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *LIQUID_SPECS)
+
+from .catalogue_ghs import GHS_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *GHS_SPECS)
+
+from .catalogue_coulomb import COULOMB_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *COULOMB_SPECS)
+
+from .catalogue_elastoplastic import ELASTOPLASTIC_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *ELASTOPLASTIC_SPECS)
+
+from .catalogue_colliding import COLLIDING_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *COLLIDING_SPECS)
