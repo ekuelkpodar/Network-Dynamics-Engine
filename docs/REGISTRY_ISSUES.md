@@ -19061,3 +19061,88 @@ the mean, 2.0-3.5) lies below Eq. 42's 2.7-4.0 and Eq. 41's 3.6-5.7,
 where the source reports simulations slightly above its theory. Not
 built: distributions of s, deleterious mutations and the fixation
 probability results.
+
+## 38. Batch B13: network equation solvers on engine E13
+
+Seven registry rows (PM-324, PM-349, PM-370, PM-438, PM-472, PM-522,
+PM-554), all on engine E13. PM-324 is built from a copy of the published
+text and PM-438 from the arXiv version 4 of the same paper, which Ekue
+approved on 2026-12-27. Section 38.A lists the sources that could not be
+used.
+
+### 38.A Sources that could not be used
+
+- No open copy of the registry's text found (the DOI without sign-in
+  gave no text of the paper, and no open copy of the same text was found):
+  PM-554 (Wiley).
+- PM-472 (SIAM): the authors' university research record lists it
+  without a file.
+- PM-522 (Elsevier, Academic Press): the authors' group page answers only
+  with an access refusal; the Harvard repository record found is a
+  different paper and holds only metadata.
+- All three are recorded as blocked in `catalogue_b13.py`.
+
+### 38.B.1 PM-324, Hughes crowd flow
+
+Built from R. L. Hughes, 'A continuum theory for the flow of
+pedestrians', Transp. Res. B 36 (2002) 507-535, read from a copy of the
+publisher's PDF posted on GitHub (one page carries a reader's typed note,
+ignored). The source gives no numerical scheme beyond a finite-difference
+calculation on a 21 by 21 grid; here the potential is solved by
+first-order fast marching before every time step and the density by a
+Lax-Friedrichs (Rusanov) finite-volume update. Three floors are built:
+a corridor, a pillar to walk around (Section 8) and a pillar whose
+barrier is the goal (Section 5, Fig. 4b).
+
+Reproduced: the capacity A^2/(4B) = 1.96 per m per s at density 2.8 and
+the flow rho (A - B rho) of a supercritical crowd entering a corridor
+(within 1% of capacity); small disturbances moving downstream at
+A - 2B rho in a thin crowd (1.05 against 1.05 m/s) and upstream in a
+dense one (-0.60 against -0.65 m/s); the steady density round a pillar
+in a passage 16 radii wide against Eq. (8.6), rho_far |1 - (R/z)^2|^2,
+within 10% in bands from 1 to 2.4 radii (four times rho_far at the
+flanks); the light flow of Fig. 4b, crowded on the approach side with a
+largest density of 0.81 per m^2 ('a modest 1') and the far side empty;
+the bend constants of Eq. (3.7), with two filling states for
+intermediate flows, one for low flows (the supercritical crowd leaves
+the outer wall, Eq. 3.8) and none above capacity.
+
+Source inconsistency: Hypothesis 3 says pedestrians minimise travel time
+times g(rho), which puts g/f in the potential, but Eqs. (2.4)-(2.5b)
+print g f = 1/|grad phi|, which makes dense patches cheaper. The default
+follows the hypothesis; the variant discomfort_as_printed follows the
+print. Eq. (8.6) holds only where rho stays above rho_trans; next to the
+pillar in front and behind it falls below (the source's Section 9
+treats that case by free streamlines), so those bands are not compared,
+and the test lowers rho_trans to 0.2 so that the rest of the flow lies
+in the medium range. Gaps: several pedestrian types (Section 4, Fig.
+4c-d) and the free-streamline solutions of Sections 9-10 are not built;
+in the corridor a subcritical entry density lets in somewhat more than
+rho f(rho) through the Lax-Friedrichs boundary, so only supercritical
+entries are compared.
+
+### 38.B.2 PM-438, mean-field game on a graph
+
+Built from O. Guéant, 'Existence and uniqueness result for mean field
+games with congestion effect on graphs', arXiv:1110.3442v4 (7 May 2014),
+the preprint of Appl. Math. Optim. 72 (2015) 291-303 with the same
+title (Ekue approved it on 2026-12-27). The paper proves existence and
+uniqueness for general costs and payoffs and has no example, numbers or
+numerical method. Chosen here: running cost (1 + kappa m_i)/2 times the
+sum of squared jump rates (congestion at the node left), running payoff
+-c m_i, terminal payoff G at one target node minus c_T m_i, and a
+damped fixed-point (or fictitious-play) solver with explicit Euler for
+the Hamilton-Jacobi equations and implicit Euler for the transport
+equations. These choices meet the paper's hypotheses (strict convexity,
+super-linearity, strictly monotone f and g), and the matrix M of
+Theorem 2 works out positive for every kappa >= 0 (its Schur complement
+condition reduces to 2 (1 + kappa mu) >= kappa mu).
+
+Checked: both halves of the G-MFG equations hold (Hamilton-Jacobi
+residual at rounding level, the transport equations reproduce the
+distribution within 1e-5); the a priori bound of the existence proof;
+the same equilibrium from two different starting guesses and from plain
+fictitious play; M >= 0 at 300 random points; no gain from 21 deviating
+controls (Definition 1); crowd aversion and congestion lower the share
+reaching the prize. Nothing in the source can be reproduced
+quantitatively because it prints no results.
