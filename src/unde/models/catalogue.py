@@ -5030,3 +5030,7 @@ SPECS = (*SPECS, *THREAD_SPECS)
 from .catalogue_recruitment import RECRUITMENT_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *RECRUITMENT_SPECS)
+
+from .catalogue_meme import MEME_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *MEME_SPECS)

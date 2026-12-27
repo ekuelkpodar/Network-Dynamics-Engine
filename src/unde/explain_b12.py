@@ -205,3 +205,31 @@ def _recruitment_watch(spec: ModelSpec, rule: Any) -> list[str]:
 
 HOW["recursive-incentive"] = _recruitment_how
 WATCH["recursive-incentive"] = _recruitment_watch
+
+
+# ------------------------------------------------------------------ PM-348 message mutation
+def _meme_how(spec: ModelSpec, rule: Any) -> list[str]:
+    mu, sf = sym(spec, rule.mutation_param), sym(spec, rule.fitness_spread_param)
+    n = sym(spec, rule.copies_param)
+    return [
+        "A message starts as a single post.",
+        "Each new post copies an existing post picked at random, so versions with many "
+        f"posts are copied more often. Versions can differ in catchiness (spread {sf} "
+        "around 1; 0 makes them all equal), and catchier ones are picked more.",
+        f"With chance {mu} the person changes the message, starting a new version; "
+        "otherwise the copy is exact.",
+        f"This is repeated until there are {n} copies.",
+    ]
+
+
+def _meme_watch(spec: ModelSpec, rule: Any) -> list[str]:
+    return [
+        "variants: grows in step with the copies, at the mutation rate.",
+        "Gini coefficient of variant sizes: near 1 when one version dominates, lower when "
+        "the message mutates often; about (1 - mu)/(1 + mu) for small mu.",
+        "share of the top variant: the original keeps a large share when mutation is rare.",
+    ]
+
+
+HOW["meme-mutation"] = _meme_how
+WATCH["meme-mutation"] = _meme_watch

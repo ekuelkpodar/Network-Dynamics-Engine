@@ -6294,6 +6294,24 @@ class RecursiveIncentiveRule(_Frozen):
     reward_param: str
 
 
+class MemeMutationRule(_Frozen):
+    """The Yule process of meme variants of Adamic, Lento, Adar and Ng
+    (WSDM 2016; engine E6, no network).  A meme starts as one instance of
+    one variant.  Each new copy is made from an existing instance picked with
+    probability proportional to its variant's fitness; with probability
+    ``mutation_param`` the copy is a brand-new variant, otherwise the same
+    variant.  Fitness is 1 for every variant, or drawn for each new variant
+    from a normal law of mean 1 and spread ``fitness_spread_param`` (cut at
+    0.01 and 1 + 6 spread).  ``copies_param`` copies are made, recorded at
+    ``steps_param`` points spaced on a log scale."""
+
+    kind: Literal["meme-mutation"] = "meme-mutation"
+    mutation_param: str
+    fitness_spread_param: str
+    copies_param: str
+    steps_param: str
+
+
 AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProcessRule
            | BranchingRule | LoadRule | StructuralRule
            | TemporalOdeRule | GroupUpdateRule | AgentRule | AssignmentRule | NetworkSolveRule
@@ -6460,7 +6478,8 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | WordOfMouthElectionRule
            | SkillTransmissionRule
            | DiscussionThreadRule
-           | RecursiveIncentiveRule)
+           | RecursiveIncentiveRule
+           | MemeMutationRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 

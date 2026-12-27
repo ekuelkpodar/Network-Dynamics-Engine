@@ -728,6 +728,10 @@ from .e6_recruitment import RecursiveIncentiveEngine  # noqa: E402
 
 RULE_ENGINES[("E6", "recursive-incentive")] = RecursiveIncentiveEngine()
 
+from .e6_meme import MemeMutationEngine  # noqa: E402
+
+RULE_ENGINES[("E6", "meme-mutation")] = MemeMutationEngine()
+
 
 def engine_for(code: str, rule: object) -> Engine:
     """The implementation of engine ``code`` that executes ``rule``."""
