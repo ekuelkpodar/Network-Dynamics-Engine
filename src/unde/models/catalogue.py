@@ -5022,3 +5022,7 @@ SPECS = (*SPECS, *ELECTION_SPECS)
 from .catalogue_skill import SKILL_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *SKILL_SPECS)
+
+from .catalogue_threads import THREAD_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *THREAD_SPECS)

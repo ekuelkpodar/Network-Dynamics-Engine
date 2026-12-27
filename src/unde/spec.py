@@ -6252,6 +6252,26 @@ class SkillTransmissionRule(_Frozen):
     noise: Literal["gumbel", "logistic"] = "gumbel"
 
 
+class DiscussionThreadRule(_Frozen):
+    """The growing tree model of discussion threads of Gomez, Kappen, Litvak
+    and Kaltenbrunner (World Wide Web 16 (2013) 645; engine E6, no network).
+    A thread starts with its root post; at each time t the new comment
+    replies to an earlier node k with probability proportional to
+    phi(k) = ``alpha_param`` d_k + b_k + ``tau_param``^(t - k + 1), where
+    d_k is k's degree and b_k is ``beta_param`` for the root and 0
+    otherwise.  ``form`` picks the full model or one of the reduced models
+    of Table 1 (alpha = 0, tau = 1 or beta = 0).  Each thread grows to
+    ``size_param`` nodes; one step is one thread, ``threads_param`` in all."""
+
+    kind: Literal["discussion-thread"] = "discussion-thread"
+    alpha_param: str
+    beta_param: str
+    tau_param: str
+    size_param: str
+    threads_param: str
+    form: Literal["full", "no_alpha", "no_tau", "no_bias"] = "full"
+
+
 AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProcessRule
            | BranchingRule | LoadRule | StructuralRule
            | TemporalOdeRule | GroupUpdateRule | AgentRule | AssignmentRule | NetworkSolveRule
@@ -6416,7 +6436,8 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | CollidingCascadesRule
            | UrnTriggeringRule
            | WordOfMouthElectionRule
-           | SkillTransmissionRule)
+           | SkillTransmissionRule
+           | DiscussionThreadRule)
 Rule = Annotated[AnyRule, Field(discriminator="kind")]
 
 

@@ -720,6 +720,10 @@ from .e6_skill import SkillTransmissionEngine  # noqa: E402
 
 RULE_ENGINES[("E6", "skill-transmission")] = SkillTransmissionEngine()
 
+from .e6_threads import DiscussionThreadEngine  # noqa: E402
+
+RULE_ENGINES[("E6", "discussion-thread")] = DiscussionThreadEngine()
+
 
 def engine_for(code: str, rule: object) -> Engine:
     """The implementation of engine ``code`` that executes ``rule``."""

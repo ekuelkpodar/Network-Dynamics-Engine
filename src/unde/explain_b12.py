@@ -142,3 +142,36 @@ def _skill_watch(spec: ModelSpec, rule: Any) -> list[str]:
 
 HOW["skill-transmission"] = _skill_how
 WATCH["skill-transmission"] = _skill_watch
+
+
+# ------------------------------------------------------------------ PM-388 discussion threads
+def _threads_how(spec: ModelSpec, rule: Any) -> list[str]:
+    a, b = sym(spec, rule.alpha_param), sym(spec, rule.beta_param)
+    tau, n = sym(spec, rule.tau_param), sym(spec, rule.size_param)
+    parts = []
+    if rule.form != "no_alpha":
+        parts.append(f"{a} times the number of links it has (popularity)")
+    parts.append("1 for every comment" if rule.form == "no_tau" else
+                 f"{tau} raised to its age in comments (novelty)")
+    if rule.form != "no_bias":
+        parts.append(f"{b} more for the original post (root bias)")
+    return [
+        "A discussion starts with a post; the first comment replies to it.",
+        "Each further comment replies to one earlier node, picked with chance proportional "
+        "to its attractiveness: " + "; ".join(parts) + ".",
+        f"The thread grows to {n} nodes, then a new thread starts.",
+    ]
+
+
+def _threads_watch(spec: ModelSpec, rule: Any) -> list[str]:
+    return [
+        "share of comments replying to the root: high when the root bias is large.",
+        "mean depth of a comment: how deep conversations go; novelty and popularity push "
+        "replies into sub-threads.",
+        "largest number of replies to one comment: popularity makes a few comments collect "
+        "many replies.",
+    ]
+
+
+HOW["discussion-thread"] = _threads_how
+WATCH["discussion-thread"] = _threads_watch

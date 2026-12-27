@@ -2745,6 +2745,7 @@ from .analytic_transients import *  # noqa: E402, F403  (closed forms for PM-241
 from .analytic_urn import *  # noqa: E402, F403  (results for PM-400)
 from .analytic_election import *  # noqa: E402, F403  (results for PM-447)
 from .analytic_skill import *  # noqa: E402, F403  (results for PM-334)
+from .analytic_threads import *  # noqa: E402, F403  (results for PM-388)
 
 
 def random_links_largest_share(links_per_node: float) -> float:
