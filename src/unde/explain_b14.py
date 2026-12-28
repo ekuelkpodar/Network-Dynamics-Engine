@@ -76,3 +76,43 @@ def _pr_watch(spec: ModelSpec, rule: Any) -> list[str]:
 
 HOW["push-relabel"] = _pr_how
 WATCH["push-relabel"] = _pr_watch
+
+
+# ------------------------------------------------------------------ PM-502 graph pebbling
+def _peb_how(spec: ModelSpec, rule: Any) -> list[str]:
+    p, v, k, w = (sym(spec, n) for n in (rule.pebbles_param, rule.target_param,
+                                         rule.request_param, rule.cost_param))
+    lay = ("all on one node as far as possible from the target" if rule.distribution == "farthest"
+           else "each on a node picked at random" + ("" if rule.allow_target
+                                                    else ", never the target itself"))
+    out = [
+        f"{p} pebbles are laid on the network, {lay}.",
+        f"A move takes {w} pebbles off one node and puts one pebble on a neighbouring node; "
+        "the rest are lost.",
+        f"The goal is to get {k} pebble(s) onto node {v}.",
+    ]
+    if rule.solver == "chung":
+        out.append("The moves follow the recipe in the proof of Chung's theorem: split the cube "
+                   "into the half containing the target and the other half, then either solve "
+                   "the target's half directly, or first bring two pebbles to the target's "
+                   "neighbour in the other half and step one across, or ferry pebbles across in "
+                   "pairs, depending on how many pebbles each half holds and how many nodes hold "
+                   "an odd number.")
+    else:
+        out.append("The moves are found by trying every possible sequence"
+                   + (" of moves towards the target" if rule.toward_only else "")
+                   + ", so if none is found, none exists.")
+    out.append("The moves are then played one at a time.")
+    return out
+
+
+def _peb_watch(spec: ModelSpec, rule: Any) -> list[str]:
+    return [
+        "pebbles at the target: reaches the number asked for when the distribution can do it.",
+        "pebbles on the graph: every move loses pebbles, so the total only falls.",
+        "On the n-cube, 2^n pebbles always suffice, but 2^n - 1 all on the far corner do not.",
+    ]
+
+
+HOW["graph-pebbling"] = _peb_how
+WATCH["graph-pebbling"] = _peb_watch

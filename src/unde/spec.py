@@ -6413,6 +6413,29 @@ class PushRelabelRule(_Frozen):
     audit: bool = False
 
 
+class GraphPebblingRule(_Frozen):
+    """Graph pebbling (F. R. K. Chung, SIAM J. Discrete Math. 2 (1989)
+    467-472; engine E8).  ``pebbles_param`` pebbles are laid on the nodes
+    (``distribution`` "random", the target excluded unless ``allow_target``,
+    or "farthest": all on a node farthest from the target, -1 pebbles
+    meaning 2^n on the n-cube); a step removes ``cost_param`` pebbles from a
+    node and puts one on a neighbour; the plan brings ``request_param``
+    pebbles to node ``target_param`` (-1: the last node), found by the
+    algorithm of Theorem 2 on an n-cube (``solver`` "chung") or by exact
+    search (``solver`` "search", only towards the target when
+    ``toward_only``)."""
+
+    kind: Literal["graph-pebbling"] = "graph-pebbling"
+    pebbles_param: str
+    target_param: str
+    request_param: str
+    cost_param: str
+    solver: Literal["chung", "search"] = "chung"
+    distribution: Literal["random", "farthest"] = "random"
+    allow_target: bool = False
+    toward_only: bool = False
+
+
 class HughesCrowdRule(_Frozen):
     """Hughes' continuum theory of pedestrian flow (Transp. Res. B 36 (2002)
     507-535; engine E13, on a floor grid).  Pedestrians walk at the speed of
@@ -6619,6 +6642,7 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | GraphMfgRule
            | VertexModelRule
            | PushRelabelRule
+           | GraphPebblingRule
            | WordOfMouthElectionRule
            | SkillTransmissionRule
            | DiscussionThreadRule

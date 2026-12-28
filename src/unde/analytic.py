@@ -2751,6 +2751,7 @@ from .analytic_transients import *  # noqa: E402, F403  (closed forms for PM-241
 from .analytic_urn import *  # noqa: E402, F403  (results for PM-400)
 from .analytic_vertex import *  # noqa: E402, F403  (results for PM-370)
 from .analytic_push_relabel import *  # noqa: E402, F403  (bounds for PM-536)
+from .analytic_pebbling import *  # noqa: E402, F403  (results for PM-502)
 from .analytic_wave import *  # noqa: E402, F403  (results for PM-461)
 from .analytic_wom_election import *  # noqa: E402, F403  (results for PM-447)
 

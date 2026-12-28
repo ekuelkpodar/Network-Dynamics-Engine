@@ -753,6 +753,10 @@ from .e8_push_relabel import PushRelabelEngine  # noqa: E402
 
 RULE_ENGINES[("E8", "push-relabel")] = PushRelabelEngine()
 
+from .e8_pebbling import GraphPebblingEngine  # noqa: E402
+
+RULE_ENGINES[("E8", "graph-pebbling")] = GraphPebblingEngine()
+
 def engine_for(code: str, rule: object) -> Engine:
     """The implementation of engine ``code`` that executes ``rule``."""
     return RULE_ENGINES.get((code, getattr(rule, "kind", "")), ENGINES[code])

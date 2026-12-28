@@ -5066,3 +5066,7 @@ SPECS = (*SPECS, *VERTEX_SPECS)
 from .catalogue_push_relabel import PUSH_RELABEL_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *PUSH_RELABEL_SPECS)
+
+from .catalogue_pebbling import PEBBLING_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *PEBBLING_SPECS)
