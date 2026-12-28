@@ -4831,6 +4831,10 @@ from .catalogue_b13 import BLOCKED_B13  # noqa: E402
 
 BLOCKED.update(BLOCKED_B13)
 
+from .catalogue_b14 import BLOCKED_B14  # noqa: E402
+
+BLOCKED.update(BLOCKED_B14)
+
 from .catalogue_hitchhiking import HITCHHIKING_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *HITCHHIKING_SPECS)
@@ -5058,3 +5062,7 @@ SPECS = (*SPECS, *GRAPH_MFG_SPECS)
 from .catalogue_vertex import VERTEX_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *VERTEX_SPECS)
+
+from .catalogue_push_relabel import PUSH_RELABEL_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *PUSH_RELABEL_SPECS)

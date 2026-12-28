@@ -6387,6 +6387,32 @@ class VertexModelRule(_Frozen):
     tolerance_param: str
 
 
+class PushRelabelRule(_Frozen):
+    """The push-relabel maximum-flow algorithm of Goldberg and Tarjan (J. ACM
+    35 (1988) 921-940; engine E8).  Edge weights are capacities (on an
+    unweighted graph, whole numbers drawn from 1..``max_capacity_param``, or
+    all ones when that is 0, drawn with seed
+    ``capacity_seed_param``); the flow goes from node ``source_param`` to node
+    ``sink_param``.  ``selection`` is the first-in, first-out algorithm
+    ("fifo", Section 4), the maximum-distance method ("highest") or the
+    generic algorithm with random choices ("generic"); ``labels`` is the
+    simple or the exact initial labeling; ``discharge`` stops a discharge at
+    the first relabeling (Figure 4) or only when the vertex is inactive;
+    ``min_cut_only`` is the minimum-cut variant (active only below label n);
+    ``audit`` checks the labeling after every step."""
+
+    kind: Literal["push-relabel"] = "push-relabel"
+    source_param: str
+    sink_param: str
+    max_capacity_param: str
+    capacity_seed_param: str
+    selection: Literal["fifo", "highest", "generic"] = "fifo"
+    labels: Literal["simple", "exact"] = "simple"
+    discharge: Literal["until_relabel", "until_inactive"] = "until_relabel"
+    min_cut_only: bool = False
+    audit: bool = False
+
+
 class HughesCrowdRule(_Frozen):
     """Hughes' continuum theory of pedestrian flow (Transp. Res. B 36 (2002)
     507-535; engine E13, on a floor grid).  Pedestrians walk at the speed of
@@ -6592,6 +6618,7 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | HughesCrowdRule
            | GraphMfgRule
            | VertexModelRule
+           | PushRelabelRule
            | WordOfMouthElectionRule
            | SkillTransmissionRule
            | DiscussionThreadRule
