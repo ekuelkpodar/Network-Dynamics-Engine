@@ -4831,6 +4831,10 @@ from .catalogue_b13 import BLOCKED_B13  # noqa: E402
 
 BLOCKED.update(BLOCKED_B13)
 
+from .catalogue_b14 import BLOCKED_B14  # noqa: E402
+
+BLOCKED.update(BLOCKED_B14)
+
 from .catalogue_hitchhiking import HITCHHIKING_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *HITCHHIKING_SPECS)
@@ -5054,3 +5058,31 @@ SPECS = (*SPECS, *HUGHES_SPECS)
 from .catalogue_graph_mfg import GRAPH_MFG_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *GRAPH_MFG_SPECS)
+
+from .catalogue_vertex import VERTEX_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *VERTEX_SPECS)
+
+from .catalogue_push_relabel import PUSH_RELABEL_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *PUSH_RELABEL_SPECS)
+
+from .catalogue_pebbling import PEBBLING_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *PEBBLING_SPECS)
+
+from .catalogue_bargaining import BARGAINING_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *BARGAINING_SPECS)
+
+from .catalogue_doom_loop import DOOM_LOOP_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *DOOM_LOOP_SPECS)
+
+from .catalogue_cache_network import CACHE_NETWORK_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *CACHE_NETWORK_SPECS)
+
+from .catalogue_risk_sharing import RISK_SHARING_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *RISK_SHARING_SPECS)

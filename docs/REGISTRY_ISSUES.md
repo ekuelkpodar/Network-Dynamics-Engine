@@ -19066,9 +19066,10 @@ probability results.
 
 Seven registry rows (PM-324, PM-349, PM-370, PM-438, PM-472, PM-522,
 PM-554), all on engine E13. PM-324 is built from a copy of the published
-text and PM-438 from the arXiv version 4 of the same paper, which Ekue
-approved on 2026-12-27. Section 38.A lists the sources that could not be
-used.
+text, PM-438 from the arXiv version 4 of the same paper, which Ekue
+approved on 2026-12-27, and PM-370 from the authors' institute copies of
+the published paper and its supplement, whose download Ekue allowed on
+2026-12-27. Section 38.A lists the sources that could not be used.
 
 ### 38.A Sources that could not be used
 
@@ -19080,7 +19081,12 @@ used.
 - PM-522 (Elsevier, Academic Press): the authors' group page answers only
   with an access refusal; the Harvard repository record found is a
   different paper and holds only metadata.
-- All three are recorded as blocked in `catalogue_b13.py`.
+- PM-349 (American Heart Association, Circulation Research): the
+  publisher's page answers with a bot check, which was not passed. The
+  authors' laboratory page (Ekue allowed its download) offers network
+  simulation code and the equations of a later handbook chapter, not the
+  1990 paper, so it was not used.
+- All four are recorded as blocked in `catalogue_b13.py`.
 
 ### 38.B.1 PM-324, Hughes crowd flow
 
@@ -19146,3 +19152,149 @@ fictitious play; M >= 0 at 300 random points; no gain from 21 deviating
 controls (Definition 1); crowd aversion and congestion lower the share
 reaching the prize. Nothing in the source can be reproduced
 quantitatively because it prints no results.
+
+### 38.B.3 PM-370, epithelial vertex model
+
+Built from R. Farhadifar, J.-C. Röper, B. Aigouy, S. Eaton and
+F. Jülicher, 'The influence of cell mechanics, cell-cell interactions,
+and proliferation on epithelial packing', Curr. Biol. 17 (2007)
+2095-2104, read from the copy in the MPI-CBG publication repository
+(fetched as text, so figures were not seen) and the Supplemental Data
+from the MPI-PKS group page. Engine `e13_vertex.py`: vertex positions in
+a periodic box whose sides relax too, energy of Box 1 in the normalised
+units (K = 1, A0 = 1), L-BFGS-B relaxation (the source uses conjugate
+gradients to a relative change of 1e-8), T1 below a bond length and T2
+below an area, division of a random cell after it doubles its preferred
+area in small steps, cut through the vertex mean at a random angle.
+
+Choices: the T1 and T2 thresholds are not printed (0.05 here); a T1
+creates a bond 1.5 times the threshold; daughters return to the
+reference preferred area; the source keeps four-fold vertices (2.44% in
+the disc) and this build resolves every T1 at once, so the mean number of
+sides is exactly 6; every bond has the same tension, so laser ablation
+and the Supplement's annealing are not built; runs grow to about 300
+cells (2.5 generations) against the source's 8 generations.
+
+Checked: the relaxed honeycomb is the analytic hexagonal ground state
+(area and energy of one hexagon minimised over its area, to 1e-5); case
+III is soft (Lambda below -2 sqrt(8 sqrt 3) Gamma), with every cell at
+area 1 and perimeter -Lambda/(2 Gamma) = 4.25 and energy -Lambda^2/(8
+Gamma) per cell; case I polygon shares within 4.5 points of Table S1 for
+pentagons, heptagons, octagons and larger and within 7 for hexagons, with
+Lewis's law (hexagons 1.04 of the mean area against the disc's 1.08);
+case V within 5.5 points except heptagons; case II much broader than case
+V, as in the table.
+
+Gaps: case I squares 3.9-5.6% against 11.3% and hexagons up to 6 points
+high, so the grown case I sits between the table's case I and case V;
+case V heptagons about 6 points high; T1 rates near 45 per 100 divisions
+(source 37) but case III flips bonds back and forth thousands of times
+(the soft network has no preferred shape); T2 rates 5-9 per 100 (source
+12).
+
+## 39. Batch B14: allocation, flow and economic network models on engines E8 and E11
+
+Nine registry rows (PM-325, PM-404, PM-425, PM-502, PM-517, PM-519,
+PM-521, PM-536, PM-573). Ekue allowed downloading six author and course
+copies on 2026-12-28. Four models are built from copies of the published
+text (PM-404, PM-502, PM-517, PM-536) and two from earlier versions of the
+same papers, which Ekue approved on 2026-12-28: PM-425 from the authors'
+working paper of November 2012 and PM-521 from the authors' submitted
+text of August 2009. Section 39.A lists the sources that could not be
+used. The batch also carries PM-370 (section 38.B.3), whose commit missed
+the merge of the B13 pull request.
+
+### 39.A Sources that could not be used
+
+- PM-325 (INFORMS, Transportation Science): index pages list it without a
+  file.
+- PM-519 (Elsevier, J. Urban Econ.): open texts found are later reviews of
+  the bottleneck model and the authors' working papers on other questions.
+- PM-573 (JSTOR, Rev. Econ. Stud.): the author's university library record
+  is metadata only.
+- All three are recorded as blocked in `catalogue_b14.py`.
+
+### 39.B.1 PM-536, push-relabel maximum flow
+
+Built from Goldberg and Tarjan, J. ACM 35 (1988), read from a course copy
+of the journal pages. Reproduced: the flow at termination is maximum and
+equals the minimum cut (checked against scipy); the labeling stays valid
+and labels never fall (Lemma 3.1); relabelings, saturating and
+non-saturating pushes stay within Lemmas 3.8-3.10; FIFO passes within
+Lemma 4.3; the minimum-cut variant; every operation order gives the same
+value (Theorem 3.4). Gaps: dynamic trees and the parallel versions
+(Sections 5-6) are not implemented. Random whole-number capacities on
+unweighted graphs are a choice made here.
+
+### 39.B.2 PM-502, graph pebbling
+
+Built from Chung, SIAM J. Discrete Math. 2 (1989), read from a course copy
+of the journal pages. The proof of Theorem 2 is implemented as a planner;
+an exhaustive search gives exact answers on small graphs. Reproduced:
+Theorem 1 over every distribution on the 1- to 3-cubes and random ones up
+to the 8-cube; 2^n - 1 on the antipode fails; Theorem 2 (ii) and Theorem 3;
+Facts 4, 5, 7, 8 and 10; Question 1 (star with three edges: 5). Source
+inconsistency: Fact 10 says the a_i count vertices of each path, but only
+edge counts agree with Facts 4 and 12, so edges are used. Gaps: Theorems
+2', 4 and 6 are not implemented.
+
+### 39.B.3 PM-404, network bargaining
+
+Built from Manea, AEJ: Microeconomics 3 (2011), read from MIT's open copy
+(labelled the published article) through a page reader; its figures did
+not come through. Iterating the Lemma 2 form of the fixed point diverges,
+so the Eq. (2) contraction is iterated. Reproduced: Example 1's g1 closed
+forms and limits, the g2 threshold 10(9 - sqrt 2)/79, the limit algorithm,
+Remark 4, Theorem 5 and Corollary 2 on equitable networks, Proposition 2
+and Theorem 3. Gaps: g1's links are reconstructed from the text (checked
+against its closed forms); g2's closed forms hold only with g1's
+probability 1/5 kept on g2's four links (variant
+fixed_link_probability); g3 could not be reconstructed (no bipartite
+superset of the known links gives the stated v1), so Examples 2-3 are
+not reproduced; the gap to the limit is about proportional to 1 - delta;
+Section VII (entry) is not implemented.
+
+### 39.B.4 PM-517, sovereign-bank doom loop
+
+Built from Acharya, Drechsler and Schnabl, J. Finance 69 (2014), read from
+the authors' copy of the published article. Reproduced: the Laffer curve
+(Lemmas 2-3), Lemma 1, Eqs. (9)-(10), Propositions 1-3 and the jump to total
+default with welfare rising past the support (Figure 4). Gaps: K0 is not
+given for the figures (1 is used); with the figures' existing debt N_D =
+0.25 the best choice is either no bailout or total default, so the
+interior optimum of Figures 3-4 appears only with less debt (default
+N_D = 0.05: interior for L1 from 0.75 to 0.925, then total default near
+0.95). The Internet Appendix and Proposition 4 (explicit guarantees) were
+not used.
+
+### 39.B.5 PM-521, LRU cache networks and a-NET
+
+Built from Rosensweig, Kurose and Towsley, the submitted INFOCOM 2010 text
+of August 2009. a-NET iterates Eqs. (3)-(6); the network itself is
+simulated request by request. Reproduced: the a-NET fixed point; on the
+10 x 10 torus misses are underestimated at nearly every cache (mean ratio
+1.075, largest 1.18; the source shows up to about 1.16-1.18) and hops too;
+on the chain the error grows towards the source (1.00 at the leaf, 1.13 next
+to the source) and vanishes with IRM traffic at the same input
+distributions (SIM-IRM against APP-DRIVEN within 3%); wider trees and
+denser random graphs are approximated better. Gaps: the single-cache
+approximation a-LRU comes from Dan and Towsley (1990), not read, so the
+characteristic-time approximation is used instead (the paper allows any);
+the Section IV Markov chain on the chain network is not implemented.
+
+### 39.B.6 PM-425, consumption risk-sharing in social networks
+
+Built from Ambrus, Mobius and Szeidl, the working paper of November 2012
+(Duke copy, read through a page reader; some symbols were garbled and
+read from context). The constrained-efficient arrangement with equal
+weights and quadratic utility (the paper's simulations, footnote 23) is
+solved each season. Reproduced: the first-order conditions (Proposition
+4) and risk-sharing islands (Proposition 5); Proposition 1 on the complete
+graph of four agents; Figure 5 (100 agents, uniform shocks) averaged over
+seasons: circle SDISP 0.24, 0.195, 0.143 with 31, 21, 13 islands against
+0.246, 0.199, 0.148 with 30, 17, 13; torus 0.143, 0.062, 0.007 with 19, 7, 1
+against 0.127, 0.035, 0 with 17, 4, 1 (the source shows one realisation);
+the faster fall on the plane than on the line (Proposition 2). Gaps: the
+working paper gives per-link values only for capacity 1 (c over the
+degree is assumed for 1.4 and 2); other utilities and weights, the
+socialization model (Section 4) and the Peru data are not implemented.

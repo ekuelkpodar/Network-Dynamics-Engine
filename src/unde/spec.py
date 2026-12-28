@@ -6361,6 +6361,170 @@ class GraphMfgRule(_Frozen):
     initial_guess: Literal["stay", "at_target"] = "stay"
 
 
+class VertexModelRule(_Frozen):
+    """The vertex model of an epithelium of Farhadifar, Röper, Aigouy, Eaton
+    and Jülicher (Curr. Biol. 17 (2007) 2095-2104; engine E13).  Cells are
+    polygons in a periodic box whose vertices sit at a local minimum of
+    area elasticity (K = 1, preferred area A0 = 1), line tension
+    ``tension_param`` on every bond and perimeter contractility
+    ``contractility_param``.  The run starts from a ``start_side_param`` by
+    ``start_side_param`` honeycomb and makes ``divisions_param`` divisions:
+    a random cell's preferred area is doubled in ``growth_steps_param``
+    relaxed steps and the cell is cut through its centre along a random
+    direction.  Bonds shorter than ``t1_length_param`` undergo T1 processes
+    and triangles smaller than ``t2_area_param`` are removed (T2); each
+    relaxation stops when the relative energy change falls below
+    ``tolerance_param``."""
+
+    kind: Literal["vertex-model"] = "vertex-model"
+    tension_param: str
+    contractility_param: str
+    start_side_param: str
+    divisions_param: str
+    growth_steps_param: str
+    t1_length_param: str
+    t2_area_param: str
+    tolerance_param: str
+
+
+class PushRelabelRule(_Frozen):
+    """The push-relabel maximum-flow algorithm of Goldberg and Tarjan (J. ACM
+    35 (1988) 921-940; engine E8).  Edge weights are capacities (on an
+    unweighted graph, whole numbers drawn from 1..``max_capacity_param``, or
+    all ones when that is 0, drawn with seed
+    ``capacity_seed_param``); the flow goes from node ``source_param`` to node
+    ``sink_param``.  ``selection`` is the first-in, first-out algorithm
+    ("fifo", Section 4), the maximum-distance method ("highest") or the
+    generic algorithm with random choices ("generic"); ``labels`` is the
+    simple or the exact initial labeling; ``discharge`` stops a discharge at
+    the first relabeling (Figure 4) or only when the vertex is inactive;
+    ``min_cut_only`` is the minimum-cut variant (active only below label n);
+    ``audit`` checks the labeling after every step."""
+
+    kind: Literal["push-relabel"] = "push-relabel"
+    source_param: str
+    sink_param: str
+    max_capacity_param: str
+    capacity_seed_param: str
+    selection: Literal["fifo", "highest", "generic"] = "fifo"
+    labels: Literal["simple", "exact"] = "simple"
+    discharge: Literal["until_relabel", "until_inactive"] = "until_relabel"
+    min_cut_only: bool = False
+    audit: bool = False
+
+
+class GraphPebblingRule(_Frozen):
+    """Graph pebbling (F. R. K. Chung, SIAM J. Discrete Math. 2 (1989)
+    467-472; engine E8).  ``pebbles_param`` pebbles are laid on the nodes
+    (``distribution`` "random", the target excluded unless ``allow_target``,
+    or "farthest": all on a node farthest from the target, -1 pebbles
+    meaning 2^n on the n-cube); a step removes ``cost_param`` pebbles from a
+    node and puts one on a neighbour; the plan brings ``request_param``
+    pebbles to node ``target_param`` (-1: the last node), found by the
+    algorithm of Theorem 2 on an n-cube (``solver`` "chung") or by exact
+    search (``solver`` "search", only towards the target when
+    ``toward_only``)."""
+
+    kind: Literal["graph-pebbling"] = "graph-pebbling"
+    pebbles_param: str
+    target_param: str
+    request_param: str
+    cost_param: str
+    solver: Literal["chung", "search"] = "chung"
+    distribution: Literal["random", "farthest"] = "random"
+    allow_target: bool = False
+    toward_only: bool = False
+
+
+class NetworkBargainingRule(_Frozen):
+    """Bargaining in stationary networks (M. Manea, Amer. Econ. Rev. 101
+    (2011) 2042-2080; engine E11).  Links are drawn with probabilities p_ij
+    (``probabilities`` "uniform": 1/e each, "weights": proportional to edge
+    weights, "fixed": ``link_probability_param`` each), a random member of
+    the pair proposes how to split a unit surplus, and agreeing players are
+    replaced by clones; players discount by ``delta_param``.  The run
+    iterates the equilibrium map (Eq. 2) to ``tolerance_param`` and computes
+    the limit payoffs of Theorem 4 on small graphs."""
+
+    kind: Literal["network-bargaining"] = "network-bargaining"
+    delta_param: str
+    tolerance_param: str
+    link_probability_param: str
+    probabilities: Literal["uniform", "weights", "fixed"] = "uniform"
+
+
+class DoomLoopRule(_Frozen):
+    """The sovereign-bank loop of bailouts of Acharya, Drechsler and Schnabl
+    (J. Finance 69 (2014) 2689-2739, Sections I-II; engine E11, no
+    substrate).  The government picks the tax rate and the insolvency ratio
+    H to maximise welfare given the banks' debt overhang ``l1_param``, the
+    outstanding debt ``n_d_param`` and the banks' share of it ``k_a_param``,
+    production ``alpha_param`` K0^(1 - s) s0^s (K0 ``k0_param``) (``share_param``), service
+    cost ``beta_param`` s0^m / m (``m_param``), investment payoff K1^gamma
+    (``gamma_param``) times a shock uniform on [``r_low_param``,
+    ``r_high_param``] and default loss ``default_loss_param``.  ``regime``
+    is the uncertain case (Section II.E), certainty with solvency (II.C) or
+    certainty with default allowed (II.D).  The run sweeps ``sweep`` over
+    ``points_param`` values from ``sweep_from_param`` to ``sweep_to_param``."""
+
+    kind: Literal["doom-loop"] = "doom-loop"
+    alpha_param: str
+    k0_param: str
+    share_param: str
+    gamma_param: str
+    beta_param: str
+    m_param: str
+    default_loss_param: str
+    k_a_param: str
+    n_d_param: str
+    l1_param: str
+    r_low_param: str
+    r_high_param: str
+    sweep_from_param: str
+    sweep_to_param: str
+    points_param: str
+    regime: Literal["uncertain", "certain_solvent", "certain_default"] = "uncertain"
+    sweep: Literal["L1", "N_D", "none"] = "L1"
+
+
+class RiskSharingRule(_Frozen):
+    """Consumption risk-sharing with social collateral (A. Ambrus, M. Mobius
+    and A. Szeidl, Amer. Econ. Rev. 104 (2014) 149-182, read as the working
+    paper of November 2012; engine E8).  Each link carries a capacity, the
+    edge weight or ``capacity_param`` over the mean degree; every period
+    endowments are drawn (``shocks`` "uniform" on [-1, 1] or "binary" +-1) and
+    the constrained-efficient transfers with equal weights and quadratic
+    utility (|t_ij| <= c(i, j)) are computed, for ``periods_param`` periods."""
+
+    kind: Literal["risk-sharing"] = "risk-sharing"
+    capacity_param: str
+    periods_param: str
+    shocks: Literal["uniform", "binary"] = "uniform"
+
+
+class CacheNetworkRule(_Frozen):
+    """Networks of LRU caches and the a-NET approximation of Rosensweig,
+    Kurose and Towsley (IEEE INFOCOM 2010; engine E11).  Every node caches
+    up to ``cache_size_param`` of ``files_param`` files, requests arrive at
+    every node with Zipf popularity (exponent ``zipf_param``), misses go
+    along shortest paths to one of ``sources_param`` content sources
+    (``placement`` random or the first nodes).  a-NET iterates Eqs. (3)-(6)
+    to ``tolerance_param`` with the single-cache approximation ``sca``; the
+    network is then simulated for ``requests_param`` requests after
+    ``warmup_param``."""
+
+    kind: Literal["cache-network"] = "cache-network"
+    files_param: str
+    cache_size_param: str
+    zipf_param: str
+    sources_param: str
+    requests_param: str
+    warmup_param: str
+    tolerance_param: str
+    placement: Literal["random", "first"] = "random"
+    sca: Literal["characteristic_time", "exact"] = "characteristic_time"
+
+
 class HughesCrowdRule(_Frozen):
     """Hughes' continuum theory of pedestrian flow (Transp. Res. B 36 (2002)
     507-535; engine E13, on a floor grid).  Pedestrians walk at the speed of
@@ -6565,6 +6729,13 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | UrnTriggeringRule
            | HughesCrowdRule
            | GraphMfgRule
+           | VertexModelRule
+           | PushRelabelRule
+           | GraphPebblingRule
+           | NetworkBargainingRule
+           | DoomLoopRule
+           | CacheNetworkRule
+           | RiskSharingRule
            | WordOfMouthElectionRule
            | SkillTransmissionRule
            | DiscussionThreadRule

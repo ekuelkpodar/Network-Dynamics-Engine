@@ -720,6 +720,10 @@ from .e13_graph_mfg import GraphMfgEngine  # noqa: E402
 
 RULE_ENGINES[("E13", "graph-mfg")] = GraphMfgEngine()
 
+from .e13_vertex import VertexModelEngine  # noqa: E402
+
+RULE_ENGINES[("E13", "vertex-model")] = VertexModelEngine()
+
 from .e6_election import WordOfMouthElectionEngine  # noqa: E402
 
 RULE_ENGINES[("E6", "word-of-mouth-election")] = WordOfMouthElectionEngine()
@@ -744,6 +748,28 @@ from .e6_wave import FitnessWaveEngine  # noqa: E402
 
 RULE_ENGINES[("E6", "fitness-wave")] = FitnessWaveEngine()
 
+
+from .e8_push_relabel import PushRelabelEngine  # noqa: E402
+
+RULE_ENGINES[("E8", "push-relabel")] = PushRelabelEngine()
+
+from .e8_pebbling import GraphPebblingEngine  # noqa: E402
+
+RULE_ENGINES[("E8", "graph-pebbling")] = GraphPebblingEngine()
+
+from .e11_bargaining import NetworkBargainingEngine  # noqa: E402
+
+RULE_ENGINES[("E11", "network-bargaining")] = NetworkBargainingEngine()
+
+from .e11_doom_loop import DoomLoopEngine  # noqa: E402
+
+RULE_ENGINES[("E11", "doom-loop")] = DoomLoopEngine()
+
+from .e8_risk_sharing import RiskSharingEngine  # noqa: E402
+from .e11_cache_network import CacheNetworkEngine  # noqa: E402
+
+RULE_ENGINES[("E11", "cache-network")] = CacheNetworkEngine()
+RULE_ENGINES[("E8", "risk-sharing")] = RiskSharingEngine()
 
 def engine_for(code: str, rule: object) -> Engine:
     """The implementation of engine ``code`` that executes ``rule``."""
