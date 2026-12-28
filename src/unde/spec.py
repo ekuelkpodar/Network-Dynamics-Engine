@@ -6487,6 +6487,29 @@ class DoomLoopRule(_Frozen):
     sweep: Literal["L1", "N_D", "none"] = "L1"
 
 
+class CacheNetworkRule(_Frozen):
+    """Networks of LRU caches and the a-NET approximation of Rosensweig,
+    Kurose and Towsley (IEEE INFOCOM 2010; engine E11).  Every node caches
+    up to ``cache_size_param`` of ``files_param`` files, requests arrive at
+    every node with Zipf popularity (exponent ``zipf_param``), misses go
+    along shortest paths to one of ``sources_param`` content sources
+    (``placement`` random or the first nodes).  a-NET iterates Eqs. (3)-(6)
+    to ``tolerance_param`` with the single-cache approximation ``sca``; the
+    network is then simulated for ``requests_param`` requests after
+    ``warmup_param``."""
+
+    kind: Literal["cache-network"] = "cache-network"
+    files_param: str
+    cache_size_param: str
+    zipf_param: str
+    sources_param: str
+    requests_param: str
+    warmup_param: str
+    tolerance_param: str
+    placement: Literal["random", "first"] = "random"
+    sca: Literal["characteristic_time", "exact"] = "characteristic_time"
+
+
 class HughesCrowdRule(_Frozen):
     """Hughes' continuum theory of pedestrian flow (Transp. Res. B 36 (2002)
     507-535; engine E13, on a floor grid).  Pedestrians walk at the speed of
@@ -6696,6 +6719,7 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | GraphPebblingRule
            | NetworkBargainingRule
            | DoomLoopRule
+           | CacheNetworkRule
            | WordOfMouthElectionRule
            | SkillTransmissionRule
            | DiscussionThreadRule

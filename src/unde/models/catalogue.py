@@ -5078,3 +5078,7 @@ SPECS = (*SPECS, *BARGAINING_SPECS)
 from .catalogue_doom_loop import DOOM_LOOP_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *DOOM_LOOP_SPECS)
+
+from .catalogue_cache_network import CACHE_NETWORK_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *CACHE_NETWORK_SPECS)

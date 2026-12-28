@@ -204,3 +204,41 @@ def _doom_watch(spec: ModelSpec, rule: Any) -> list[str]:
 
 HOW["doom-loop"] = _doom_how
 WATCH["doom-loop"] = _doom_watch
+
+
+# ------------------------------------------------------------------ PM-521 cache network
+def _cache_how(spec: ModelSpec, rule: Any) -> list[str]:
+    n, c, s, m = (sym(spec, x) for x in (rule.files_param, rule.cache_size_param, rule.zipf_param,
+                                         rule.sources_param))
+    where = "the first nodes" if rule.placement == "first" else "nodes picked at random"
+    sca = ("the exact long-run contents of a single cache" if rule.sca == "exact"
+           else "a quick formula for which files a lone cache would hold")
+    return [
+        f"Every node keeps up to {c} of {n} files, throwing out the one used longest ago when a "
+        "new one comes in.",
+        f"The files live on {m} servers attached to {where}. Requests arrive at every node at "
+        f"the same rate; a few files are asked for far more often than the rest (Zipf exponent "
+        f"{s}).",
+        "A request is served by the first store on the shortest path to its server that holds "
+        "the file, or by the server; the file is then copied into every store it passes on the "
+        "way back.",
+        "The approximation treats each store on its own: its requests are its own plus the "
+        f"misses of the neighbours that send through it, and {sca} gives its misses. This is "
+        "repeated over the whole network until nothing changes.",
+        "Then the network itself is simulated request by request, and each store's real miss "
+        "rate is compared with the approximation's.",
+    ]
+
+
+def _cache_watch(spec: ModelSpec, rule: Any) -> list[str]:
+    return [
+        "mean square change: falls to zero as the approximation settles.",
+        "mean predicted miss probability: the share of requests each store fails to serve.",
+        "At the end, the ratio of simulated to predicted misses at each store: above one almost "
+        "everywhere, because the stream of misses one store passes on repeats files less "
+        "often than independent requests would, which the approximation ignores.",
+    ]
+
+
+HOW["cache-network"] = _cache_how
+WATCH["cache-network"] = _cache_watch
