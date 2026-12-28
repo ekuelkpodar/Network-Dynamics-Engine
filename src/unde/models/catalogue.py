@@ -5054,3 +5054,7 @@ SPECS = (*SPECS, *HUGHES_SPECS)
 from .catalogue_graph_mfg import GRAPH_MFG_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *GRAPH_MFG_SPECS)
+
+from .catalogue_vertex import VERTEX_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *VERTEX_SPECS)

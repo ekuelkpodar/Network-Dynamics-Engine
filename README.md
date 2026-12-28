@@ -50,9 +50,9 @@ from the paper.
 
 | State | Models |
 |---|---|
-| Implemented and verified | 340 |
-| Blocked: the source could not be read, or disagrees with the registry | 195 |
-| Not started: added to the registry on 2026-12-17, to be built in batches | 44 |
+| Implemented and verified | 341 |
+| Blocked: the source could not be read, or disagrees with the registry | 196 |
+| Not started: added to the registry on 2026-12-17, to be built in batches | 42 |
 
 A blocked model has no code at all. Nothing is filled in by guesswork;
 `docs/STATUS.md` gives the state of every model and the reason, and
@@ -72,7 +72,7 @@ A blocked model has no code at all. Nothing is filled in by guesswork;
 | E10 | Structure and percolation | 24 | site, bond, k-core, explosive and clique percolation, interdependent failure, liquid democracy |
 | E11 | Fixed-point clearing | 6 | Eisenberg–Noe, DebtRank, Rogers–Veraart, fire-sale clearing |
 | E12 | Agent-based | 22 | Vicsek, Hegselmann–Krause, Deffuant–Weisbuch, naming game, minority game |
-| E13 | Network solves | 6 | DC and AC power flow, random fuse network, Physarum flow network, Hughes crowd flow, mean field game on a graph |
+| E13 | Network solves | 7 | DC and AC power flow, random fuse network, Physarum flow network, Hughes crowd flow, mean field game on a graph, epithelial vertex model |
 
 `docs/models.md` describes every implemented model: its rule, parameters,
 source and tests. Three network problems are solved in `unde.problems`:

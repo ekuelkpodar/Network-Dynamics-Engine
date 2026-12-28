@@ -19066,9 +19066,10 @@ probability results.
 
 Seven registry rows (PM-324, PM-349, PM-370, PM-438, PM-472, PM-522,
 PM-554), all on engine E13. PM-324 is built from a copy of the published
-text and PM-438 from the arXiv version 4 of the same paper, which Ekue
-approved on 2026-12-27. Section 38.A lists the sources that could not be
-used.
+text, PM-438 from the arXiv version 4 of the same paper, which Ekue
+approved on 2026-12-27, and PM-370 from the authors' institute copies of
+the published paper and its supplement, whose download Ekue allowed on
+2026-12-27. Section 38.A lists the sources that could not be used.
 
 ### 38.A Sources that could not be used
 
@@ -19080,7 +19081,12 @@ used.
 - PM-522 (Elsevier, Academic Press): the authors' group page answers only
   with an access refusal; the Harvard repository record found is a
   different paper and holds only metadata.
-- All three are recorded as blocked in `catalogue_b13.py`.
+- PM-349 (American Heart Association, Circulation Research): the
+  publisher's page answers with a bot check, which was not passed. The
+  authors' laboratory page (Ekue allowed its download) offers network
+  simulation code and the equations of a later handbook chapter, not the
+  1990 paper, so it was not used.
+- All four are recorded as blocked in `catalogue_b13.py`.
 
 ### 38.B.1 PM-324, Hughes crowd flow
 
@@ -19146,3 +19152,42 @@ fictitious play; M >= 0 at 300 random points; no gain from 21 deviating
 controls (Definition 1); crowd aversion and congestion lower the share
 reaching the prize. Nothing in the source can be reproduced
 quantitatively because it prints no results.
+
+### 38.B.3 PM-370, epithelial vertex model
+
+Built from R. Farhadifar, J.-C. Röper, B. Aigouy, S. Eaton and
+F. Jülicher, 'The influence of cell mechanics, cell-cell interactions,
+and proliferation on epithelial packing', Curr. Biol. 17 (2007)
+2095-2104, read from the copy in the MPI-CBG publication repository
+(fetched as text, so figures were not seen) and the Supplemental Data
+from the MPI-PKS group page. Engine `e13_vertex.py`: vertex positions in
+a periodic box whose sides relax too, energy of Box 1 in the normalised
+units (K = 1, A0 = 1), L-BFGS-B relaxation (the source uses conjugate
+gradients to a relative change of 1e-8), T1 below a bond length and T2
+below an area, division of a random cell after it doubles its preferred
+area in small steps, cut through the vertex mean at a random angle.
+
+Choices: the T1 and T2 thresholds are not printed (0.05 here); a T1
+creates a bond 1.5 times the threshold; daughters return to the
+reference preferred area; the source keeps four-fold vertices (2.44% in
+the disc) and this build resolves every T1 at once, so the mean number of
+sides is exactly 6; every bond has the same tension, so laser ablation
+and the Supplement's annealing are not built; runs grow to about 300
+cells (2.5 generations) against the source's 8 generations.
+
+Checked: the relaxed honeycomb is the analytic hexagonal ground state
+(area and energy of one hexagon minimised over its area, to 1e-5); case
+III is soft (Lambda below -2 sqrt(8 sqrt 3) Gamma), with every cell at
+area 1 and perimeter -Lambda/(2 Gamma) = 4.25 and energy -Lambda^2/(8
+Gamma) per cell; case I polygon shares within 4.5 points of Table S1 for
+pentagons, heptagons, octagons and larger and within 7 for hexagons, with
+Lewis's law (hexagons 1.04 of the mean area against the disc's 1.08);
+case V within 5.5 points except heptagons; case II much broader than case
+V, as in the table.
+
+Gaps: case I squares 3.9-5.6% against 11.3% and hexagons up to 6 points
+high, so the grown case I sits between the table's case I and case V;
+case V heptagons about 6 points high; T1 rates near 45 per 100 divisions
+(source 37) but case III flips bonds back and forth thousands of times
+(the soft network has no preferred shape); T2 rates 5-9 per 100 (source
+12).

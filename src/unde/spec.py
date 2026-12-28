@@ -6361,6 +6361,32 @@ class GraphMfgRule(_Frozen):
     initial_guess: Literal["stay", "at_target"] = "stay"
 
 
+class VertexModelRule(_Frozen):
+    """The vertex model of an epithelium of Farhadifar, Röper, Aigouy, Eaton
+    and Jülicher (Curr. Biol. 17 (2007) 2095-2104; engine E13).  Cells are
+    polygons in a periodic box whose vertices sit at a local minimum of
+    area elasticity (K = 1, preferred area A0 = 1), line tension
+    ``tension_param`` on every bond and perimeter contractility
+    ``contractility_param``.  The run starts from a ``start_side_param`` by
+    ``start_side_param`` honeycomb and makes ``divisions_param`` divisions:
+    a random cell's preferred area is doubled in ``growth_steps_param``
+    relaxed steps and the cell is cut through its centre along a random
+    direction.  Bonds shorter than ``t1_length_param`` undergo T1 processes
+    and triangles smaller than ``t2_area_param`` are removed (T2); each
+    relaxation stops when the relative energy change falls below
+    ``tolerance_param``."""
+
+    kind: Literal["vertex-model"] = "vertex-model"
+    tension_param: str
+    contractility_param: str
+    start_side_param: str
+    divisions_param: str
+    growth_steps_param: str
+    t1_length_param: str
+    t2_area_param: str
+    tolerance_param: str
+
+
 class HughesCrowdRule(_Frozen):
     """Hughes' continuum theory of pedestrian flow (Transp. Res. B 36 (2002)
     507-535; engine E13, on a floor grid).  Pedestrians walk at the speed of
@@ -6565,6 +6591,7 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | UrnTriggeringRule
            | HughesCrowdRule
            | GraphMfgRule
+           | VertexModelRule
            | WordOfMouthElectionRule
            | SkillTransmissionRule
            | DiscussionThreadRule

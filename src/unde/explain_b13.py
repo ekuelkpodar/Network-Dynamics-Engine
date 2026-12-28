@@ -130,3 +130,44 @@ def _mfg_watch(spec: ModelSpec, rule: Any) -> list[str]:
 
 HOW["graph-mfg"] = _mfg_how
 WATCH["graph-mfg"] = _mfg_watch
+
+
+# ------------------------------------------------------------------ PM-370 vertex model
+def _vertex_how(spec: ModelSpec, rule: Any) -> list[str]:
+    lam, gam = sym(spec, rule.tension_param), sym(spec, rule.contractility_param)
+    return [
+        f"A flat sheet of cells is drawn as polygons that share their edges and corners, "
+        f"starting from a {sym(spec, rule.start_side_param)} by "
+        f"{sym(spec, rule.start_side_param)} honeycomb that repeats at its edges.",
+        f"Each cell has an energy: half the squared gap between its area and its preferred "
+        f"area, plus {gam}/2 times its perimeter squared (contraction of its rim), plus "
+        f"{lam}/2 times its perimeter (the tension of its junctions, shared with each "
+        "neighbour).",
+        "The corners, and the size of the whole sheet, move until the total energy is as low "
+        f"as it goes (relative change below {sym(spec, rule.tolerance_param)}).",
+        f"One cell at a time, picked at random, doubles its preferred area in "
+        f"{sym(spec, rule.growth_steps_param)} small steps and is then cut in two along a "
+        "random direction through its middle; the daughters start again from the preferred "
+        f"area. This repeats {sym(spec, rule.divisions_param)} times.",
+        f"An edge shorter than {sym(spec, rule.t1_length_param)} is replaced by a new edge at "
+        "right angles, so the four cells around it swap neighbours (a T1 process); a three-"
+        f"sided cell smaller than {sym(spec, rule.t2_area_param)} is removed and its corners "
+        "merged (a T2 process).",
+    ]
+
+
+def _vertex_watch(spec: ModelSpec, rule: Any) -> list[str]:
+    lam, gam = sym(spec, rule.tension_param), sym(spec, rule.contractility_param)
+    return [
+        "share of hexagons: falls from one as cells divide, and settles where tension and "
+        "contractility put it; pentagons, hexagons and heptagons dominate.",
+        f"With {lam} below about -7.4 {gam} the sheet is soft: every cell takes its preferred "
+        f"area and the perimeter -{lam}/(2 {gam}), and the energy per cell is "
+        f"-{lam}^2/(8 {gam}).",
+        "Cells with more sides are bigger on average (Lewis's law).",
+        "T1 and T2 counts: how often cells swap neighbours or vanish.",
+    ]
+
+
+HOW["vertex-model"] = _vertex_how
+WATCH["vertex-model"] = _vertex_watch

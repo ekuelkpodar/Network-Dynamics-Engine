@@ -18,6 +18,11 @@ def _unread(model: str, doi: str, publisher: str, extra: str = "") -> str:
 
 
 BLOCKED_B13: dict[str, str] = {
+    "PM-349": _unread("Microvascular network flow", "10.1161/01.res.67.4.826",
+                      "American Heart Association (Circulation Research)",
+                      " The publisher's page answers with a bot check. The authors' laboratory "
+                      "page offers network simulation code and later handbook equations, not the "
+                      "paper."),
     "PM-472": _unread("Open-channel flow on networks", "10.1137/s0363012900375664", "SIAM",
                       " The authors' university research record lists it without a file."),
     "PM-522": _unread("Phloem pressure flow", "10.1006/jtbi.2003.3115",
