@@ -5098,3 +5098,7 @@ SPECS = (*SPECS, *ARW_SPECS)
 from .catalogue_container import CONTAINER_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *CONTAINER_SPECS)
+
+from .catalogue_intermittent import INTERMITTENT_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *INTERMITTENT_SPECS)

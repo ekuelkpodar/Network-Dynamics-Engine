@@ -783,6 +783,10 @@ from .e9_container import ContainerMobilityEngine  # noqa: E402
 
 RULE_ENGINES[("E9", "container-mobility")] = ContainerMobilityEngine()
 
+from .e9_intermittent import IntermittentSearchEngine  # noqa: E402
+
+RULE_ENGINES[("E9", "intermittent-search")] = IntermittentSearchEngine()
+
 def engine_for(code: str, rule: object) -> Engine:
     """The implementation of engine ``code`` that executes ``rule``."""
     return RULE_ENGINES.get((code, getattr(rule, "kind", "")), ENGINES[code])

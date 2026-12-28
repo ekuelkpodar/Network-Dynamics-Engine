@@ -19302,12 +19302,12 @@ socialization model (Section 4) and the Peru data are not implemented.
 ## 40. Batch B15: queueing and particle models on engine E9
 
 Eighteen registry rows (PM-326, 373, 382, 398, 401, 441, 462, 482, 486,
-506, 507, 508, 520, 532, 551, 559, 565, 566). Work on 2026-12-28 built three
+506, 507, 508, 520, 532, 551, 559, 565, 566). Work on 2026-12-28 built four
 of them: PM-565 from the PubMed Central copy of the published article,
 PM-508 from its arXiv text, which states that it keeps the published
-article's numbering, and PM-398 from its arXiv text (Ekue approved building
+article's numbering, and PM-398 and PM-462 from their arXiv texts (Ekue approved building
 PM-398, 462, 508, 551 and 559 from their arXiv or SSRN versions on
-2026-12-28). The other fifteen are
+2026-12-28). The other fourteen are
 still "not started"; section 40.A says where each stands. None is recorded
 as blocked yet.
 
@@ -19318,8 +19318,9 @@ as blocked yet.
   (eScholarship), PM-441 (PubMed Central PDF; the article page is
   readable and was rate-limited), PM-506 and PM-507 (Project Euclid),
   PM-566 (Springer open access).
-- Approved preprint builds not yet done: PM-462 (arXiv 1104.0639), PM-551
-  (SSRN 7806), PM-559 (SSRN 241055).
+- Approved preprint builds not yet done: PM-551 (SSRN 7806) and PM-559
+  (SSRN 241055). SSRN's download page answered a plain request with an
+  HTML page, not the paper.
 - No open copy listed: PM-373 (ACM), PM-382 (INFORMS), PM-482 (IEEE),
   PM-486 (APS), PM-520 (IEEE), PM-532 (SIAM). Author or course copies
   have not been searched for yet.
@@ -19370,3 +19371,17 @@ L x L matrix; with the top level being the whole grid, rows here are
 d_h = 0..L-1 and columns d = 1..L-1. The attractiveness of the top level's
 children is chosen only together with the excluded current container, so
 it is not estimated by plain counting.
+
+### 40.B.4 PM-462, intermittent search
+
+Built from Benichou, Loverdo, Moreau and Voituriez, Rev. Mod. Phys. 83
+(2011), arXiv 1104.0639: the one-dimensional static mode of Appendix
+A.1.a. Reproduced: exact event-driven simulations match the mean search
+time (A13) within sampling error for four sets of parameters, with
+searchers starting uniformly in the detection phase; (A14) approaches
+(A13) as b/a grows (Fig. 36); (A15)-(A16) agree with a numerical
+minimisation of (A14) within 5% for b/a = 10^4 and 10^5; the optimal
+relocation time does not depend on k. The coth argument of (A13) is
+garbled in the text and read as a/(V tau2 beta), the only reading that
+gives (A14); the simulations confirm it. Gaps: the diffusive and ballistic
+detection modes, two and three dimensions, and Section V are not built.

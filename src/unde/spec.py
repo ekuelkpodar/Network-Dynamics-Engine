@@ -6579,6 +6579,27 @@ class ContainerMobilityRule(_Frozen):
     displacements_param: str
 
 
+class IntermittentSearchRule(_Frozen):
+    """Intermittent search in one dimension with a static detection phase
+    (Benichou, Loverdo, Moreau and Voituriez, Rev. Mod. Phys. 83 (2011) 81-129,
+    Appendix A.1.a; engine E9, no substrate).  ``searchers_param`` independent
+    searchers start uniformly on a ring of circumference 2 ``half_length_param``
+    (b) with one target of radius ``radius_param`` (a), in the detection phase.
+    Phase 1 lasts Exp(``tau1_param``); the searcher stays put and, within a of
+    the target, finds it at rate ``rate_param`` (k).  Phase 2 lasts
+    Exp(``tau2_param``); the searcher moves at ``speed_param`` (V) in a random
+    direction and cannot detect."""
+
+    kind: Literal["intermittent-search"] = "intermittent-search"
+    tau1_param: str
+    tau2_param: str
+    radius_param: str
+    half_length_param: str
+    speed_param: str
+    rate_param: str
+    searchers_param: str
+
+
 class HughesCrowdRule(_Frozen):
     """Hughes' continuum theory of pedestrian flow (Transp. Res. B 36 (2002)
     507-535; engine E13, on a floor grid).  Pedestrians walk at the speed of
@@ -6789,6 +6810,7 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | SampleSpaceReducingRule
            | ActivatedRandomWalkRule
            | ContainerMobilityRule
+           | IntermittentSearchRule
            | NetworkBargainingRule
            | DoomLoopRule
            | CacheNetworkRule

@@ -45,10 +45,12 @@ CASES: list[tuple[str, str, dict[str, Any], dict[str, Any], str]] = [
     ("PM-508", "ring", {"n": 100}, {"params": {"density": 0.2}, "max_time": 5000}, "absorbed"),
     ("PM-508", "path", {"n": 50}, {"variant": "open_segment", "max_time": 5000}, "absorbed"),
     ("PM-398", "none", {}, {"params": {"displacements": 300}}, "absorbed"),
+    ("PM-462", "none", {}, {"params": {"searchers": 500, "half_length": 20}}, "absorbed"),
 ]
-TIME: dict[str, str] = {"PM-565": "Restarts", "PM-508": "Time", "PM-398": "Displacements"}
+TIME: dict[str, str] = {"PM-565": "Restarts", "PM-508": "Time", "PM-398": "Displacements",
+                        "PM-462": "Phases"}
 KINDS: dict[str, str] = {"PM-565": "sample-space-reducing", "PM-508": "activated-random-walk",
-                         "PM-398": "container-mobility"}
+                         "PM-398": "container-mobility", "PM-462": "intermittent-search"}
 
 
 @pytest.mark.parametrize(

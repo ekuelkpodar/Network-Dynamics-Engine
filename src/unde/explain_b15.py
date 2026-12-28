@@ -121,3 +121,30 @@ def _cm_watch(spec: ModelSpec, rule: Any) -> list[str]:
 
 HOW["container-mobility"] = _cm_how
 WATCH["container-mobility"] = _cm_watch
+
+
+# ------------------------------------------------------------------ PM-462 intermittent search
+def _is_how(spec: ModelSpec, rule: Any) -> list[str]:
+    t1, t2, a, b, v, k, n = (sym(spec, getattr(rule, f"{x}_param")) for x in
+                             ("tau1", "tau2", "radius", "half_length", "speed", "rate",
+                              "searchers"))
+    return [
+        f"{n} searchers start at random places on a loop of length 2{b} with one target.",
+        f"Each searcher alternates two phases. While searching (lasting {t1} on average) it "
+        f"stays put and, if it is within {a} of the target, finds it at rate {k}.",
+        f"While running (lasting {t2} on average) it moves at speed {v} in a random direction "
+        "and cannot find anything.",
+        "The run ends when every searcher has found the target.",
+    ]
+
+
+def _is_watch(spec: ModelSpec, rule: Any) -> list[str]:
+    return [
+        "The mean search time sits next to the exact formula (A13) of the source.",
+        "Changing the running time away from its optimum, either way, slows the search.",
+        "The best running time stays the same whatever the detection rate.",
+    ]
+
+
+HOW["intermittent-search"] = _is_how
+WATCH["intermittent-search"] = _is_watch
