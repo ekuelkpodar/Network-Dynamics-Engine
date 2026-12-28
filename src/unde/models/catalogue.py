@@ -5070,3 +5070,7 @@ SPECS = (*SPECS, *PUSH_RELABEL_SPECS)
 from .catalogue_pebbling import PEBBLING_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *PEBBLING_SPECS)
+
+from .catalogue_bargaining import BARGAINING_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *BARGAINING_SPECS)

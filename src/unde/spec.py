@@ -6436,6 +6436,23 @@ class GraphPebblingRule(_Frozen):
     toward_only: bool = False
 
 
+class NetworkBargainingRule(_Frozen):
+    """Bargaining in stationary networks (M. Manea, Amer. Econ. Rev. 101
+    (2011) 2042-2080; engine E11).  Links are drawn with probabilities p_ij
+    (``probabilities`` "uniform": 1/e each, "weights": proportional to edge
+    weights, "fixed": ``link_probability_param`` each), a random member of
+    the pair proposes how to split a unit surplus, and agreeing players are
+    replaced by clones; players discount by ``delta_param``.  The run
+    iterates the equilibrium map (Eq. 2) to ``tolerance_param`` and computes
+    the limit payoffs of Theorem 4 on small graphs."""
+
+    kind: Literal["network-bargaining"] = "network-bargaining"
+    delta_param: str
+    tolerance_param: str
+    link_probability_param: str
+    probabilities: Literal["uniform", "weights", "fixed"] = "uniform"
+
+
 class HughesCrowdRule(_Frozen):
     """Hughes' continuum theory of pedestrian flow (Transp. Res. B 36 (2002)
     507-535; engine E13, on a floor grid).  Pedestrians walk at the speed of
@@ -6643,6 +6660,7 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | VertexModelRule
            | PushRelabelRule
            | GraphPebblingRule
+           | NetworkBargainingRule
            | WordOfMouthElectionRule
            | SkillTransmissionRule
            | DiscussionThreadRule

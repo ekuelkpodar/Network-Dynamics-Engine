@@ -116,3 +116,44 @@ def _peb_watch(spec: ModelSpec, rule: Any) -> list[str]:
 
 HOW["graph-pebbling"] = _peb_how
 WATCH["graph-pebbling"] = _peb_watch
+
+
+# ------------------------------------------------------------------ PM-404 network bargaining
+def _barg_how(spec: ModelSpec, rule: Any) -> list[str]:
+    d = sym(spec, rule.delta_param)
+    pick = {"uniform": "Each round one link is picked, every link equally likely.",
+            "weights": "Each round one link is picked with probability proportional to its "
+                       "weight.",
+            "fixed": f"Each round each link is picked with probability "
+                     f"{sym(spec, rule.link_probability_param)}; the rest of the time nobody "
+                     "meets."}[rule.probabilities]
+    return [
+        "Each node holds a player who can only make deals with neighbours.",
+        pick,
+        "One of the two, chosen by a coin toss, proposes how to split one unit; the other "
+        "accepts or refuses. A pair that agrees leaves with its shares, and identical newcomers "
+        "take their places, so the network never changes.",
+        f"A unit received one round later is worth {d} now, so waiting costs something.",
+        "Every equilibrium gives each node the same expected payoff, and the run finds it by "
+        "repeatedly updating each player's payoff from what they would get offering or being "
+        "offered on each of their links. A pair agrees exactly when their two payoffs, "
+        "discounted, add up to no more than the unit.",
+        "Alongside, the shares for endlessly patient players are worked out by counting: the "
+        "group of players who are not linked to each other and have the fewest neighbours per "
+        "member is the weakest; they and their neighbours split according to that ratio and "
+        "leave the count, and so on until everyone left gets half.",
+    ]
+
+
+def _barg_watch(spec: ModelSpec, rule: Any) -> list[str]:
+    return [
+        "largest change: falls towards zero as the payoffs settle.",
+        "smallest and largest payoff: how unequal the network makes the split.",
+        "links in agreement: pairs that would strike a deal if they met; the others would "
+        "rather wait for better partners.",
+        "The final payoffs against the limit payoffs: closer the more patient the players.",
+    ]
+
+
+HOW["network-bargaining"] = _barg_how
+WATCH["network-bargaining"] = _barg_watch

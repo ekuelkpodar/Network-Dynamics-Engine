@@ -757,6 +757,10 @@ from .e8_pebbling import GraphPebblingEngine  # noqa: E402
 
 RULE_ENGINES[("E8", "graph-pebbling")] = GraphPebblingEngine()
 
+from .e11_bargaining import NetworkBargainingEngine  # noqa: E402
+
+RULE_ENGINES[("E11", "network-bargaining")] = NetworkBargainingEngine()
+
 def engine_for(code: str, rule: object) -> Engine:
     """The implementation of engine ``code`` that executes ``rule``."""
     return RULE_ENGINES.get((code, getattr(rule, "kind", "")), ENGINES[code])
