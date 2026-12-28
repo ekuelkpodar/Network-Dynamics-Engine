@@ -6,10 +6,10 @@ A model counts as implemented-and-verified only if every verification test liste
 
 | State | Models |
 |---|---|
-| implemented-and-verified | 347 |
+| implemented-and-verified | 349 |
 | implemented-unverified | 0 |
 | blocked | 199 |
-| not started | 33 |
+| not started | 31 |
 | total | 579 |
 
 ## Implemented or blocked
@@ -500,6 +500,7 @@ A model counts as implemented-and-verified only if every verification test liste
 | PM-503 | Nutrient spiralling | E4 | blocked |  | Nutrient spiralling: the registry's source (Canadian Science Publishing, doi 10.1139/f81-114) could not be read. The DOI gave no text of the paper to a request without sign-in, and no open copy of the same text was found. Other texts by the same or other authors are different texts and were not used. Nothing was implemented; see REGISTRY_ISSUES 35.A. |
 | PM-504 | Target-cell-limited viral dynamics | E4 | implemented-and-verified | `test_eq6_and_eq7_solve_the_model` (passed)<br>`test_shoulder_then_exponential_decay` (passed)<br>`test_table_1_half_lives_and_table_2_generation_times` (passed)<br>`test_note_12_imperfect_drug_fits` (passed)<br>`test_engine_follows_the_solution` (passed) | 5 verification test(s) passed. |
 | PM-505 | Plasmid conjugation | E4 | blocked |  | Plasmid conjugation: the registry's source (Elsevier, doi 10.1016/0147-619x(79)90043-x) could not be read. The DOI gave no text of the paper to a request without sign-in, and no open copy of the same text was found. Other texts by the same or other authors are different texts and were not used. Nothing was implemented; see REGISTRY_ISSUES 32.A. |
+| PM-508 | Activated random walk | E9 | implemented-and-verified | `test_low_density_fixates` (passed)<br>`test_density_above_one_never_fixates` (passed)<br>`test_totally_asymmetric_threshold_is_lambda_over_one_plus_lambda` (passed)<br>`test_abelian_property_of_the_diaconis_fulton_representation` (passed)<br>`test_open_segment_loses_mass_until_stable` (passed)<br>`test_sleeping_only_when_alone` (passed) | 6 verification test(s) passed. |
 | PM-509 | Jigsaw percolation | E10 | implemented-and-verified | `test_the_steps_merge_clusters_as_the_contraction_definition_does` (passed)<br>`test_the_ring_of_a_thousand_has_its_critical_value_near_0_11` (passed)<br>`test_the_star_puzzle_is_solved_exactly_when_the_people_are_connected` (passed)<br>`test_power_law_people_graphs_fail_as_they_grow` (passed) | 4 verification test(s) passed. |
 | PM-510 | Trust and distrust propagation | E3 | implemented-and-verified | `test_atomic_propagations` (passed)<br>`test_engine_matches_the_full_matrices` (passed)<br>`test_majority_rounding_of_figure_2` (passed)<br>`test_distrust_helps_on_a_balanced_network` (passed) | 4 verification test(s) passed. |
 | PM-511 | Clock and wavefront | E4 | blocked |  | Clock and wavefront: the registry's source (Elsevier, doi 10.1016/s0022-5193(76)80131-2) could not be read. The DOI gave no text of the paper to a request without sign-in, and no open copy of the same text was found. Other texts by the same or other authors are different texts and were not used. Nothing was implemented; see REGISTRY_ISSUES 34.A. |
@@ -549,6 +550,7 @@ A model counts as implemented-and-verified only if every verification test liste
 | PM-562 | Take-grant rights propagation | E2 | implemented-and-verified | `test_rules_of_section_one` (passed)<br>`test_example_needs_create` (passed)<br>`test_lemma_two_call_gives_read` (passed)<br>`test_closure_agrees_with_the_theorem` (passed)<br>`test_engine_ends_where_the_theorem_says` (passed)<br>`test_take_and_grant_alone_fall_short` (passed) | 6 verification test(s) passed. |
 | PM-563 | Abstract argumentation (grounded labelling) | E2 | implemented-and-verified | `test_examples_of_the_source` (passed)<br>`test_engine_iterates_the_characteristic_function` (passed)<br>`test_grounded_is_the_least_complete_extension` (passed)<br>`test_well_founded_frameworks_have_one_extension` (passed)<br>`test_uncontroversial_frameworks_are_coherent_and_relatively_grounded` (passed)<br>`test_pollock_levels_sandwich_the_grounded_extension` (passed)<br>`test_stable_marriages_are_stable_extensions` (passed) | 7 verification test(s) passed. |
 | PM-564 | Markov clustering (expansion and inflation) | E3 | blocked |  | Markov clustering (expansion and inflation): the registry's source (Enright, Van Dongen, Ouzounis, 'An efficient algorithm for large-scale detection of protein families', Nucleic Acids Res. (2002), doi 10.1093/nar/30.7.1575) could not be read. OpenAlex or a search lists an open copy, but the publisher, PubMed Central and Europe PMC copies answered 403. Other texts by the same or other authors are different texts and were not used. Nothing was implemented; see REGISTRY_ISSUES 30.A. |
+| PM-565 | Sample-space-reducing process | E9 | implemented-and-verified | `test_pure_process_follows_zipf` (passed)<br>`test_noisy_process_rank_exponent_is_lambda` (passed)<br>`test_exact_distribution_is_stationary_for_eq_4` (passed)<br>`test_convergence_goes_as_one_over_root_t` (passed)<br>`test_dice_game_of_fig_1` (passed) | 5 verification test(s) passed. |
 | PM-567 | Triadic percolation | E1 | implemented-and-verified | `test_without_regulation_it_is_bond_percolation` (passed)<br>`test_steady_state_matches_the_map_of_eq_2` (passed)<br>`test_negative_regulation_gives_period_two_blinking` (passed)<br>`test_positive_regulation_alone_reaches_a_steady_state` (passed) | 4 verification test(s) passed. |
 | PM-568 | Colliding cascades model | E7 | implemented-and-verified | `test_loads_settle_at_the_steady_states_and_cannot_fail_unaided` (passed)<br>`test_load_cascades_down_and_failures_cascade_up` (passed)<br>`test_event_sizes_follow_a_gutenberg_richter_law` (passed)<br>`test_seismic_cycles_with_a_premonitory_rise` (passed) | 4 verification test(s) passed. |
 | PM-569 | Latent order book (reaction-diffusion) | E4 | implemented-and-verified | `test_the_amplitude_interpolates_between_the_two_regimes` (passed)<br>`test_the_price_grows_as_the_square_root_of_the_time` (passed)<br>`test_the_impact_grows_as_the_square_root_of_the_volume` (passed)<br>`test_the_impact_decays_as_the_propagator_says` (passed)<br>`test_a_front_loaded_schedule_ends_at_the_same_impact` (passed)<br>`test_a_reversed_meta_order_finds_no_liquidity_behind_the_price` (passed) | 6 verification test(s) passed. |
@@ -569,7 +571,7 @@ No model is left without a reason. A model is only built from a source that was 
 
 | Source access | Models |
 |---|---|
-| open copy listed, not yet read | 17 |
+| open copy listed, not yet read | 15 |
 | no open copy listed | 16 |
 | no DOI or not found | 0 |
 
@@ -579,7 +581,6 @@ No model is left without a reason. A model is only built from a source that was 
 | PM-441 | Queueing network with blocking | E9 | 57 | An open copy is listed online (a copy); it has not been read yet. |
 | PM-532 | Fork-join queueing network | E9 | 57 | No open copy of the source is listed: unless one is found, building it needs the paper from the owner or an approved substitute. |
 | PM-559 | Problem escalation in a knowledge hierarchy | E9 | 57 | An open copy is listed online (a copy); it has not been read yet. |
-| PM-565 | Sample-space-reducing process | E9 | 57 | An open copy is listed online (a copy); it has not been read yet. |
 | PM-373 | Work stealing | E9 | 46 | No open copy of the source is listed: unless one is found, building it needs the paper from the owner or an approved substitute. |
 | PM-398 | Container mobility model | E9 | 46 | An open copy is listed online (a copy); it has not been read yet. |
 | PM-401 | Coagulation process | E9 | 46 | An open copy is listed online (a copy); it has not been read yet. |
@@ -594,7 +595,6 @@ No model is left without a reason. A model is only built from a source that was 
 | PM-382 | Bucket brigade | E9 | 35 | No open copy of the source is listed: unless one is found, building it needs the paper from the owner or an approved substitute. |
 | PM-486 | Branching annihilating random walk | E9 | 35 | No open copy of the source is listed: unless one is found, building it needs the paper from the owner or an approved substitute. |
 | PM-506 | Internal diffusion-limited aggregation | E9 | 35 | An open copy is listed online (a copy); it has not been read yet. |
-| PM-508 | Activated random walk | E9 | 35 | An open copy is listed online (a copy); it has not been read yet. |
 | PM-551 | Hot-potato inventory passing | E9 | 35 | An open copy is listed online (a copy); it has not been read yet. |
 | PM-344 | Recommender feedback loop | E12 | 33 | An open copy is listed online (a copy); it has not been read yet. |
 | PM-356 | Fashion cycle model | E12 | 33 | An open copy is listed online (a copy); it has not been read yet. |
@@ -1120,7 +1120,7 @@ No model is left without a reason. A model is only built from a source that was 
 | PM-505 | Plasmid conjugation | A Compartmental contagion | E4 | blocked |
 | PM-506 | Internal diffusion-limited aggregation | D Random walks | E9 | not started |
 | PM-507 | Frog model | D Random walks | E9 | not started |
-| PM-508 | Activated random walk | O Branching and avalanches | E9 | not started |
+| PM-508 | Activated random walk | O Branching and avalanches | E9 | implemented-and-verified |
 | PM-509 | Jigsaw percolation | M Percolation | E10 | implemented-and-verified |
 | PM-510 | Trust and distrust propagation | H Opinion dynamics and social learning | E3 | implemented-and-verified |
 | PM-511 | Clock and wavefront | L Biological and neural signalling | E4 | blocked |
@@ -1177,7 +1177,7 @@ No model is left without a reason. A model is only built from a source that was 
 | PM-562 | Take-grant rights propagation | Z Distributed algorithms and multi-agent protocols | E2 | implemented-and-verified |
 | PM-563 | Abstract argumentation (grounded labelling) | Z Distributed algorithms and multi-agent protocols | E2 | implemented-and-verified |
 | PM-564 | Markov clustering (expansion and inflation) | D Random walks | E3 | blocked |
-| PM-565 | Sample-space-reducing process | D Random walks | E9 | not started |
+| PM-565 | Sample-space-reducing process | D Random walks | E9 | implemented-and-verified |
 | PM-566 | Inclusion process | F Flow and queueing | E9 | not started |
 | PM-567 | Triadic percolation | M Percolation | E1 | implemented-and-verified |
 | PM-568 | Colliding cascades model | O Branching and avalanches | E7 | implemented-and-verified |
