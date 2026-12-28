@@ -67,10 +67,10 @@ A blocked model has no code at all. Nothing is filled in by guesswork;
 | E5 | Point processes | 17 | Hawkes process, HawkesN, SEISMIC, renewal-equation epidemic |
 | E6 | Branching and trees | 10 | Galton–Watson, urn with triggering, Yule meme variants, fitness wave, recursive-incentive recruitment |
 | E7 | Load and flow | 10 | Motter–Lai, Bak–Tang–Wiesenfeld sandpile, fiber bundle, OPA power grid, Coulomb stress transfer, elastoplastic flow |
-| E8 | Flow optimisation | 2 | auction algorithm, metabolic flux cascade |
+| E8 | Flow optimisation | 5 | auction algorithm, metabolic flux cascade, push-relabel maximum flow, graph pebbling, risk-sharing network |
 | E9 | Queueing and particles | 10 | supermarket model, TASEP, zero-range process, order book |
 | E10 | Structure and percolation | 24 | site, bond, k-core, explosive and clique percolation, interdependent failure, liquid democracy |
-| E11 | Fixed-point clearing | 6 | Eisenberg–Noe, DebtRank, Rogers–Veraart, fire-sale clearing |
+| E11 | Fixed-point clearing | 9 | Eisenberg–Noe, DebtRank, Rogers–Veraart, fire-sale clearing, network bargaining, sovereign-bank doom loop, LRU cache networks |
 | E12 | Agent-based | 22 | Vicsek, Hegselmann–Krause, Deffuant–Weisbuch, naming game, minority game |
 | E13 | Network solves | 7 | DC and AC power flow, random fuse network, Physarum flow network, Hughes crowd flow, mean field game on a graph, epithelial vertex model |
 
