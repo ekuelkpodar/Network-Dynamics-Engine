@@ -4,7 +4,7 @@ victory? Bank bailouts and sovereign credit risk' (J. Finance 69 (2014)
 
 from __future__ import annotations
 
-__all__ = ["laffer_peak", "tax_revenue", "bond_price_uniform", "default_probability_uniform"]
+__all__ = ["bond_price_uniform", "default_probability_uniform", "laffer_peak", "tax_revenue"]
 
 
 def laffer_peak(gamma: float) -> float:

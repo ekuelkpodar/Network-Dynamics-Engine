@@ -136,7 +136,7 @@ def anet_iteration(m: NDArray[np.float64], lam: NDArray[np.float64], nxt_file: N
                                                  NDArray[np.float64]]:
     """One pass of Eqs. (3)-(6) for all caches.  m, lam: (nodes, files); nxt_file[v, i]: next
     hop of file i's requests from v (-1: the source).  Returns r, q and the new m."""
-    n, nf = m.shape
+    n, _nf = m.shape
     r = lam.copy()
     for v in range(n):
         fwd = nxt_file[v] >= 0
@@ -155,7 +155,7 @@ def simulate_network(nxt_file, size, popularity_cdf, n_requests, warmup, seed): 
 
     Returns per node: requests arriving (exogenous and forwarded), misses, and per file:
     hops, and the per-node per-file arrival counts (for the incoming distributions)."""
-    np.random.seed(seed)
+    np.random.seed(seed)  # noqa: NPY002  (numba's generator)
     n, nf = nxt_file.shape
     stamp = np.full((n, nf), -1, dtype=np.int64)     # last use time, -1: not cached
     members = np.full((n, size), -1, dtype=np.int64)
@@ -169,8 +169,8 @@ def simulate_network(nxt_file, size, popularity_cdf, n_requests, warmup, seed): 
     clock = 0
     for k in range(warmup + n_requests):
         rec = k >= warmup
-        v = np.random.randint(n)
-        f = np.searchsorted(popularity_cdf, np.random.random(), side="right")
+        v = np.random.randint(n)  # noqa: NPY002  (numba's generator)
+        f = np.searchsorted(popularity_cdf, np.random.random(), side="right")  # noqa: NPY002  (numba's generator)
         if f >= nf:
             f = nf - 1
         length = 0
@@ -220,7 +220,7 @@ def simulate_network(nxt_file, size, popularity_cdf, n_requests, warmup, seed): 
 def simulate_single_irm(p_cdf, size, n_requests, warmup, seed):  # type: ignore[no-untyped-def]
     """An isolated LRU cache fed an IRM stream with the given cdf: hits per file and requests
     per file (the pseudo-simulation SIM-IRM of Section III)."""
-    np.random.seed(seed)
+    np.random.seed(seed)  # noqa: NPY002  (numba's generator)
     nf = p_cdf.size
     stamp = np.full(nf, -1, dtype=np.int64)
     members = np.full(size, -1, dtype=np.int64)
@@ -228,7 +228,7 @@ def simulate_single_irm(p_cdf, size, n_requests, warmup, seed):  # type: ignore[
     hits = np.zeros(nf, dtype=np.int64)
     reqs = np.zeros(nf, dtype=np.int64)
     for k in range(warmup + n_requests):
-        f = np.searchsorted(p_cdf, np.random.random(), side="right")
+        f = np.searchsorted(p_cdf, np.random.random(), side="right")  # noqa: NPY002  (numba's generator)
         if f >= nf:
             f = nf - 1
         if k >= warmup:

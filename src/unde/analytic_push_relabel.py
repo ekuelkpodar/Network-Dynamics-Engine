@@ -10,8 +10,15 @@ import numpy as np
 import scipy.sparse as sp
 from scipy.sparse.csgraph import maximum_flow
 
-__all__ = ["pr_label_bound", "pr_relabel_bound", "pr_saturating_bound", "pr_nonsaturating_bound",
-           "pr_fifo_pass_bound", "pr_fifo_nonsaturating_bound", "reference_max_flow"]
+__all__ = [
+    "pr_fifo_nonsaturating_bound",
+    "pr_fifo_pass_bound",
+    "pr_label_bound",
+    "pr_nonsaturating_bound",
+    "pr_relabel_bound",
+    "pr_saturating_bound",
+    "reference_max_flow",
+]
 
 
 def pr_label_bound(n: int) -> int:

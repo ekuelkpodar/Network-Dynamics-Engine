@@ -11,6 +11,7 @@ and Theorem 3.
 
 from __future__ import annotations
 
+import itertools
 from fractions import Fraction
 
 import numpy as np
@@ -166,7 +167,7 @@ def test_proposition_2_and_theorem_3_bounds(seed: int) -> None:
     touched = {a for a, _ in agree} | {b for _, b in agree}
     assert all(u in touched for u in range(16) if deg[u])
     rs = [st["r"] for st in s["limit_steps"]]
-    assert all(x < y for x, y in zip(rs, rs[1:], strict=False))
+    assert all(x < y for x, y in itertools.pairwise(rs))
     for st in s["limit_steps"]:
         if st["M"]:
             lo, hi = theorem3_bounds(len(st["M"]), len(st["L"]))

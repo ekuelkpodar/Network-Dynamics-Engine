@@ -242,3 +242,34 @@ def _cache_watch(spec: ModelSpec, rule: Any) -> list[str]:
 
 HOW["cache-network"] = _cache_how
 WATCH["cache-network"] = _cache_watch
+
+
+# ------------------------------------------------------------------ PM-425 risk-sharing
+def _risk_how(spec: ModelSpec, rule: Any) -> list[str]:
+    c, t = sym(spec, rule.capacity_param), sym(spec, rule.periods_param)
+    draw = ("anywhere between -1 and 1" if rule.shocks == "uniform"
+            else "either +1 or -1 with even odds")
+    return [
+        f"Each friendship has a value; an agent's friendships are worth {c} in total. A friend "
+        "will hand over money only while it is worth less than the friendship.",
+        f"Each season every agent's harvest is drawn by chance, {draw}.",
+        "Money then moves along friendships, never more over one than it is worth, so as to "
+        "make what everyone eats as equal as possible.",
+        "Groups joined by friendships that are not used up eat exactly the same: these are the "
+        "risk-sharing islands. Between islands every friendship is used to the full.",
+        f"This repeats for {t} seasons with fresh harvests.",
+    ]
+
+
+def _risk_watch(spec: ModelSpec, rule: Any) -> list[str]:
+    return [
+        "dispersion: how far, on average, what people eat is from the village average; "
+        "compare it with autarky dispersion, the same with no help at all.",
+        "islands: how many groups the village split into this season (1 means everyone ate "
+        "the same).",
+        "links at capacity: friendships used to the full.",
+    ]
+
+
+HOW["risk-sharing"] = _risk_how
+WATCH["risk-sharing"] = _risk_watch

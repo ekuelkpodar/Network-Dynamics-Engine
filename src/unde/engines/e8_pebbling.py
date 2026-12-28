@@ -131,7 +131,7 @@ class ChungPlanner:
         bit = 1 << i
         v2 = v ^ bit                                   # the neighbour of v in M2
         p1, q1 = self.stats(v, rest)
-        p2, q2 = self.stats(v2, rest)
+        _p2, q2 = self.stats(v2, rest)
         half = 1 << (d - 1)
         if want == 1:
             if p1 >= half:

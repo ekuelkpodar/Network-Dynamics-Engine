@@ -6487,6 +6487,21 @@ class DoomLoopRule(_Frozen):
     sweep: Literal["L1", "N_D", "none"] = "L1"
 
 
+class RiskSharingRule(_Frozen):
+    """Consumption risk-sharing with social collateral (A. Ambrus, M. Mobius
+    and A. Szeidl, Amer. Econ. Rev. 104 (2014) 149-182, read as the working
+    paper of November 2012; engine E8).  Each link carries a capacity, the
+    edge weight or ``capacity_param`` over the mean degree; every period
+    endowments are drawn (``shocks`` "uniform" on [-1, 1] or "binary" +-1) and
+    the constrained-efficient transfers with equal weights and quadratic
+    utility (|t_ij| <= c(i, j)) are computed, for ``periods_param`` periods."""
+
+    kind: Literal["risk-sharing"] = "risk-sharing"
+    capacity_param: str
+    periods_param: str
+    shocks: Literal["uniform", "binary"] = "uniform"
+
+
 class CacheNetworkRule(_Frozen):
     """Networks of LRU caches and the a-NET approximation of Rosensweig,
     Kurose and Towsley (IEEE INFOCOM 2010; engine E11).  Every node caches
@@ -6720,6 +6735,7 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | NetworkBargainingRule
            | DoomLoopRule
            | CacheNetworkRule
+           | RiskSharingRule
            | WordOfMouthElectionRule
            | SkillTransmissionRule
            | DiscussionThreadRule

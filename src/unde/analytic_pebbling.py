@@ -7,10 +7,18 @@ from __future__ import annotations
 from collections.abc import Iterator, Sequence
 from math import prod
 
-__all__ = ["cube_pebbling_number", "cube_two_pebble_threshold", "path_pebbling_number",
-           "complete_pebbling_number", "clique_product_pebbling_number",
-           "path_product_pebbling_number", "tree_path_partition", "tree_pebbling_number",
-           "exact_pebbling_number", "distributions"]
+__all__ = [
+    "clique_product_pebbling_number",
+    "complete_pebbling_number",
+    "cube_pebbling_number",
+    "cube_two_pebble_threshold",
+    "distributions",
+    "exact_pebbling_number",
+    "path_pebbling_number",
+    "path_product_pebbling_number",
+    "tree_path_partition",
+    "tree_pebbling_number",
+]
 
 
 def cube_pebbling_number(n: int, cost: int = 2) -> int:
@@ -68,7 +76,7 @@ def tree_path_partition(adj: Sequence[Sequence[int]], root: int) -> list[int]:
         kids = sorted((w for w in adj[u] if parent[w] == u), key=lambda w: -height[w])
         start = 0 if u == root else 1   # at a non-root vertex the deepest child continues
         paths += [1 + height[w] for w in kids[start:]]
-    if root != order[0] or not paths and n > 1:
+    if root != order[0] or (not paths and n > 1):
         raise ValueError("not a tree")
     return sorted(paths, reverse=True)
 

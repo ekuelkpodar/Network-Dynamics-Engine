@@ -99,11 +99,11 @@ def limit_payoffs(n: int, i: NDArray[np.int64], j: NDArray[np.int64]
                     best, union = r, chosen
                 elif r == best:
                     union |= chosen
-            for t in range(k, len(players)):
-                u = players[t]
+            for t in range(k, len(players)):  # noqa: B023  (grow runs inside this iteration)
+                u = players[t]  # noqa: B023
                 if not forbidden >> u & 1:
                     grow(t + 1, chosen | 1 << u, forbidden | nbr[u] | 1 << u,
-                         cover | (nbr[u] & left))
+                         cover | (nbr[u] & left))  # noqa: B023
 
         grow(0, 0, 0, 0)
         assert best is not None

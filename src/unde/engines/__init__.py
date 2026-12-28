@@ -765,9 +765,11 @@ from .e11_doom_loop import DoomLoopEngine  # noqa: E402
 
 RULE_ENGINES[("E11", "doom-loop")] = DoomLoopEngine()
 
+from .e8_risk_sharing import RiskSharingEngine  # noqa: E402
 from .e11_cache_network import CacheNetworkEngine  # noqa: E402
 
 RULE_ENGINES[("E11", "cache-network")] = CacheNetworkEngine()
+RULE_ENGINES[("E8", "risk-sharing")] = RiskSharingEngine()
 
 def engine_for(code: str, rule: object) -> Engine:
     """The implementation of engine ``code`` that executes ``rule``."""

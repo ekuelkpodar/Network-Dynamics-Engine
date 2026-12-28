@@ -10,6 +10,8 @@ in H described with Figures 3-4.
 
 from __future__ import annotations
 
+import itertools
+
 import numpy as np
 
 from unde import simulate
@@ -31,7 +33,7 @@ def _solve(regime: str = "uncertain", **change: float) -> dict[str, float]:
 
 
 def _increasing(xs: list[float]) -> bool:
-    return all(b > a for a, b in zip(xs, xs[1:], strict=False))
+    return all(b > a for a, b in itertools.pairwise(xs))
 
 
 def test_laffer_curve_of_lemmas_2_and_3() -> None:
@@ -128,7 +130,7 @@ def test_jump_to_total_default_and_rising_welfare_past_the_support() -> None:
     first = full.index(True)
     assert 0 < first and all(full[first:]) and not any(full[:first])
     p0 = s["sweep_P0"]
-    assert all(b <= a + 1e-12 for a, b in zip(p0[:first], p0[1:first], strict=False))
+    assert all(b <= a + 1e-12 for a, b in itertools.pairwise(p0))
     assert p0[first - 1] > 0.8 and all(x == 0 for x in p0[first:])
     econ = Economy(BASE | {"l1": 0.85}, "uncertain")
     hs = np.linspace(1.45, 4.0, 30)

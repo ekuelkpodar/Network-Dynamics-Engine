@@ -5082,3 +5082,7 @@ SPECS = (*SPECS, *DOOM_LOOP_SPECS)
 from .catalogue_cache_network import CACHE_NETWORK_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *CACHE_NETWORK_SPECS)
+
+from .catalogue_risk_sharing import RISK_SHARING_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *RISK_SHARING_SPECS)

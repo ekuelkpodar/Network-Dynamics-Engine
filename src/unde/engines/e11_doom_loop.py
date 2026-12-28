@@ -161,7 +161,7 @@ class Economy:
                            options={"xatol": 1e-10, "fatol": 1e-14, "maxiter": 4000})
             th, h = (res.x if -res.fun >= w[k] else x0)
             cands = [(self.welfare(th, h), float(th), float(h)), (w_inf, th_inf, np.inf)]
-        wbest, th, h = max(cands, key=lambda c: c[0])
+        _, th, h = max(cands, key=lambda c: c[0])
         out = self.outcome(th, h)
         res_d = {k: float(x) for k, x in out.items()}
         res_d["full_dilution"] = bool(np.isinf(h))
