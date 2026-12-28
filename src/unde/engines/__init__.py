@@ -720,6 +720,10 @@ from .e13_graph_mfg import GraphMfgEngine  # noqa: E402
 
 RULE_ENGINES[("E13", "graph-mfg")] = GraphMfgEngine()
 
+from .e13_vertex import VertexModelEngine  # noqa: E402
+
+RULE_ENGINES[("E13", "vertex-model")] = VertexModelEngine()
+
 from .e6_election import WordOfMouthElectionEngine  # noqa: E402
 
 RULE_ENGINES[("E6", "word-of-mouth-election")] = WordOfMouthElectionEngine()

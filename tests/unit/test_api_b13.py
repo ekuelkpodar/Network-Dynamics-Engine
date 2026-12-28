@@ -53,16 +53,21 @@ CASES: list[tuple[str, str, dict[str, Any], dict[str, Any], str]] = [
      "absorbed"),
     ("PM-438", "erdos_renyi", {"n": 12, "mean_degree": 3},
      {"variant": "spread_start", "params": {"time_steps": 50}}, "absorbed"),
+    ("PM-370", "none", {}, {"params": {"start_side": 4, "divisions": 3}}, "absorbed"),
+    ("PM-370", "none", {}, {"params": {"start_side": 4, "divisions": 3, "tension": -0.85,
+                                       "contractility": 0.1}}, "absorbed"),
 ]
 # the time axis of each model's engine
 TIME: dict[str, str] = {
     "PM-324": "Seconds",
     "PM-438": "Iterations",
+    "PM-370": "Divisions",
 }
 # each model's rule kind
 KINDS: dict[str, str] = {
     "PM-324": "hughes-crowd",
     "PM-438": "graph-mfg",
+    "PM-370": "vertex-model",
 }
 
 
@@ -129,5 +134,5 @@ def test_rules_are_dispatched_to_their_engines() -> None:
 def test_blocked_b13_sources_are_recorded() -> None:
     from unde.models.catalogue import BLOCKED
 
-    for model in ("PM-472", "PM-522", "PM-554"):
+    for model in ("PM-349", "PM-472", "PM-522", "PM-554"):
         assert "REGISTRY_ISSUES 38.A" in BLOCKED[model]

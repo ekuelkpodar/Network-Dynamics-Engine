@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-27",
+  "generated": "2026-12-28",
   "outcomes": {
     "tests/verification/test_b01_balance.py::test_constrained_dynamics_follows_eq_24_and_ends_balanced": "passed",
     "tests/verification/test_b01_balance.py::test_friendly_density_follows_eq_10_and_11": "passed",
@@ -611,6 +611,11 @@
     "tests/verification/test_b13_hughes.py::test_density_round_a_pillar_matches_the_conformal_solution": "passed",
     "tests/verification/test_b13_hughes.py::test_disturbances_travel_with_the_regime": "passed",
     "tests/verification/test_b13_hughes.py::test_light_flow_crowds_the_approach_side_of_the_pillar": "passed",
+    "tests/verification/test_b13_vertex.py::test_case_i_packing_matches_table_s1": "passed",
+    "tests/verification/test_b13_vertex.py::test_case_v_packing_matches_table_s1": "passed",
+    "tests/verification/test_b13_vertex.py::test_contractility_without_tension_broadens_the_distribution": "passed",
+    "tests/verification/test_b13_vertex.py::test_relaxed_honeycomb_is_the_hexagonal_ground_state": "passed",
+    "tests/verification/test_b13_vertex.py::test_soft_network_cells_take_their_preferred_area_and_perimeter": "passed",
     "tests/verification/test_batch10_bistable.py::test_attention_equal_state_and_no_memory_limit": "passed",
     "tests/verification/test_batch10_bistable.py::test_attention_matches_the_delay_form_of_eq_1": "passed",
     "tests/verification/test_batch10_bistable.py::test_fixed_energy_conserves_energy_exactly": "passed",
