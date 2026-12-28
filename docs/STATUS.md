@@ -6,10 +6,10 @@ A model counts as implemented-and-verified only if every verification test liste
 
 | State | Models |
 |---|---|
-| implemented-and-verified | 351 |
+| implemented-and-verified | 352 |
 | implemented-unverified | 0 |
 | blocked | 199 |
-| not started | 29 |
+| not started | 28 |
 | total | 579 |
 
 ## Implemented or blocked
@@ -367,6 +367,7 @@ A model counts as implemented-and-verified only if every verification test liste
 | PM-353 | Norms game | E1 | blocked |  | Norms game: the registry's source (Axelrod, 'An Evolutionary Approach to Norms', American Political Science Review (1986), doi 10.2307/1960858) could not be read. The DOI leads to the JSTOR landing page, which gives no text to a direct request. OpenAlex lists no open copy. Later texts that restate the model are different texts and were not used. Nothing was implemented; see REGISTRY_ISSUES 26.A. |
 | PM-354 | Superinfection | E4 | blocked |  | Superinfection: the registry's source (Royal Society, doi 10.1098/rspb.1994.0012) could not be read. The DOI gave no text of the paper to a request without sign-in, and no open copy of the same text was found. Other texts by the same or other authors are different texts and were not used. Nothing was implemented; see REGISTRY_ISSUES 32.A. |
 | PM-355 | Antibody-dependent enhancement | E4 | blocked |  | Antibody-dependent enhancement: the registry's source (PNAS, doi 10.1073/pnas.96.2.790) could not be read. The DOI gave no text of the paper to a request without sign-in, and no open copy of the same text was found. The PubMed Central page answered with a CAPTCHA, Europe PMC answered 403 and 500, and the PubMed connector returned no full text. Other texts by the same or other authors are different texts and were not used. Nothing was implemented; see REGISTRY_ISSUES 32.A. |
+| PM-356 | Fashion cycle model | E12 | implemented-and-verified | `test_equations_conserve_population_and_give_eqs_5_and_6` (passed)<br>`test_preference_never_increases` (passed)<br>`test_fig_2b_fashion_cycle` (passed)<br>`test_agents_follow_equations_1_to_4` (passed)<br>`test_low_preference_gives_no_cycle` (passed) | 5 verification test(s) passed. |
 | PM-357 | Paradigm succession model | E1 | blocked |  | Paradigm succession model: the registry's source (Bornholdt, Jensen, Sneppen, 'Emergence and Decline of Scientific Paradigms', Phys. Rev. Lett. (2011), doi 10.1103/PhysRevLett.106.058701) could not be read. The DOI answered a plain request with HTTP 403. OpenAlex lists no open copy. A web search found no preprint. Later texts that restate the model are different texts and were not used. Nothing was implemented; see REGISTRY_ISSUES 26.A. |
 | PM-358 | Biased assimilation | E4 | implemented-and-verified | `test_update_rule_and_degroot_limit` (passed)<br>`test_single_person_threshold` (passed)<br>`test_degroot_never_polarizes` (passed)<br>`test_flocking_never_raises_the_global_index` (passed)<br>`test_two_island_regimes` (passed)<br>`test_homophily_moves_the_consensus_bound` (passed) | 6 verification test(s) passed. |
 | PM-359 | Collective memory decay | E4 | implemented-and-verified | `test_eqs_4_to_6_solve_eqs_2_and_3` (passed)<br>`test_biexponential_shape` (passed)<br>`test_critical_time_eq_23` (passed)<br>`test_engine_rows_and_discrete_update` (passed) | 4 verification test(s) passed. |
@@ -573,7 +574,7 @@ No model is left without a reason. A model is only built from a source that was 
 
 | Source access | Models |
 |---|---|
-| open copy listed, not yet read | 13 |
+| open copy listed, not yet read | 12 |
 | no open copy listed | 16 |
 | no DOI or not found | 0 |
 
@@ -597,7 +598,6 @@ No model is left without a reason. A model is only built from a source that was 
 | PM-506 | Internal diffusion-limited aggregation | E9 | 35 | An open copy is listed online (a copy); it has not been read yet. |
 | PM-551 | Hot-potato inventory passing | E9 | 35 | An open copy is listed online (a copy); it has not been read yet. |
 | PM-344 | Recommender feedback loop | E12 | 33 | An open copy is listed online (a copy); it has not been read yet. |
-| PM-356 | Fashion cycle model | E12 | 33 | An open copy is listed online (a copy); it has not been read yet. |
 | PM-432 | Collision-based aggregation (BEECLUST) | E12 | 33 | No open copy of the source is listed: unless one is found, building it needs the paper from the owner or an approved substitute. |
 | PM-487 | Information foraging | E12 | 33 | No open copy of the source is listed: unless one is found, building it needs the paper from the owner or an approved substitute. |
 | PM-512 | Angiogenic sprout growth | E12 | 33 | No open copy of the source is listed: unless one is found, building it needs the paper from the owner or an approved substitute. |
@@ -968,7 +968,7 @@ No model is left without a reason. A model is only built from a source that was 
 | PM-353 | Norms game | I Evolutionary games | E1 | blocked |
 | PM-354 | Superinfection | A Compartmental contagion | E4 | blocked |
 | PM-355 | Antibody-dependent enhancement | A Compartmental contagion | E4 | blocked |
-| PM-356 | Fashion cycle model | H Opinion dynamics and social learning | E12 | not started |
+| PM-356 | Fashion cycle model | H Opinion dynamics and social learning | E12 | implemented-and-verified |
 | PM-357 | Paradigm succession model | H Opinion dynamics and social learning | E1 | blocked |
 | PM-358 | Biased assimilation | H Opinion dynamics and social learning | E4 | implemented-and-verified |
 | PM-359 | Collective memory decay | C Aggregate adoption curves | E4 | implemented-and-verified |

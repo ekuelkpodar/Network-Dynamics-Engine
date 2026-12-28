@@ -6600,6 +6600,30 @@ class IntermittentSearchRule(_Frozen):
     searchers_param: str
 
 
+class FashionPreferenceRule(_Frozen):
+    """Fashion cycles from copying preferences (Acerbi, Ghirlanda and Enquist,
+    PLoS ONE 7 (2012) e32541, Model 1; engine E12, well mixed, no substrate).
+    Individuals are of type 0, P (preference only), T (trait only) or PT.  Each
+    unit of time every individual observes a random other; each feature on which
+    they differ is copied independently with probability ``base_param`` (u), with
+    ``preferred_param`` (w) when the observer has the preference and the model
+    the trait (P observing T or PT, PT observing T), and with
+    ``abandon_param`` (v) when a T observer meets a 0 model.  A population of
+    ``population_param`` starts with preference frequency ``preference_param``
+    (g(0)) and trait frequency ``trait_param`` (f(0)), the trait held by
+    preferrers.  ``solver`` "agents" simulates individuals; "ode" integrates
+    Eqs. 1-4."""
+
+    kind: Literal["fashion-preference"] = "fashion-preference"
+    base_param: str
+    preferred_param: str
+    abandon_param: str
+    preference_param: str
+    trait_param: str
+    population_param: str
+    solver: Literal["agents", "ode"] = "agents"
+
+
 class HughesCrowdRule(_Frozen):
     """Hughes' continuum theory of pedestrian flow (Transp. Res. B 36 (2002)
     507-535; engine E13, on a floor grid).  Pedestrians walk at the speed of
@@ -6811,6 +6835,7 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | ActivatedRandomWalkRule
            | ContainerMobilityRule
            | IntermittentSearchRule
+           | FashionPreferenceRule
            | NetworkBargainingRule
            | DoomLoopRule
            | CacheNetworkRule

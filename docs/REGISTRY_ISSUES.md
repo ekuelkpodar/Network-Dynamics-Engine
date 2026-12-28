@@ -19385,3 +19385,21 @@ relocation time does not depend on k. The coth argument of (A13) is
 garbled in the text and read as a/(V tau2 beta), the only reading that
 gives (A14); the simulations confirm it. Gaps: the diffusive and ballistic
 detection modes, two and three dimensions, and Section V are not built.
+
+### 40.C PM-356, fashion cycle model (registry batch B16)
+
+Built ahead of batch B16 from Acerbi, Ghirlanda and Enquist, PLoS ONE 7
+(2012) e32541, read from the open-access article PDF (the JATS XML has the
+equations only as images). Only Model 1 is built: the four-type equations
+1-4, and an individual-level simulation whose copying rule (one random
+model per individual per unit of time, trait and preference copied
+independently with probability u, w or v) is reconstructed from the text
+and checked to give Eqs. 1-4. Reproduced: the rates conserve the
+population and sum to Eqs. 5 and 6; the preference never increases; the
+Fig. 2B start gives a rise of the trait to about 0.66 near t = 37 and its
+disappearance; 20,000 simulated individuals stay within 0.05 of the
+equations. Gaps: the split of the initial trait between P and non-P
+individuals in Fig. 2B is not stated (here the trait starts on
+preferrers); the Fig. 2A threshold g_min(0) is garbled in the text and is
+not checked; Model 2 (many traits, power-law frequencies, the rise-fall
+correlation), the status and neutral comparison models are not built.

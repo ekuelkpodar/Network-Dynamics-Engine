@@ -148,3 +148,36 @@ def _is_watch(spec: ModelSpec, rule: Any) -> list[str]:
 
 HOW["intermittent-search"] = _is_how
 WATCH["intermittent-search"] = _is_watch
+
+
+# ------------------------------------------------------------------ PM-356 fashion cycles
+def _fa_how(spec: ModelSpec, rule: Any) -> list[str]:
+    u, w, v, g, f = (sym(spec, getattr(rule, f"{x}_param")) for x in
+                     ("base", "preferred", "abandon", "preference", "trait"))
+    out = [
+        "Each person may have a style (the trait), a liking for it (the preference), both "
+        "or neither.",
+        "Each unit of time every person meets someone at random and may copy them: the style "
+        "and the liking are copied separately, each with the same chance. Copying something "
+        "the other person lacks means dropping it.",
+        f"The chance is {u}, except {w} when a person who likes the style meets someone "
+        f"wearing it, and {v} when someone wearing it without liking it meets a person with "
+        "neither.",
+        f"At the start a share {g} likes the style and a share {f} of them wears it.",
+    ]
+    if rule.solver == "ode":
+        out.append("The shares follow the source's equations 1-4 instead of individuals.")
+    return out
+
+
+def _fa_watch(spec: ModelSpec, rule: Any) -> list[str]:
+    return [
+        "The liking only ever fades.",
+        "With enough liking at the start, the style first spreads, then dies out: a fashion "
+        "cycle.",
+        "With too little liking, the style only declines.",
+    ]
+
+
+HOW["fashion-preference"] = _fa_how
+WATCH["fashion-preference"] = _fa_watch
