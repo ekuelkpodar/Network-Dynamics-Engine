@@ -5106,3 +5106,7 @@ SPECS = (*SPECS, *INTERMITTENT_SPECS)
 from .catalogue_fashion import FASHION_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *FASHION_SPECS)
+
+from .catalogue_collapse import COLLAPSE_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *COLLAPSE_SPECS)

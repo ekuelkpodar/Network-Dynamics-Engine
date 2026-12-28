@@ -6624,6 +6624,27 @@ class FashionPreferenceRule(_Frozen):
     solver: Literal["agents", "ode"] = "agents"
 
 
+class ModelCollapseRule(_Frozen):
+    """Model collapse under recursive training (Shumailov et al., Nature 631
+    (2024) 755-759, 'Theoretical intuition'; engine E12, no substrate).  Each
+    generation draws ``samples_param`` (M) points from the current model and fits
+    the next model to them: for ``family`` "gaussian" the unbiased sample mean and
+    covariance in ``dimension_param`` dimensions (Theorem 3.1, starting from the
+    standard normal D_0), for "discrete" the empirical frequencies over
+    ``states_param`` states (exact approximation F(p) = p, starting from a
+    geometric distribution with ratio ``ratio_param``).  A share
+    ``original_param`` of each generation's sample is drawn from D_0 instead (0:
+    the setting of the theory)."""
+
+    kind: Literal["model-collapse"] = "model-collapse"
+    samples_param: str
+    dimension_param: str
+    states_param: str
+    ratio_param: str
+    original_param: str
+    family: Literal["gaussian", "discrete"] = "gaussian"
+
+
 class HughesCrowdRule(_Frozen):
     """Hughes' continuum theory of pedestrian flow (Transp. Res. B 36 (2002)
     507-535; engine E13, on a floor grid).  Pedestrians walk at the speed of
@@ -6836,6 +6857,7 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | ContainerMobilityRule
            | IntermittentSearchRule
            | FashionPreferenceRule
+           | ModelCollapseRule
            | NetworkBargainingRule
            | DoomLoopRule
            | CacheNetworkRule

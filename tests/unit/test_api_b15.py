@@ -48,12 +48,16 @@ CASES: list[tuple[str, str, dict[str, Any], dict[str, Any], str]] = [
     ("PM-462", "none", {}, {"params": {"searchers": 500, "half_length": 20}}, "absorbed"),
     ("PM-356", "none", {}, {"params": {"population": 1000}, "max_time": 50}, ""),
     ("PM-356", "none", {}, {"variant": "ode", "max_time": 50}, ""),
+    ("PM-442", "none", {}, {"max_time": 50}, ""),
+    ("PM-442", "none", {}, {"variant": "discrete", "params": {"samples": 20}, "max_time": 5000},
+     "absorbed"),
 ]
 TIME: dict[str, str] = {"PM-565": "Restarts", "PM-508": "Time", "PM-398": "Displacements",
-                        "PM-462": "Phases", "PM-356": "Time"}
+                        "PM-462": "Phases", "PM-356": "Time",
+                        "PM-442": "Generations"}
 KINDS: dict[str, str] = {"PM-565": "sample-space-reducing", "PM-508": "activated-random-walk",
                          "PM-398": "container-mobility", "PM-462": "intermittent-search",
-                         "PM-356": "fashion-preference"}
+                         "PM-356": "fashion-preference", "PM-442": "model-collapse"}
 
 
 @pytest.mark.parametrize(

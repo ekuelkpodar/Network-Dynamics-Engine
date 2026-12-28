@@ -791,6 +791,10 @@ from .e12_fashion import FashionPreferenceEngine  # noqa: E402
 
 RULE_ENGINES[("E12", "fashion-preference")] = FashionPreferenceEngine()
 
+from .e12_collapse import ModelCollapseEngine  # noqa: E402
+
+RULE_ENGINES[("E12", "model-collapse")] = ModelCollapseEngine()
+
 def engine_for(code: str, rule: object) -> Engine:
     """The implementation of engine ``code`` that executes ``rule``."""
     return RULE_ENGINES.get((code, getattr(rule, "kind", "")), ENGINES[code])

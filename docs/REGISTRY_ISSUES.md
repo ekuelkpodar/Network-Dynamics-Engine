@@ -19403,3 +19403,19 @@ individuals in Fig. 2B is not stated (here the trait starts on
 preferrers); the Fig. 2A threshold g_min(0) is garbled in the text and is
 not checked; Model 2 (many traits, power-law frequencies, the rise-fall
 correlation), the status and neutral comparison models are not built.
+
+### 40.C.2 PM-442, recursive-training model collapse (registry batch B16)
+
+Built ahead of batch B16 from Shumailov et al., Nature 631 (2024), read
+from the open-access full text in Europe PMC (PMC11269175). Only the two
+settings of 'Theoretical intuition' are built. Reproduced: the discrete
+chain with exact approximation is always absorbed in a delta function, on
+each state with its original probability (chi-square over 4,000 runs);
+states with q <= 1/M are the first lost; for the Gaussian fitted with
+unbiased estimates the variance falls below 1e-3 in every run within 2,000
+generations (M = 20, one and three dimensions), while its expectation stays
+at 1; the mean squared Wasserstein-2 distance to D_0 grows with the
+generation. Gaps: the language-model, VAE and GMM experiments and the
+Supplementary Materials are not built. The registry's 'share of generated
+data' is offered as the share of original data mixed into each sample; the
+source's theory covers only no original data, so that setting has no check.

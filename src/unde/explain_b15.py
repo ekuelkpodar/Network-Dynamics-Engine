@@ -181,3 +181,32 @@ def _fa_watch(spec: ModelSpec, rule: Any) -> list[str]:
 
 HOW["fashion-preference"] = _fa_how
 WATCH["fashion-preference"] = _fa_watch
+
+
+# ------------------------------------------------------------------ PM-442 model collapse
+def _mc_how(spec: ModelSpec, rule: Any) -> list[str]:
+    m, a = sym(spec, rule.samples_param), sym(spec, rule.original_param)
+    if rule.family == "discrete":
+        first = (f"The first model is a list of probabilities over {sym(spec, rule.states_param)} "
+                 f"outcomes, each {sym(spec, rule.ratio_param)} times as likely as the one before.")
+        fit = "the next model's probabilities are the shares of each outcome in that sample."
+    else:
+        first = "The first model is the true data: a standard bell curve (normal distribution)."
+        fit = "the next model is the bell curve with that sample's mean and spread."
+    return [
+        first,
+        f"Each generation draws {m} examples from the current model, and {fit}",
+        f"A share {a} of each sample comes from the original data instead.",
+    ]
+
+
+def _mc_watch(spec: ModelSpec, rule: Any) -> list[str]:
+    if rule.family == "discrete":
+        return ["Rare outcomes vanish first and never come back.",
+                "Eventually only one outcome is left, and the run stops there."]
+    return ["The spread shrinks towards zero, even though each estimate is unbiased.",
+            "The distance from the original data keeps growing on average."]
+
+
+HOW["model-collapse"] = _mc_how
+WATCH["model-collapse"] = _mc_watch
