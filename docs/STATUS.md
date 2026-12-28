@@ -6,10 +6,10 @@ A model counts as implemented-and-verified only if every verification test liste
 
 | State | Models |
 |---|---|
-| implemented-and-verified | 349 |
+| implemented-and-verified | 351 |
 | implemented-unverified | 0 |
 | blocked | 199 |
-| not started | 31 |
+| not started | 29 |
 | total | 579 |
 
 ## Implemented or blocked
@@ -405,6 +405,7 @@ A model counts as implemented-and-verified only if every verification test liste
 | PM-395 | Adaptive-foraging food web | E4 | blocked |  | Adaptive-foraging food web: the registry's source (Science, doi 10.1126/science.1079154) could not be read. The DOI gave no text of the paper to a request without sign-in, and no open copy of the same text was found. Other texts by the same or other authors are different texts and were not used. Nothing was implemented; see REGISTRY_ISSUES 35.A. |
 | PM-396 | Competition-colonization patch model | E4 | blocked |  | Competition-colonization patch model: the registry's source (Nature, doi 10.1038/371065a0) could not be read. The DOI gave no text of the paper to a request without sign-in, and no open copy of the same text was found. Other texts by the same or other authors are different texts and were not used. Nothing was implemented; see REGISTRY_ISSUES 35.A. |
 | PM-397 | Leslie matrix population model | E3 | blocked |  | Leslie matrix population model: the registry's source (Leslie, 'On the use of matrices in certain population mathematics', Biometrika (1945), doi 10.1093/biomet/33.3.183) could not be read. The DOI gave no text of the paper to a request without sign-in and OpenAlex lists no open copy. Other texts by the same or other authors are different texts and were not used. Nothing was implemented; see REGISTRY_ISSUES 30.A. |
+| PM-398 | Container mobility model | E9 | implemented-and-verified | `test_transition_probabilities_sum_to_one` (passed)<br>`test_moves_follow_the_two_stage_choice` (passed)<br>`test_counting_estimates_recover_p_and_a` (passed)<br>`test_estimated_p_maximises_the_likelihood` (passed)<br>`test_each_level_has_its_own_trip_length` (passed) | 5 verification test(s) passed. |
 | PM-399 | Recurrent-mobility metapopulation | E4 | implemented-and-verified | `test_the_stationary_populations_balance_the_commuting` (passed)<br>`test_the_invasion_number_is_the_largest_eigenvalue_of_the_matrix` (passed)<br>`test_the_contagion_stays_put_below_the_threshold_and_spreads_above_it` (passed)<br>`test_nobody_leaves_home_when_the_commuting_is_switched_off` (passed)<br>`test_a_heavy_tailed_network_spreads_the_contagion_further` (passed) | 5 verification test(s) passed. |
 | PM-400 | Urn model with triggering | E6 | implemented-and-verified | `test_heaps_exponent_is_nu_over_rho` (passed)<br>`test_triggering_stronger_than_reinforcement_grows_linearly` (passed)<br>`test_zipf_tail_is_the_inverse_exponent` (passed)<br>`test_semantic_triggering_clusters_labels` (passed) | 4 verification test(s) passed. |
 | PM-402 | On-off intermittency | E4 | blocked |  | On-off intermittency: the registry's source (APS, doi 10.1103/physrevlett.70.279) could not be read. The DOI gave no text of the paper to a request without sign-in, and no open copy of the same text was found. Other texts by the same or other authors are different texts and were not used. Nothing was implemented; see REGISTRY_ISSUES 35.A. |
@@ -462,6 +463,7 @@ A model counts as implemented-and-verified only if every verification test liste
 | PM-459 | Planar cell polarity propagation | E4 | implemented-and-verified | `test_every_protein_is_conserved_cell_by_cell` (passed)<br>`test_the_wild_type_gathers_dishevelled_distally` (passed)<br>`test_without_the_global_signal_nothing_polarizes` (passed)<br>`test_an_fz_clone_turns_the_cell_on_its_distal_side_around` (passed)<br>`test_a_vang_clone_turns_the_cell_on_its_proximal_side_around` (passed)<br>`test_a_dsh_clone_is_nearly_autonomous` (passed)<br>`test_a_pk_clone_reverses_no_polarity` (passed)<br>`test_the_inhibition_factor_follows_its_closed_form` (passed) | 8 verification test(s) passed. |
 | PM-460 | Food-chain bioaccumulation | E3 | blocked |  | Food-chain bioaccumulation: the registry's source (Thomann, 'Bioaccumulation model of organic chemical distribution in aquatic food chains', Environ. Sci. Technol. (1989), doi 10.1021/es00064a008) could not be read. The DOI gave no text of the paper to a request without sign-in and OpenAlex lists no open copy. Other texts by the same or other authors are different texts and were not used. Nothing was implemented; see REGISTRY_ISSUES 30.A. |
 | PM-461 | Fitness-wave model | E6 | implemented-and-verified | `test_speed_of_eq_43` (passed)<br>`test_speed_grows_only_logarithmically` (passed)<br>`test_wave_keeps_a_steady_shape` (passed) | 3 verification test(s) passed. |
+| PM-462 | Intermittent search | E9 | implemented-and-verified | `test_simulated_mean_time_matches_a13` (passed)<br>`test_a14_approximates_a13_for_large_domains` (passed)<br>`test_optimal_durations_a15_a16_minimise_a14` (passed)<br>`test_optimal_relocation_does_not_depend_on_detection_rate` (passed)<br>`test_intermittence_beats_staying_put` (passed) | 5 verification test(s) passed. |
 | PM-463 | Fragmentation process | E6 | blocked |  | Fragmentation process: the registry's source (APS, doi 10.1103/physrevlett.58.892) could not be read. The DOI gave no text of the paper to a request without sign-in, and no open copy of the same text was found. Other texts by the same or other authors are different texts and were not used. Nothing was implemented; see REGISTRY_ISSUES 37.A. |
 | PM-464 | Coverage control (Voronoi) | E4 | implemented-and-verified | `test_parallel_axis_theorem` (passed)<br>`test_voronoi_partition_is_the_best_one` (passed)<br>`test_gradient_of_the_cost` (passed)<br>`test_continuous_time_lloyd_descent` (passed)<br>`test_discrete_time_lloyd_descent` (passed)<br>`test_sensors_gather_where_the_density_is` (passed) | 6 verification test(s) passed. |
 | PM-466 | Signed-digraph fault propagation | E2 | blocked |  | Signed-digraph fault propagation: the registry's source (Iri, Aoki, O'Shima, Matsuyama, 'An algorithm for diagnosis of system failures in the chemical process', Computers & Chemical Engineering (1979), doi 10.1016/0098-1354(79)80079-4) could not be read. The DOI gave no text of the paper to a request without sign-in and OpenAlex lists no open copy. No other copy was found. Other texts by the same or other authors are different texts and were not used. Nothing was implemented; see REGISTRY_ISSUES 29.A. |
@@ -571,7 +573,7 @@ No model is left without a reason. A model is only built from a source that was 
 
 | Source access | Models |
 |---|---|
-| open copy listed, not yet read | 15 |
+| open copy listed, not yet read | 13 |
 | no open copy listed | 16 |
 | no DOI or not found | 0 |
 
@@ -582,9 +584,7 @@ No model is left without a reason. A model is only built from a source that was 
 | PM-532 | Fork-join queueing network | E9 | 57 | No open copy of the source is listed: unless one is found, building it needs the paper from the owner or an approved substitute. |
 | PM-559 | Problem escalation in a knowledge hierarchy | E9 | 57 | An open copy is listed online (a copy); it has not been read yet. |
 | PM-373 | Work stealing | E9 | 46 | No open copy of the source is listed: unless one is found, building it needs the paper from the owner or an approved substitute. |
-| PM-398 | Container mobility model | E9 | 46 | An open copy is listed online (a copy); it has not been read yet. |
 | PM-401 | Coagulation process | E9 | 46 | An open copy is listed online (a copy); it has not been read yet. |
-| PM-462 | Intermittent search | E9 | 46 | An open copy is listed online (a copy); it has not been read yet. |
 | PM-482 | Store-carry-forward message propagation | E9 | 46 | No open copy of the source is listed: unless one is found, building it needs the paper from the owner or an approved substitute. |
 | PM-507 | Frog model | E9 | 46 | An open copy is listed online (a copy); it has not been read yet. |
 | PM-520 | Deflection routing | E9 | 46 | No open copy of the source is listed: unless one is found, building it needs the paper from the owner or an approved substitute. |
@@ -1010,7 +1010,7 @@ No model is left without a reason. A model is only built from a source that was 
 | PM-395 | Adaptive-foraging food web | V Ecological networks | E4 | blocked |
 | PM-396 | Competition-colonization patch model | V Ecological networks | E4 | blocked |
 | PM-397 | Leslie matrix population model | V Ecological networks | E3 | blocked |
-| PM-398 | Container mobility model | U Mobility and metapopulation | E9 | not started |
+| PM-398 | Container mobility model | U Mobility and metapopulation | E9 | implemented-and-verified |
 | PM-399 | Recurrent-mobility metapopulation | U Mobility and metapopulation | E4 | implemented-and-verified |
 | PM-400 | Urn model with triggering | O Branching and avalanches | E6 | implemented-and-verified |
 | PM-401 | Coagulation process | O Branching and avalanches | E9 | not started |
@@ -1074,7 +1074,7 @@ No model is left without a reason. A model is only built from a source that was 
 | PM-459 | Planar cell polarity propagation | L Biological and neural signalling | E4 | implemented-and-verified |
 | PM-460 | Food-chain bioaccumulation | V Ecological networks | E3 | blocked |
 | PM-461 | Fitness-wave model | I Evolutionary games | E6 | implemented-and-verified |
-| PM-462 | Intermittent search | D Random walks | E9 | not started |
+| PM-462 | Intermittent search | D Random walks | E9 | implemented-and-verified |
 | PM-463 | Fragmentation process | O Branching and avalanches | E6 | blocked |
 | PM-464 | Coverage control (Voronoi) | K Swarm and collective motion | E4 | implemented-and-verified |
 | PM-465 | Communicating walkers | K Swarm and collective motion | E12 | not started |
