@@ -6,10 +6,10 @@ A model counts as implemented-and-verified only if every verification test liste
 
 | State | Models |
 |---|---|
-| implemented-and-verified | 352 |
+| implemented-and-verified | 353 |
 | implemented-unverified | 0 |
 | blocked | 199 |
-| not started | 28 |
+| not started | 27 |
 | total | 579 |
 
 ## Implemented or blocked
@@ -375,6 +375,7 @@ A model counts as implemented-and-verified only if every verification test liste
 | PM-361 | Vacancy chain | E6 | blocked |  | Vacancy chain: the registry's source (Annual Reviews, doi 10.1146/annurev.so.17.080191.001025) could not be read. The DOI gave no text of the paper to a request without sign-in, and no open copy of the same text was found. Other texts by the same or other authors are different texts and were not used. Nothing was implemented; see REGISTRY_ISSUES 37.A. |
 | PM-362 | Collisional debris cascade (Kessler) | E4 | blocked |  | Collisional debris cascade (Kessler): the registry's source (AGU, doi 10.1029/ja083ia06p02637) could not be read. The DOI gave no text of the paper to a request without sign-in, and no open copy of the same text was found. Other texts by the same or other authors are different texts and were not used. Nothing was implemented; see REGISTRY_ISSUES 35.A. |
 | PM-363 | Thermal runaway propagation | E4 | blocked |  | Thermal runaway propagation: the registry's source (Elsevier, doi 10.1016/j.apenergy.2015.04.118) could not be read. The DOI gave no text of the paper to a request without sign-in, and no open copy of the same text was found. Other texts by the same or other authors are different texts and were not used. Nothing was implemented; see REGISTRY_ISSUES 35.A. |
+| PM-364 | Progressive structural collapse | E4 | implemented-and-verified | `test_the_trigger_criterion` (passed)<br>`test_enough_crushing_energy_arrests_the_fall` (passed)<br>`test_the_collapse_is_a_little_slower_than_free_fall` (passed)<br>`test_the_two_phases_meet_where_the_rubble_reaches` (passed)<br>`test_the_crush_up_phase_conserves_its_first_integral` (passed)<br>`test_the_crush_down_phase_conserves_its_first_integral` (passed)<br>`test_crushing_energy_matters_more_than_compaction` (passed) | 7 verification test(s) passed. |
 | PM-365 | Nucleation and growth (KJMA) | E1 | blocked |  | Nucleation and growth (KJMA): the registry's source (Avrami, 'Kinetics of Phase Change. I', J. Chem. Phys. (1939), doi 10.1063/1.1750380) could not be read. The DOI answered a direct request with HTTP 403. OpenAlex lists no open copy. Later texts that restate the model are different texts and were not used. Nothing was implemented; see REGISTRY_ISSUES 26.A. |
 | PM-366 | Ostwald ripening | E4 | blocked |  | Ostwald ripening: the registry's source (Elsevier, doi 10.1016/0022-3697(61)90054-3) could not be read. The DOI gave no text of the paper to a request without sign-in, and no open copy of the same text was found. The one copy a search offered was a 1985 paper by another author, a different text. Other texts by the same or other authors are different texts and were not used. Nothing was implemented; see REGISTRY_ISSUES 32.A. |
 | PM-367 | Cahn-Hilliard phase separation | E4 | blocked |  | Cahn-Hilliard phase separation: the registry's source (J. W. Cahn and J. E. Hilliard, 'Free energy of a nonuniform system. I. Interfacial free energy', J. Chem. Phys. 28 (1958), doi 10.1063/1.1744102) was read in full. It derives the free energy of a static nonuniform system and the energy of a flat interface; it has no time evolution, so it does not give the registry's mechanism (a conserved mixture separating into domains as diffusion lowers the free energy). The dynamics are in later papers, which are different texts and were not used. Nothing was implemented; see REGISTRY_ISSUES 32.A. |
@@ -575,12 +576,11 @@ No model is left without a reason. A model is only built from a source that was 
 | Source access | Models |
 |---|---|
 | open copy listed, not yet read | 11 |
-| no open copy listed | 17 |
+| no open copy listed | 16 |
 | no DOI or not found | 0 |
 
 | ID | Model | Engine | Priority | Why not started |
 |---|---|---|---|---|
-| PM-364 | Progressive structural collapse | E4 | 61 | No open copy of the source is listed: unless one is found, building it needs the paper from the owner or an approved substitute. |
 | PM-326 | Metastable failure (retry storm) | E9 | 57 | An open copy is listed online (a copy); it has not been read yet. |
 | PM-441 | Queueing network with blocking | E9 | 57 | An open copy is listed online (a copy); it has not been read yet. |
 | PM-532 | Fork-join queueing network | E9 | 57 | No open copy of the source is listed: unless one is found, building it needs the paper from the owner or an approved substitute. |
@@ -976,7 +976,7 @@ No model is left without a reason. A model is only built from a source that was 
 | PM-361 | Vacancy chain | P Financial and economic contagion | E6 | blocked |
 | PM-362 | Collisional debris cascade (Kessler) | N Cascading failure | E4 | blocked |
 | PM-363 | Thermal runaway propagation | N Cascading failure | E4 | blocked |
-| PM-364 | Progressive structural collapse | N Cascading failure | E4 | not started |
+| PM-364 | Progressive structural collapse | N Cascading failure | E4 | implemented-and-verified |
 | PM-365 | Nucleation and growth (KJMA) | G Waves and fronts | E1 | blocked |
 | PM-366 | Ostwald ripening | E Diffusion | E4 | blocked |
 | PM-367 | Cahn-Hilliard phase separation | E Diffusion | E4 | blocked |

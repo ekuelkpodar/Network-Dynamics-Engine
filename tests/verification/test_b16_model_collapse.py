@@ -14,7 +14,7 @@ from __future__ import annotations
 import numpy as np
 
 from unde import simulate
-from unde.engines.e12_collapse import (
+from unde.engines.e12_model_collapse import (
     discrete_generation,
     gaussian_generation,
     geometric,
