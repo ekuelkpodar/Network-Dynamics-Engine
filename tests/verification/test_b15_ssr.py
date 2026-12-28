@@ -11,6 +11,8 @@ die game of Fig. 1 always ends on 1 with descending throws.
 
 from __future__ import annotations
 
+import itertools
+
 import numpy as np
 
 from unde import simulate
@@ -109,7 +111,7 @@ def test_dice_game_of_fig_1() -> None:
         while x > 1:
             x = int(rng.integers(1, x))
             seq.append(x)
-        assert seq[-1] == 1 and all(a > b for a, b in zip(seq, seq[1:]))
+        assert seq[-1] == 1 and all(a > b for a, b in itertools.pairwise(seq))
         lengths.append(len(seq))
     expected = ssr_mean_steps_per_restart(20, 1.0)
     assert abs(np.mean(lengths) - expected) < 0.05

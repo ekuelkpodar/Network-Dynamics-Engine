@@ -6,8 +6,13 @@ from __future__ import annotations
 import numpy as np
 from numpy.typing import NDArray
 
-__all__ = ["ssr_visit_distribution", "ssr_power_law", "ssr_transition_matrix",
-           "ssr_frequency_exponent", "ssr_mean_steps_per_restart"]
+__all__ = [
+    "ssr_frequency_exponent",
+    "ssr_mean_steps_per_restart",
+    "ssr_power_law",
+    "ssr_transition_matrix",
+    "ssr_visit_distribution",
+]
 
 
 def ssr_visit_distribution(n: int, lam: float) -> NDArray[np.float64]:
@@ -17,7 +22,7 @@ def ssr_visit_distribution(n: int, lam: float) -> NDArray[np.float64]:
     k = np.arange(1, n, dtype=np.float64)
     logs = np.log1p(lam / k)
     tail = np.concatenate([np.cumsum(logs[::-1])[::-1], [0.0]])
-    p = np.exp(tail - tail.max())
+    p: NDArray[np.float64] = np.exp(tail - tail.max())
     return p / p.sum()
 
 

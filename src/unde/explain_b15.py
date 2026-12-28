@@ -59,3 +59,36 @@ def _ssr_watch(spec: ModelSpec, rule: Any) -> list[str]:
 
 HOW["sample-space-reducing"] = _ssr_how
 WATCH["sample-space-reducing"] = _ssr_watch
+
+
+# ------------------------------------------------------------------ PM-508 activated random walk
+def _arw_how(spec: ModelSpec, rule: Any) -> list[str]:
+    lam, mu, b = (sym(spec, k) for k in (rule.sleep_param, rule.density_param, rule.bias_param))
+    out = [
+        f"Each site starts with a random number of active particles, {mu} per site on average.",
+        f"An active particle jumps at rate 1 to a neighbouring site, to the right with "
+        f"probability {b}, and tries to fall asleep at rate {lam}.",
+        "Falling asleep only works when the particle is alone on its site. A sleeping particle "
+        "does not move until another particle lands on its site and wakes it.",
+    ]
+    if rule.boundary == "open":
+        out.append("Particles that step off either end of the line are lost.")
+    else:
+        out.append("The sites form a ring, so no particle is ever lost.")
+    return out
+
+
+def _arw_watch(spec: ModelSpec, rule: Any) -> list[str]:
+    lam = sym(spec, rule.sleep_param)
+    return [
+        f"Sparse systems fall asleep for good (fixation); the critical density is at least "
+        f"{lam}/(1 + {lam}) and at most 1.",
+        "Above the critical density the active share stays positive; with more particles than "
+        "sites it can never reach zero.",
+        "On an open line, crowded starts lose particles through the ends until what is left "
+        "can sleep.",
+    ]
+
+
+HOW["activated-random-walk"] = _arw_how
+WATCH["activated-random-walk"] = _arw_watch

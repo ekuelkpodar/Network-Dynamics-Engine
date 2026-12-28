@@ -46,10 +46,10 @@ def run_restarts(visits: NDArray[np.int64], state: int, lam: float, restarts: in
     done = 0
     steps = 0
     while done < restarts:
-        if state == 1 or np.random.random() >= lam:
-            state = np.random.randint(1, n + 1)
+        if state == 1 or np.random.random() >= lam:  # noqa: NPY002  (numba's generator)
+            state = np.random.randint(1, n + 1)  # noqa: NPY002  (numba's generator)
         else:
-            state = np.random.randint(1, state)
+            state = np.random.randint(1, state)  # noqa: NPY002  (numba's generator)
         visits[state - 1] += 1
         steps += 1
         if state == 1:
@@ -63,6 +63,8 @@ def rank_exponent(visits: NDArray[Any], low: int = 10, high_share: float = 0.5) 
     n = visits.size
     i = np.arange(1, n + 1)
     sel = (i >= low) & (i <= max(low + 2, int(high_share * n))) & (visits > 0)
+    if np.count_nonzero(sel) < 3:
+        return float("nan")
     return float(-np.polyfit(np.log(i[sel]), np.log(visits[sel]), 1)[0])
 
 

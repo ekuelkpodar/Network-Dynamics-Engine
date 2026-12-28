@@ -19298,3 +19298,55 @@ the faster fall on the plane than on the line (Proposition 2). Gaps: the
 working paper gives per-link values only for capacity 1 (c over the
 degree is assumed for 1.4 and 2); other utilities and weights, the
 socialization model (Section 4) and the Peru data are not implemented.
+
+## 40. Batch B15: queueing and particle models on engine E9
+
+Eighteen registry rows (PM-326, 373, 382, 398, 401, 441, 462, 482, 486,
+506, 507, 508, 520, 532, 551, 559, 565, 566). Work on 2026-12-28 built two
+of them: PM-565 from the PubMed Central copy of the published article and
+PM-508 from its arXiv text, which states that it keeps the published
+article's numbering (Ekue approved building PM-398, 462, 508, 551 and 559
+from their arXiv or SSRN versions on 2026-12-28). The other sixteen are
+still "not started"; section 40.A says where each stands. None is recorded
+as blocked yet.
+
+### 40.A Sources not yet used
+
+- Open copies listed by OpenAlex but refused to a plain download from the
+  container on 2026-12-28 (bot checks or 403): PM-326 (ACM), PM-401
+  (eScholarship), PM-441 (PubMed Central PDF; the article page is
+  readable and was rate-limited), PM-506 and PM-507 (Project Euclid),
+  PM-566 (Springer open access).
+- Approved preprint builds not yet done: PM-398 (arXiv 2109.07381), PM-462
+  (arXiv 1104.0639), PM-551 (SSRN 7806), PM-559 (SSRN 241055).
+- No open copy listed: PM-373 (ACM), PM-382 (INFORMS), PM-482 (IEEE),
+  PM-486 (APS), PM-520 (IEEE), PM-532 (SIAM). Author or course copies
+  have not been searched for yet.
+
+### 40.B.1 PM-565, sample-space-reducing process
+
+Built from Corominas-Murtra, Hanel and Thurner, PNAS 112 (2015), read from
+the PubMed Central copy (figures as captions; supporting information not
+read). Reproduced: Zipf's law 1/i for the pure process (Eq. 1); fitted rank
+exponents within 0.05 of lambda = 1, 0.7, 0.5 at N = 10,000 (Fig. 3A: 0.999,
+0.699, 0.499); the distance to the limit falls as T^-beta with beta in
+0.4-0.6 (Eq. 7, Fig. 3B: 0.512 and 0.463). The closed form of Eq. 5,
+p(i) proportional to the product of (1 + lambda/k) for k = i..N-1, is
+derived here and checked as the stationary vector of Eq. 4. As extracted,
+Eq. 6 reads "i^lambda"; the derivation gives i^-lambda.
+Gaps: the registry's "multiplication factor" is not in this paper and is
+not implemented; the SSR walk on directed networks (Fig. 5) and the text
+analysis (Fig. 4) are not built.
+
+### 40.B.2 PM-508, activated random walk
+
+Built from Rolla and Sidoravicius, Invent. Math. 188 (2012), arXiv
+0908.1152v7. Reproduced on finite rings: fixation below the lower bound
+lambda/(1 + lambda) of Theorem 2, no fixation above density 1, and for
+totally asymmetric jumps fixation at mu = 0.35 and activity at mu = 0.65
+with lambda = 1 (threshold exactly 1/2, the remark after Theorem 2). The
+Diaconis-Fulton stabilization of Section 3 gives the same final
+configuration and odometer for leftmost, rightmost and random toppling
+orders. Gaps: the theorem is about infinite Z, checked only on rings up to
+1000 sites; the value of mu_c for symmetric jumps is not estimated; the
+stochastic sandpile (Theorem 1) is not built.

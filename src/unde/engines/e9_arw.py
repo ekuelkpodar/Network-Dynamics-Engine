@@ -60,14 +60,14 @@ def advance(pos: NDArray[np.int64], n_active: int, act: NDArray[np.int64],
     jumps = 0
     lost = 0
     while n_active > 0:
-        t += np.random.exponential(1.0 / ((1.0 + lam) * n_active))
+        t += np.random.exponential(1.0 / ((1.0 + lam) * n_active))  # noqa: NPY002  (numba's generator)
         if t > t_end:
             t = t_end
             break
-        k = np.random.randint(0, n_active)
+        k = np.random.randint(0, n_active)  # noqa: NPY002  (numba's generator)
         x = pos[k]
-        if np.random.random() < p_jump:
-            y = x + 1 if np.random.random() < bias else x - 1
+        if np.random.random() < p_jump:  # noqa: NPY002  (numba's generator)
+            y = x + 1 if np.random.random() < bias else x - 1  # noqa: NPY002  (numba's generator)
             jumps += 1
             act[x] -= 1
             if y < 0 or y >= L:
