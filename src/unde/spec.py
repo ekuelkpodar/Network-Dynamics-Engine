@@ -6525,6 +6525,41 @@ class CacheNetworkRule(_Frozen):
     sca: Literal["characteristic_time", "exact"] = "characteristic_time"
 
 
+class SampleSpaceReducingRule(_Frozen):
+    """Noisy sample-space-reducing process (Corominas-Murtra, Hanel and Thurner,
+    PNAS 112 (2015) 5348-5353; engine E9, no substrate).  States 1..N
+    (``states_param``).  From state j > 1 the next state is, with probability
+    ``mixing_param`` (lambda), drawn evenly from 1..j-1 (the SSR step phi) and
+    otherwise evenly from 1..N (the unconstrained step phi_R); from state 1 the
+    process restarts evenly on 1..N (Eq. 4).  ``restarts_param`` restarts are
+    run, recorded at ``steps_param`` log-spaced points."""
+
+    kind: Literal["sample-space-reducing"] = "sample-space-reducing"
+    states_param: str
+    mixing_param: str
+    restarts_param: str
+    steps_param: str
+
+
+class ActivatedRandomWalkRule(_Frozen):
+    """Activated random walk (Rolla and Sidoravicius, Invent. Math. 188 (2012)
+    127-150; engine E9, on a ring or a segment of Z).  Particles are active (A)
+    or sleeping (S).  Each active particle jumps at rate 1 to a neighbour
+    (right with probability ``bias_param``) and falls asleep at rate
+    ``sleep_param`` (lambda) when it is alone on its site; a sleeping particle
+    is woken when another particle arrives on its site.  Initially each site
+    holds a Poisson(``density_param``) number of active particles.  On a ring
+    (``boundary`` "ring") the run ends at fixation or ``max_time``; on a segment
+    (``boundary`` "open") particles that step off the ends are lost (the
+    driven-dissipative setting of the paper's title)."""
+
+    kind: Literal["activated-random-walk"] = "activated-random-walk"
+    sleep_param: str
+    density_param: str
+    bias_param: str
+    boundary: Literal["ring", "open"] = "ring"
+
+
 class HughesCrowdRule(_Frozen):
     """Hughes' continuum theory of pedestrian flow (Transp. Res. B 36 (2002)
     507-535; engine E13, on a floor grid).  Pedestrians walk at the speed of
@@ -6732,6 +6767,8 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | VertexModelRule
            | PushRelabelRule
            | GraphPebblingRule
+           | SampleSpaceReducingRule
+           | ActivatedRandomWalkRule
            | NetworkBargainingRule
            | DoomLoopRule
            | CacheNetworkRule

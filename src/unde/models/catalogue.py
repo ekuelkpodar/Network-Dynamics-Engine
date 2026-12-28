@@ -5086,3 +5086,7 @@ SPECS = (*SPECS, *CACHE_NETWORK_SPECS)
 from .catalogue_risk_sharing import RISK_SHARING_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *RISK_SHARING_SPECS)
+
+from .catalogue_ssr import SSR_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *SSR_SPECS)

@@ -771,6 +771,10 @@ from .e11_cache_network import CacheNetworkEngine  # noqa: E402
 RULE_ENGINES[("E11", "cache-network")] = CacheNetworkEngine()
 RULE_ENGINES[("E8", "risk-sharing")] = RiskSharingEngine()
 
+from .e9_ssr import SampleSpaceReducingEngine  # noqa: E402
+
+RULE_ENGINES[("E9", "sample-space-reducing")] = SampleSpaceReducingEngine()
+
 def engine_for(code: str, rule: object) -> Engine:
     """The implementation of engine ``code`` that executes ``rule``."""
     return RULE_ENGINES.get((code, getattr(rule, "kind", "")), ENGINES[code])
