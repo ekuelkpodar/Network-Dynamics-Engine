@@ -5094,3 +5094,7 @@ SPECS = (*SPECS, *SSR_SPECS)
 from .catalogue_arw import ARW_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *ARW_SPECS)
+
+from .catalogue_container import CONTAINER_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *CONTAINER_SPECS)

@@ -19302,11 +19302,12 @@ socialization model (Section 4) and the Peru data are not implemented.
 ## 40. Batch B15: queueing and particle models on engine E9
 
 Eighteen registry rows (PM-326, 373, 382, 398, 401, 441, 462, 482, 486,
-506, 507, 508, 520, 532, 551, 559, 565, 566). Work on 2026-12-28 built two
-of them: PM-565 from the PubMed Central copy of the published article and
+506, 507, 508, 520, 532, 551, 559, 565, 566). Work on 2026-12-28 built three
+of them: PM-565 from the PubMed Central copy of the published article,
 PM-508 from its arXiv text, which states that it keeps the published
-article's numbering (Ekue approved building PM-398, 462, 508, 551 and 559
-from their arXiv or SSRN versions on 2026-12-28). The other sixteen are
+article's numbering, and PM-398 from its arXiv text (Ekue approved building
+PM-398, 462, 508, 551 and 559 from their arXiv or SSRN versions on
+2026-12-28). The other fifteen are
 still "not started"; section 40.A says where each stands. None is recorded
 as blocked yet.
 
@@ -19317,8 +19318,8 @@ as blocked yet.
   (eScholarship), PM-441 (PubMed Central PDF; the article page is
   readable and was rate-limited), PM-506 and PM-507 (Project Euclid),
   PM-566 (Springer open access).
-- Approved preprint builds not yet done: PM-398 (arXiv 2109.07381), PM-462
-  (arXiv 1104.0639), PM-551 (SSRN 7806), PM-559 (SSRN 241055).
+- Approved preprint builds not yet done: PM-462 (arXiv 1104.0639), PM-551
+  (SSRN 7806), PM-559 (SSRN 241055).
 - No open copy listed: PM-373 (ACM), PM-382 (INFORMS), PM-482 (IEEE),
   PM-486 (APS), PM-520 (IEEE), PM-532 (SIAM). Author or course copies
   have not been searched for yet.
@@ -19350,3 +19351,22 @@ configuration and odometer for leftmost, rightmost and random toppling
 orders. Gaps: the theorem is about infinite Z, checked only on rings up to
 1000 sites; the value of mu_c for symmetric jumps is not estimated; the
 stochastic sandpile (Theorem 1) is not built.
+
+### 40.B.3 PM-398, container model of human mobility
+
+Built from Alessandretti, Aslak and Lehmann, Nature 587 (2020), arXiv
+2109.07381v1: the transition law of Methods (Model description), trace
+generation (Methods, steps 1-4) on the nested grid of Supplementary Note 3,
+and the counting estimates of p and a for a known hierarchy. Reproduced:
+the transition probabilities sum to one; simulated destinations follow
+them; on 2,000-step traces the median relative error of the recovered p is
+below 0.12 (source: 0.03, with the hierarchy also estimated; its traces may
+use other sizes) and halves on 20,000-step traces; the counted p maximises
+the likelihood; median trip length grows by about the branching factor per
+level. Gaps: the fits to GPS datasets D1 and D2 (container sizes, Figs.
+1b, 2-4) need data that is not available; the search over hierarchies by
+complete-linkage clustering is not implemented. The source calls p an
+L x L matrix; with the top level being the whole grid, rows here are
+d_h = 0..L-1 and columns d = 1..L-1. The attractiveness of the top level's
+children is chosen only together with the excluded current container, so
+it is not estimated by plain counting.

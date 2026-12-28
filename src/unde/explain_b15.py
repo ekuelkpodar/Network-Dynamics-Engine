@@ -92,3 +92,32 @@ def _arw_watch(spec: ModelSpec, rule: Any) -> list[str]:
 
 HOW["activated-random-walk"] = _arw_how
 WATCH["activated-random-walk"] = _arw_watch
+
+
+# ------------------------------------------------------------------ PM-398 container mobility
+def _cm_how(spec: ModelSpec, rule: Any) -> list[str]:
+    L, b, g, n = (sym(spec, k) for k in (rule.levels_param, rule.branching_param,
+                                         rule.exponent_param, rule.displacements_param))
+    return [
+        f"Space is a square grid of places, grouped into {L} nested levels: each container "
+        f"splits into {b} x {b} smaller ones, down to single places.",
+        f"Among siblings, containers differ in attractiveness, which falls off as a power "
+        f"{g} of their rank. Home is the most attractive place at every level.",
+        "Each move first picks how many levels up to go, with odds that depend on how far "
+        "from home the person is, then a different container at that level, then smaller "
+        "containers inside it down to a place, each by attractiveness.",
+        f"The trace has {n} moves.",
+    ]
+
+
+def _cm_watch(spec: ModelSpec, rule: Any) -> list[str]:
+    return [
+        "Most moves stay at low levels; the rare high-level moves are the long trips.",
+        "The median trip length grows level by level: each level has its own scale.",
+        "Mixed together, the trip lengths spread over several orders of magnitude, as in "
+        "data that look scale-free.",
+    ]
+
+
+HOW["container-mobility"] = _cm_how
+WATCH["container-mobility"] = _cm_watch

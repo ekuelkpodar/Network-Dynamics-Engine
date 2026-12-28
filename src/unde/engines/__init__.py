@@ -779,6 +779,10 @@ from .e9_arw import ActivatedRandomWalkEngine  # noqa: E402
 
 RULE_ENGINES[("E9", "activated-random-walk")] = ActivatedRandomWalkEngine()
 
+from .e9_container import ContainerMobilityEngine  # noqa: E402
+
+RULE_ENGINES[("E9", "container-mobility")] = ContainerMobilityEngine()
+
 def engine_for(code: str, rule: object) -> Engine:
     """The implementation of engine ``code`` that executes ``rule``."""
     return RULE_ENGINES.get((code, getattr(rule, "kind", "")), ENGINES[code])

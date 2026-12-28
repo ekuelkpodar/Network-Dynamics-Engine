@@ -6560,6 +6560,25 @@ class ActivatedRandomWalkRule(_Frozen):
     boundary: Literal["ring", "open"] = "ring"
 
 
+class ContainerMobilityRule(_Frozen):
+    """Container model of human mobility (Alessandretti, Aslak and Lehmann,
+    Nature 587 (2020) 402-407; engine E9, no substrate).  Space is a nested grid
+    of ``levels_param`` levels; each container splits into ``branching_param``
+    x ``branching_param`` squares, so containers at level l have side
+    branching^(l-1) cells.  Children's attractiveness is a power law of rank
+    with exponent ``exponent_param``; the level-distance probabilities p(d, d_h)
+    are drawn uniformly and normalised per row (Supplementary Note 3).  Each of
+    ``displacements_param`` moves picks a level-distance from p(., d_h), then a
+    container at that level other than the current one, then containers down to
+    a location, by attractiveness (Methods, Generating traces)."""
+
+    kind: Literal["container-mobility"] = "container-mobility"
+    levels_param: str
+    branching_param: str
+    exponent_param: str
+    displacements_param: str
+
+
 class HughesCrowdRule(_Frozen):
     """Hughes' continuum theory of pedestrian flow (Transp. Res. B 36 (2002)
     507-535; engine E13, on a floor grid).  Pedestrians walk at the speed of
@@ -6769,6 +6788,7 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | GraphPebblingRule
            | SampleSpaceReducingRule
            | ActivatedRandomWalkRule
+           | ContainerMobilityRule
            | NetworkBargainingRule
            | DoomLoopRule
            | CacheNetworkRule
