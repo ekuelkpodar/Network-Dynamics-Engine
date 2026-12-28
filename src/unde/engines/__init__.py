@@ -761,6 +761,10 @@ from .e11_bargaining import NetworkBargainingEngine  # noqa: E402
 
 RULE_ENGINES[("E11", "network-bargaining")] = NetworkBargainingEngine()
 
+from .e11_doom_loop import DoomLoopEngine  # noqa: E402
+
+RULE_ENGINES[("E11", "doom-loop")] = DoomLoopEngine()
+
 def engine_for(code: str, rule: object) -> Engine:
     """The implementation of engine ``code`` that executes ``rule``."""
     return RULE_ENGINES.get((code, getattr(rule, "kind", "")), ENGINES[code])

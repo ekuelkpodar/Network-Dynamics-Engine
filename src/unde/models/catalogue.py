@@ -5074,3 +5074,7 @@ SPECS = (*SPECS, *PEBBLING_SPECS)
 from .catalogue_bargaining import BARGAINING_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *BARGAINING_SPECS)
+
+from .catalogue_doom_loop import DOOM_LOOP_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *DOOM_LOOP_SPECS)

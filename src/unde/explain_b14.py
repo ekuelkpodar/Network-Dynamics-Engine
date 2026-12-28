@@ -157,3 +157,50 @@ def _barg_watch(spec: ModelSpec, rule: Any) -> list[str]:
 
 HOW["network-bargaining"] = _barg_how
 WATCH["network-bargaining"] = _barg_watch
+
+
+# ------------------------------------------------------------------ PM-517 sovereign-bank doom loop
+def _doom_how(spec: ModelSpec, rule: Any) -> list[str]:
+    regime = {
+        "uncertain": f"Future output is uncertain (a shock between {sym(spec, rule.r_low_param)} "
+                     f"and {sym(spec, rule.r_high_param)}), so the more debt per unit of expected "
+                     "taxes, the likelier a default; the government may also pile on so much "
+                     "debt that default is certain, wiping out the old bondholders.",
+        "certain_solvent": "Future output is known and the government must stay solvent: it "
+                           "issues only as much new debt as its taxes will repay.",
+        "certain_default": "Future output is known; the government either stays solvent or "
+                           "defaults outright, paying the default loss but freeing all its taxes "
+                           "for the rescue.",
+    }[rule.regime]
+    sweep = {"L1": f"the banks' debt {sym(spec, rule.l1_param)}",
+             "N_D": f"the existing government debt {sym(spec, rule.n_d_param)}",
+             "none": None}[rule.sweep]
+    out = [
+        f"Banks owe {sym(spec, rule.l1_param)} and hold assets worth a random amount between 0 "
+        "and 1; when they may go bust they supply too few financial services, because their "
+        "creditors would take the proceeds.",
+        "Firms combine capital with those services to produce, and invest for the future; "
+        "taxing that future output discourages investment, so tax revenue first rises and then "
+        "falls with the tax rate.",
+        "The government rescues the banks by handing them new bonds, repaid from future taxes. "
+        "It picks the tax rate and how much debt to issue to make the economy as well off as "
+        f"possible, losing {sym(spec, rule.default_loss_param)} if it defaults.",
+        regime,
+    ]
+    if sweep:
+        out.append(f"The run repeats this for a range of values of {sweep}.")
+    return out
+
+
+def _doom_watch(spec: ModelSpec, rule: Any) -> list[str]:
+    return [
+        "bailout T0 and tax revenue T: both grow with the banks' debt.",
+        "insolvency ratio H and default probability: the government takes on sovereign risk "
+        "rather than raise taxes further.",
+        "bond price P0: falls as the rescue grows, and drops to zero where giving up on the "
+        "old bondholders becomes the better choice.",
+    ]
+
+
+HOW["doom-loop"] = _doom_how
+WATCH["doom-loop"] = _doom_watch

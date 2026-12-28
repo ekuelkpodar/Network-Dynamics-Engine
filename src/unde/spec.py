@@ -6453,6 +6453,40 @@ class NetworkBargainingRule(_Frozen):
     probabilities: Literal["uniform", "weights", "fixed"] = "uniform"
 
 
+class DoomLoopRule(_Frozen):
+    """The sovereign-bank loop of bailouts of Acharya, Drechsler and Schnabl
+    (J. Finance 69 (2014) 2689-2739, Sections I-II; engine E11, no
+    substrate).  The government picks the tax rate and the insolvency ratio
+    H to maximise welfare given the banks' debt overhang ``l1_param``, the
+    outstanding debt ``n_d_param`` and the banks' share of it ``k_a_param``,
+    production ``alpha_param`` K0^(1 - s) s0^s (K0 ``k0_param``) (``share_param``), service
+    cost ``beta_param`` s0^m / m (``m_param``), investment payoff K1^gamma
+    (``gamma_param``) times a shock uniform on [``r_low_param``,
+    ``r_high_param``] and default loss ``default_loss_param``.  ``regime``
+    is the uncertain case (Section II.E), certainty with solvency (II.C) or
+    certainty with default allowed (II.D).  The run sweeps ``sweep`` over
+    ``points_param`` values from ``sweep_from_param`` to ``sweep_to_param``."""
+
+    kind: Literal["doom-loop"] = "doom-loop"
+    alpha_param: str
+    k0_param: str
+    share_param: str
+    gamma_param: str
+    beta_param: str
+    m_param: str
+    default_loss_param: str
+    k_a_param: str
+    n_d_param: str
+    l1_param: str
+    r_low_param: str
+    r_high_param: str
+    sweep_from_param: str
+    sweep_to_param: str
+    points_param: str
+    regime: Literal["uncertain", "certain_solvent", "certain_default"] = "uncertain"
+    sweep: Literal["L1", "N_D", "none"] = "L1"
+
+
 class HughesCrowdRule(_Frozen):
     """Hughes' continuum theory of pedestrian flow (Transp. Res. B 36 (2002)
     507-535; engine E13, on a floor grid).  Pedestrians walk at the speed of
@@ -6661,6 +6695,7 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | PushRelabelRule
            | GraphPebblingRule
            | NetworkBargainingRule
+           | DoomLoopRule
            | WordOfMouthElectionRule
            | SkillTransmissionRule
            | DiscussionThreadRule
