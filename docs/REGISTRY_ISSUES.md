@@ -19191,3 +19191,110 @@ case V heptagons about 6 points high; T1 rates near 45 per 100 divisions
 (source 37) but case III flips bonds back and forth thousands of times
 (the soft network has no preferred shape); T2 rates 5-9 per 100 (source
 12).
+
+## 39. Batch B14: allocation, flow and economic network models on engines E8 and E11
+
+Nine registry rows (PM-325, PM-404, PM-425, PM-502, PM-517, PM-519,
+PM-521, PM-536, PM-573). Ekue allowed downloading six author and course
+copies on 2026-12-28. Four models are built from copies of the published
+text (PM-404, PM-502, PM-517, PM-536) and two from earlier versions of the
+same papers, which Ekue approved on 2026-12-28: PM-425 from the authors'
+working paper of November 2012 and PM-521 from the authors' submitted
+text of August 2009. Section 39.A lists the sources that could not be
+used. The batch also carries PM-370 (section 38.B.3), whose commit missed
+the merge of the B13 pull request.
+
+### 39.A Sources that could not be used
+
+- PM-325 (INFORMS, Transportation Science): index pages list it without a
+  file.
+- PM-519 (Elsevier, J. Urban Econ.): open texts found are later reviews of
+  the bottleneck model and the authors' working papers on other questions.
+- PM-573 (JSTOR, Rev. Econ. Stud.): the author's university library record
+  is metadata only.
+- All three are recorded as blocked in `catalogue_b14.py`.
+
+### 39.B.1 PM-536, push-relabel maximum flow
+
+Built from Goldberg and Tarjan, J. ACM 35 (1988), read from a course copy
+of the journal pages. Reproduced: the flow at termination is maximum and
+equals the minimum cut (checked against scipy); the labeling stays valid
+and labels never fall (Lemma 3.1); relabelings, saturating and
+non-saturating pushes stay within Lemmas 3.8-3.10; FIFO passes within
+Lemma 4.3; the minimum-cut variant; every operation order gives the same
+value (Theorem 3.4). Gaps: dynamic trees and the parallel versions
+(Sections 5-6) are not implemented. Random whole-number capacities on
+unweighted graphs are a choice made here.
+
+### 39.B.2 PM-502, graph pebbling
+
+Built from Chung, SIAM J. Discrete Math. 2 (1989), read from a course copy
+of the journal pages. The proof of Theorem 2 is implemented as a planner;
+an exhaustive search gives exact answers on small graphs. Reproduced:
+Theorem 1 over every distribution on the 1- to 3-cubes and random ones up
+to the 8-cube; 2^n - 1 on the antipode fails; Theorem 2 (ii) and Theorem 3;
+Facts 4, 5, 7, 8 and 10; Question 1 (star with three edges: 5). Source
+inconsistency: Fact 10 says the a_i count vertices of each path, but only
+edge counts agree with Facts 4 and 12, so edges are used. Gaps: Theorems
+2', 4 and 6 are not implemented.
+
+### 39.B.3 PM-404, network bargaining
+
+Built from Manea, AEJ: Microeconomics 3 (2011), read from MIT's open copy
+(labelled the published article) through a page reader; its figures did
+not come through. Iterating the Lemma 2 form of the fixed point diverges,
+so the Eq. (2) contraction is iterated. Reproduced: Example 1's g1 closed
+forms and limits, the g2 threshold 10(9 - sqrt 2)/79, the limit algorithm,
+Remark 4, Theorem 5 and Corollary 2 on equitable networks, Proposition 2
+and Theorem 3. Gaps: g1's links are reconstructed from the text (checked
+against its closed forms); g2's closed forms hold only with g1's
+probability 1/5 kept on g2's four links (variant
+fixed_link_probability); g3 could not be reconstructed (no bipartite
+superset of the known links gives the stated v1), so Examples 2-3 are
+not reproduced; the gap to the limit is about proportional to 1 - delta;
+Section VII (entry) is not implemented.
+
+### 39.B.4 PM-517, sovereign-bank doom loop
+
+Built from Acharya, Drechsler and Schnabl, J. Finance 69 (2014), read from
+the authors' copy of the published article. Reproduced: the Laffer curve
+(Lemmas 2-3), Lemma 1, Eqs. (9)-(10), Propositions 1-3 and the jump to total
+default with welfare rising past the support (Figure 4). Gaps: K0 is not
+given for the figures (1 is used); with the figures' existing debt N_D =
+0.25 the best choice is either no bailout or total default, so the
+interior optimum of Figures 3-4 appears only with less debt (default
+N_D = 0.05: interior for L1 from 0.75 to 0.925, then total default near
+0.95). The Internet Appendix and Proposition 4 (explicit guarantees) were
+not used.
+
+### 39.B.5 PM-521, LRU cache networks and a-NET
+
+Built from Rosensweig, Kurose and Towsley, the submitted INFOCOM 2010 text
+of August 2009. a-NET iterates Eqs. (3)-(6); the network itself is
+simulated request by request. Reproduced: the a-NET fixed point; on the
+10 x 10 torus misses are underestimated at nearly every cache (mean ratio
+1.075, largest 1.18; the source shows up to about 1.16-1.18) and hops too;
+on the chain the error grows towards the source (1.00 at the leaf, 1.13 next
+to the source) and vanishes with IRM traffic at the same input
+distributions (SIM-IRM against APP-DRIVEN within 3%); wider trees and
+denser random graphs are approximated better. Gaps: the single-cache
+approximation a-LRU comes from Dan and Towsley (1990), not read, so the
+characteristic-time approximation is used instead (the paper allows any);
+the Section IV Markov chain on the chain network is not implemented.
+
+### 39.B.6 PM-425, consumption risk-sharing in social networks
+
+Built from Ambrus, Mobius and Szeidl, the working paper of November 2012
+(Duke copy, read through a page reader; some symbols were garbled and
+read from context). The constrained-efficient arrangement with equal
+weights and quadratic utility (the paper's simulations, footnote 23) is
+solved each season. Reproduced: the first-order conditions (Proposition
+4) and risk-sharing islands (Proposition 5); Proposition 1 on the complete
+graph of four agents; Figure 5 (100 agents, uniform shocks) averaged over
+seasons: circle SDISP 0.24, 0.195, 0.143 with 31, 21, 13 islands against
+0.246, 0.199, 0.148 with 30, 17, 13; torus 0.143, 0.062, 0.007 with 19, 7, 1
+against 0.127, 0.035, 0 with 17, 4, 1 (the source shows one realisation);
+the faster fall on the plane than on the line (Proposition 2). Gaps: the
+working paper gives per-link values only for capacity 1 (c over the
+degree is assumed for 1.4 and 2); other utilities and weights, the
+socialization model (Section 4) and the Peru data are not implemented.
