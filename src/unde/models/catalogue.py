@@ -5090,3 +5090,7 @@ SPECS = (*SPECS, *RISK_SHARING_SPECS)
 from .catalogue_ssr import SSR_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *SSR_SPECS)
+
+from .catalogue_arw import ARW_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *ARW_SPECS)
