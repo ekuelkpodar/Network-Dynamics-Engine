@@ -4827,6 +4827,10 @@ from .catalogue_b12 import BLOCKED_B12  # noqa: E402
 
 BLOCKED.update(BLOCKED_B12)
 
+from .catalogue_b13 import BLOCKED_B13  # noqa: E402
+
+BLOCKED.update(BLOCKED_B13)
+
 from .catalogue_hitchhiking import HITCHHIKING_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *HITCHHIKING_SPECS)
@@ -5042,3 +5046,11 @@ SPECS = (*SPECS, *MEME_SPECS)
 from .catalogue_wave import WAVE_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *WAVE_SPECS)
+
+from .catalogue_hughes import HUGHES_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *HUGHES_SPECS)
+
+from .catalogue_graph_mfg import GRAPH_MFG_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *GRAPH_MFG_SPECS)

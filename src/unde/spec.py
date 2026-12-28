@@ -6330,6 +6330,76 @@ class FitnessWaveRule(_Frozen):
     chunk_param: str
 
 
+class GraphMfgRule(_Frozen):
+    """A mean field game on a graph with congestion (Guéant, Appl. Math. Optim.
+    72 (2015) 291-303; engine E13).  A continuum of players moves between
+    nodes by choosing jump rates to out-neighbours, paying (1 + kappa m_i)/2
+    times the sum of squared rates at node i (``kappa_param``), earning
+    -c m_i per unit time (``aversion_param``) and, at the horizon
+    ``horizon_param``, ``prize_param`` at node ``target_param`` minus c_T
+    m_i (``terminal_aversion_param``).  Everyone starts at node
+    ``start_param`` (or spread evenly when ``start_spread`` is set).  The
+    forward-backward G-MFG equations are solved on ``time_steps_param`` time
+    steps (or more, for stability) by at most ``iterations_param`` rounds of
+    damped fixed-point iteration (new distribution weighted ``damping_param``,
+    or 1/(k + 1) when that is 0) starting from ``initial_guess``, stopping
+    when the distribution changes by less than ``tolerance_param``."""
+
+    kind: Literal["graph-mfg"] = "graph-mfg"
+    horizon_param: str
+    kappa_param: str
+    aversion_param: str
+    terminal_aversion_param: str
+    prize_param: str
+    start_param: str
+    target_param: str
+    time_steps_param: str
+    iterations_param: str
+    tolerance_param: str
+    damping_param: str
+    start_spread: bool = False
+    initial_guess: Literal["stay", "at_target"] = "stay"
+
+
+class HughesCrowdRule(_Frozen):
+    """Hughes' continuum theory of pedestrian flow (Transp. Res. B 36 (2002)
+    507-535; engine E13, on a floor grid).  Pedestrians walk at the speed of
+    the local density, ``law`` "linear" (Eq. 3.3, free speed ``speed_param``
+    minus ``slope_param`` times density) or "piecewise" (Eq. 6.2, with
+    ``rho_trans_param``, ``rho_crit_param`` and ``rho_max_param``), in the
+    direction that lowers a potential fastest; the potential is the travel
+    time to the exit weighted by the discomfort g of Eq. (6.3) when
+    ``discomfort`` is set (as g/f, or as 1/(g f) as printed in Eq. 2.5b when
+    ``discomfort_as_printed`` is set).  ``scenario`` picks the floor: a
+    corridor, a passage with a pillar of radius ``radius_param`` to walk
+    around, or a passage whose pillar barrier is the goal.  The floor is
+    ``length_param`` by ``width_param`` in cells of side ``cell_param``;
+    pedestrians enter on the left at density ``inflow_param``, the floor
+    starts at that density with ``pulse_param`` added in a strip, and the run
+    lasts ``duration_param`` seconds recorded at ``steps_param`` points, with
+    time steps at Courant number ``cfl_param``."""
+
+    kind: Literal["hughes-crowd"] = "hughes-crowd"
+    speed_param: str
+    slope_param: str
+    rho_trans_param: str
+    rho_crit_param: str
+    rho_max_param: str
+    inflow_param: str
+    pulse_param: str
+    length_param: str
+    width_param: str
+    radius_param: str
+    cell_param: str
+    duration_param: str
+    steps_param: str
+    cfl_param: str
+    law: Literal["linear", "piecewise"] = "linear"
+    scenario: Literal["corridor", "around_pillar", "to_pillar"] = "to_pillar"
+    discomfort: bool = False
+    discomfort_as_printed: bool = False
+
+
 AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProcessRule
            | BranchingRule | LoadRule | StructuralRule
            | TemporalOdeRule | GroupUpdateRule | AgentRule | AssignmentRule | NetworkSolveRule
@@ -6493,6 +6563,8 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | ElastoplasticRule
            | CollidingCascadesRule
            | UrnTriggeringRule
+           | HughesCrowdRule
+           | GraphMfgRule
            | WordOfMouthElectionRule
            | SkillTransmissionRule
            | DiscussionThreadRule
