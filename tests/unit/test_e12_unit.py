@@ -22,7 +22,11 @@ def test_every_agent_rule_has_rule_functions() -> None:
     for spec in unde.models.implemented():
         if spec.engine == "E12" and spec.rule.kind not in ("catalytic-network", "tangled-nature",
                                                            "relocation", "adaptive-walk",
-                                                           "fashion-preference", "model-collapse"):
+                                                           "fashion-preference", "model-collapse",
+                                                           "network-exploration",
+                                                           "issue-polarization", "garbage-can",
+                                                           "run-and-tumble", "recommender-loop",
+                                                           "technology-evolution"):
             # the named kinds have engines of their own under the same code
             assert isinstance(spec.rule, AgentRule)
             # the catalogue offers exactly the substrates the rule functions accept

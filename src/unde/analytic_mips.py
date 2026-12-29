@@ -10,8 +10,13 @@ import math
 import numpy as np
 from scipy.optimize import brentq, fsolve
 
-__all__ = ["mips_free_energy", "mips_chemical_potential", "mips_curvature", "spinodals",
-           "binodals"]
+__all__ = [
+    "binodals",
+    "mips_chemical_potential",
+    "mips_curvature",
+    "mips_free_energy",
+    "spinodals",
+]
 
 
 def mips_free_energy(rho: float, v0: float, lam: float, phi: float) -> float:

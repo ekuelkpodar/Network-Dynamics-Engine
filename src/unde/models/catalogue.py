@@ -4835,6 +4835,10 @@ from .catalogue_b14 import BLOCKED_B14  # noqa: E402
 
 BLOCKED.update(BLOCKED_B14)
 
+from .catalogue_b16 import BLOCKED_B16  # noqa: E402
+
+BLOCKED.update(BLOCKED_B16)
+
 from .catalogue_hitchhiking import HITCHHIKING_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *HITCHHIKING_SPECS)
@@ -5130,3 +5134,7 @@ SPECS = (*SPECS, *MIPS_SPECS)
 from .catalogue_recommender import RECOMMENDER_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *RECOMMENDER_SPECS)
+
+from .catalogue_technology import TECHNOLOGY_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *TECHNOLOGY_SPECS)

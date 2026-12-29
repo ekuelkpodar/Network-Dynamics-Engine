@@ -137,7 +137,7 @@ class RunTumbleEngine(SteppedEngine):
             lo, hi = binodals(c["speed"], c["slowing"], c["saturation"])
             mean = n / length
             share = min(1.0, max(0.0, (mean - lo) / (hi - lo)))
-            n_dense = int(round(share * hi * length))
+            n_dense = round(share * hi * length)
             n_dense = min(n, n_dense)
             width = share * length
             x = np.concatenate([rng.uniform(0.0, width, n_dense),
@@ -158,7 +158,7 @@ class RunTumbleEngine(SteppedEngine):
         dv = (np.roll(v, -1) - np.roll(v, 1)) / (2 * h)
         drift = v * dv / c["tumble"]
         spread = np.sqrt(2.0 * v * v / c["tumble"])
-        chunk = max(1, int(round(0.1 / c["dt"])))
+        chunk = max(1, round(0.1 / c["dt"]))
         for _ in range(chunk):
             _move(d["x"], drift, spread, c["length"], c["dt"])
             d["rho"] = self._density(state)
