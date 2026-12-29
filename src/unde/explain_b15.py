@@ -412,3 +412,89 @@ def _te_watch(spec: ModelSpec, rule: Any) -> list[str]:
 
 HOW["technology-evolution"] = _te_how
 WATCH["technology-evolution"] = _te_watch
+
+
+# ------------------------------------------------------------------ PM-373 work stealing
+def _ws_how(spec: ModelSpec, rule: Any) -> list[str]:
+    P = sym(spec, rule.processors_param)
+    tree = ("each task of size n splits into tasks of sizes n-1 and n-2"
+            if rule.shape == "fibonacci" else "each task splits into two smaller ones")
+    return [
+        f"A program is a tree of tasks: {tree}, then waits for both to finish.",
+        f"{P} processors share the work. Each keeps a stack of tasks; when its task splits "
+        "it saves the task on its stack and carries on with one of the new pieces.",
+        "When a processor has nothing to do and its stack is empty, it picks another "
+        "processor at random and takes the oldest task waiting on that one's stack.",
+    ]
+
+
+def _ws_watch(spec: ModelSpec, rule: Any) -> list[str]:
+    return [
+        "Most of the time every processor is busy, and the steals cluster at the start "
+        "and the end.",
+        "The run takes about the total work divided by the number of processors, plus a "
+        "small multiple of the longest chain of dependent steps.",
+        "The number of live tasks never exceeds the processors times the depth of the tree.",
+    ]
+
+
+HOW["work-stealing"] = _ws_how
+WATCH["work-stealing"] = _ws_watch
+
+
+# ------------------------------------------------------------------ PM-482 vehicular messages
+def _vm_how(spec: ModelSpec, rule: Any) -> list[str]:
+    return [
+        f"Cars drive east and west along a highway, {sym(spec, rule.east_param)} and "
+        f"{sym(spec, rule.west_param)} per km, with random gaps between them, all at the "
+        f"same speed {sym(spec, rule.speed_param)}.",
+        f"Any two cars closer than {sym(spec, rule.range_param)} can talk by radio. A message "
+        "heading east hops along chains of such cars, in either direction, at radio speed.",
+        "When the next eastbound car is out of reach, the car holding the message carries "
+        "it until oncoming cars fill the gap with a chain.",
+    ]
+
+
+def _vm_watch(spec: ModelSpec, rule: Any) -> list[str]:
+    return [
+        "In light traffic the message mostly rides along, at the cars' own speed.",
+        "In medium traffic it alternates between waiting and fast hops; a little more "
+        "traffic speeds it up a lot.",
+        "In heavy traffic it travels at radio speed nearly all the time.",
+    ]
+
+
+HOW["vehicular-message"] = _vm_how
+WATCH["vehicular-message"] = _vm_watch
+
+
+# ------------------------------------------------------------------ PM-382 bucket brigade
+def _bb_how(spec: ModelSpec, rule: Any) -> list[str]:
+    if rule.velocities:
+        team = "Workers have speeds " + ", ".join(f"{v:g}" for v in rule.velocities) + "."
+    else:
+        order = "fastest" if rule.order == "fastest_first" else "slowest"
+        team = (f"{sym(spec, rule.workers_param)} workers, from speed "
+                f"{sym(spec, rule.slowest_param)} to {sym(spec, rule.fastest_param)}, "
+                f"line up with the {order} first.")
+    return [
+        team,
+        "Each carries an item along the line, working on it station by station. Only one "
+        "worker fits in a station, so a worker waits if the one ahead is still in it.",
+        "When the last worker finishes an item, everyone walks back and takes over the item "
+        "of the worker behind; the first worker starts a new item.",
+    ]
+
+
+def _bb_watch(spec: ModelSpec, rule: Any) -> list[str]:
+    return [
+        "With the slowest worker first, the hand-over points settle down after a few items, "
+        "and each worker keeps doing the same stretch of work.",
+        "The line then makes items at the sum of all the workers' speeds.",
+        "In other orders, fast workers can get stuck behind slow ones, and the hand-over "
+        "points may cycle instead of settling.",
+    ]
+
+
+HOW["bucket-brigade"] = _bb_how
+WATCH["bucket-brigade"] = _bb_watch

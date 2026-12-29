@@ -6772,6 +6772,73 @@ class ModelCollapseRule(_Frozen):
     family: Literal["gaussian", "discrete"] = "gaussian"
 
 
+class WorkStealingRule(_Frozen):
+    """Randomized work stealing (Blumofe and Leiserson, J. ACM 46 (1999)
+    720-748, Section 4; engine E9, no substrate).  ``processors_param`` (P)
+    processors execute a fully strict fork-join computation: a binary spawn tree
+    of depth ``depth_param`` whose internal threads do ``work_param`` unit
+    instructions, spawn two children and join them, and whose leaves do
+    ``leaf_param`` instructions (``shape`` "balanced"), or a Fibonacci-style
+    tree in which a thread of size n spawns threads of sizes n-1 and n-2
+    (``shape`` "fibonacci", n = depth).  Each processor keeps a ready deque; an
+    idle processor with an empty deque steals the top thread of a random
+    victim's deque, one successful thief per victim per step."""
+
+    kind: Literal["work-stealing"] = "work-stealing"
+    processors_param: str
+    depth_param: str
+    work_param: str
+    leaf_param: str
+    shape: Literal["balanced", "fibonacci"] = "balanced"
+
+
+class VehicularMessageRule(_Frozen):
+    """Store-carry-forward message propagation on a two-way highway (Agarwal,
+    Starobinski and Little, IEEE Trans. ITS 13 (2012) 249-263, Section 4.1;
+    engine E9, no substrate).  Eastbound and westbound vehicles form Poisson
+    processes of densities ``east_param`` and ``west_param`` (vehicles per km),
+    all moving at speed ``speed_param`` (m/s).  Two vehicles within the radio
+    range ``range_param`` (m) are linked.  An eastbound message hops along
+    linked vehicles of either direction at ``radio_param`` (m/s; 0 means
+    instantly) and otherwise rides with the eastbound vehicle holding it.
+    ``vehicles_param`` eastbound vehicles are traversed; a wait for a bridge
+    longer than ``horizon_param`` km of passing westbound traffic ends the run."""
+
+    kind: Literal["vehicular-message"] = "vehicular-message"
+    east_param: str
+    west_param: str
+    range_param: str
+    speed_param: str
+    radio_param: str
+    vehicles_param: str
+    horizon_param: str
+
+
+class BucketBrigadeRule(_Frozen):
+    """Bucket-brigade (TSS) production line (Bartholdi and Eisenstein, Oper.
+    Res. 44 (1996) 21-34, Sections 1-5; engine E9, no substrate).  Workers
+    move along the unit of work content, split into ``stations_param`` equal
+    stations (or the contents ``work``), each carrying an item forward at its
+    own velocity; a worker waits while her successor occupies the station
+    she needs.  When the last worker finishes, everyone walks back
+    instantly and takes over the predecessor's item; the first starts a new
+    one.  ``workers_param`` velocities run evenly from ``slowest_param`` to
+    ``fastest_param`` in ``order`` (or are given as ``velocities``); each
+    station multiplies every worker's velocity by a common factor within
+    1 +/- ``variation_param``.  The line produces ``items_param`` items."""
+
+    kind: Literal["bucket-brigade"] = "bucket-brigade"
+    workers_param: str
+    slowest_param: str
+    fastest_param: str
+    stations_param: str
+    variation_param: str
+    items_param: str
+    order: Literal["slowest_first", "fastest_first"] = "slowest_first"
+    velocities: tuple[float, ...] = ()
+    work: tuple[float, ...] = ()
+
+
 class HughesCrowdRule(_Frozen):
     """Hughes' continuum theory of pedestrian flow (Transp. Res. B 36 (2002)
     507-535; engine E13, on a floor grid).  Pedestrians walk at the speed of
@@ -6991,6 +7058,9 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | RunTumbleRule
            | RecommenderLoopRule
            | ModelCollapseRule
+           | WorkStealingRule
+           | VehicularMessageRule
+           | BucketBrigadeRule
            | NetworkBargainingRule
            | DoomLoopRule
            | CacheNetworkRule
