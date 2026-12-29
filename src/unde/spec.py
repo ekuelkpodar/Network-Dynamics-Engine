@@ -6624,6 +6624,133 @@ class FashionPreferenceRule(_Frozen):
     solver: Literal["agents", "ode"] = "agents"
 
 
+class NetworkExplorationRule(_Frozen):
+    """Parallel problem solving on a network (Lazer and Friedman, Administrative
+    Science Quarterly 52 (2007) 667-694; engine E12, on a static network).  Each
+    node is an actor with a solution of ``bits_param`` (N) bits on an NK landscape
+    with ``epistasis_param`` (K) partners per bit.  Each round, with probability
+    ``velocity_param``, an actor looks at its contacts and copies the best one if
+    it is better (each differing bit copied with probability 1 -
+    ``error_param``, the result kept unless worse); otherwise it flips one random
+    bit and keeps the change if it scores higher.  Scores are reported as the
+    share of the global maximum raised to ``exponent_param`` (8 in the paper)."""
+
+    kind: Literal["network-exploration"] = "network-exploration"
+    bits_param: str
+    epistasis_param: str
+    velocity_param: str
+    error_param: str
+    exponent_param: str
+
+
+class IssuePolarizationRule(_Frozen):
+    """Issue interest and political polarization (Baldassarri and Bearman,
+    American Sociological Review 72 (2007) 784-811; engine E12, no substrate).
+    ``actors_param`` actors hold interests in [-100, 100] on ``issues_param``
+    issues, initially normal with standard deviation ``spread_param``.  Each
+    iteration pairs talk with probability eta [m_a^2 + m_b^2] (1 - lambda_ab) /
+    100 (Eq. 3, eta = ``rate_param``, m the mean absolute interest, lambda the
+    perceived distance), discuss their most salient shared issue (Eq. 4) and
+    change by mu | |a| - |b| | / |a| (Eq. 5, mu = ``scale_param``) in the
+    direction of Table 2 (reinforcement, conflict or compromise)."""
+
+    kind: Literal["issue-polarization"] = "issue-polarization"
+    actors_param: str
+    issues_param: str
+    spread_param: str
+    rate_param: str
+    scale_param: str
+
+
+class GarbageCanRule(_Frozen):
+    """The garbage can model of organizational choice (Cohen, March and Olsen,
+    Administrative Science Quarterly 17 (1972) 1-25, Fortran version five; engine
+    E12, no substrate).  Ten choices, twenty problems and ten decision makers over
+    twenty periods.  ``load_param`` (0-2) sets each problem's energy requirement
+    to 1.1, 2.2 or 3.3; ``access_param`` and ``decision_param`` (0-2) pick the
+    unsegmented, hierarchical or specialized access and decision structures;
+    ``energy_param`` (0-2) the energy distributions E0-E2;
+    ``choice_order_param`` and ``problem_order_param`` (0, 1) the entry
+    sequences; ``coefficient_param`` the solution coefficient."""
+
+    kind: Literal["garbage-can"] = "garbage-can"
+    load_param: str
+    access_param: str
+    decision_param: str
+    energy_param: str
+    choice_order_param: str
+    problem_order_param: str
+    coefficient_param: str
+
+
+class TechnologyEvolutionRule(_Frozen):
+    """The evolution of technology by combination (Arthur and Polak, SFI working
+    paper 2004-12-042, published in Complexity 11(5) (2006) 23-31; engine E12, no
+    substrate).  Each step combines up to ``components_param`` components, each
+    drawn from the NAND primitive and technologies that meet a need exactly
+    (probability ``primitive_param``), the constants (``constant_param``) or the
+    other active technologies; each input of a later component becomes a new
+    input with probability ``fresh_param``.  A circuit closer to a need of
+    ``goals`` ("all": Table 1; "adders": the streamlined set; "adders_no_full":
+    without the full adder) than the technologies kept for it, or as close and
+    cheaper, is encapsulated as a new technology.  Needs with more than
+    ``max_inputs`` inputs are left out."""
+
+    kind: Literal["technology-evolution"] = "technology-evolution"
+    components_param: str
+    primitive_param: str
+    constant_param: str
+    fresh_param: str
+    goals: Literal["all", "adders", "adders_no_full"] = "all"
+    max_inputs: int = 16
+
+
+class RunTumbleRule(_Frozen):
+    """Interacting run-and-tumble particles in one dimension (Tailleur and Cates,
+    Phys. Rev. Lett. 100 (2008) 218103, Eq. 10 and Fig. 1; engine E12, no
+    substrate).  ``particles_param`` particles on a periodic line of
+    ``length_param`` follow dx = (v v'/alpha) dt + (2 v^2/alpha)^(1/2) dW with
+    v = ``speed_param`` exp[-lambda phi arctan(rho~/phi)] (lambda =
+    ``slowing_param``, phi = ``saturation_param``), alpha = ``tumble_param`` and
+    rho~ the density smoothed over +-``range_param``, on ``cells_param`` cells
+    with time step ``dt_param``.  ``start`` "uniform" or "separated" (a dense
+    slab at the binodal densities)."""
+
+    kind: Literal["run-and-tumble"] = "run-and-tumble"
+    particles_param: str
+    length_param: str
+    speed_param: str
+    slowing_param: str
+    saturation_param: str
+    tumble_param: str
+    range_param: str
+    dt_param: str
+    cells_param: str
+    start: Literal["uniform", "separated"] = "uniform"
+
+
+class RecommenderLoopRule(_Frozen):
+    """The recommendation feedback loop (Chaney, Stewart and Engelhardt, RecSys
+    2018, arXiv:1710.11214v2; engine E12, no substrate).  ``users_param`` users
+    with Dirichlet preferences in ``dimensions_param`` dimensions; each iteration
+    ``new_param`` items with Dirichlet attributes arrive and each user takes one
+    unseen item maximising rank^-``exponent_param`` times the known utility (share
+    ``known_param`` of the true one).  After ``startup_param`` iterations of
+    newest-first lists, ``recommender`` (popularity, content, mf, social,
+    random, ideal) ranks the items, retrained every iteration
+    (``schedule`` "repeated") or once ("single")."""
+
+    kind: Literal["recommender-loop"] = "recommender-loop"
+    users_param: str
+    new_param: str
+    dimensions_param: str
+    startup_param: str
+    known_param: str
+    exponent_param: str
+    recommender: Literal["popularity", "content", "mf", "social", "random", "ideal"] = "mf"
+    schedule: Literal["repeated", "single"] = "repeated"
+
+
 class ModelCollapseRule(_Frozen):
     """Model collapse under recursive training (Shumailov et al., Nature 631
     (2024) 755-759, 'Theoretical intuition'; engine E12, no substrate).  Each
@@ -6924,6 +7051,12 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | ContainerMobilityRule
            | IntermittentSearchRule
            | FashionPreferenceRule
+           | NetworkExplorationRule
+           | IssuePolarizationRule
+           | GarbageCanRule
+           | TechnologyEvolutionRule
+           | RunTumbleRule
+           | RecommenderLoopRule
            | ModelCollapseRule
            | WorkStealingRule
            | VehicularMessageRule

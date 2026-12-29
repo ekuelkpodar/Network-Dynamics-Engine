@@ -212,6 +212,208 @@ HOW["model-collapse"] = _mc_how
 WATCH["model-collapse"] = _mc_watch
 
 
+# ------------------------------------------------------------------ PM-376 exploration
+def _ex_how(spec: ModelSpec, rule: Any) -> list[str]:
+    n, k, vel, e = (sym(spec, getattr(rule, f"{x}_param")) for x in
+                    ("bits", "epistasis", "velocity", "error"))
+    return [
+        f"Each person on the network holds an answer: {n} yes-or-no choices. How good an "
+        f"answer is depends on how the choices combine, each one's value hanging on {k} "
+        "others, so the problem has many good-but-not-best answers.",
+        f"Every round, with chance {vel}, each person looks at their contacts and copies "
+        "the best answer among them if it beats their own.",
+        f"Copying can be imperfect: each choice that differs is left uncopied with chance "
+        f"{e}, and a person keeps their old answer if the result is worse.",
+        "Someone who does not copy changes one of their choices at random and keeps the "
+        "change only if it helps.",
+        "Scores are shown as the share of the best possible answer, raised to the power 8.",
+    ]
+
+
+def _ex_watch(spec: ModelSpec, rule: Any) -> list[str]:
+    return [
+        "On a well-connected network everyone quickly agrees on one decent answer and stops "
+        "improving.",
+        "On a sparse network variety lasts longer: scores rise more slowly but end higher.",
+        "Slower or less exact copying also keeps variety and helps in the long run.",
+    ]
+
+
+HOW["network-exploration"] = _ex_how
+WATCH["network-exploration"] = _ex_watch
+
+
+# ------------------------------------------------------------------ PM-475 polarization
+def _po_how(spec: ModelSpec, rule: Any) -> list[str]:
+    n, k, eta, mu = (sym(spec, getattr(rule, f"{x}_param")) for x in
+                     ("actors", "issues", "rate", "scale"))
+    return [
+        f"{n} people each take a side on {k} issues, with a strength from -100 to 100: "
+        "the sign is the side, the size how much they care.",
+        f"Each round two people talk with a chance that grows with how much both care "
+        f"overall (scaled by {eta}) and shrinks with how far apart they think they are. "
+        "After talking they know exactly how far apart they are.",
+        "They talk about the issue they care about most together.",
+        "If they are on the same side, both become firmer. If not, both become firmer "
+        "when they also disagree on most other issues, and both soften when they agree on "
+        "most of them.",
+        f"The change is {mu} times the gap in how much they care, divided by how much the "
+        "person cares: people who care little change most.",
+    ]
+
+
+def _po_watch(spec: ModelSpec, rule: Any) -> list[str]:
+    return [
+        "Opinions on every issue spread out and the middle empties.",
+        "Usually all issues get talked about about equally.",
+        "Now and then one issue takes off (HH index above 0.4): it dominates the talk and "
+        "splits people into two camps, while the other issues stay milder.",
+    ]
+
+
+HOW["issue-polarization"] = _po_how
+WATCH["issue-polarization"] = _po_watch
+
+
+# ------------------------------------------------------------------ PM-524 garbage can
+def _gc_how(spec: ModelSpec, rule: Any) -> list[str]:
+    return [
+        "Ten choices to be made, twenty problems and ten decision makers, over twenty "
+        "periods. Choices arrive one per period and problems two per period, during the "
+        "first ten.",
+        "Each period every problem moves to the open choice it may use that looks closest "
+        "to being made, and so does every decision maker.",
+        "A choice needs as much energy as its problems need together; the decision makers "
+        "working on it add their energy each period, scaled by the solution coefficient.",
+        "Once enough energy has been spent the choice is made and the problems still "
+        "attached are solved. A choice with no problems attached is made at once.",
+        "The structures say which problems may use which choices (access) and which people "
+        "may work on which choices (decisions): open to all, by rank, or one each.",
+    ]
+
+
+def _gc_watch(spec: ModelSpec, rule: Any) -> list[str]:
+    return [
+        "Most choices are made by oversight (before problems arrive) or flight (after they "
+        "leave), not by solving problems.",
+        "Problems and decision makers move from choice to choice together.",
+        "Heavier loads mean more unsolved problems, more movement and slower decisions.",
+    ]
+
+
+HOW["garbage-can"] = _gc_how
+WATCH["garbage-can"] = _gc_watch
+
+
+# ------------------------------------------------------------------ PM-514 MIPS
+def _rt_how(spec: ModelSpec, rule: Any) -> list[str]:
+    n, length, v0, lam, phi, alpha = (sym(spec, getattr(rule, f"{x}_param")) for x in
+                                      ("particles", "length", "speed", "slowing",
+                                       "saturation", "tumble"))
+    out = [
+        f"{n} swimmers move on a ring of length {length}, running straight and tumbling into "
+        f"a new direction at rate {alpha}; on large scales this is diffusion with strength "
+        "speed squared over tumble rate.",
+        f"Each swimmer's speed falls with the crowding around it: {v0} times "
+        f"exp(-{lam} {phi} arctan(density/{phi})), the density averaged over half a unit "
+        "either side.",
+        "Swimmers drift and spread according to the local speed and how it changes along "
+        "the ring (the source's equation 10).",
+    ]
+    if rule.start == "separated":
+        out.append("The run starts already split into a dense slab and a dilute gas.")
+    return out
+
+
+def _rt_watch(spec: ModelSpec, rule: Any) -> list[str]:
+    return [
+        "In the unstable range, small crowds slow down, trap more swimmers and grow into "
+        "dense domains, with a thin gas between them.",
+        "The dense and dilute densities settle near the values a common tangent of the "
+        "free energy predicts.",
+        "Dilute systems, or swimmers that do not slow down, stay uniform.",
+    ]
+
+
+HOW["run-and-tumble"] = _rt_how
+WATCH["run-and-tumble"] = _rt_watch
+
+
+# ------------------------------------------------------------------ PM-344 recommender loop
+def _rl_how(spec: ModelSpec, rule: Any) -> list[str]:
+    n, new, start = (sym(spec, getattr(rule, f"{x}_param")) for x in ("users", "new", "startup"))
+    names = {"popularity": "the most taken items first", "content": "items whose tags match "
+             "what each user took", "mf": "a matrix factorisation of who took what",
+             "social": "what each user's friends took", "random": "a random order",
+             "ideal": "each user's true utility"}
+    retrain = ("retrained every round on everything seen so far" if rule.schedule == "repeated"
+               else "trained once")
+    return [
+        f"{n} users with hidden tastes; each round {new} new items appear and every user "
+        "takes exactly one item they have not taken before.",
+        "Users know most of how much they would like each item, but are drawn to the top "
+        "of the list they are shown: they pick the item with the best liking times "
+        "rank^-0.8.",
+        f"For the first {start} rounds the list shows the newest items first. After that "
+        f"the platform ranks items by {names[rule.recommender]}, {retrain}, and mixes the "
+        "newest items in.",
+    ]
+
+
+def _rl_watch(spec: ModelSpec, rule: Any) -> list[str]:
+    return [
+        "Global Jaccard: how alike two random users' choices are. Compare with the ideal "
+        "variant: repeated training pushes it up.",
+        "Mean utility: no recommender beats the ideal one.",
+        "Gini coefficient: how unequally the items are taken.",
+    ]
+
+
+HOW["recommender-loop"] = _rl_how
+WATCH["recommender-loop"] = _rl_watch
+
+
+# ------------------------------------------------------------------ PM-335 technology evolution
+def _te_how(spec: ModelSpec, rule: Any) -> list[str]:
+    m, pp, pc, pf = (sym(spec, getattr(rule, f"{x}_param"))
+                     for x in ("components", "primitive", "constant", "fresh"))
+    needs = {"all": "the source's full list (negation, implication, many-input xor, or and "
+                    "and, bitwise operations, the full adder, adders, equality and "
+                    "comparison of up to eight bits)",
+             "adders": "a short list aimed at adders (not, imply, or, xor, the full adder and "
+                       "adders of one to eight bits)",
+             "adders_no_full": "the adder list without the full adder"}[rule.goals]
+    return [
+        "Technologies are logic circuits. At the start there is only the NAND gate, and a "
+        f"list of needs: {needs}.",
+        f"Each step draws up to {m} components: the NAND gate or a technology that meets a "
+        f"need exactly (probability {pp}), the constant 0 or 1 ({pc}), or any other "
+        "technology in use. They are wired together at random; each input of a later "
+        f"component becomes a new input with probability {pf}, otherwise it is joined to a "
+        "wire already there.",
+        "If the circuit comes closer to a need's truth table than the technologies kept for "
+        "it, or does the same job more cheaply, it becomes a new technology and a building "
+        "block. A cheaper twin takes the old one's place everywhere it is used.",
+        "A technology no longer kept for a need and used by nothing drops out, and the "
+        "components it used may follow.",
+    ]
+
+
+def _te_watch(spec: ModelSpec, rule: Any) -> list[str]:
+    return [
+        "Satisfied needs: simple ones (not, imply, or) come first; adders only after the "
+        "pieces they are built from.",
+        "The standing reserve (everything ever invented) only grows; the active repertoire "
+        "(what is in use) rises and falls as new inventions replace old ones.",
+        "Avalanches: when an invention is replaced, the technologies only it used drop out "
+        "with it, mostly a few at a time, now and then many.",
+    ]
+
+
+HOW["technology-evolution"] = _te_how
+WATCH["technology-evolution"] = _te_watch
+
+
 # ------------------------------------------------------------------ PM-373 work stealing
 def _ws_how(spec: ModelSpec, rule: Any) -> list[str]:
     P = sym(spec, rule.processors_param)
