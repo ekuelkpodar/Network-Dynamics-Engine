@@ -6814,6 +6814,143 @@ class VehicularMessageRule(_Frozen):
     horizon_param: str
 
 
+class RetryStormRule(_Frozen):
+    """Metastable failure of a database under client retries (Bronson,
+    Aghayev, Charapko and Zhu, HotOS '21, 221-227, Section 2.1 and Fig. 2;
+    engine E9, no substrate).  User requests arrive as a Poisson stream; each
+    sends a query to a FIFO database of fixed capacity whose queue holds at
+    most ``queue_limit_param`` seconds of work, and a retry when a
+    query has not returned within the timeout, up to ``max_retries_param``
+    retries, optionally capped by a retry budget.  A network outage holds all
+    queries and delivers them together when the link returns; the load can
+    change at a set time."""
+
+    kind: Literal["retry-storm"] = "retry-storm"
+    load_param: str
+    capacity_param: str
+    queue_limit_param: str
+    timeout_param: str
+    max_retries_param: str
+    retry_budget_param: str
+    outage_start_param: str
+    outage_param: str
+    new_load_param: str
+    change_at_param: str
+    horizon_param: str
+
+
+class KnowledgeHierarchyRule(_Frozen):
+    """Problem escalation in a knowledge-based hierarchy (Garicano, J. Polit.
+    Econ. 108 (2000) 874-904, Sections II-III; engine E9, no substrate).
+    Problems drawn from an exponential density are solved on the production
+    floor when they fall in the workers' knowledge interval, and otherwise
+    passed up one layer of problem solvers at a time until someone knows the
+    answer.  Knowledge intervals are the closed-form optimum of Section III.A
+    (``knowledge="optimal"``) or given as parameters."""
+
+    kind: Literal["knowledge-hierarchy"] = "knowledge-hierarchy"
+    lam_param: str
+    cost_param: str
+    helping_param: str
+    layers_param: str
+    problems_param: str
+    worker_knowledge_param: str
+    solver_knowledge_param: str
+    knowledge: Literal["optimal", "given"] = "optimal"
+
+
+class BlockingNetworkRule(_Frozen):
+    """Open queueing network with blocking between bed-limited stations
+    (Koizumi, Kuno and Smith, Health Care Manag. Sci. 8 (2005) 49-60; engine
+    E9, no substrate).  Stations E -> R -> S with c_i beds and exponential
+    stays; Poisson arrivals from outside (A to E, A to R, X to R, X to S);
+    a patient routed downstream to a full station keeps her bed (blocks it)
+    until admitted there.  ``blocking=False`` frees the bed at once (the
+    paper's no-blocking comparison)."""
+
+    kind: Literal["blocking-network"] = "blocking-network"
+    lam_ae_param: str
+    lam_ar_param: str
+    lam_xr_param: str
+    lam_xs_param: str
+    r_er_param: str
+    r_rs_param: str
+    beds_e_param: str
+    beds_r_param: str
+    beds_s_param: str
+    stay_e_param: str
+    stay_r_param: str
+    stay_s_param: str
+    horizon_param: str
+    warmup_param: str
+    report_param: str
+    blocking: bool = True
+
+
+class DeflectionRoutingRule(_Frozen):
+    """Hot-potato (deflection) routing with handover-number learning (Baran,
+    'On distributed communications networks', RAND P-2626, 1962, pp. 27-37 =
+    IEEE Trans. Commun. Syst. 12 (1964) 1-9; engine E9, no substrate).
+    Stations on a square array with redundancy level 2, 3 or 4 hold no
+    transit storage: every block leaves at once on the free link with the
+    lowest handover-table entry for its destination, and the tables learn
+    from the handover numbers of passing blocks (``learning="perfect"``
+    keeps the minimum, ``"forgetting"`` uses two learning constants).  Ties
+    between links are broken at random or in a fixed order
+    (``tie_break``)."""
+
+    kind: Literal["deflection-routing"] = "deflection-routing"
+    size_param: str
+    redundancy_param: str
+    load_param: str
+    k_up_param: str
+    k_down_param: str
+    cut_param: str
+    cut_at_param: str
+    move_at_param: str
+    max_hops_param: str
+    slots_param: str
+    warmup_param: str
+    report_param: str
+    learning: Literal["perfect", "forgetting"] = "perfect"
+    tie_break: Literal["random", "fixed"] = "random"
+
+
+class FrogRule(_Frozen):
+    """Frog model on Z^d (Alves, Machado and Popov, Ann. Appl. Probab. 12
+    (2002) 533-546, Section 1; engine E9, no substrate).  Sleeping frogs sit
+    on every site; awake frogs make independent simple random walks and wake
+    all frogs on the sites they land on.  ``distribution`` is ``constant``
+    (``frogs_param`` per site) or ``heavy`` (eta = (2d)^K with P[K >= k] =
+    k^-delta, Theorem 1.3)."""
+
+    kind: Literal["frog"] = "frog"
+    dim_param: str
+    frogs_param: str
+    delta_param: str
+    horizon_param: str
+    report_param: str
+    distribution: Literal["constant", "heavy"] = "constant"
+
+
+class InclusionRule(_Frozen):
+    """Inclusion process (Grosskinsky, Redig and Vafayi, J. Stat. Phys. 142
+    (2011) 952-974, Sections 2-4; engine E9, no substrate).  Particles jump
+    from i to j at rate p(i, j) eta_i (m/2 + eta_j) on a ring (SIP), a closed
+    asymmetric chain (ASIP) or a complete graph (``walk``)."""
+
+    kind: Literal["inclusion"] = "inclusion"
+    sites_param: str
+    density_param: str
+    m_param: str
+    p_param: str
+    q_param: str
+    horizon_param: str
+    warmup_param: str
+    report_param: str
+    walk: Literal["ring", "chain", "complete"] = "ring"
+
+
 class BucketBrigadeRule(_Frozen):
     """Bucket-brigade (TSS) production line (Bartholdi and Eisenstein, Oper.
     Res. 44 (1996) 21-34, Sections 1-5; engine E9, no substrate).  Workers
@@ -7061,6 +7198,12 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | WorkStealingRule
            | VehicularMessageRule
            | BucketBrigadeRule
+           | RetryStormRule
+           | KnowledgeHierarchyRule
+           | BlockingNetworkRule
+           | DeflectionRoutingRule
+           | FrogRule
+           | InclusionRule
            | NetworkBargainingRule
            | DoomLoopRule
            | CacheNetworkRule

@@ -831,6 +831,29 @@ from .e9_bucket_brigade import BucketBrigadeEngine  # noqa: E402
 
 RULE_ENGINES[("E9", "bucket-brigade")] = BucketBrigadeEngine()
 
+from .e9_retry_storm import RetryStormEngine  # noqa: E402
+
+RULE_ENGINES[("E9", "retry-storm")] = RetryStormEngine()
+
+from .e9_knowledge_hierarchy import KnowledgeHierarchyEngine  # noqa: E402
+
+RULE_ENGINES[("E9", "knowledge-hierarchy")] = KnowledgeHierarchyEngine()
+
+from .e9_blocking_network import BlockingNetworkEngine  # noqa: E402
+
+RULE_ENGINES[("E9", "blocking-network")] = BlockingNetworkEngine()
+
+from .e9_deflection_routing import DeflectionRoutingEngine  # noqa: E402
+
+RULE_ENGINES[("E9", "deflection-routing")] = DeflectionRoutingEngine()
+
+from .e9_frog import FrogEngine  # noqa: E402
+
+RULE_ENGINES[("E9", "frog")] = FrogEngine()
+
+from .e9_inclusion import InclusionEngine  # noqa: E402
+
+RULE_ENGINES[("E9", "inclusion")] = InclusionEngine()
 
 def engine_for(code: str, rule: object) -> Engine:
     """The implementation of engine ``code`` that executes ``rule``."""

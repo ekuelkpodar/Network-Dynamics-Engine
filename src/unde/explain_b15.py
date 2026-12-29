@@ -498,3 +498,187 @@ def _bb_watch(spec: ModelSpec, rule: Any) -> list[str]:
 
 HOW["bucket-brigade"] = _bb_how
 WATCH["bucket-brigade"] = _bb_watch
+
+
+# ------------------------------------------------------------------ PM-326 retry storm
+def _rs_how(spec: ModelSpec, rule: Any) -> list[str]:
+    return [
+        f"User requests arrive at random, {sym(spec, rule.load_param)} per second. Each sends "
+        f"one query to a database that answers {sym(spec, rule.capacity_param)} queries per "
+        "second, first come first served.",
+        f"A query that has not come back after {sym(spec, rule.timeout_param)} seconds is "
+        f"retried, up to {sym(spec, rule.max_retries_param)} times per request. The database "
+        "still works on the queries whose client gave up.",
+        f"At second {sym(spec, rule.outage_start_param)} the network fails for "
+        f"{sym(spec, rule.outage_param)} seconds; the queries sent meanwhile all arrive when "
+        "it comes back.",
+    ]
+
+
+def _rs_watch(spec: ModelSpec, rule: Any) -> list[str]:
+    return [
+        "Before the outage the database keeps up and goodput equals the user load.",
+        "After it, if the load is above half the capacity, the queue stays full, every query "
+        "times out and the retries double the queries: goodput stays at zero although the "
+        "trigger is gone.",
+        "Below half the capacity, or with few enough retries allowed, the backlog drains "
+        "and the system heals by itself.",
+    ]
+
+
+HOW["retry-storm"] = _rs_how
+WATCH["retry-storm"] = _rs_watch
+
+
+# ------------------------------------------------------------------ PM-559 knowledge hierarchy
+def _kh_how(spec: ModelSpec, rule: Any) -> list[str]:
+    lam, c, h = (sym(spec, k) for k in (rule.lam_param, rule.cost_param, rule.helping_param))
+    know = ("Each level learns the stretch of problems that maximizes output per head, given "
+            f"the learning cost {c} and the helping cost {h}."
+            if rule.knowledge == "optimal" else
+            f"Production workers know the {sym(spec, rule.worker_knowledge_param)} most common "
+            f"problems and each layer of solvers the next {sym(spec, rule.solver_knowledge_param)}.")
+    return [
+        f"Problems arrive one at a time, common ones far more often than rare ones "
+        f"(an exponential density with parameter {lam}).",
+        know,
+        "A production worker solves a problem she knows; otherwise she asks the first layer "
+        "of problem solvers, who pass it to the second layer if they do not know it, and so "
+        "on up.",
+    ]
+
+
+def _kh_watch(spec: ModelSpec, rule: Any) -> list[str]:
+    return [
+        "Most problems never leave the production floor; each higher layer sees a smaller "
+        "share of them.",
+        "The layers form a pyramid: each is smaller than the one below by the span of "
+        "control, and every problem solver spends all her time answering questions.",
+        "Cheaper communication makes workers ask more often; cheaper learning makes them ask "
+        "less. Both widen the span of control.",
+    ]
+
+
+HOW["knowledge-hierarchy"] = _kh_how
+WATCH["knowledge-hierarchy"] = _kh_watch
+
+
+# ------------------------------------------------------------------ PM-441 blocking network
+def _bn_how(spec: ModelSpec, rule: Any) -> list[str]:
+    tail = ("A patient referred on to a full station keeps her bed, blocking it, until a "
+            "place opens there."
+            if rule.blocking else
+            "A patient referred on to a full station leaves her bed at once and waits "
+            "elsewhere (no blocking).")
+    return [
+        f"Three stations in a line, E, R and S, with {sym(spec, rule.beds_e_param)}, "
+        f"{sym(spec, rule.beds_r_param)} and {sym(spec, rule.beds_s_param)} beds and no "
+        "waiting room. Patients arrive from outside at random and wait in one first-come-"
+        "first-served queue per station.",
+        f"After a random stay a patient at E moves on to R with probability "
+        f"{sym(spec, rule.r_er_param)}, one at R moves on to S with probability "
+        f"{sym(spec, rule.r_rs_param)}; the others leave.",
+        tail,
+    ]
+
+
+def _bn_watch(spec: ModelSpec, rule: Any) -> list[str]:
+    return [
+        "Supported housing (S) runs close to full; its queue is long and drains slowly.",
+        "With blocking, patients waiting for S hold beds at R, R fills, and patients waiting "
+        "for R hold beds at E: the queue to enter E swings to hundreds.",
+        "Adding a few dozen beds at S, the bottleneck, empties the queues all along the line.",
+    ]
+
+
+HOW["blocking-network"] = _bn_how
+WATCH["blocking-network"] = _bn_watch
+
+
+# ------------------------------------------------------------------ PM-520 deflection routing
+def _dr_how(spec: ModelSpec, rule: Any) -> list[str]:
+    learn = ("keeps the lowest handover number it has seen (perfect learning)"
+             if rule.learning == "perfect" else
+             f"moves a fraction {sym(spec, rule.k_up_param)} towards a larger handover number "
+             f"and {sym(spec, rule.k_down_param)} towards a smaller one (forgetting)")
+    ties = ("at random" if rule.tie_break == "random"
+            else "always in the same fixed order of links")
+    return [
+        f"Stations sit on a square array of side {sym(spec, rule.size_param)}, linked to "
+        f"their neighbours at redundancy level {sym(spec, rule.redundancy_param)}; each link "
+        "carries one message block per time slot each way.",
+        "Every block carries its sender and a handover number that rises by one at each "
+        f"relay. Each station's table entry for (sender, incoming link) {learn}.",
+        "A station stores nothing in transit: each block leaves at once on the free link with "
+        f"the lowest entry for its destination, the next best if that one is busy. Equal "
+        f"entries are broken {ties}. New local blocks enter only through links left free.",
+    ]
+
+
+def _dr_watch(spec: ModelSpec, rule: Any) -> list[str]:
+    return [
+        "From blank tables the stretch (path length over shortest path) falls to near one "
+        "within a few hundred slots.",
+        f"Raising {sym(spec, rule.load_param)} lengthens paths as more blocks are deflected; "
+        "past capacity the links stay full and local input waits, but nothing is lost.",
+        "When two stations trade places, perfect learning keeps routing to their old places; "
+        "forgetting slowly relearns.",
+    ]
+
+
+HOW["deflection-routing"] = _dr_how
+WATCH["deflection-routing"] = _dr_watch
+
+
+# ------------------------------------------------------------------ PM-507 frog model
+def _fr_how(spec: ModelSpec, rule: Any) -> list[str]:
+    start = (f"{sym(spec, rule.frogs_param)} sleeping frogs sit on every site"
+             if rule.distribution == "constant" else
+             f"a random, heavy-tailed number of sleeping frogs sits on every site "
+             f"(tail exponent {sym(spec, rule.delta_param)})")
+    return [
+        f"On the lattice Z^{sym(spec, rule.dim_param)} {start}; the frogs at the origin are "
+        "awake.",
+        "Each step every awake frog hops to a random neighbouring site, independently of the "
+        "others; any number of frogs may share a site.",
+        "When an awake frog lands on a site whose frogs are asleep, they all wake up and start "
+        "hopping from the next step.",
+    ]
+
+
+def _fr_watch(spec: ModelSpec, rule: Any) -> list[str]:
+    return [
+        "The woken region grows at a steady speed, much faster than a single random walk.",
+        "Its shape settles to a convex set inside the diamond |x| <= t; more frogs per site "
+        "push its edges out to the diamond's sides, and heavy tails fill the whole diamond.",
+    ]
+
+
+HOW["frog"] = _fr_how
+WATCH["frog"] = _fr_watch
+
+
+# ------------------------------------------------------------------ PM-566 inclusion process
+def _ip_how(spec: ModelSpec, rule: Any) -> list[str]:
+    where = {"ring": "a ring, hopping to either neighbour",
+             "chain": f"a closed line, to the right at rate {sym(spec, rule.p_param)} and to "
+                      f"the left at rate {sym(spec, rule.q_param)}",
+             "complete": "a complete graph, to any other site"}[rule.walk]
+    return [
+        f"{sym(spec, rule.density_param)} particles per site on {sym(spec, rule.sites_param)} "
+        f"sites; particles move on {where}.",
+        f"A particle jumps to a site at a rate proportional to {sym(spec, rule.m_param)}/2 plus "
+        "the number of particles already there: diffusion plus attraction (inclusion).",
+    ]
+
+
+def _ip_watch(spec: ModelSpec, rule: Any) -> list[str]:
+    return [
+        f"For small {sym(spec, rule.m_param)} the particles gather in one large pile that "
+        "wanders slowly; for large values they spread evenly.",
+        "On the closed line with a drift almost all particles pile up on the last site.",
+    ]
+
+
+HOW["inclusion"] = _ip_how
+WATCH["inclusion"] = _ip_watch

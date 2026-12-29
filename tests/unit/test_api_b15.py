@@ -57,17 +57,45 @@ CASES: list[tuple[str, str, dict[str, Any], dict[str, Any], str]] = [
     ("PM-482", "none", {}, {"params": {"east": 4, "west": 4, "horizon": 500}}, "time-limit"),
     ("PM-382", "none", {}, {}, "absorbed"),
     ("PM-382", "none", {}, {"variant": "figure_6", "params": {"items": 50}}, "absorbed"),
+    ("PM-326", "none", {}, {"params": {"horizon": 120}}, "absorbed"),
+    ("PM-559", "none", {}, {"params": {"problems": 2000}}, "absorbed"),
+    ("PM-559", "none", {}, {"variant": "given_knowledge", "params": {"problems": 500}},
+     "absorbed"),
+    ("PM-441", "none", {}, {"params": {"horizon": 20000, "warmup": 1000, "report": 1000}},
+     "absorbed"),
+    ("PM-441", "none", {}, {"variant": "no_blocking",
+                            "params": {"horizon": 20000, "warmup": 1000, "report": 1000}},
+     "absorbed"),
+    ("PM-520", "none", {}, {"params": {"slots": 600, "warmup": 100, "report": 100}},
+     "absorbed"),
+    ("PM-520", "none", {}, {"variant": "forgetting",
+                            "params": {"slots": 600, "warmup": 100, "move_at": 300,
+                                       "max_hops": 30}},
+     "absorbed"),
+    ("PM-507", "none", {}, {"params": {"horizon": 40}}, "absorbed"),
+    ("PM-507", "none", {}, {"variant": "heavy_tailed", "params": {"horizon": 30}}, "absorbed"),
+    ("PM-566", "none", {}, {"params": {"horizon": 200}}, "absorbed"),
+    ("PM-566", "none", {}, {"variant": "asymmetric_chain",
+                            "params": {"sites": 4, "horizon": 300}}, "absorbed"),
 ]
 TIME: dict[str, str] = {"PM-565": "Restarts", "PM-508": "Time", "PM-398": "Displacements",
                         "PM-462": "Phases", "PM-356": "Time",
                         "PM-442": "Generations", "PM-373": "Steps",
-                        "PM-482": "Vehicles reached", "PM-382": "Items"}
+                        "PM-482": "Vehicles reached", "PM-382": "Items",
+                        "PM-326": "Seconds", "PM-559": "Problems",
+                        "PM-441": "Days", "PM-520": "Slots",
+                        "PM-507": "Steps", "PM-566": "Time"}
 KINDS: dict[str, str] = {"PM-565": "sample-space-reducing", "PM-508": "activated-random-walk",
                          "PM-398": "container-mobility", "PM-462": "intermittent-search",
                          "PM-356": "fashion-preference", "PM-442": "model-collapse",
                          "PM-373": "work-stealing",
                          "PM-482": "vehicular-message",
-                         "PM-382": "bucket-brigade"}
+                         "PM-382": "bucket-brigade",
+                         "PM-326": "retry-storm",
+                         "PM-559": "knowledge-hierarchy",
+                         "PM-441": "blocking-network",
+                         "PM-520": "deflection-routing",
+                         "PM-507": "frog", "PM-566": "inclusion"}
 
 
 @pytest.mark.parametrize(

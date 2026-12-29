@@ -19616,3 +19616,114 @@ full-adder need the active repertoire grows into the thousands (2,593 at
 step 100,000), since many-output adder approximations pile up. Usage
 counts (Figs. 5 and 7) are reported (scalar `uses`) but not compared with
 the paper.
+
+## 42. Leftover models of batch B15 (registry batch B17)
+
+Ekue asked on 2026-12-29 for the next batch; it is the eleven B15 rows not
+built in PRs 28 and 29: PM-326, 401, 441, 486, 506, 507, 520, 532, 551, 559
+and 566. Six are built (42.B), two are blocked (42.A). PM-401 and 506 (open
+on Project Euclid) and PM-551 (SSRN) stay not started: both sites show a
+"verify you are human" check that only a person may tick. PM-507 (Project
+Euclid) and PM-566 (Springer, which answered 503 all day) were built from
+their arXiv preprints, which Ekue approved on 2026-12-29.
+
+### 42.A Blocked
+
+- PM-486, branching annihilating random walk (Takayasu and Tretyakov, Phys.
+  Rev. Lett. 68, 1992): no open, author or course copy found.
+- PM-532, fork-join queueing network (Flatto and Hahn, SIAM J. Appl. Math.
+  44, 1984): no open, author or course copy found.
+
+### 42.B.1 PM-326, retry-storm metastable failure
+
+Built from Bronson, Aghayev, Charapko and Zhu, HotOS '21, read from the
+published PDF on sigops.org. Reproduced: the Section 2.1 case (280 QPS, a
+10 s outage, 1 s timeout and one retry give 560 QPS at the database and no
+goodput), the Fig. 2 thresholds (stable below 150 QPS = capacity / 2;
+recovery needs the load below 150 QPS, or retries kept under 20 QPS by a
+retry budget), and the trigger-intensity remark of Section 4. Choice: the
+paper only says latency grows "an order of magnitude" above capacity; the
+database queue here holds at most `queue_limit` seconds of work (2 s by
+default) and drops what does not fit, without which recovery could take
+far longer than the paper describes.
+
+### 42.B.2 PM-559, knowledge hierarchy
+
+Built from Garicano, J. Polit. Econ. 108 (2000), read from a copy of the
+published article. Reproduced: the closed-form optimum of Section III.A
+(span of control, knowledge intervals, output), the share of problems
+passed up and the comparative statics in h and c (signs as stated). Source
+slip: equation (15) as printed uses s^L, but the unsolved share after L
+layers is 1 / (h s^(L+1)), so the printed formula counts one layer too
+many; the implementation uses the derivation.
+
+### 42.B.3 PM-441, queueing network with blocking
+
+Built from Koizumi, Kuno and Smith, Health Care Manag. Sci. 8 (2005), read
+from the PubMed Central author manuscript (equation text from the same
+manuscript on T. E. Smith's Penn page). Reproduced: the M/M/c formulas
+against Table 6, the effective stays of equations (4)-(5) (914 and 94 days),
+the instability of the referral rates (Section 6), Table 8's simulation
+(one common FCFS wait at R, E most congested) and the effect of more
+supported housing (Figs. 4-6). Notes: the community rate to S is set to
+0.0896 (Table 5 rounds it to 0.090) because the reported traffic intensity
+0.988 of Table 6 needs it; with 0.090 the queue at S is half again as long.
+The referral rate to S printed as 0.446 in Section 6 is 0.466 (it gives the
+printed intensity 2.800). Waits of the E to R flow run a few per cent below
+the other flows into R. The default run is very noisy: the slowest
+relaxation time is about 167,000 days, longer than the paper's run.
+
+### 42.B.4 PM-520, deflection (hot-potato) routing
+
+Built from Baran, 'On distributed communications networks', RAND P-2626
+(1962), the text published in IEEE Trans. Commun. Syst. 12 (1964), read
+from the RAND scan (approved earlier). The source gives the routing
+doctrine in words (handover numbers, the handover table, perfect learning,
+forgetting with two learning constants, no transit storage) and reports its
+7 x 7 simulation only qualitatively; the details were to appear in RM-3103,
+not available. Reproduced in that sense: perfect learning never goes below
+the true path length plus one and its lowest entry always points along a
+shortest path; blank tables are learned within half a second (one slot =
+a 1024-bit block at 1.5 Mb/s); half load is carried with paths about 40%
+longer than shortest, no loss and almost no input wait; overload chokes
+input with no loss and no throughput collapse; forgetting lets the tables
+follow two stations that trade places while perfect learning keeps stale
+entries. Choices: synchronous slots, Poisson input, random service order
+at a station, a fixed tie order (E, W, N, S, then diagonals), the learning
+constants 0.5 and 0.5 (the source gives no values), a hop limit only as a
+guard, and the redundancy levels 2, 3 and 4 as the grid without, with one
+and with both diagonals. Gap: forgetting updates only the entries that new
+blocks pass over, so after a station moves it relearns slowly, and at light
+load (20% of capacity) hardly at all; the source claims quick relearning
+after "a few seconds of dummy traffic", which this model does not show.
+
+### 42.B.5 PM-507, frog model
+
+Built from the arXiv preprint math/0102182v1 of Alves, Machado and Popov
+(approved). The paper proves limit theorems and gives no numbers; checked at
+finite times: the woken set never leaves the diamond |x|_1 <= t; the front
+speed is the same at n = 50 and 200 (about 0.6 along the axis in 2D with one
+frog per site) and its scatter shrinks with n (Theorem 1.1); more frogs give
+a larger shape; with three frogs per site the diagonal front sits on the
+diamond's boundary while the axis front does not (Theorem 1.2, flat edge);
+eta = (2d)^K with P[K >= k] = k^-1 fills the diamond (Theorem 1.3); in 1D the
+front speed is constant (about 0.56). Choices: all frogs at the origin start
+awake; counts above 2^62 frogs on a site are capped (heavy tails). Gap: the
+registry's "walker lifetime" comes from later frog-model papers and is not
+in this one, so it is not implemented.
+
+### 42.B.6 PM-566, inclusion process
+
+Built from the arXiv preprint 1009.2799v2 of Grosskinsky, Redig and Vafayi
+(approved). Reproduced: the exact canonical measures (product measure (4)
+conditioned on K) on two sites for m = 0.5, 2, 5 (equation (47)) and on a
+ring of 10 sites; the Beta(m/2, m/2) limit of Proposition 4.2 (exact law at
+K = 400 within 0.01 of the Beta CDF, and the three regimes in simulation);
+condensation on one site for m = 0.02 (Proposition 4.1, Remark 4.1); on the
+closed asymmetric chain with p/q = 2 the left sites follow the critical
+measure, means (m/2) x / (1 - x) with x = (q/p)^(N-i), and the right site
+holds over 97% of the particles (Theorem 3.1); with m large the profile is
+the Poisson one of independent walkers. Gaps: the Brownian energy process
+(Section 5) and the infinite-volume limits of Section 4.3 (Proposition 4.3)
+are not built. Equation (18) is garbled in the text extraction ("n! Gamma(n)");
+the weights used are Gamma(n + m/2) / (n! Gamma(m/2)), as in (4).

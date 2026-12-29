@@ -5150,3 +5150,31 @@ SPECS = (*SPECS, *DTN_SPECS)
 from .catalogue_bucket_brigade import BUCKET_BRIGADE_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *BUCKET_BRIGADE_SPECS)
+
+from .catalogue_retry_storm import RETRY_STORM_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *RETRY_STORM_SPECS)
+
+from .catalogue_knowledge_hierarchy import KNOWLEDGE_HIERARCHY_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *KNOWLEDGE_HIERARCHY_SPECS)
+
+from .catalogue_blocking_network import BLOCKING_NETWORK_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *BLOCKING_NETWORK_SPECS)
+
+from .catalogue_deflection_routing import DEFLECTION_ROUTING_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *DEFLECTION_ROUTING_SPECS)
+
+from .catalogue_b17 import BLOCKED_B17  # noqa: E402
+
+BLOCKED.update(BLOCKED_B17)
+
+from .catalogue_frog import FROG_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *FROG_SPECS)
+
+from .catalogue_inclusion import INCLUSION_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *INCLUSION_SPECS)
