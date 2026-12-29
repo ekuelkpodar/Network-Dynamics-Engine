@@ -241,3 +241,35 @@ def _ex_watch(spec: ModelSpec, rule: Any) -> list[str]:
 
 HOW["network-exploration"] = _ex_how
 WATCH["network-exploration"] = _ex_watch
+
+
+# ------------------------------------------------------------------ PM-475 polarization
+def _po_how(spec: ModelSpec, rule: Any) -> list[str]:
+    n, k, eta, mu = (sym(spec, getattr(rule, f"{x}_param")) for x in
+                     ("actors", "issues", "rate", "scale"))
+    return [
+        f"{n} people each take a side on {k} issues, with a strength from -100 to 100: "
+        "the sign is the side, the size how much they care.",
+        f"Each round two people talk with a chance that grows with how much both care "
+        f"overall (scaled by {eta}) and shrinks with how far apart they think they are. "
+        "After talking they know exactly how far apart they are.",
+        "They talk about the issue they care about most together.",
+        "If they are on the same side, both become firmer. If not, both become firmer "
+        "when they also disagree on most other issues, and both soften when they agree on "
+        "most of them.",
+        f"The change is {mu} times the gap in how much they care, divided by how much the "
+        "person cares: people who care little change most.",
+    ]
+
+
+def _po_watch(spec: ModelSpec, rule: Any) -> list[str]:
+    return [
+        "Opinions on every issue spread out and the middle empties.",
+        "Usually all issues get talked about about equally.",
+        "Now and then one issue takes off (HH index above 0.4): it dominates the talk and "
+        "splits people into two camps, while the other issues stay milder.",
+    ]
+
+
+HOW["issue-polarization"] = _po_how
+WATCH["issue-polarization"] = _po_watch

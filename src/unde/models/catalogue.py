@@ -5114,3 +5114,7 @@ SPECS = (*SPECS, *MODEL_COLLAPSE_SPECS)
 from .catalogue_exploration import EXPLORATION_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *EXPLORATION_SPECS)
+
+from .catalogue_polarization import POLARIZATION_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *POLARIZATION_SPECS)

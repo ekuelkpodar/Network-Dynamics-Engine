@@ -6643,6 +6643,25 @@ class NetworkExplorationRule(_Frozen):
     exponent_param: str
 
 
+class IssuePolarizationRule(_Frozen):
+    """Issue interest and political polarization (Baldassarri and Bearman,
+    American Sociological Review 72 (2007) 784-811; engine E12, no substrate).
+    ``actors_param`` actors hold interests in [-100, 100] on ``issues_param``
+    issues, initially normal with standard deviation ``spread_param``.  Each
+    iteration pairs talk with probability eta [m_a^2 + m_b^2] (1 - lambda_ab) /
+    100 (Eq. 3, eta = ``rate_param``, m the mean absolute interest, lambda the
+    perceived distance), discuss their most salient shared issue (Eq. 4) and
+    change by mu | |a| - |b| | / |a| (Eq. 5, mu = ``scale_param``) in the
+    direction of Table 2 (reinforcement, conflict or compromise)."""
+
+    kind: Literal["issue-polarization"] = "issue-polarization"
+    actors_param: str
+    issues_param: str
+    spread_param: str
+    rate_param: str
+    scale_param: str
+
+
 class ModelCollapseRule(_Frozen):
     """Model collapse under recursive training (Shumailov et al., Nature 631
     (2024) 755-759, 'Theoretical intuition'; engine E12, no substrate).  Each
@@ -6877,6 +6896,7 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | IntermittentSearchRule
            | FashionPreferenceRule
            | NetworkExplorationRule
+           | IssuePolarizationRule
            | ModelCollapseRule
            | NetworkBargainingRule
            | DoomLoopRule

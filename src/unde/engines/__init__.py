@@ -795,6 +795,10 @@ from .e12_exploration import NetworkExplorationEngine  # noqa: E402
 
 RULE_ENGINES[("E12", "network-exploration")] = NetworkExplorationEngine()
 
+from .e12_polarization import IssuePolarizationEngine  # noqa: E402
+
+RULE_ENGINES[("E12", "issue-polarization")] = IssuePolarizationEngine()
+
 from .e12_model_collapse import ModelCollapseEngine  # noqa: E402
 
 RULE_ENGINES[("E12", "model-collapse")] = ModelCollapseEngine()
