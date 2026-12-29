@@ -5122,3 +5122,7 @@ SPECS = (*SPECS, *POLARIZATION_SPECS)
 from .catalogue_garbage_can import GARBAGE_CAN_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *GARBAGE_CAN_SPECS)
+
+from .catalogue_mips import MIPS_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *MIPS_SPECS)

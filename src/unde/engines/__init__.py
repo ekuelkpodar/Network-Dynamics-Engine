@@ -803,6 +803,10 @@ from .e12_garbage_can import GarbageCanEngine  # noqa: E402
 
 RULE_ENGINES[("E12", "garbage-can")] = GarbageCanEngine()
 
+from .e12_mips import RunTumbleEngine  # noqa: E402
+
+RULE_ENGINES[("E12", "run-and-tumble")] = RunTumbleEngine()
+
 from .e12_model_collapse import ModelCollapseEngine  # noqa: E402
 
 RULE_ENGINES[("E12", "model-collapse")] = ModelCollapseEngine()

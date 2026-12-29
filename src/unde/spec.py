@@ -6683,6 +6683,30 @@ class GarbageCanRule(_Frozen):
     coefficient_param: str
 
 
+class RunTumbleRule(_Frozen):
+    """Interacting run-and-tumble particles in one dimension (Tailleur and Cates,
+    Phys. Rev. Lett. 100 (2008) 218103, Eq. 10 and Fig. 1; engine E12, no
+    substrate).  ``particles_param`` particles on a periodic line of
+    ``length_param`` follow dx = (v v'/alpha) dt + (2 v^2/alpha)^(1/2) dW with
+    v = ``speed_param`` exp[-lambda phi arctan(rho~/phi)] (lambda =
+    ``slowing_param``, phi = ``saturation_param``), alpha = ``tumble_param`` and
+    rho~ the density smoothed over +-``range_param``, on ``cells_param`` cells
+    with time step ``dt_param``.  ``start`` "uniform" or "separated" (a dense
+    slab at the binodal densities)."""
+
+    kind: Literal["run-and-tumble"] = "run-and-tumble"
+    particles_param: str
+    length_param: str
+    speed_param: str
+    slowing_param: str
+    saturation_param: str
+    tumble_param: str
+    range_param: str
+    dt_param: str
+    cells_param: str
+    start: Literal["uniform", "separated"] = "uniform"
+
+
 class ModelCollapseRule(_Frozen):
     """Model collapse under recursive training (Shumailov et al., Nature 631
     (2024) 755-759, 'Theoretical intuition'; engine E12, no substrate).  Each
@@ -6919,6 +6943,7 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | NetworkExplorationRule
            | IssuePolarizationRule
            | GarbageCanRule
+           | RunTumbleRule
            | ModelCollapseRule
            | NetworkBargainingRule
            | DoomLoopRule

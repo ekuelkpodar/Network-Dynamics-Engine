@@ -303,3 +303,37 @@ def _gc_watch(spec: ModelSpec, rule: Any) -> list[str]:
 
 HOW["garbage-can"] = _gc_how
 WATCH["garbage-can"] = _gc_watch
+
+
+# ------------------------------------------------------------------ PM-514 MIPS
+def _rt_how(spec: ModelSpec, rule: Any) -> list[str]:
+    n, length, v0, lam, phi, alpha = (sym(spec, getattr(rule, f"{x}_param")) for x in
+                                      ("particles", "length", "speed", "slowing",
+                                       "saturation", "tumble"))
+    out = [
+        f"{n} swimmers move on a ring of length {length}, running straight and tumbling into "
+        f"a new direction at rate {alpha}; on large scales this is diffusion with strength "
+        "speed squared over tumble rate.",
+        f"Each swimmer's speed falls with the crowding around it: {v0} times "
+        f"exp(-{lam} {phi} arctan(density/{phi})), the density averaged over half a unit "
+        "either side.",
+        "Swimmers drift and spread according to the local speed and how it changes along "
+        "the ring (the source's equation 10).",
+    ]
+    if rule.start == "separated":
+        out.append("The run starts already split into a dense slab and a dilute gas.")
+    return out
+
+
+def _rt_watch(spec: ModelSpec, rule: Any) -> list[str]:
+    return [
+        "In the unstable range, small crowds slow down, trap more swimmers and grow into "
+        "dense domains, with a thin gas between them.",
+        "The dense and dilute densities settle near the values a common tangent of the "
+        "free energy predicts.",
+        "Dilute systems, or swimmers that do not slow down, stay uniform.",
+    ]
+
+
+HOW["run-and-tumble"] = _rt_how
+WATCH["run-and-tumble"] = _rt_watch
