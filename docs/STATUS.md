@@ -6,10 +6,10 @@ A model counts as implemented-and-verified only if every verification test liste
 
 | State | Models |
 |---|---|
-| implemented-and-verified | 362 |
+| implemented-and-verified | 366 |
 | implemented-unverified | 0 |
-| blocked | 206 |
-| not started | 11 |
+| blocked | 208 |
+| not started | 5 |
 | total | 579 |
 
 ## Implemented or blocked
@@ -341,6 +341,7 @@ A model counts as implemented-and-verified only if every verification test liste
 | PM-323 | Integrodifference invasion | E4 | implemented-and-verified | `test_linear_growth_with_normal_kernel_is_a_widening_normal_curve` (passed)<br>`test_linear_growth_with_cauchy_kernel_follows_equation_23` (passed)<br>`test_constant_speeds_of_equations_13_and_9[normal]` (passed)<br>`test_constant_speeds_of_equations_13_and_9[laplace]` (passed)<br>`test_root_exponential_kernel_accelerates_as_equation_21` (passed)<br>`test_allee_step_follows_appendix_b` (passed)<br>`test_allee_numbers_of_figures_7_and_9` (passed)<br>`test_allee_critical_range_decides_success` (passed)<br>`test_kernels_are_probability_densities[normal]` (passed)<br>`test_kernels_are_probability_densities[laplace]` (passed)<br>`test_kernels_are_probability_densities[root-exponential]` (passed)<br>`test_kernels_are_probability_densities[cauchy]` (passed)<br>`test_dispersal_is_the_trapezoidal_sum` (passed) | 13 verification test(s) passed. |
 | PM-324 | Hughes crowd flow | E13 | implemented-and-verified | `test_corridor_carries_at_most_the_capacity` (passed)<br>`test_disturbances_travel_with_the_regime` (passed)<br>`test_density_round_a_pillar_matches_the_conformal_solution` (passed)<br>`test_light_flow_crowds_the_approach_side_of_the_pillar` (passed)<br>`test_curved_passage_profile` (passed) | 5 verification test(s) passed. |
 | PM-325 | Dynamic traffic assignment | E8 | blocked |  | Dynamic traffic assignment: the registry's source (INFORMS, doi 10.1287/trsc.12.3.183) could not be read. The DOI gave no text of the paper to a request without sign-in, and no open copy of the same text was found. Index pages (RePEc, the publisher's table of contents) list it without a file. Other texts by the same or other authors are different texts and were not used. Nothing was implemented; see REGISTRY_ISSUES 39.A. |
+| PM-326 | Metastable failure (retry storm) | E9 | implemented-and-verified | `test_section_2_1_outage_leaves_the_database_stuck` (passed)<br>`test_no_trigger_no_failure` (passed)<br>`test_stable_below_hidden_capacity` (passed)<br>`test_recovery_needs_load_below_150` (passed)<br>`test_recovery_needs_retries_below_20` (passed)<br>`test_figure_2_goodput_branches` (passed)<br>`test_trigger_intensity_section_4` (passed) | 7 verification test(s) passed. |
 | PM-327 | Leaky competing accumulator | E4 | implemented-and-verified | `test_difference_follows_the_ornstein_uhlenbeck_process` (passed)<br>`test_balanced_leak_and_inhibition_give_a_diffusion` (passed)<br>`test_accuracy_follows_the_time_accuracy_function` (passed)<br>`test_lateral_inhibition_of_figure_1` (passed)<br>`test_hicks_law` (passed)<br>`test_truncation_keeps_the_same_winner` (passed) | 6 verification test(s) passed. |
 | PM-328 | Spike-timing-dependent plasticity network | E4 | implemented-and-verified | `test_modification_window` (passed)<br>`test_conductances_split_in_two` (passed)<br>`test_total_excitation_is_held_steady` (passed)<br>`test_firing_rate_is_regulated` (passed)<br>`test_weakening_must_dominate` (passed)<br>`test_correlated_inputs_are_strengthened` (passed) | 6 verification test(s) passed. |
 | PM-329 | Half-centre oscillator (Matsuoka) | E4 | blocked |  | Half-centre oscillator (Matsuoka): the registry's source (Springer, doi 10.1007/bf00449593) could not be read. The DOI gave no text of the paper to a request without sign-in, and no open copy of the same text was found. Other texts by the same or other authors are different texts and were not used. Nothing was implemented; see REGISTRY_ISSUES 34.A. |
@@ -454,6 +455,7 @@ A model counts as implemented-and-verified only if every verification test liste
 | PM-438 | Mean-field game on a graph | E13 | implemented-and-verified | `test_solution_satisfies_both_halves_of_the_equations` (passed)<br>`test_value_respects_the_a_priori_bound` (passed)<br>`test_equilibrium_is_unique_from_different_guesses` (passed)<br>`test_uniqueness_matrix_is_positive` (passed)<br>`test_no_player_gains_by_deviating` (passed)<br>`test_congestion_and_aversion_spread_the_crowd` (passed) | 6 verification test(s) passed. |
 | PM-439 | Incidence function metapopulation | E1 | blocked |  | Incidence function metapopulation: the registry's source (Hanski, 'A Practical Model of Metapopulation Dynamics', J. Animal Ecology (1994), doi 10.2307/5591) could not be read. The DOI gave no text of the paper to a request without sign-in. OpenAlex lists no open copy. Later texts that restate the model are different texts and were not used. Nothing was implemented; see REGISTRY_ISSUES 27.A. |
 | PM-440 | Engineering change propagation | E3 | blocked |  | Engineering change propagation: the registry's source (Clarkson, Simons, Eckert, 'Predicting change propagation in complex design', J. Mech. Des. (2004), doi 10.1115/1.1765117) could not be read. OpenAlex or a search lists an open copy, but the Open University repository and CORE copies answered 403. Other texts by the same or other authors are different texts and were not used. Nothing was implemented; see REGISTRY_ISSUES 30.A. |
+| PM-441 | Queueing network with blocking | E9 | implemented-and-verified | `test_mmc_formula_reproduces_table_6_station_s` (passed)<br>`test_decomposition_table_6_effective_stays` (passed)<br>`test_referral_rates_are_unstable_section_6` (passed)<br>`test_simulation_matches_table_8` (passed)<br>`test_blocking_versus_no_blocking` (passed)<br>`test_more_supported_housing_clears_the_line_figures_4_to_6` (passed) | 6 verification test(s) passed. |
 | PM-442 | Recursive-training model collapse | E12 | implemented-and-verified | `test_discrete_chain_is_absorbed_in_a_delta` (passed)<br>`test_final_state_has_its_original_probability` (passed)<br>`test_rare_states_are_lost_first` (passed)<br>`test_gaussian_variance_collapses_almost_surely` (passed)<br>`test_expected_wasserstein_distance_grows` (passed) | 5 verification test(s) passed. |
 | PM-443 | Firing squad synchronization | E1 | blocked |  | Firing squad synchronization: the registry's source (Mazoyer, 'A six-state minimal time solution to the firing squad synchronization problem', Theoretical Computer Science (1987), doi 10.1016/0304-3975(87)90124-1) could not be read. OpenAlex marks it open at the publisher, but the request answered with a ScienceDirect HTML page, not the paper. Later texts that restate the model are different texts and were not used. Nothing was implemented; see REGISTRY_ISSUES 27.A. |
 | PM-444 | Epidemic with limited treatment capacity | E4 | blocked |  | Epidemic with limited treatment capacity: the registry's source (Elsevier, doi 10.1016/j.mbs.2005.12.022) could not be read. The DOI gave no text of the paper to a request without sign-in, and no open copy of the same text was found. Other texts by the same or other authors are different texts and were not used. Nothing was implemented; see REGISTRY_ISSUES 32.A. |
@@ -498,6 +500,7 @@ A model counts as implemented-and-verified only if every verification test liste
 | PM-483 | Day-to-day traffic dynamics | E4 | blocked |  | Day-to-day traffic dynamics: the registry's source (INFORMS, doi 10.1287/trsc.18.3.245) could not be read. The DOI gave no text of the paper to a request without sign-in, and no open copy of the same text was found. Other texts by the same or other authors are different texts and were not used. Nothing was implemented; see REGISTRY_ISSUES 35.A. |
 | PM-484 | Idiotypic immune network | E4 | implemented-and-verified | `test_the_activation_function_is_bell_shaped` (passed)<br>`test_the_virgin_state_sits_where_the_source_says` (passed)<br>`test_two_clones_oscillate_and_die_at_high_complex_decay` (passed)<br>`test_the_matching_probabilities_match_the_source` (passed)<br>`test_the_network_settles_at_a_size_of_its_own` (passed)<br>`test_connectivity_stays_below_what_chance_would_give` (passed) | 6 verification test(s) passed. |
 | PM-485 | Interdependency model of ageing | E1 | implemented-and-verified | `test_grown_networks_have_the_source_degree_statistics` (passed)<br>`test_vitality_first_falls_at_the_rate_of_eq_6` (passed)<br>`test_collapse_comes_near_the_critical_vitality_of_eq_7` (passed)<br>`test_lifetimes_sharpen_with_size_and_repair_prolongs_life` (passed) | 4 verification test(s) passed. |
+| PM-486 | Branching annihilating random walk | E9 | blocked |  | Branching annihilating random walk: the registry's source (Takayasu, Tretyakov, 'Extinction, survival, and dynamical phase transition of branching annihilating random walk', Phys. Rev. Lett. 68 (1992), doi 10.1103/PhysRevLett.68.3060) could not be read. The DOI gave no text of the paper to a request without sign-in, OpenAlex lists no open copy, and searches found no author's, course or repository copy of the same text. Later texts that restate the model are different texts and were not used. Nothing was implemented; see REGISTRY_ISSUES 42.A. |
 | PM-487 | Information foraging | E12 | blocked |  | Information foraging: the registry's source (American Psychological Association, doi 10.1037/0033-295x.106.4.643) could not be read. The DOI gave no text of the paper to a request without sign-in, and no open copy of the same text was found. Other texts by the same or other authors are different texts and were not used. Nothing was implemented; see REGISTRY_ISSUES 41.A. |
 | PM-488 | Lattice-gas automaton | E1 | blocked |  | Lattice-gas automaton: the registry's source (Frisch, Hasslacher, Pomeau, 'Lattice-Gas Automata for the Navier-Stokes Equation', Phys. Rev. Lett. (1986), doi 10.1103/PhysRevLett.56.1505) could not be read. OpenAlex marks it open at the publisher, but the request answered with a browser-check page, not the paper. Later texts that restate the model are different texts and were not used. Nothing was implemented; see REGISTRY_ISSUES 27.A. |
 | PM-489 | Random-circuit operator spreading | E1 | implemented-and-verified | `test_average_profile_matches_the_exact_otoc_of_eq_48` (passed)<br>`test_front_moves_at_the_butterfly_speed_and_spreads_diffusively` (passed)<br>`test_interior_saturates_at_the_equilibrium_occupation` (passed)<br>`test_front_in_two_dimensions_broadens_more_slowly` (passed) | 4 verification test(s) passed. |
@@ -529,6 +532,7 @@ A model counts as implemented-and-verified only if every verification test liste
 | PM-517 | Sovereign-bank doom loop | E11 | implemented-and-verified | `test_laffer_curve_of_lemmas_2_and_3` (passed)<br>`test_transfer_raises_solvency_and_services_lemma_1` (passed)<br>`test_bond_price_and_default_probability_eqs_9_10` (passed)<br>`test_proposition_1_under_certainty` (passed)<br>`test_proposition_2_net_benefit_of_default` (passed)<br>`test_proposition_3_overhang_raises_insolvency_ratio` (passed)<br>`test_jump_to_total_default_and_rising_welfare_past_the_support` (passed) | 7 verification test(s) passed. |
 | PM-518 | Sequential-awareness bubble | E2 | implemented-and-verified | `test_propositions_two_and_three` (passed)<br>`test_backward_iteration_converges_to_the_equilibrium` (passed)<br>`test_engine_crashes_when_the_propositions_say` (passed)<br>`test_immediate_selling_and_holding_benchmarks` (passed)<br>`test_bubble_grows_with_dispersion_and_absorption` (passed) | 5 verification test(s) passed. |
 | PM-519 | Bottleneck model | E11 | blocked |  | Bottleneck model: the registry's source (Elsevier, doi 10.1016/0094-1190(90)90028-l) could not be read. The DOI gave no text of the paper to a request without sign-in, and no open copy of the same text was found. Open texts found are later reviews of the bottleneck model and the authors' working papers on other questions. Other texts by the same or other authors are different texts and were not used. Nothing was implemented; see REGISTRY_ISSUES 39.A. |
+| PM-520 | Deflection routing | E9 | implemented-and-verified | `test_perfect_learning_fills_tables_with_path_lengths` (passed)<br>`test_blank_tables_learn_quickly_and_route_near_shortest` (passed)<br>`test_half_load_without_undue_path_growth` (passed)<br>`test_load_turns_into_longer_paths` (passed)<br>`test_overload_chokes_input_without_instability_or_loss` (passed)<br>`test_forgetting_relearns_after_damage` (passed)<br>`test_tie_breaking_rule_matters_for_blank_tables` (passed)<br>`test_more_redundancy_shortens_paths_under_load` (passed) | 8 verification test(s) passed. |
 | PM-521 | Cache network | E11 | implemented-and-verified | `test_single_cache_approximation_matches_irm_simulation` (passed)<br>`test_anet_solves_equations_3_to_6` (passed)<br>`test_torus_anet_underestimates_misses` (passed)<br>`test_chain_error_grows_towards_the_source_and_vanishes_without_irm_violation` (passed)<br>`test_wider_trees_are_approximated_better` (passed)<br>`test_denser_random_graphs_are_approximated_better` (passed) | 6 verification test(s) passed. |
 | PM-522 | Phloem pressure flow | E13 | blocked |  | Phloem pressure flow: the registry's source (Elsevier (Academic Press), doi 10.1006/jtbi.2003.3115) could not be read. The DOI gave no text of the paper to a request without sign-in, and no open copy of the same text was found. The authors' group page answers only with an access refusal. Other texts by the same or other authors are different texts and were not used. Nothing was implemented; see REGISTRY_ISSUES 38.A. |
 | PM-523 | Tile self-assembly | E2 | implemented-and-verified | `test_binary_counter_counts_at_temperature_two` (passed)<br>`test_counter_tiles_are_disordered_at_temperature_one` (passed)<br>`test_theorem_one_n_squared_tiles_at_temperature_one` (passed)<br>`test_theorem_two_two_n_tiles_at_temperature_two` (passed)<br>`test_engine_matches_the_analytic_assembly` (passed) | 5 verification test(s) passed. |
@@ -540,6 +544,7 @@ A model counts as implemented-and-verified only if every verification test liste
 | PM-529 | Distributed snapshot | E1 | implemented-and-verified | `test_recorded_state_conserves_money` (passed)<br>`test_channel_states_are_the_messages_in_flight` (passed)<br>`test_recorded_state_need_not_have_occurred` (passed)<br>`test_every_process_records_on_strongly_connected_networks` (passed)<br>`test_stable_property_detection` (passed)<br>`test_fifo_channels_are_needed` (passed) | 6 verification test(s) passed. |
 | PM-530 | Logical clocks | E1 | implemented-and-verified | `test_logical_clocks_satisfy_the_clock_condition` (passed)<br>`test_total_order_extends_happened_before` (passed)<br>`test_mutual_exclusion_conditions` (passed)<br>`test_physical_clocks_stay_within_the_bound` (passed)<br>`test_free_running_clocks_drift_apart` (passed)<br>`test_synchronisation_time_and_diameter` (passed) | 6 verification test(s) passed. |
 | PM-531 | Randomized maximal independent set (Luby) | E1 | implemented-and-verified | `test_output_is_a_maximal_independent_set` (passed)<br>`test_phases_grow_like_log_n` (passed)<br>`test_a_phase_removes_a_constant_fraction_of_edges` (passed)<br>`test_lemma_a_neighbourhood_probability` (passed)<br>`test_pairwise_independent_sample_space` (passed)<br>`test_algorithm_d_is_deterministic_and_bounded` (passed) | 6 verification test(s) passed. |
+| PM-532 | Fork-join queueing network | E9 | blocked |  | Fork-join queueing network: the registry's source (Flatto, Hahn, 'Two parallel queues created by arrivals with two demands I', SIAM J. Appl. Math. 44 (1984), doi 10.1137/0144074) could not be read. The DOI gave no text of the paper to a request without sign-in, OpenAlex lists no open copy, and searches found no author's, course or repository copy of the same text. Later texts that restate the model are different texts and were not used. Nothing was implemented; see REGISTRY_ISSUES 42.A. |
 | PM-533 | Dataflow analysis | E2 | blocked |  | Dataflow analysis: the registry's source (Kildall, 'A unified approach to global program optimization', Proc. 1st ACM POPL (1973), doi 10.1145/512927.512945) could not be read. The DOI gave no text of the paper to a request without sign-in and OpenAlex lists no open copy. One university copy needs a login; the other copies found are lecture notes. Other texts by the same or other authors are different texts and were not used. Nothing was implemented; see REGISTRY_ISSUES 29.A. |
 | PM-534 | Chase-escape | E1 | implemented-and-verified | `test_escape_matches_the_exact_chain_on_a_small_tree` (passed)<br>`test_richardson_level_counts_match_the_gamma_law_of_section_3` (passed)<br>`test_escape_survival_changes_at_lambda_c` (passed)<br>`test_escape_growth_profile_and_speeds_of_sections_3_and_4` (passed) | 4 verification test(s) passed. |
 | PM-535 | Graph searching with recontamination | E2 | blocked |  | Graph searching with recontamination: the registry's source (Kirousis, Papadimitriou, 'Searching and pebbling', Theoret. Comput. Sci. (1986), doi 10.1016/0304-3975(86)90146-5) could not be read. OpenAlex marks it open at ScienceDirect, but the request answered with a browser-check page, not the paper. Other texts by the same or other authors are different texts and were not used. Nothing was implemented; see REGISTRY_ISSUES 29.A. |
@@ -565,6 +570,7 @@ A model counts as implemented-and-verified only if every verification test liste
 | PM-556 | Network coding | E3 | blocked |  | Network coding: the registry's source (Ahlswede, Cai, Li, Yeung, 'Network information flow', IEEE Trans. Inf. Theory (2000), doi 10.1109/18.850663) could not be read. OpenAlex or a search lists an open copy, but the Stanford copy answered 403 and another copy's site certificate had expired, so it was not fetched. Other texts by the same or other authors are different texts and were not used. Nothing was implemented; see REGISTRY_ISSUES 30.A. |
 | PM-557 | Quantum repeater chain | E1 | implemented-and-verified | `test_connection_formula_matches_density_matrices` (passed)<br>`test_purification_formula_matches_density_matrices` (passed)<br>`test_purification_interval_and_connection_curve` (passed)<br>`test_fidelity_decays_exponentially_without_purification` (passed)<br>`test_nested_protocol_needs_polynomial_resources` (passed)<br>`test_copies_are_the_product_of_two_over_success` (passed)<br>`test_too_many_pairs_cannot_be_purified` (passed) | 7 verification test(s) passed. |
 | PM-558 | Distributed power control | E3 | implemented-and-verified | `test_two_user_case` (passed)<br>`test_beta_one_converges_whenever_the_genie_can` (passed)<br>`test_error_shrinks_by_the_eigenvalue_modulus` (passed)<br>`test_infeasible_powers_grow` (passed)<br>`test_larger_step_converges_faster` (passed) | 5 verification test(s) passed. |
+| PM-559 | Problem escalation in a knowledge hierarchy | E9 | implemented-and-verified | `test_closed_form_optimum_equations_11_to_14` (passed)<br>`test_optimum_maximizes_output_per_capita_equation_8` (passed)<br>`test_escalation_matches_frequency_and_delay` (passed)<br>`test_pyramid_and_time_constraint_propositions_4` (passed)<br>`test_layers_needed_equation_15` (passed)<br>`test_comparative_statics_propositions_5_to_7` (passed)<br>`test_given_knowledge_variant` (passed) | 7 verification test(s) passed. |
 | PM-560 | Top trading cycles | E10 | blocked |  | Top trading cycles: the registry's source (Elsevier, doi 10.1016/0304-4068(74)90033-0) could not be read. The DOI gave no text of the paper to a request without sign-in, and no open copy of the same text was found. A RAND report by the same authors is an earlier text, and its download was refused here. Other texts by the same or other authors are different texts and were not used. Nothing was implemented; see REGISTRY_ISSUES 36.A. |
 | PM-561 | Distributed minimum spanning tree (fragment merging) | E10 | implemented-and-verified | `test_the_algorithm_finds_the_minimum_spanning_tree` (passed)<br>`test_messages_stay_under_5n_log_n_plus_2e` (passed)<br>`test_levels_and_time_stay_within_the_bounds` (passed)<br>`test_one_node_can_start_it` (passed) | 4 verification test(s) passed. |
 | PM-562 | Take-grant rights propagation | E2 | implemented-and-verified | `test_rules_of_section_one` (passed)<br>`test_example_needs_create` (passed)<br>`test_lemma_two_call_gives_read` (passed)<br>`test_closure_agrees_with_the_theorem` (passed)<br>`test_engine_ends_where_the_theorem_says` (passed)<br>`test_take_and_grant_alone_fall_short` (passed) | 6 verification test(s) passed. |
@@ -591,21 +597,15 @@ No model is left without a reason. A model is only built from a source that was 
 
 | Source access | Models |
 |---|---|
-| open copy listed, not yet read | 8 |
-| no open copy listed | 3 |
+| open copy listed, not yet read | 5 |
+| no open copy listed | 0 |
 | no DOI or not found | 0 |
 
 | ID | Model | Engine | Priority | Why not started |
 |---|---|---|---|---|
-| PM-326 | Metastable failure (retry storm) | E9 | 57 | An open copy is listed online (a copy); it has not been read yet. |
-| PM-441 | Queueing network with blocking | E9 | 57 | An open copy is listed online (a copy); it has not been read yet. |
-| PM-532 | Fork-join queueing network | E9 | 57 | No open copy of the source is listed: unless one is found, building it needs the paper from the owner or an approved substitute. |
-| PM-559 | Problem escalation in a knowledge hierarchy | E9 | 57 | An open copy is listed online (a copy); it has not been read yet. |
 | PM-401 | Coagulation process | E9 | 46 | An open copy is listed online (a copy); it has not been read yet. |
 | PM-507 | Frog model | E9 | 46 | An open copy is listed online (a copy); it has not been read yet. |
-| PM-520 | Deflection routing | E9 | 46 | No open copy of the source is listed: unless one is found, building it needs the paper from the owner or an approved substitute. |
 | PM-566 | Inclusion process | E9 | 46 | An open copy is listed online (a copy); it has not been read yet. |
-| PM-486 | Branching annihilating random walk | E9 | 35 | No open copy of the source is listed: unless one is found, building it needs the paper from the owner or an approved substitute. |
 | PM-506 | Internal diffusion-limited aggregation | E9 | 35 | An open copy is listed online (a copy); it has not been read yet. |
 | PM-551 | Hot-potato inventory passing | E9 | 35 | An open copy is listed online (a copy); it has not been read yet. |
 
@@ -938,7 +938,7 @@ No model is left without a reason. A model is only built from a source that was 
 | PM-323 | Integrodifference invasion | G Waves and fronts | E4 | implemented-and-verified |
 | PM-324 | Hughes crowd flow | K Swarm and collective motion | E13 | implemented-and-verified |
 | PM-325 | Dynamic traffic assignment | S Vehicular traffic | E8 | blocked |
-| PM-326 | Metastable failure (retry storm) | N Cascading failure | E9 | not started |
+| PM-326 | Metastable failure (retry storm) | N Cascading failure | E9 | implemented-and-verified |
 | PM-327 | Leaky competing accumulator | L Biological and neural signalling | E4 | implemented-and-verified |
 | PM-328 | Spike-timing-dependent plasticity network | L Biological and neural signalling | E4 | implemented-and-verified |
 | PM-329 | Half-centre oscillator (Matsuoka) | L Biological and neural signalling | E4 | blocked |
@@ -1053,7 +1053,7 @@ No model is left without a reason. A model is only built from a source that was 
 | PM-438 | Mean-field game on a graph | I Evolutionary games | E13 | implemented-and-verified |
 | PM-439 | Incidence function metapopulation | V Ecological networks | E1 | blocked |
 | PM-440 | Engineering change propagation | N Cascading failure | E3 | blocked |
-| PM-441 | Queueing network with blocking | F Flow and queueing | E9 | not started |
+| PM-441 | Queueing network with blocking | F Flow and queueing | E9 | implemented-and-verified |
 | PM-442 | Recursive-training model collapse | Y Complex adaptive systems | E12 | implemented-and-verified |
 | PM-443 | Firing squad synchronization | X Spin and cellular automaton models | E1 | blocked |
 | PM-444 | Epidemic with limited treatment capacity | A Compartmental contagion | E4 | blocked |
@@ -1098,7 +1098,7 @@ No model is left without a reason. A model is only built from a source that was 
 | PM-483 | Day-to-day traffic dynamics | S Vehicular traffic | E4 | blocked |
 | PM-484 | Idiotypic immune network | L Biological and neural signalling | E4 | implemented-and-verified |
 | PM-485 | Interdependency model of ageing | L Biological and neural signalling | E1 | implemented-and-verified |
-| PM-486 | Branching annihilating random walk | D Random walks | E9 | not started |
+| PM-486 | Branching annihilating random walk | D Random walks | E9 | blocked |
 | PM-487 | Information foraging | D Random walks | E12 | blocked |
 | PM-488 | Lattice-gas automaton | X Spin and cellular automaton models | E1 | blocked |
 | PM-489 | Random-circuit operator spreading | X Spin and cellular automaton models | E1 | implemented-and-verified |
@@ -1132,7 +1132,7 @@ No model is left without a reason. A model is only built from a source that was 
 | PM-517 | Sovereign-bank doom loop | P Financial and economic contagion | E11 | implemented-and-verified |
 | PM-518 | Sequential-awareness bubble | P Financial and economic contagion | E2 | implemented-and-verified |
 | PM-519 | Bottleneck model | S Vehicular traffic | E11 | blocked |
-| PM-520 | Deflection routing | T Routing and congestion | E9 | not started |
+| PM-520 | Deflection routing | T Routing and congestion | E9 | implemented-and-verified |
 | PM-521 | Cache network | T Routing and congestion | E11 | implemented-and-verified |
 | PM-522 | Phloem pressure flow | R Physical flow | E13 | blocked |
 | PM-523 | Tile self-assembly | X Spin and cellular automaton models | E2 | implemented-and-verified |
@@ -1144,7 +1144,7 @@ No model is left without a reason. A model is only built from a source that was 
 | PM-529 | Distributed snapshot | Z Distributed algorithms and multi-agent protocols | E1 | implemented-and-verified |
 | PM-530 | Logical clocks | Z Distributed algorithms and multi-agent protocols | E1 | implemented-and-verified |
 | PM-531 | Randomized maximal independent set (Luby) | Z Distributed algorithms and multi-agent protocols | E1 | implemented-and-verified |
-| PM-532 | Fork-join queueing network | F Flow and queueing | E9 | not started |
+| PM-532 | Fork-join queueing network | F Flow and queueing | E9 | blocked |
 | PM-533 | Dataflow analysis | Z Distributed algorithms and multi-agent protocols | E2 | blocked |
 | PM-534 | Chase-escape | A Compartmental contagion | E1 | implemented-and-verified |
 | PM-535 | Graph searching with recontamination | B Cascade and threshold | E2 | blocked |
@@ -1171,7 +1171,7 @@ No model is left without a reason. A model is only built from a source that was 
 | PM-556 | Network coding | T Routing and congestion | E3 | blocked |
 | PM-557 | Quantum repeater chain | T Routing and congestion | E1 | implemented-and-verified |
 | PM-558 | Distributed power control | T Routing and congestion | E3 | implemented-and-verified |
-| PM-559 | Problem escalation in a knowledge hierarchy | Y Complex adaptive systems | E9 | not started |
+| PM-559 | Problem escalation in a knowledge hierarchy | Y Complex adaptive systems | E9 | implemented-and-verified |
 | PM-560 | Top trading cycles | Z Distributed algorithms and multi-agent protocols | E10 | blocked |
 | PM-561 | Distributed minimum spanning tree (fragment merging) | Z Distributed algorithms and multi-agent protocols | E10 | implemented-and-verified |
 | PM-562 | Take-grant rights propagation | Z Distributed algorithms and multi-agent protocols | E2 | implemented-and-verified |
