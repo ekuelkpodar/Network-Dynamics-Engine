@@ -50,9 +50,9 @@ from the paper.
 
 | State | Models |
 |---|---|
-| Implemented and verified | 356 |
-| Blocked: the source could not be read, or disagrees with the registry | 199 |
-| Not started: added to the registry on 2026-12-17, to be built in batches | 24 |
+| Implemented and verified | 360 |
+| Blocked: the source could not be read, or disagrees with the registry | 201 |
+| Not started: added to the registry on 2026-12-17, to be built in batches | 18 |
 
 A blocked model has no code at all. Nothing is filled in by guesswork;
 `docs/STATUS.md` gives the state of every model and the reason, and
@@ -68,7 +68,7 @@ A blocked model has no code at all. Nothing is filled in by guesswork;
 | E6 | Branching and trees | 10 | Galton–Watson, urn with triggering, Yule meme variants, fitness wave, recursive-incentive recruitment |
 | E7 | Load and flow | 10 | Motter–Lai, Bak–Tang–Wiesenfeld sandpile, fiber bundle, OPA power grid, Coulomb stress transfer, elastoplastic flow |
 | E8 | Flow optimisation | 5 | auction algorithm, metabolic flux cascade, push-relabel maximum flow, graph pebbling, risk-sharing network |
-| E9 | Queueing and particles | 17 | supermarket model, TASEP, zero-range process, order book |
+| E9 | Queueing and particles | 21 | supermarket model, TASEP, zero-range process, order book |
 | E10 | Structure and percolation | 24 | site, bond, k-core, explosive and clique percolation, interdependent failure, liquid democracy |
 | E11 | Fixed-point clearing | 9 | Eisenberg–Noe, DebtRank, Rogers–Veraart, fire-sale clearing, network bargaining, sovereign-bank doom loop, LRU cache networks |
 | E12 | Agent-based | 24 | Vicsek, Hegselmann–Krause, Deffuant–Weisbuch, naming game, minority game |

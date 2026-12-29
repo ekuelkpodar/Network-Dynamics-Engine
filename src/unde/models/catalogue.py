@@ -5138,3 +5138,7 @@ SPECS = (*SPECS, *BLOCKING_NETWORK_SPECS)
 from .catalogue_deflection_routing import DEFLECTION_ROUTING_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *DEFLECTION_ROUTING_SPECS)
+
+from .catalogue_b17 import BLOCKED_B17  # noqa: E402
+
+BLOCKED.update(BLOCKED_B17)

@@ -19468,3 +19468,82 @@ generation. Gaps: the language-model, VAE and GMM experiments and the
 Supplementary Materials are not built. The registry's 'share of generated
 data' is offered as the share of original data mixed into each sample; the
 source's theory covers only no original data, so that setting has no check.
+
+## 42. Leftover models of batch B15 (registry batch B17)
+
+Ekue asked on 2026-12-29 for the next batch; it is the eleven B15 rows not
+built in PRs 28 and 29: PM-326, 401, 441, 486, 506, 507, 520, 532, 551, 559
+and 566. Four are built (42.B), two are blocked (42.A). The other five stay
+not started: PM-401, 506 and 507 are open on Project Euclid and PM-551 on
+SSRN, but both sites show a "verify you are human" check that only a person
+may tick; Springer, which has PM-566 open access, answered 503 all day.
+
+### 42.A Blocked
+
+- PM-486, branching annihilating random walk (Takayasu and Tretyakov, Phys.
+  Rev. Lett. 68, 1992): no open, author or course copy found.
+- PM-532, fork-join queueing network (Flatto and Hahn, SIAM J. Appl. Math.
+  44, 1984): no open, author or course copy found.
+
+### 42.B.1 PM-326, retry-storm metastable failure
+
+Built from Bronson, Aghayev, Charapko and Zhu, HotOS '21, read from the
+published PDF on sigops.org. Reproduced: the Section 2.1 case (280 QPS, a
+10 s outage, 1 s timeout and one retry give 560 QPS at the database and no
+goodput), the Fig. 2 thresholds (stable below 150 QPS = capacity / 2;
+recovery needs the load below 150 QPS, or retries kept under 20 QPS by a
+retry budget), and the trigger-intensity remark of Section 4. Choice: the
+paper only says latency grows "an order of magnitude" above capacity; the
+database queue here holds at most `queue_limit` seconds of work (2 s by
+default) and drops what does not fit, without which recovery could take
+far longer than the paper describes.
+
+### 42.B.2 PM-559, knowledge hierarchy
+
+Built from Garicano, J. Polit. Econ. 108 (2000), read from a copy of the
+published article. Reproduced: the closed-form optimum of Section III.A
+(span of control, knowledge intervals, output), the share of problems
+passed up and the comparative statics in h and c (signs as stated). Source
+slip: equation (15) as printed uses s^L, but the unsolved share after L
+layers is 1 / (h s^(L+1)), so the printed formula counts one layer too
+many; the implementation uses the derivation.
+
+### 42.B.3 PM-441, queueing network with blocking
+
+Built from Koizumi, Kuno and Smith, Health Care Manag. Sci. 8 (2005), read
+from the PubMed Central author manuscript (equation text from the same
+manuscript on T. E. Smith's Penn page). Reproduced: the M/M/c formulas
+against Table 6, the effective stays of equations (4)-(5) (914 and 94 days),
+the instability of the referral rates (Section 6), Table 8's simulation
+(one common FCFS wait at R, E most congested) and the effect of more
+supported housing (Figs. 4-6). Notes: the community rate to S is set to
+0.0896 (Table 5 rounds it to 0.090) because the reported traffic intensity
+0.988 of Table 6 needs it; with 0.090 the queue at S is half again as long.
+The referral rate to S printed as 0.446 in Section 6 is 0.466 (it gives the
+printed intensity 2.800). Waits of the E to R flow run a few per cent below
+the other flows into R. The default run is very noisy: the slowest
+relaxation time is about 167,000 days, longer than the paper's run.
+
+### 42.B.4 PM-520, deflection (hot-potato) routing
+
+Built from Baran, 'On distributed communications networks', RAND P-2626
+(1962), the text published in IEEE Trans. Commun. Syst. 12 (1964), read
+from the RAND scan (approved earlier). The source gives the routing
+doctrine in words (handover numbers, the handover table, perfect learning,
+forgetting with two learning constants, no transit storage) and reports its
+7 x 7 simulation only qualitatively; the details were to appear in RM-3103,
+not available. Reproduced in that sense: perfect learning never goes below
+the true path length plus one and its lowest entry always points along a
+shortest path; blank tables are learned within half a second (one slot =
+a 1024-bit block at 1.5 Mb/s); half load is carried with paths about 40%
+longer than shortest, no loss and almost no input wait; overload chokes
+input with no loss and no throughput collapse; forgetting lets the tables
+follow two stations that trade places while perfect learning keeps stale
+entries. Choices: synchronous slots, Poisson input, random service order
+at a station, a fixed tie order (E, W, N, S, then diagonals), the learning
+constants 0.5 and 0.5 (the source gives no values), a hop limit only as a
+guard, and the redundancy levels 2, 3 and 4 as the grid without, with one
+and with both diagonals. Gap: forgetting updates only the entries that new
+blocks pass over, so after a station moves it relearns slowly, and at light
+load (20% of capacity) hardly at all; the source claims quick relearning
+after "a few seconds of dummy traffic", which this model does not show.
