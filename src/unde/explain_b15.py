@@ -264,3 +264,35 @@ def _vm_watch(spec: ModelSpec, rule: Any) -> list[str]:
 
 HOW["vehicular-message"] = _vm_how
 WATCH["vehicular-message"] = _vm_watch
+
+
+# ------------------------------------------------------------------ PM-382 bucket brigade
+def _bb_how(spec: ModelSpec, rule: Any) -> list[str]:
+    if rule.velocities:
+        team = "Workers have speeds " + ", ".join(f"{v:g}" for v in rule.velocities) + "."
+    else:
+        order = "fastest" if rule.order == "fastest_first" else "slowest"
+        team = (f"{sym(spec, rule.workers_param)} workers, from speed "
+                f"{sym(spec, rule.slowest_param)} to {sym(spec, rule.fastest_param)}, "
+                f"line up with the {order} first.")
+    return [
+        team,
+        "Each carries an item along the line, working on it station by station. Only one "
+        "worker fits in a station, so a worker waits if the one ahead is still in it.",
+        "When the last worker finishes an item, everyone walks back and takes over the item "
+        "of the worker behind; the first worker starts a new item.",
+    ]
+
+
+def _bb_watch(spec: ModelSpec, rule: Any) -> list[str]:
+    return [
+        "With the slowest worker first, the hand-over points settle down after a few items, "
+        "and each worker keeps doing the same stretch of work.",
+        "The line then makes items at the sum of all the workers' speeds.",
+        "In other orders, fast workers can get stuck behind slow ones, and the hand-over "
+        "points may cycle instead of settling.",
+    ]
+
+
+HOW["bucket-brigade"] = _bb_how
+WATCH["bucket-brigade"] = _bb_watch

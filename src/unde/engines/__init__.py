@@ -803,6 +803,10 @@ from .e9_dtn import VehicularMessageEngine  # noqa: E402
 
 RULE_ENGINES[("E9", "vehicular-message")] = VehicularMessageEngine()
 
+from .e9_bucket_brigade import BucketBrigadeEngine  # noqa: E402
+
+RULE_ENGINES[("E9", "bucket-brigade")] = BucketBrigadeEngine()
+
 def engine_for(code: str, rule: object) -> Engine:
     """The implementation of engine ``code`` that executes ``rule``."""
     return RULE_ENGINES.get((code, getattr(rule, "kind", "")), ENGINES[code])

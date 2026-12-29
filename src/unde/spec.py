@@ -6687,6 +6687,31 @@ class VehicularMessageRule(_Frozen):
     horizon_param: str
 
 
+class BucketBrigadeRule(_Frozen):
+    """Bucket-brigade (TSS) production line (Bartholdi and Eisenstein, Oper.
+    Res. 44 (1996) 21-34, Sections 1-5; engine E9, no substrate).  Workers
+    move along the unit of work content, split into ``stations_param`` equal
+    stations (or the contents ``work``), each carrying an item forward at its
+    own velocity; a worker waits while her successor occupies the station
+    she needs.  When the last worker finishes, everyone walks back
+    instantly and takes over the predecessor's item; the first starts a new
+    one.  ``workers_param`` velocities run evenly from ``slowest_param`` to
+    ``fastest_param`` in ``order`` (or are given as ``velocities``); each
+    station multiplies every worker's velocity by a common factor within
+    1 +/- ``variation_param``.  The line produces ``items_param`` items."""
+
+    kind: Literal["bucket-brigade"] = "bucket-brigade"
+    workers_param: str
+    slowest_param: str
+    fastest_param: str
+    stations_param: str
+    variation_param: str
+    items_param: str
+    order: Literal["slowest_first", "fastest_first"] = "slowest_first"
+    velocities: tuple[float, ...] = ()
+    work: tuple[float, ...] = ()
+
+
 class HughesCrowdRule(_Frozen):
     """Hughes' continuum theory of pedestrian flow (Transp. Res. B 36 (2002)
     507-535; engine E13, on a floor grid).  Pedestrians walk at the speed of
@@ -6902,6 +6927,7 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | ModelCollapseRule
            | WorkStealingRule
            | VehicularMessageRule
+           | BucketBrigadeRule
            | NetworkBargainingRule
            | DoomLoopRule
            | CacheNetworkRule

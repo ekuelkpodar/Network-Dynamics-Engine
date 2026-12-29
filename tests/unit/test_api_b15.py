@@ -55,16 +55,19 @@ CASES: list[tuple[str, str, dict[str, Any], dict[str, Any], str]] = [
     ("PM-373", "none", {}, {"variant": "fibonacci", "params": {"depth": 12}}, "absorbed"),
     ("PM-482", "none", {}, {"params": {"vehicles": 2000}}, "absorbed"),
     ("PM-482", "none", {}, {"params": {"east": 4, "west": 4, "horizon": 500}}, "time-limit"),
+    ("PM-382", "none", {}, {}, "absorbed"),
+    ("PM-382", "none", {}, {"variant": "figure_6", "params": {"items": 50}}, "absorbed"),
 ]
 TIME: dict[str, str] = {"PM-565": "Restarts", "PM-508": "Time", "PM-398": "Displacements",
                         "PM-462": "Phases", "PM-356": "Time",
                         "PM-442": "Generations", "PM-373": "Steps",
-                        "PM-482": "Vehicles reached"}
+                        "PM-482": "Vehicles reached", "PM-382": "Items"}
 KINDS: dict[str, str] = {"PM-565": "sample-space-reducing", "PM-508": "activated-random-walk",
                          "PM-398": "container-mobility", "PM-462": "intermittent-search",
                          "PM-356": "fashion-preference", "PM-442": "model-collapse",
                          "PM-373": "work-stealing",
-                         "PM-482": "vehicular-message"}
+                         "PM-482": "vehicular-message",
+                         "PM-382": "bucket-brigade"}
 
 
 @pytest.mark.parametrize(
