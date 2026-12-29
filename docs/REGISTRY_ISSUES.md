@@ -19298,3 +19298,124 @@ the faster fall on the plane than on the line (Proposition 2). Gaps: the
 working paper gives per-link values only for capacity 1 (c over the
 degree is assumed for 1.4 and 2); other utilities and weights, the
 socialization model (Section 4) and the Peru data are not implemented.
+
+## 40. Batch B15: queueing and particle models on engine E9
+
+Eighteen registry rows (PM-326, 373, 382, 398, 401, 441, 462, 482, 486,
+506, 507, 508, 520, 532, 551, 559, 565, 566). Work on 2026-12-28 built four
+of them: PM-565 from the PubMed Central copy of the published article,
+PM-508 from its arXiv text, which states that it keeps the published
+article's numbering, and PM-398 and PM-462 from their arXiv texts (Ekue approved building
+PM-398, 462, 508, 551 and 559 from their arXiv or SSRN versions on
+2026-12-28). The other fourteen are
+still "not started"; section 40.A says where each stands. None is recorded
+as blocked yet.
+
+### 40.A Sources not yet used
+
+- Open copies listed by OpenAlex but refused to a plain download from the
+  container on 2026-12-28 (bot checks or 403): PM-326 (ACM), PM-401
+  (eScholarship), PM-441 (PubMed Central PDF; the article page is
+  readable and was rate-limited), PM-506 and PM-507 (Project Euclid),
+  PM-566 (Springer open access).
+- Approved preprint builds not yet done: PM-551 (SSRN 7806) and PM-559
+  (SSRN 241055). SSRN's download page answered a plain request with an
+  HTML page, not the paper.
+- No open copy listed: PM-373 (ACM), PM-382 (INFORMS), PM-482 (IEEE),
+  PM-486 (APS), PM-520 (IEEE), PM-532 (SIAM). Author or course copies
+  have not been searched for yet.
+
+### 40.B.1 PM-565, sample-space-reducing process
+
+Built from Corominas-Murtra, Hanel and Thurner, PNAS 112 (2015), read from
+the PubMed Central copy (figures as captions; supporting information not
+read). Reproduced: Zipf's law 1/i for the pure process (Eq. 1); fitted rank
+exponents within 0.05 of lambda = 1, 0.7, 0.5 at N = 10,000 (Fig. 3A: 0.999,
+0.699, 0.499); the distance to the limit falls as T^-beta with beta in
+0.4-0.6 (Eq. 7, Fig. 3B: 0.512 and 0.463). The closed form of Eq. 5,
+p(i) proportional to the product of (1 + lambda/k) for k = i..N-1, is
+derived here and checked as the stationary vector of Eq. 4. As extracted,
+Eq. 6 reads "i^lambda"; the derivation gives i^-lambda.
+Gaps: the registry's "multiplication factor" is not in this paper and is
+not implemented; the SSR walk on directed networks (Fig. 5) and the text
+analysis (Fig. 4) are not built.
+
+### 40.B.2 PM-508, activated random walk
+
+Built from Rolla and Sidoravicius, Invent. Math. 188 (2012), arXiv
+0908.1152v7. Reproduced on finite rings: fixation below the lower bound
+lambda/(1 + lambda) of Theorem 2, no fixation above density 1, and for
+totally asymmetric jumps fixation at mu = 0.35 and activity at mu = 0.65
+with lambda = 1 (threshold exactly 1/2, the remark after Theorem 2). The
+Diaconis-Fulton stabilization of Section 3 gives the same final
+configuration and odometer for leftmost, rightmost and random toppling
+orders. Gaps: the theorem is about infinite Z, checked only on rings up to
+1000 sites; the value of mu_c for symmetric jumps is not estimated; the
+stochastic sandpile (Theorem 1) is not built.
+
+### 40.B.3 PM-398, container model of human mobility
+
+Built from Alessandretti, Aslak and Lehmann, Nature 587 (2020), arXiv
+2109.07381v1: the transition law of Methods (Model description), trace
+generation (Methods, steps 1-4) on the nested grid of Supplementary Note 3,
+and the counting estimates of p and a for a known hierarchy. Reproduced:
+the transition probabilities sum to one; simulated destinations follow
+them; on 2,000-step traces the median relative error of the recovered p is
+below 0.12 (source: 0.03, with the hierarchy also estimated; its traces may
+use other sizes) and halves on 20,000-step traces; the counted p maximises
+the likelihood; median trip length grows by about the branching factor per
+level. Gaps: the fits to GPS datasets D1 and D2 (container sizes, Figs.
+1b, 2-4) need data that is not available; the search over hierarchies by
+complete-linkage clustering is not implemented. The source calls p an
+L x L matrix; with the top level being the whole grid, rows here are
+d_h = 0..L-1 and columns d = 1..L-1. The attractiveness of the top level's
+children is chosen only together with the excluded current container, so
+it is not estimated by plain counting.
+
+### 40.B.4 PM-462, intermittent search
+
+Built from Benichou, Loverdo, Moreau and Voituriez, Rev. Mod. Phys. 83
+(2011), arXiv 1104.0639: the one-dimensional static mode of Appendix
+A.1.a. Reproduced: exact event-driven simulations match the mean search
+time (A13) within sampling error for four sets of parameters, with
+searchers starting uniformly in the detection phase; (A14) approaches
+(A13) as b/a grows (Fig. 36); (A15)-(A16) agree with a numerical
+minimisation of (A14) within 5% for b/a = 10^4 and 10^5; the optimal
+relocation time does not depend on k. The coth argument of (A13) is
+garbled in the text and read as a/(V tau2 beta), the only reading that
+gives (A14); the simulations confirm it. Gaps: the diffusive and ballistic
+detection modes, two and three dimensions, and Section V are not built.
+
+### 40.C PM-356, fashion cycle model (registry batch B16)
+
+Built ahead of batch B16 from Acerbi, Ghirlanda and Enquist, PLoS ONE 7
+(2012) e32541, read from the open-access article PDF (the JATS XML has the
+equations only as images). Only Model 1 is built: the four-type equations
+1-4, and an individual-level simulation whose copying rule (one random
+model per individual per unit of time, trait and preference copied
+independently with probability u, w or v) is reconstructed from the text
+and checked to give Eqs. 1-4. Reproduced: the rates conserve the
+population and sum to Eqs. 5 and 6; the preference never increases; the
+Fig. 2B start gives a rise of the trait to about 0.66 near t = 37 and its
+disappearance; 20,000 simulated individuals stay within 0.05 of the
+equations. Gaps: the split of the initial trait between P and non-P
+individuals in Fig. 2B is not stated (here the trait starts on
+preferrers); the Fig. 2A threshold g_min(0) is garbled in the text and is
+not checked; Model 2 (many traits, power-law frequencies, the rise-fall
+correlation), the status and neutral comparison models are not built.
+
+### 40.C.2 PM-442, recursive-training model collapse (registry batch B16)
+
+Built ahead of batch B16 from Shumailov et al., Nature 631 (2024), read
+from the open-access full text in Europe PMC (PMC11269175). Only the two
+settings of 'Theoretical intuition' are built. Reproduced: the discrete
+chain with exact approximation is always absorbed in a delta function, on
+each state with its original probability (chi-square over 4,000 runs);
+states with q <= 1/M are the first lost; for the Gaussian fitted with
+unbiased estimates the variance falls below 1e-3 in every run within 2,000
+generations (M = 20, one and three dimensions), while its expectation stays
+at 1; the mean squared Wasserstein-2 distance to D_0 grows with the
+generation. Gaps: the language-model, VAE and GMM experiments and the
+Supplementary Materials are not built. The registry's 'share of generated
+data' is offered as the share of original data mixed into each sample; the
+source's theory covers only no original data, so that setting has no check.

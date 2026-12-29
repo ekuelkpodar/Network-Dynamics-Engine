@@ -5086,3 +5086,27 @@ SPECS = (*SPECS, *CACHE_NETWORK_SPECS)
 from .catalogue_risk_sharing import RISK_SHARING_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *RISK_SHARING_SPECS)
+
+from .catalogue_ssr import SSR_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *SSR_SPECS)
+
+from .catalogue_arw import ARW_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *ARW_SPECS)
+
+from .catalogue_container import CONTAINER_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *CONTAINER_SPECS)
+
+from .catalogue_intermittent import INTERMITTENT_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *INTERMITTENT_SPECS)
+
+from .catalogue_fashion import FASHION_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *FASHION_SPECS)
+
+from .catalogue_model_collapse import MODEL_COLLAPSE_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *MODEL_COLLAPSE_SPECS)

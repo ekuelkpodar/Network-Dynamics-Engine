@@ -1,0 +1,212 @@
+"""Explanations for the models of batch B15 (engine E9, queueing and particles).
+
+:mod:`unde.explain` asks this module after :mod:`unde.explain_b14`; each
+function returns ``None`` for every other model.  Each model's sentences
+are kept in :data:`HOW` and :data:`WATCH`, keyed by the rule's kind, as
+functions of the spec and the rule.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from typing import Any
+
+from .spec import ModelSpec
+
+Lines = Callable[[ModelSpec, Any], list[str]]
+HOW: dict[str, Lines] = {}
+WATCH: dict[str, Lines] = {}
+
+
+def sym(spec: ModelSpec, name: str) -> str:
+    """The symbol of parameter ``name``."""
+    return spec.param(name).symbol or name
+
+
+def how(spec: ModelSpec, rule: Any) -> list[str] | None:
+    """The rule in plain sentences, or ``None`` if the rule is not one of this module's."""
+    f = HOW.get(getattr(rule, "kind", ""))
+    return None if f is None else f(spec, rule)
+
+
+def watch(spec: ModelSpec, rule: Any) -> list[str] | None:
+    """What to look at in a run, or ``None`` if the rule is not one of this module's."""
+    f = WATCH.get(getattr(rule, "kind", ""))
+    return None if f is None else f(spec, rule)
+
+
+# ------------------------------------------------------------------ PM-565 SSR process
+def _ssr_how(spec: ModelSpec, rule: Any) -> list[str]:
+    n, lam, m = (sym(spec, k) for k in (rule.states_param, rule.mixing_param, rule.restarts_param))
+    return [
+        f"There are {n} states, numbered 1 to {n}, like the steps of a staircase.",
+        f"From a state above 1, with probability {lam} the next state is drawn evenly from the "
+        f"states below the current one; otherwise it is drawn evenly from all {n} states.",
+        f"From state 1 the process restarts on a state drawn evenly from all {n}.",
+        f"The run counts how often each state is visited, over {m} restarts.",
+    ]
+
+
+def _ssr_watch(spec: ModelSpec, rule: Any) -> list[str]:
+    lam = sym(spec, rule.mixing_param)
+    return [
+        "With only downward jumps, state i is visited in proportion to 1/i: Zipf's law.",
+        f"With noise, the visits fall off as i to the power -{lam}; the fitted rank exponent "
+        f"in the series settles on {lam}.",
+        "Low states take most of the visits: state 1 is reached once per restart.",
+    ]
+
+
+HOW["sample-space-reducing"] = _ssr_how
+WATCH["sample-space-reducing"] = _ssr_watch
+
+
+# ------------------------------------------------------------------ PM-508 activated random walk
+def _arw_how(spec: ModelSpec, rule: Any) -> list[str]:
+    lam, mu, b = (sym(spec, k) for k in (rule.sleep_param, rule.density_param, rule.bias_param))
+    out = [
+        f"Each site starts with a random number of active particles, {mu} per site on average.",
+        f"An active particle jumps at rate 1 to a neighbouring site, to the right with "
+        f"probability {b}, and tries to fall asleep at rate {lam}.",
+        "Falling asleep only works when the particle is alone on its site. A sleeping particle "
+        "does not move until another particle lands on its site and wakes it.",
+    ]
+    if rule.boundary == "open":
+        out.append("Particles that step off either end of the line are lost.")
+    else:
+        out.append("The sites form a ring, so no particle is ever lost.")
+    return out
+
+
+def _arw_watch(spec: ModelSpec, rule: Any) -> list[str]:
+    lam = sym(spec, rule.sleep_param)
+    return [
+        f"Sparse systems fall asleep for good (fixation); the critical density is at least "
+        f"{lam}/(1 + {lam}) and at most 1.",
+        "Above the critical density the active share stays positive; with more particles than "
+        "sites it can never reach zero.",
+        "On an open line, crowded starts lose particles through the ends until what is left "
+        "can sleep.",
+    ]
+
+
+HOW["activated-random-walk"] = _arw_how
+WATCH["activated-random-walk"] = _arw_watch
+
+
+# ------------------------------------------------------------------ PM-398 container mobility
+def _cm_how(spec: ModelSpec, rule: Any) -> list[str]:
+    L, b, g, n = (sym(spec, k) for k in (rule.levels_param, rule.branching_param,
+                                         rule.exponent_param, rule.displacements_param))
+    return [
+        f"Space is a square grid of places, grouped into {L} nested levels: each container "
+        f"splits into {b} x {b} smaller ones, down to single places.",
+        f"Among siblings, containers differ in attractiveness, which falls off as a power "
+        f"{g} of their rank. Home is the most attractive place at every level.",
+        "Each move first picks how many levels up to go, with odds that depend on how far "
+        "from home the person is, then a different container at that level, then smaller "
+        "containers inside it down to a place, each by attractiveness.",
+        f"The trace has {n} moves.",
+    ]
+
+
+def _cm_watch(spec: ModelSpec, rule: Any) -> list[str]:
+    return [
+        "Most moves stay at low levels; the rare high-level moves are the long trips.",
+        "The median trip length grows level by level: each level has its own scale.",
+        "Mixed together, the trip lengths spread over several orders of magnitude, as in "
+        "data that look scale-free.",
+    ]
+
+
+HOW["container-mobility"] = _cm_how
+WATCH["container-mobility"] = _cm_watch
+
+
+# ------------------------------------------------------------------ PM-462 intermittent search
+def _is_how(spec: ModelSpec, rule: Any) -> list[str]:
+    t1, t2, a, b, v, k, n = (sym(spec, getattr(rule, f"{x}_param")) for x in
+                             ("tau1", "tau2", "radius", "half_length", "speed", "rate",
+                              "searchers"))
+    return [
+        f"{n} searchers start at random places on a loop of length 2{b} with one target.",
+        f"Each searcher alternates two phases. While searching (lasting {t1} on average) it "
+        f"stays put and, if it is within {a} of the target, finds it at rate {k}.",
+        f"While running (lasting {t2} on average) it moves at speed {v} in a random direction "
+        "and cannot find anything.",
+        "The run ends when every searcher has found the target.",
+    ]
+
+
+def _is_watch(spec: ModelSpec, rule: Any) -> list[str]:
+    return [
+        "The mean search time sits next to the exact formula (A13) of the source.",
+        "Changing the running time away from its optimum, either way, slows the search.",
+        "The best running time stays the same whatever the detection rate.",
+    ]
+
+
+HOW["intermittent-search"] = _is_how
+WATCH["intermittent-search"] = _is_watch
+
+
+# ------------------------------------------------------------------ PM-356 fashion cycles
+def _fa_how(spec: ModelSpec, rule: Any) -> list[str]:
+    u, w, v, g, f = (sym(spec, getattr(rule, f"{x}_param")) for x in
+                     ("base", "preferred", "abandon", "preference", "trait"))
+    out = [
+        "Each person may have a style (the trait), a liking for it (the preference), both "
+        "or neither.",
+        "Each unit of time every person meets someone at random and may copy them: the style "
+        "and the liking are copied separately, each with the same chance. Copying something "
+        "the other person lacks means dropping it.",
+        f"The chance is {u}, except {w} when a person who likes the style meets someone "
+        f"wearing it, and {v} when someone wearing it without liking it meets a person with "
+        "neither.",
+        f"At the start a share {g} likes the style and a share {f} of them wears it.",
+    ]
+    if rule.solver == "ode":
+        out.append("The shares follow the source's equations 1-4 instead of individuals.")
+    return out
+
+
+def _fa_watch(spec: ModelSpec, rule: Any) -> list[str]:
+    return [
+        "The liking only ever fades.",
+        "With enough liking at the start, the style first spreads, then dies out: a fashion "
+        "cycle.",
+        "With too little liking, the style only declines.",
+    ]
+
+
+HOW["fashion-preference"] = _fa_how
+WATCH["fashion-preference"] = _fa_watch
+
+
+# ------------------------------------------------------------------ PM-442 model collapse
+def _mc_how(spec: ModelSpec, rule: Any) -> list[str]:
+    m, a = sym(spec, rule.samples_param), sym(spec, rule.original_param)
+    if rule.family == "discrete":
+        first = (f"The first model is a list of probabilities over {sym(spec, rule.states_param)} "
+                 f"outcomes, each {sym(spec, rule.ratio_param)} times as likely as the one before.")
+        fit = "the next model's probabilities are the shares of each outcome in that sample."
+    else:
+        first = "The first model is the true data: a standard bell curve (normal distribution)."
+        fit = "the next model is the bell curve with that sample's mean and spread."
+    return [
+        first,
+        f"Each generation draws {m} examples from the current model, and {fit}",
+        f"A share {a} of each sample comes from the original data instead.",
+    ]
+
+
+def _mc_watch(spec: ModelSpec, rule: Any) -> list[str]:
+    if rule.family == "discrete":
+        return ["Rare outcomes vanish first and never come back.",
+                "Eventually only one outcome is left, and the run stops there."]
+    return ["The spread shrinks towards zero, even though each estimate is unbiased.",
+            "The distance from the original data keeps growing on average."]
+
+
+HOW["model-collapse"] = _mc_how
+WATCH["model-collapse"] = _mc_watch

@@ -771,6 +771,30 @@ from .e11_cache_network import CacheNetworkEngine  # noqa: E402
 RULE_ENGINES[("E11", "cache-network")] = CacheNetworkEngine()
 RULE_ENGINES[("E8", "risk-sharing")] = RiskSharingEngine()
 
+from .e9_ssr import SampleSpaceReducingEngine  # noqa: E402
+
+RULE_ENGINES[("E9", "sample-space-reducing")] = SampleSpaceReducingEngine()
+
+from .e9_arw import ActivatedRandomWalkEngine  # noqa: E402
+
+RULE_ENGINES[("E9", "activated-random-walk")] = ActivatedRandomWalkEngine()
+
+from .e9_container import ContainerMobilityEngine  # noqa: E402
+
+RULE_ENGINES[("E9", "container-mobility")] = ContainerMobilityEngine()
+
+from .e9_intermittent import IntermittentSearchEngine  # noqa: E402
+
+RULE_ENGINES[("E9", "intermittent-search")] = IntermittentSearchEngine()
+
+from .e12_fashion import FashionPreferenceEngine  # noqa: E402
+
+RULE_ENGINES[("E12", "fashion-preference")] = FashionPreferenceEngine()
+
+from .e12_model_collapse import ModelCollapseEngine  # noqa: E402
+
+RULE_ENGINES[("E12", "model-collapse")] = ModelCollapseEngine()
+
 def engine_for(code: str, rule: object) -> Engine:
     """The implementation of engine ``code`` that executes ``rule``."""
     return RULE_ENGINES.get((code, getattr(rule, "kind", "")), ENGINES[code])

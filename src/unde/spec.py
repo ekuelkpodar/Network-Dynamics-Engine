@@ -6525,6 +6525,126 @@ class CacheNetworkRule(_Frozen):
     sca: Literal["characteristic_time", "exact"] = "characteristic_time"
 
 
+class SampleSpaceReducingRule(_Frozen):
+    """Noisy sample-space-reducing process (Corominas-Murtra, Hanel and Thurner,
+    PNAS 112 (2015) 5348-5353; engine E9, no substrate).  States 1..N
+    (``states_param``).  From state j > 1 the next state is, with probability
+    ``mixing_param`` (lambda), drawn evenly from 1..j-1 (the SSR step phi) and
+    otherwise evenly from 1..N (the unconstrained step phi_R); from state 1 the
+    process restarts evenly on 1..N (Eq. 4).  ``restarts_param`` restarts are
+    run, recorded at ``steps_param`` log-spaced points."""
+
+    kind: Literal["sample-space-reducing"] = "sample-space-reducing"
+    states_param: str
+    mixing_param: str
+    restarts_param: str
+    steps_param: str
+
+
+class ActivatedRandomWalkRule(_Frozen):
+    """Activated random walk (Rolla and Sidoravicius, Invent. Math. 188 (2012)
+    127-150; engine E9, on a ring or a segment of Z).  Particles are active (A)
+    or sleeping (S).  Each active particle jumps at rate 1 to a neighbour
+    (right with probability ``bias_param``) and falls asleep at rate
+    ``sleep_param`` (lambda) when it is alone on its site; a sleeping particle
+    is woken when another particle arrives on its site.  Initially each site
+    holds a Poisson(``density_param``) number of active particles.  On a ring
+    (``boundary`` "ring") the run ends at fixation or ``max_time``; on a segment
+    (``boundary`` "open") particles that step off the ends are lost (the
+    driven-dissipative setting of the paper's title)."""
+
+    kind: Literal["activated-random-walk"] = "activated-random-walk"
+    sleep_param: str
+    density_param: str
+    bias_param: str
+    boundary: Literal["ring", "open"] = "ring"
+
+
+class ContainerMobilityRule(_Frozen):
+    """Container model of human mobility (Alessandretti, Aslak and Lehmann,
+    Nature 587 (2020) 402-407; engine E9, no substrate).  Space is a nested grid
+    of ``levels_param`` levels; each container splits into ``branching_param``
+    x ``branching_param`` squares, so containers at level l have side
+    branching^(l-1) cells.  Children's attractiveness is a power law of rank
+    with exponent ``exponent_param``; the level-distance probabilities p(d, d_h)
+    are drawn uniformly and normalised per row (Supplementary Note 3).  Each of
+    ``displacements_param`` moves picks a level-distance from p(., d_h), then a
+    container at that level other than the current one, then containers down to
+    a location, by attractiveness (Methods, Generating traces)."""
+
+    kind: Literal["container-mobility"] = "container-mobility"
+    levels_param: str
+    branching_param: str
+    exponent_param: str
+    displacements_param: str
+
+
+class IntermittentSearchRule(_Frozen):
+    """Intermittent search in one dimension with a static detection phase
+    (Benichou, Loverdo, Moreau and Voituriez, Rev. Mod. Phys. 83 (2011) 81-129,
+    Appendix A.1.a; engine E9, no substrate).  ``searchers_param`` independent
+    searchers start uniformly on a ring of circumference 2 ``half_length_param``
+    (b) with one target of radius ``radius_param`` (a), in the detection phase.
+    Phase 1 lasts Exp(``tau1_param``); the searcher stays put and, within a of
+    the target, finds it at rate ``rate_param`` (k).  Phase 2 lasts
+    Exp(``tau2_param``); the searcher moves at ``speed_param`` (V) in a random
+    direction and cannot detect."""
+
+    kind: Literal["intermittent-search"] = "intermittent-search"
+    tau1_param: str
+    tau2_param: str
+    radius_param: str
+    half_length_param: str
+    speed_param: str
+    rate_param: str
+    searchers_param: str
+
+
+class FashionPreferenceRule(_Frozen):
+    """Fashion cycles from copying preferences (Acerbi, Ghirlanda and Enquist,
+    PLoS ONE 7 (2012) e32541, Model 1; engine E12, well mixed, no substrate).
+    Individuals are of type 0, P (preference only), T (trait only) or PT.  Each
+    unit of time every individual observes a random other; each feature on which
+    they differ is copied independently with probability ``base_param`` (u), with
+    ``preferred_param`` (w) when the observer has the preference and the model
+    the trait (P observing T or PT, PT observing T), and with
+    ``abandon_param`` (v) when a T observer meets a 0 model.  A population of
+    ``population_param`` starts with preference frequency ``preference_param``
+    (g(0)) and trait frequency ``trait_param`` (f(0)), the trait held by
+    preferrers.  ``solver`` "agents" simulates individuals; "ode" integrates
+    Eqs. 1-4."""
+
+    kind: Literal["fashion-preference"] = "fashion-preference"
+    base_param: str
+    preferred_param: str
+    abandon_param: str
+    preference_param: str
+    trait_param: str
+    population_param: str
+    solver: Literal["agents", "ode"] = "agents"
+
+
+class ModelCollapseRule(_Frozen):
+    """Model collapse under recursive training (Shumailov et al., Nature 631
+    (2024) 755-759, 'Theoretical intuition'; engine E12, no substrate).  Each
+    generation draws ``samples_param`` (M) points from the current model and fits
+    the next model to them: for ``family`` "gaussian" the unbiased sample mean and
+    covariance in ``dimension_param`` dimensions (Theorem 3.1, starting from the
+    standard normal D_0), for "discrete" the empirical frequencies over
+    ``states_param`` states (exact approximation F(p) = p, starting from a
+    geometric distribution with ratio ``ratio_param``).  A share
+    ``original_param`` of each generation's sample is drawn from D_0 instead (0:
+    the setting of the theory)."""
+
+    kind: Literal["model-collapse"] = "model-collapse"
+    samples_param: str
+    dimension_param: str
+    states_param: str
+    ratio_param: str
+    original_param: str
+    family: Literal["gaussian", "discrete"] = "gaussian"
+
+
 class HughesCrowdRule(_Frozen):
     """Hughes' continuum theory of pedestrian flow (Transp. Res. B 36 (2002)
     507-535; engine E13, on a floor grid).  Pedestrians walk at the speed of
@@ -6732,6 +6852,12 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | VertexModelRule
            | PushRelabelRule
            | GraphPebblingRule
+           | SampleSpaceReducingRule
+           | ActivatedRandomWalkRule
+           | ContainerMobilityRule
+           | IntermittentSearchRule
+           | FashionPreferenceRule
+           | ModelCollapseRule
            | NetworkBargainingRule
            | DoomLoopRule
            | CacheNetworkRule
