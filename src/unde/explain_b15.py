@@ -238,3 +238,29 @@ def _ws_watch(spec: ModelSpec, rule: Any) -> list[str]:
 
 HOW["work-stealing"] = _ws_how
 WATCH["work-stealing"] = _ws_watch
+
+
+# ------------------------------------------------------------------ PM-482 vehicular messages
+def _vm_how(spec: ModelSpec, rule: Any) -> list[str]:
+    return [
+        f"Cars drive east and west along a highway, {sym(spec, rule.east_param)} and "
+        f"{sym(spec, rule.west_param)} per km, with random gaps between them, all at the "
+        f"same speed {sym(spec, rule.speed_param)}.",
+        f"Any two cars closer than {sym(spec, rule.range_param)} can talk by radio. A message "
+        "heading east hops along chains of such cars, in either direction, at radio speed.",
+        "When the next eastbound car is out of reach, the car holding the message carries "
+        "it until oncoming cars fill the gap with a chain.",
+    ]
+
+
+def _vm_watch(spec: ModelSpec, rule: Any) -> list[str]:
+    return [
+        "In light traffic the message mostly rides along, at the cars' own speed.",
+        "In medium traffic it alternates between waiting and fast hops; a little more "
+        "traffic speeds it up a lot.",
+        "In heavy traffic it travels at radio speed nearly all the time.",
+    ]
+
+
+HOW["vehicular-message"] = _vm_how
+WATCH["vehicular-message"] = _vm_watch

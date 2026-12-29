@@ -5114,3 +5114,7 @@ SPECS = (*SPECS, *MODEL_COLLAPSE_SPECS)
 from .catalogue_work_stealing import WORK_STEALING_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *WORK_STEALING_SPECS)
+
+from .catalogue_dtn import DTN_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *DTN_SPECS)

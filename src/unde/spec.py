@@ -6665,6 +6665,28 @@ class WorkStealingRule(_Frozen):
     shape: Literal["balanced", "fibonacci"] = "balanced"
 
 
+class VehicularMessageRule(_Frozen):
+    """Store-carry-forward message propagation on a two-way highway (Agarwal,
+    Starobinski and Little, IEEE Trans. ITS 13 (2012) 249-263, Section 4.1;
+    engine E9, no substrate).  Eastbound and westbound vehicles form Poisson
+    processes of densities ``east_param`` and ``west_param`` (vehicles per km),
+    all moving at speed ``speed_param`` (m/s).  Two vehicles within the radio
+    range ``range_param`` (m) are linked.  An eastbound message hops along
+    linked vehicles of either direction at ``radio_param`` (m/s; 0 means
+    instantly) and otherwise rides with the eastbound vehicle holding it.
+    ``vehicles_param`` eastbound vehicles are traversed; a wait for a bridge
+    longer than ``horizon_param`` km of passing westbound traffic ends the run."""
+
+    kind: Literal["vehicular-message"] = "vehicular-message"
+    east_param: str
+    west_param: str
+    range_param: str
+    speed_param: str
+    radio_param: str
+    vehicles_param: str
+    horizon_param: str
+
+
 class HughesCrowdRule(_Frozen):
     """Hughes' continuum theory of pedestrian flow (Transp. Res. B 36 (2002)
     507-535; engine E13, on a floor grid).  Pedestrians walk at the speed of
@@ -6879,6 +6901,7 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | FashionPreferenceRule
            | ModelCollapseRule
            | WorkStealingRule
+           | VehicularMessageRule
            | NetworkBargainingRule
            | DoomLoopRule
            | CacheNetworkRule
