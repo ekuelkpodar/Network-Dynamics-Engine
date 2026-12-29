@@ -371,3 +371,44 @@ def _rl_watch(spec: ModelSpec, rule: Any) -> list[str]:
 
 HOW["recommender-loop"] = _rl_how
 WATCH["recommender-loop"] = _rl_watch
+
+
+# ------------------------------------------------------------------ PM-335 technology evolution
+def _te_how(spec: ModelSpec, rule: Any) -> list[str]:
+    m, pp, pc, pf = (sym(spec, getattr(rule, f"{x}_param"))
+                     for x in ("components", "primitive", "constant", "fresh"))
+    needs = {"all": "the source's full list (negation, implication, many-input xor, or and "
+                    "and, bitwise operations, the full adder, adders, equality and "
+                    "comparison of up to eight bits)",
+             "adders": "a short list aimed at adders (not, imply, or, xor, the full adder and "
+                       "adders of one to eight bits)",
+             "adders_no_full": "the adder list without the full adder"}[rule.goals]
+    return [
+        "Technologies are logic circuits. At the start there is only the NAND gate, and a "
+        f"list of needs: {needs}.",
+        f"Each step draws up to {m} components: the NAND gate or a technology that meets a "
+        f"need exactly (probability {pp}), the constant 0 or 1 ({pc}), or any other "
+        "technology in use. They are wired together at random; each input of a later "
+        f"component becomes a new input with probability {pf}, otherwise it is joined to a "
+        "wire already there.",
+        "If the circuit comes closer to a need's truth table than the technologies kept for "
+        "it, or does the same job more cheaply, it becomes a new technology and a building "
+        "block. A cheaper twin takes the old one's place everywhere it is used.",
+        "A technology no longer kept for a need and used by nothing drops out, and the "
+        "components it used may follow.",
+    ]
+
+
+def _te_watch(spec: ModelSpec, rule: Any) -> list[str]:
+    return [
+        "Satisfied needs: simple ones (not, imply, or) come first; adders only after the "
+        "pieces they are built from.",
+        "The standing reserve (everything ever invented) only grows; the active repertoire "
+        "(what is in use) rises and falls as new inventions replace old ones.",
+        "Avalanches: when an invention is replaced, the technologies only it used drop out "
+        "with it, mostly a few at a time, now and then many.",
+    ]
+
+
+HOW["technology-evolution"] = _te_how
+WATCH["technology-evolution"] = _te_watch

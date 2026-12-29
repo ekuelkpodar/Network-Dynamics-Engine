@@ -6683,6 +6683,28 @@ class GarbageCanRule(_Frozen):
     coefficient_param: str
 
 
+class TechnologyEvolutionRule(_Frozen):
+    """The evolution of technology by combination (Arthur and Polak, SFI working
+    paper 2004-12-042, published in Complexity 11(5) (2006) 23-31; engine E12, no
+    substrate).  Each step combines up to ``components_param`` components, each
+    drawn from the NAND primitive and technologies that meet a need exactly
+    (probability ``primitive_param``), the constants (``constant_param``) or the
+    other active technologies; each input of a later component becomes a new
+    input with probability ``fresh_param``.  A circuit closer to a need of
+    ``goals`` ("all": Table 1; "adders": the streamlined set; "adders_no_full":
+    without the full adder) than the technologies kept for it, or as close and
+    cheaper, is encapsulated as a new technology.  Needs with more than
+    ``max_inputs`` inputs are left out."""
+
+    kind: Literal["technology-evolution"] = "technology-evolution"
+    components_param: str
+    primitive_param: str
+    constant_param: str
+    fresh_param: str
+    goals: Literal["all", "adders", "adders_no_full"] = "all"
+    max_inputs: int = 16
+
+
 class RunTumbleRule(_Frozen):
     """Interacting run-and-tumble particles in one dimension (Tailleur and Cates,
     Phys. Rev. Lett. 100 (2008) 218103, Eq. 10 and Fig. 1; engine E12, no
@@ -6965,6 +6987,7 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | NetworkExplorationRule
            | IssuePolarizationRule
            | GarbageCanRule
+           | TechnologyEvolutionRule
            | RunTumbleRule
            | RecommenderLoopRule
            | ModelCollapseRule

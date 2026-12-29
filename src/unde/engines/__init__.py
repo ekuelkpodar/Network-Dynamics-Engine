@@ -815,6 +815,11 @@ from .e12_model_collapse import ModelCollapseEngine  # noqa: E402
 
 RULE_ENGINES[("E12", "model-collapse")] = ModelCollapseEngine()
 
+from .e12_technology import TechnologyEvolutionEngine  # noqa: E402
+
+RULE_ENGINES[("E12", "technology-evolution")] = TechnologyEvolutionEngine()
+
+
 def engine_for(code: str, rule: object) -> Engine:
     """The implementation of engine ``code`` that executes ``rule``."""
     return RULE_ENGINES.get((code, getattr(rule, "kind", "")), ENGINES[code])

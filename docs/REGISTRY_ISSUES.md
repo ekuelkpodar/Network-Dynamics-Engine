@@ -19419,3 +19419,151 @@ generation. Gaps: the language-model, VAE and GMM experiments and the
 Supplementary Materials are not built. The registry's 'share of generated
 data' is offered as the share of original data mixed into each sample; the
 source's theory covers only no original data, so that setting has no check.
+
+## 41. Batch B16: agent models on engine E12
+
+Fifteen registry rows. PM-356 and PM-442 were built early, in the B15 pull
+request (section 40.C). Of the other thirteen, three are built from copies
+of the published text (PM-376, PM-475, PM-524) and three from earlier or
+later versions of the same papers, which Ekue approved on 2026-12-29:
+PM-335 from the Santa Fe Institute working paper of December 2004, and
+PM-344 and PM-514 from their arXiv v2 texts. Section 41.A lists the sources
+that could not be used.
+
+### 41.A Sources that could not be used
+
+No copy of the registry's source could be read without sign-in, and no open
+copy of the same text was found, for:
+
+- PM-333, iterated learning (IEEE Trans. Evol. Comput.).
+- PM-410, spiral of silence (Taylor & Francis).
+- PM-432, BEECLUST aggregation (Springer, Auton. Agents Multi-Agent Syst.).
+- PM-445, epochal antigenic evolution (Science).
+- PM-465, communicating walkers (Nature; the publisher's page answered 503).
+- PM-487, information foraging (APA, Psychol. Rev.).
+- PM-512, angiogenic sprout growth (Elsevier, Bull. Math. Biol.).
+
+core.ac.uk downloads answered 403 and Columbia Academic Commons put up a bot
+check. All seven are recorded as blocked in `catalogue_b16.py`.
+
+### 41.B.1 PM-376, networked exploration and exploitation
+
+Built from Lazer and Friedman, ASQ 52 (2007), read from a copy of the
+journal pages. Reproduced: NK scores and the global maximum; Fig. 4, the
+fully connected network ahead early and the linear network ahead later (the
+curves cross between rounds 16 and 18 here, the paper says after round 18);
+Fig. 5, diversity falls far faster in the full network; Fig. 8, with K = 0
+both reach the global maximum; Fig. 11, copying error 0.2 helps the full
+network; Fig. 10, velocity 0.1 helps. Gaps: the linear network keeps about
+18 distinct solutions at round 16 against the paper's about 13; the
+modified small-world rewiring that avoids isolated components is not built.
+The paper does not say whether an actor that does not look at its contacts
+in a round tinkers instead; here it does.
+
+### 41.B.2 PM-475, issue-interest polarization
+
+Built from Baldassarri and Bearman, ASR 72 (2007), pp. 784-811. Built:
+Eqs. 1-5 and Table 2. Partners are drawn pair by pair with the probability
+of Eq. 3 instead of footnote 7's sample-then-accept. "Agree on the
+remaining issues" is read as agreeing in sign on most of them; the other
+readings tried gave a take-off in 58-78% of runs. Reproduced: variances
+grow about threefold and kurtosis falls below -1; in runs that take off the
+most discussed issue ends with the largest variance and the lowest kurtosis
+(Fig. 5); the Herfindahl index of discussion has a median near 0.3. Gaps: with mu = 0.1 as printed about 24%
+of runs take off (paper 13%); the worked scenarios of the text need
+mu = 1, and the stated largest change of 19.9 fits neither value; at
+iteration 500 the busiest actor has about 27 conversations against the
+paper's 12. Discussion networks (Eqs. 7-10), CONCOR and modularity are not
+built.
+
+### 41.B.3 PM-524, garbage can model
+
+Built from Cohen, March and Olsen, ASQ 17 (1972), following version five
+of the appendix's Fortran program with NA = 1. The entry sequences are read
+as orders of entry (choices one per period, problems two per period).
+Energies are compared exactly, as fractions: requirements such as 3 x 1.1
+and spent energies such as 10 x 0.33 tie exactly, and how those ties fall
+decides many choices; floating point gave results further from the tables.
+Reproduced over the 324 situations: the heavy-load row of Table 2 (208.8,
+76.9, 46.09, 0.64 against 211.1, 76.6, 46.1, 0.64) and the heavy-load row
+of Table 1 to the printed digits (0.35, 0.23, 0.50); 1.05 choices not made
+and 12.0 problems not solved on average (paper 1.0 and 12.3). Gaps: light
+load 114.3, 61.0, 19.5, 0.49 and moderate load 200.2, 66.0, 34.1, 0.68
+differ slightly from the tables, presumably because the program's own
+floating point is not reproduced. The university application is not built.
+
+### 41.B.4 PM-514, motility-induced phase separation
+
+Built from the arXiv v2 text of Tailleur and Cates (PRL 100, 2008), posted
+after publication. Simulates Eq. 10 with v(rho) = v0 exp[-lambda phi
+arctan(rho~/phi)] as in Fig. 1. Not stated and chosen here: the smoothing
+kernel of rho~ (a cos^2 bump of range +-1/2) and the tumble rate alpha = 1.
+Reproduced: the mean-field spinodals (125 and 500) and binodals (61.2 and
+796.8 against the figure's 60 and 800, in `analytic_mips`); free diffusion
+with D = v^2/alpha; a uniform start inside the spinodals separates into
+phases near the binodal densities (about 61 and 801 at t = 400); outside
+them it stays uniform. The colloidal drift and sedimentation results are not
+built.
+
+### 41.B.5 PM-344, recommender feedback loop
+
+Built from the arXiv v2 text of Chaney, Stewart and Engelhardt (RecSys
+2018); the ACM PDF answers 403. Not stated and chosen here: the content
+filter's tag threshold (1/K plus the largest attribute), the matrix
+factorisation (confidence-weighted ALS, a = 1, b = 0.001, regularisation
+0.01, five sweeps, warm start), binary social weights from a covariance
+network, how the newest items are interleaved, and pairing users for the
+local Jaccard index by true preferences. Reproduced (five seeds, repeated
+training): the ideal recommender gives the most utility; every recommender
+except random makes behaviour more alike than ideal recommendations do
+(global Jaccard 0.14 for popularity, social and matrix factorisation
+against 0.118 ideal and 0.112 random), and more than a single training does
+(0.118); matrix factorisation makes consumption more unequal than content
+filtering (Gini 0.62 against 0.56). Gap: content filtering stays close to
+ideal (0.117) instead of above it.
+
+### 41.B.6 PM-335, combinatorial technology evolution
+
+Built from the Santa Fe Institute working paper 2004-12-042 of Arthur and
+Polak (December 2004), an earlier version of the Complexity article. The
+paper describes its algorithm in words (Experimental Conditions); not
+stated there and chosen here:
+
+- the number of components per step, uniform from 2 to the maximum of 12;
+- that an input of a later component may be wired to an input of the
+  circuit as well as to an output (the paper says "output", but its
+  Figs. 1-3 show inputs feeding several components; with outputs only, no
+  2-input circuit can use both inputs twice and xor is never found);
+- the cost of a constant (1, like the primitive);
+- how approximations of one need are kept. Read literally, the paper
+  encapsulates any circuit that no other approximates strictly better on
+  every output; that keeps hundreds of near-random approximations of the
+  many-output adders (tried: the active repertoire passed 2,900 by step
+  30,000 and xor was never found). Here a new circuit must be at least as
+  close on every output as some kept technology and closer on one, or
+  compute the same functions more cheaply, and it must not be beaten that
+  way by a kept one. A circuit is compared only with needs that have
+  exactly as many inputs as it has; its input wires are not candidate
+  outputs;
+- a technology that is beaten but computes different functions stays in
+  the technologies that use it (only exact equivalents are swapped in), so
+  it stays active until its users go.
+
+Truth tables are stored whole instead of as binary decision diagrams.
+Reproduced (tests run 3,000 to 15,000 steps): simple needs (not, imply,
+or) come first and many-input ors follow within a few hundred steps; the
+standing reserve only grows while the active repertoire falls at times
+(Fig. 4); with the adder needs, adders appear in order of size after the
+half adder and the full adder; without the full-adder need no 2-bit adder
+appears (also none in 100,000 steps, seed 1); avalanche sizes fall off
+steeply with a few large ones (Fig. 8). By hand, with the adder needs: the
+8-bit adder at steps 81,362 and 69,357 (seeds 2 and 3; paper: within
+64,000) and only a 6-bit adder by step 100,000 for seed 1. Gaps: with the
+full list of needs, one run of 100,000 steps met 61 of 87 needs, including
+14-way xor and 7-bitwise and (the paper's most complex within 250,000
+steps were 8-way xor, and, or, 3-bitwise xor, 4-bit equal, 3-bit less and a
+4-bit adder), but no 2-bit adder, equality or comparison; without the
+full-adder need the active repertoire grows into the thousands (2,593 at
+step 100,000), since many-output adder approximations pile up. Usage
+counts (Figs. 5 and 7) are reported (scalar `uses`) but not compared with
+the paper.
