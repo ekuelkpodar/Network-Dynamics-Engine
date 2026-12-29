@@ -4835,6 +4835,10 @@ from .catalogue_b14 import BLOCKED_B14  # noqa: E402
 
 BLOCKED.update(BLOCKED_B14)
 
+from .catalogue_b16 import BLOCKED_B16  # noqa: E402
+
+BLOCKED.update(BLOCKED_B16)
+
 from .catalogue_hitchhiking import HITCHHIKING_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *HITCHHIKING_SPECS)
@@ -5110,6 +5114,30 @@ SPECS = (*SPECS, *FASHION_SPECS)
 from .catalogue_model_collapse import MODEL_COLLAPSE_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *MODEL_COLLAPSE_SPECS)
+
+from .catalogue_exploration import EXPLORATION_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *EXPLORATION_SPECS)
+
+from .catalogue_polarization import POLARIZATION_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *POLARIZATION_SPECS)
+
+from .catalogue_garbage_can import GARBAGE_CAN_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *GARBAGE_CAN_SPECS)
+
+from .catalogue_mips import MIPS_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *MIPS_SPECS)
+
+from .catalogue_recommender import RECOMMENDER_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *RECOMMENDER_SPECS)
+
+from .catalogue_technology import TECHNOLOGY_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *TECHNOLOGY_SPECS)
 
 from .catalogue_work_stealing import WORK_STEALING_SPECS  # noqa: E402
 

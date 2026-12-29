@@ -791,9 +791,33 @@ from .e12_fashion import FashionPreferenceEngine  # noqa: E402
 
 RULE_ENGINES[("E12", "fashion-preference")] = FashionPreferenceEngine()
 
+from .e12_exploration import NetworkExplorationEngine  # noqa: E402
+
+RULE_ENGINES[("E12", "network-exploration")] = NetworkExplorationEngine()
+
+from .e12_polarization import IssuePolarizationEngine  # noqa: E402
+
+RULE_ENGINES[("E12", "issue-polarization")] = IssuePolarizationEngine()
+
+from .e12_garbage_can import GarbageCanEngine  # noqa: E402
+
+RULE_ENGINES[("E12", "garbage-can")] = GarbageCanEngine()
+
+from .e12_mips import RunTumbleEngine  # noqa: E402
+
+RULE_ENGINES[("E12", "run-and-tumble")] = RunTumbleEngine()
+
+from .e12_recommender import RecommenderLoopEngine  # noqa: E402
+
+RULE_ENGINES[("E12", "recommender-loop")] = RecommenderLoopEngine()
+
 from .e12_model_collapse import ModelCollapseEngine  # noqa: E402
 
 RULE_ENGINES[("E12", "model-collapse")] = ModelCollapseEngine()
+
+from .e12_technology import TechnologyEvolutionEngine  # noqa: E402
+
+RULE_ENGINES[("E12", "technology-evolution")] = TechnologyEvolutionEngine()
 
 from .e9_work_stealing import WorkStealingEngine  # noqa: E402
 
