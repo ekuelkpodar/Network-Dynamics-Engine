@@ -5134,3 +5134,7 @@ SPECS = (*SPECS, *KNOWLEDGE_HIERARCHY_SPECS)
 from .catalogue_blocking_network import BLOCKING_NETWORK_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *BLOCKING_NETWORK_SPECS)
+
+from .catalogue_deflection_routing import DEFLECTION_ROUTING_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *DEFLECTION_ROUTING_SPECS)

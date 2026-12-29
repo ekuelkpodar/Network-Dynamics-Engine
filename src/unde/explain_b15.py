@@ -391,3 +391,38 @@ def _bn_watch(spec: ModelSpec, rule: Any) -> list[str]:
 
 HOW["blocking-network"] = _bn_how
 WATCH["blocking-network"] = _bn_watch
+
+
+# ------------------------------------------------------------------ PM-520 deflection routing
+def _dr_how(spec: ModelSpec, rule: Any) -> list[str]:
+    learn = ("keeps the lowest handover number it has seen (perfect learning)"
+             if rule.learning == "perfect" else
+             f"moves a fraction {sym(spec, rule.k_up_param)} towards a larger handover number "
+             f"and {sym(spec, rule.k_down_param)} towards a smaller one (forgetting)")
+    ties = ("at random" if rule.tie_break == "random"
+            else "always in the same fixed order of links")
+    return [
+        f"Stations sit on a square array of side {sym(spec, rule.size_param)}, linked to "
+        f"their neighbours at redundancy level {sym(spec, rule.redundancy_param)}; each link "
+        "carries one message block per time slot each way.",
+        "Every block carries its sender and a handover number that rises by one at each "
+        f"relay. Each station's table entry for (sender, incoming link) {learn}.",
+        "A station stores nothing in transit: each block leaves at once on the free link with "
+        f"the lowest entry for its destination, the next best if that one is busy. Equal "
+        f"entries are broken {ties}. New local blocks enter only through links left free.",
+    ]
+
+
+def _dr_watch(spec: ModelSpec, rule: Any) -> list[str]:
+    return [
+        "From blank tables the stretch (path length over shortest path) falls to near one "
+        "within a few hundred slots.",
+        f"Raising {sym(spec, rule.load_param)} lengthens paths as more blocks are deflected; "
+        "past capacity the links stay full and local input waits, but nothing is lost.",
+        "When two stations trade places, perfect learning keeps routing to their old places; "
+        "forgetting slowly relearns.",
+    ]
+
+
+HOW["deflection-routing"] = _dr_how
+WATCH["deflection-routing"] = _dr_watch

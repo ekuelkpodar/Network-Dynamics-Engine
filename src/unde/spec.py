@@ -6760,6 +6760,35 @@ class BlockingNetworkRule(_Frozen):
     blocking: bool = True
 
 
+class DeflectionRoutingRule(_Frozen):
+    """Hot-potato (deflection) routing with handover-number learning (Baran,
+    'On distributed communications networks', RAND P-2626, 1962, pp. 27-37 =
+    IEEE Trans. Commun. Syst. 12 (1964) 1-9; engine E9, no substrate).
+    Stations on a square array with redundancy level 2, 3 or 4 hold no
+    transit storage: every block leaves at once on the free link with the
+    lowest handover-table entry for its destination, and the tables learn
+    from the handover numbers of passing blocks (``learning="perfect"``
+    keeps the minimum, ``"forgetting"`` uses two learning constants).  Ties
+    between links are broken at random or in a fixed order
+    (``tie_break``)."""
+
+    kind: Literal["deflection-routing"] = "deflection-routing"
+    size_param: str
+    redundancy_param: str
+    load_param: str
+    k_up_param: str
+    k_down_param: str
+    cut_param: str
+    cut_at_param: str
+    move_at_param: str
+    max_hops_param: str
+    slots_param: str
+    warmup_param: str
+    report_param: str
+    learning: Literal["perfect", "forgetting"] = "perfect"
+    tie_break: Literal["random", "fixed"] = "random"
+
+
 class BucketBrigadeRule(_Frozen):
     """Bucket-brigade (TSS) production line (Bartholdi and Eisenstein, Oper.
     Res. 44 (1996) 21-34, Sections 1-5; engine E9, no substrate).  Workers
@@ -7004,6 +7033,7 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | RetryStormRule
            | KnowledgeHierarchyRule
            | BlockingNetworkRule
+           | DeflectionRoutingRule
            | NetworkBargainingRule
            | DoomLoopRule
            | CacheNetworkRule

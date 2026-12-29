@@ -819,6 +819,10 @@ from .e9_blocking_network import BlockingNetworkEngine  # noqa: E402
 
 RULE_ENGINES[("E9", "blocking-network")] = BlockingNetworkEngine()
 
+from .e9_deflection_routing import DeflectionRoutingEngine  # noqa: E402
+
+RULE_ENGINES[("E9", "deflection-routing")] = DeflectionRoutingEngine()
+
 def engine_for(code: str, rule: object) -> Engine:
     """The implementation of engine ``code`` that executes ``rule``."""
     return RULE_ENGINES.get((code, getattr(rule, "kind", "")), ENGINES[code])
