@@ -815,6 +815,10 @@ from .e9_knowledge_hierarchy import KnowledgeHierarchyEngine  # noqa: E402
 
 RULE_ENGINES[("E9", "knowledge-hierarchy")] = KnowledgeHierarchyEngine()
 
+from .e9_blocking_network import BlockingNetworkEngine  # noqa: E402
+
+RULE_ENGINES[("E9", "blocking-network")] = BlockingNetworkEngine()
+
 def engine_for(code: str, rule: object) -> Engine:
     """The implementation of engine ``code`` that executes ``rule``."""
     return RULE_ENGINES.get((code, getattr(rule, "kind", "")), ENGINES[code])

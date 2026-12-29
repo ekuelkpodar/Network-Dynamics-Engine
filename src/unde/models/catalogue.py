@@ -5130,3 +5130,7 @@ SPECS = (*SPECS, *RETRY_STORM_SPECS)
 from .catalogue_knowledge_hierarchy import KNOWLEDGE_HIERARCHY_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *KNOWLEDGE_HIERARCHY_SPECS)
+
+from .catalogue_blocking_network import BLOCKING_NETWORK_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *BLOCKING_NETWORK_SPECS)

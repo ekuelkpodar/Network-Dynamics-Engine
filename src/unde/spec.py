@@ -6732,6 +6732,34 @@ class KnowledgeHierarchyRule(_Frozen):
     knowledge: Literal["optimal", "given"] = "optimal"
 
 
+class BlockingNetworkRule(_Frozen):
+    """Open queueing network with blocking between bed-limited stations
+    (Koizumi, Kuno and Smith, Health Care Manag. Sci. 8 (2005) 49-60; engine
+    E9, no substrate).  Stations E -> R -> S with c_i beds and exponential
+    stays; Poisson arrivals from outside (A to E, A to R, X to R, X to S);
+    a patient routed downstream to a full station keeps her bed (blocks it)
+    until admitted there.  ``blocking=False`` frees the bed at once (the
+    paper's no-blocking comparison)."""
+
+    kind: Literal["blocking-network"] = "blocking-network"
+    lam_ae_param: str
+    lam_ar_param: str
+    lam_xr_param: str
+    lam_xs_param: str
+    r_er_param: str
+    r_rs_param: str
+    beds_e_param: str
+    beds_r_param: str
+    beds_s_param: str
+    stay_e_param: str
+    stay_r_param: str
+    stay_s_param: str
+    horizon_param: str
+    warmup_param: str
+    report_param: str
+    blocking: bool = True
+
+
 class BucketBrigadeRule(_Frozen):
     """Bucket-brigade (TSS) production line (Bartholdi and Eisenstein, Oper.
     Res. 44 (1996) 21-34, Sections 1-5; engine E9, no substrate).  Workers
@@ -6975,6 +7003,7 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | BucketBrigadeRule
            | RetryStormRule
            | KnowledgeHierarchyRule
+           | BlockingNetworkRule
            | NetworkBargainingRule
            | DoomLoopRule
            | CacheNetworkRule

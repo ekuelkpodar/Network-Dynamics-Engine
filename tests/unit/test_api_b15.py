@@ -61,12 +61,18 @@ CASES: list[tuple[str, str, dict[str, Any], dict[str, Any], str]] = [
     ("PM-559", "none", {}, {"params": {"problems": 2000}}, "absorbed"),
     ("PM-559", "none", {}, {"variant": "given_knowledge", "params": {"problems": 500}},
      "absorbed"),
+    ("PM-441", "none", {}, {"params": {"horizon": 20000, "warmup": 1000, "report": 1000}},
+     "absorbed"),
+    ("PM-441", "none", {}, {"variant": "no_blocking",
+                            "params": {"horizon": 20000, "warmup": 1000, "report": 1000}},
+     "absorbed"),
 ]
 TIME: dict[str, str] = {"PM-565": "Restarts", "PM-508": "Time", "PM-398": "Displacements",
                         "PM-462": "Phases", "PM-356": "Time",
                         "PM-442": "Generations", "PM-373": "Steps",
                         "PM-482": "Vehicles reached", "PM-382": "Items",
-                        "PM-326": "Seconds", "PM-559": "Problems"}
+                        "PM-326": "Seconds", "PM-559": "Problems",
+                        "PM-441": "Days"}
 KINDS: dict[str, str] = {"PM-565": "sample-space-reducing", "PM-508": "activated-random-walk",
                          "PM-398": "container-mobility", "PM-462": "intermittent-search",
                          "PM-356": "fashion-preference", "PM-442": "model-collapse",
@@ -74,7 +80,8 @@ KINDS: dict[str, str] = {"PM-565": "sample-space-reducing", "PM-508": "activated
                          "PM-482": "vehicular-message",
                          "PM-382": "bucket-brigade",
                          "PM-326": "retry-storm",
-                         "PM-559": "knowledge-hierarchy"}
+                         "PM-559": "knowledge-hierarchy",
+                         "PM-441": "blocking-network"}
 
 
 @pytest.mark.parametrize(

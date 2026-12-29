@@ -359,3 +359,35 @@ def _kh_watch(spec: ModelSpec, rule: Any) -> list[str]:
 
 HOW["knowledge-hierarchy"] = _kh_how
 WATCH["knowledge-hierarchy"] = _kh_watch
+
+
+# ------------------------------------------------------------------ PM-441 blocking network
+def _bn_how(spec: ModelSpec, rule: Any) -> list[str]:
+    tail = ("A patient referred on to a full station keeps her bed, blocking it, until a "
+            "place opens there."
+            if rule.blocking else
+            "A patient referred on to a full station leaves her bed at once and waits "
+            "elsewhere (no blocking).")
+    return [
+        f"Three stations in a line, E, R and S, with {sym(spec, rule.beds_e_param)}, "
+        f"{sym(spec, rule.beds_r_param)} and {sym(spec, rule.beds_s_param)} beds and no "
+        "waiting room. Patients arrive from outside at random and wait in one first-come-"
+        "first-served queue per station.",
+        f"After a random stay a patient at E moves on to R with probability "
+        f"{sym(spec, rule.r_er_param)}, one at R moves on to S with probability "
+        f"{sym(spec, rule.r_rs_param)}; the others leave.",
+        tail,
+    ]
+
+
+def _bn_watch(spec: ModelSpec, rule: Any) -> list[str]:
+    return [
+        "Supported housing (S) runs close to full; its queue is long and drains slowly.",
+        "With blocking, patients waiting for S hold beds at R, R fills, and patients waiting "
+        "for R hold beds at E: the queue to enter E swings to hundreds.",
+        "Adding a few dozen beds at S, the bottleneck, empties the queues all along the line.",
+    ]
+
+
+HOW["blocking-network"] = _bn_how
+WATCH["blocking-network"] = _bn_watch
