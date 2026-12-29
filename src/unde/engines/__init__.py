@@ -807,6 +807,10 @@ from .e9_bucket_brigade import BucketBrigadeEngine  # noqa: E402
 
 RULE_ENGINES[("E9", "bucket-brigade")] = BucketBrigadeEngine()
 
+from .e9_retry_storm import RetryStormEngine  # noqa: E402
+
+RULE_ENGINES[("E9", "retry-storm")] = RetryStormEngine()
+
 def engine_for(code: str, rule: object) -> Engine:
     """The implementation of engine ``code`` that executes ``rule``."""
     return RULE_ENGINES.get((code, getattr(rule, "kind", "")), ENGINES[code])

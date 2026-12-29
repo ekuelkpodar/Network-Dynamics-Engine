@@ -6687,6 +6687,31 @@ class VehicularMessageRule(_Frozen):
     horizon_param: str
 
 
+class RetryStormRule(_Frozen):
+    """Metastable failure of a database under client retries (Bronson,
+    Aghayev, Charapko and Zhu, HotOS '21, 221-227, Section 2.1 and Fig. 2;
+    engine E9, no substrate).  User requests arrive as a Poisson stream; each
+    sends a query to a FIFO database of fixed capacity whose queue holds at
+    most ``queue_limit_param`` seconds of work, and a retry when a
+    query has not returned within the timeout, up to ``max_retries_param``
+    retries, optionally capped by a retry budget.  A network outage holds all
+    queries and delivers them together when the link returns; the load can
+    change at a set time."""
+
+    kind: Literal["retry-storm"] = "retry-storm"
+    load_param: str
+    capacity_param: str
+    queue_limit_param: str
+    timeout_param: str
+    max_retries_param: str
+    retry_budget_param: str
+    outage_start_param: str
+    outage_param: str
+    new_load_param: str
+    change_at_param: str
+    horizon_param: str
+
+
 class BucketBrigadeRule(_Frozen):
     """Bucket-brigade (TSS) production line (Bartholdi and Eisenstein, Oper.
     Res. 44 (1996) 21-34, Sections 1-5; engine E9, no substrate).  Workers
@@ -6928,6 +6953,7 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | WorkStealingRule
            | VehicularMessageRule
            | BucketBrigadeRule
+           | RetryStormRule
            | NetworkBargainingRule
            | DoomLoopRule
            | CacheNetworkRule

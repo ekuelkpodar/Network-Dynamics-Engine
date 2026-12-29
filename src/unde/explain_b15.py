@@ -296,3 +296,33 @@ def _bb_watch(spec: ModelSpec, rule: Any) -> list[str]:
 
 HOW["bucket-brigade"] = _bb_how
 WATCH["bucket-brigade"] = _bb_watch
+
+
+# ------------------------------------------------------------------ PM-326 retry storm
+def _rs_how(spec: ModelSpec, rule: Any) -> list[str]:
+    return [
+        f"User requests arrive at random, {sym(spec, rule.load_param)} per second. Each sends "
+        f"one query to a database that answers {sym(spec, rule.capacity_param)} queries per "
+        "second, first come first served.",
+        f"A query that has not come back after {sym(spec, rule.timeout_param)} seconds is "
+        f"retried, up to {sym(spec, rule.max_retries_param)} times per request. The database "
+        "still works on the queries whose client gave up.",
+        f"At second {sym(spec, rule.outage_start_param)} the network fails for "
+        f"{sym(spec, rule.outage_param)} seconds; the queries sent meanwhile all arrive when "
+        "it comes back.",
+    ]
+
+
+def _rs_watch(spec: ModelSpec, rule: Any) -> list[str]:
+    return [
+        "Before the outage the database keeps up and goodput equals the user load.",
+        "After it, if the load is above half the capacity, the queue stays full, every query "
+        "times out and the retries double the queries: goodput stays at zero although the "
+        "trigger is gone.",
+        "Below half the capacity, or with few enough retries allowed, the backlog drains "
+        "and the system heals by itself.",
+    ]
+
+
+HOW["retry-storm"] = _rs_how
+WATCH["retry-storm"] = _rs_watch

@@ -5122,3 +5122,7 @@ SPECS = (*SPECS, *DTN_SPECS)
 from .catalogue_bucket_brigade import BUCKET_BRIGADE_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *BUCKET_BRIGADE_SPECS)
+
+from .catalogue_retry_storm import RETRY_STORM_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *RETRY_STORM_SPECS)
