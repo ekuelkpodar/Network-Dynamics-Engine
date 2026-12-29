@@ -19621,10 +19621,11 @@ the paper.
 
 Ekue asked on 2026-12-29 for the next batch; it is the eleven B15 rows not
 built in PRs 28 and 29: PM-326, 401, 441, 486, 506, 507, 520, 532, 551, 559
-and 566. Four are built (42.B), two are blocked (42.A). The other five stay
-not started: PM-401, 506 and 507 are open on Project Euclid and PM-551 on
-SSRN, but both sites show a "verify you are human" check that only a person
-may tick; Springer, which has PM-566 open access, answered 503 all day.
+and 566. Six are built (42.B), two are blocked (42.A). PM-401 and 506 (open
+on Project Euclid) and PM-551 (SSRN) stay not started: both sites show a
+"verify you are human" check that only a person may tick. PM-507 (Project
+Euclid) and PM-566 (Springer, which answered 503 all day) were built from
+their arXiv preprints, which Ekue approved on 2026-12-29.
 
 ### 42.A Blocked
 
@@ -19695,3 +19696,34 @@ and with both diagonals. Gap: forgetting updates only the entries that new
 blocks pass over, so after a station moves it relearns slowly, and at light
 load (20% of capacity) hardly at all; the source claims quick relearning
 after "a few seconds of dummy traffic", which this model does not show.
+
+### 42.B.5 PM-507, frog model
+
+Built from the arXiv preprint math/0102182v1 of Alves, Machado and Popov
+(approved). The paper proves limit theorems and gives no numbers; checked at
+finite times: the woken set never leaves the diamond |x|_1 <= t; the front
+speed is the same at n = 50 and 200 (about 0.6 along the axis in 2D with one
+frog per site) and its scatter shrinks with n (Theorem 1.1); more frogs give
+a larger shape; with three frogs per site the diagonal front sits on the
+diamond's boundary while the axis front does not (Theorem 1.2, flat edge);
+eta = (2d)^K with P[K >= k] = k^-1 fills the diamond (Theorem 1.3); in 1D the
+front speed is constant (about 0.56). Choices: all frogs at the origin start
+awake; counts above 2^62 frogs on a site are capped (heavy tails). Gap: the
+registry's "walker lifetime" comes from later frog-model papers and is not
+in this one, so it is not implemented.
+
+### 42.B.6 PM-566, inclusion process
+
+Built from the arXiv preprint 1009.2799v2 of Grosskinsky, Redig and Vafayi
+(approved). Reproduced: the exact canonical measures (product measure (4)
+conditioned on K) on two sites for m = 0.5, 2, 5 (equation (47)) and on a
+ring of 10 sites; the Beta(m/2, m/2) limit of Proposition 4.2 (exact law at
+K = 400 within 0.01 of the Beta CDF, and the three regimes in simulation);
+condensation on one site for m = 0.02 (Proposition 4.1, Remark 4.1); on the
+closed asymmetric chain with p/q = 2 the left sites follow the critical
+measure, means (m/2) x / (1 - x) with x = (q/p)^(N-i), and the right site
+holds over 97% of the particles (Theorem 3.1); with m large the profile is
+the Poisson one of independent walkers. Gaps: the Brownian energy process
+(Section 5) and the infinite-volume limits of Section 4.3 (Proposition 4.3)
+are not built. Equation (18) is garbled in the text extraction ("n! Gamma(n)");
+the weights used are Gamma(n + m/2) / (n! Gamma(m/2)), as in (4).

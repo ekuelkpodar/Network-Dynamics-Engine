@@ -6916,6 +6916,41 @@ class DeflectionRoutingRule(_Frozen):
     tie_break: Literal["random", "fixed"] = "random"
 
 
+class FrogRule(_Frozen):
+    """Frog model on Z^d (Alves, Machado and Popov, Ann. Appl. Probab. 12
+    (2002) 533-546, Section 1; engine E9, no substrate).  Sleeping frogs sit
+    on every site; awake frogs make independent simple random walks and wake
+    all frogs on the sites they land on.  ``distribution`` is ``constant``
+    (``frogs_param`` per site) or ``heavy`` (eta = (2d)^K with P[K >= k] =
+    k^-delta, Theorem 1.3)."""
+
+    kind: Literal["frog"] = "frog"
+    dim_param: str
+    frogs_param: str
+    delta_param: str
+    horizon_param: str
+    report_param: str
+    distribution: Literal["constant", "heavy"] = "constant"
+
+
+class InclusionRule(_Frozen):
+    """Inclusion process (Grosskinsky, Redig and Vafayi, J. Stat. Phys. 142
+    (2011) 952-974, Sections 2-4; engine E9, no substrate).  Particles jump
+    from i to j at rate p(i, j) eta_i (m/2 + eta_j) on a ring (SIP), a closed
+    asymmetric chain (ASIP) or a complete graph (``walk``)."""
+
+    kind: Literal["inclusion"] = "inclusion"
+    sites_param: str
+    density_param: str
+    m_param: str
+    p_param: str
+    q_param: str
+    horizon_param: str
+    warmup_param: str
+    report_param: str
+    walk: Literal["ring", "chain", "complete"] = "ring"
+
+
 class BucketBrigadeRule(_Frozen):
     """Bucket-brigade (TSS) production line (Bartholdi and Eisenstein, Oper.
     Res. 44 (1996) 21-34, Sections 1-5; engine E9, no substrate).  Workers
@@ -7167,6 +7202,8 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | KnowledgeHierarchyRule
            | BlockingNetworkRule
            | DeflectionRoutingRule
+           | FrogRule
+           | InclusionRule
            | NetworkBargainingRule
            | DoomLoopRule
            | CacheNetworkRule

@@ -847,6 +847,14 @@ from .e9_deflection_routing import DeflectionRoutingEngine  # noqa: E402
 
 RULE_ENGINES[("E9", "deflection-routing")] = DeflectionRoutingEngine()
 
+from .e9_frog import FrogEngine  # noqa: E402
+
+RULE_ENGINES[("E9", "frog")] = FrogEngine()
+
+from .e9_inclusion import InclusionEngine  # noqa: E402
+
+RULE_ENGINES[("E9", "inclusion")] = InclusionEngine()
+
 def engine_for(code: str, rule: object) -> Engine:
     """The implementation of engine ``code`` that executes ``rule``."""
     return RULE_ENGINES.get((code, getattr(rule, "kind", "")), ENGINES[code])

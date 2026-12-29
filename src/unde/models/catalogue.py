@@ -5170,3 +5170,11 @@ SPECS = (*SPECS, *DEFLECTION_ROUTING_SPECS)
 from .catalogue_b17 import BLOCKED_B17  # noqa: E402
 
 BLOCKED.update(BLOCKED_B17)
+
+from .catalogue_frog import FROG_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *FROG_SPECS)
+
+from .catalogue_inclusion import INCLUSION_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *INCLUSION_SPECS)

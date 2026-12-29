@@ -72,13 +72,19 @@ CASES: list[tuple[str, str, dict[str, Any], dict[str, Any], str]] = [
                             "params": {"slots": 600, "warmup": 100, "move_at": 300,
                                        "max_hops": 30}},
      "absorbed"),
+    ("PM-507", "none", {}, {"params": {"horizon": 40}}, "absorbed"),
+    ("PM-507", "none", {}, {"variant": "heavy_tailed", "params": {"horizon": 30}}, "absorbed"),
+    ("PM-566", "none", {}, {"params": {"horizon": 200}}, "absorbed"),
+    ("PM-566", "none", {}, {"variant": "asymmetric_chain",
+                            "params": {"sites": 4, "horizon": 300}}, "absorbed"),
 ]
 TIME: dict[str, str] = {"PM-565": "Restarts", "PM-508": "Time", "PM-398": "Displacements",
                         "PM-462": "Phases", "PM-356": "Time",
                         "PM-442": "Generations", "PM-373": "Steps",
                         "PM-482": "Vehicles reached", "PM-382": "Items",
                         "PM-326": "Seconds", "PM-559": "Problems",
-                        "PM-441": "Days", "PM-520": "Slots"}
+                        "PM-441": "Days", "PM-520": "Slots",
+                        "PM-507": "Steps", "PM-566": "Time"}
 KINDS: dict[str, str] = {"PM-565": "sample-space-reducing", "PM-508": "activated-random-walk",
                          "PM-398": "container-mobility", "PM-462": "intermittent-search",
                          "PM-356": "fashion-preference", "PM-442": "model-collapse",
@@ -88,7 +94,8 @@ KINDS: dict[str, str] = {"PM-565": "sample-space-reducing", "PM-508": "activated
                          "PM-326": "retry-storm",
                          "PM-559": "knowledge-hierarchy",
                          "PM-441": "blocking-network",
-                         "PM-520": "deflection-routing"}
+                         "PM-520": "deflection-routing",
+                         "PM-507": "frog", "PM-566": "inclusion"}
 
 
 @pytest.mark.parametrize(

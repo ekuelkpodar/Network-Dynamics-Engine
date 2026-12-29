@@ -628,3 +628,57 @@ def _dr_watch(spec: ModelSpec, rule: Any) -> list[str]:
 
 HOW["deflection-routing"] = _dr_how
 WATCH["deflection-routing"] = _dr_watch
+
+
+# ------------------------------------------------------------------ PM-507 frog model
+def _fr_how(spec: ModelSpec, rule: Any) -> list[str]:
+    start = (f"{sym(spec, rule.frogs_param)} sleeping frogs sit on every site"
+             if rule.distribution == "constant" else
+             f"a random, heavy-tailed number of sleeping frogs sits on every site "
+             f"(tail exponent {sym(spec, rule.delta_param)})")
+    return [
+        f"On the lattice Z^{sym(spec, rule.dim_param)} {start}; the frogs at the origin are "
+        "awake.",
+        "Each step every awake frog hops to a random neighbouring site, independently of the "
+        "others; any number of frogs may share a site.",
+        "When an awake frog lands on a site whose frogs are asleep, they all wake up and start "
+        "hopping from the next step.",
+    ]
+
+
+def _fr_watch(spec: ModelSpec, rule: Any) -> list[str]:
+    return [
+        "The woken region grows at a steady speed, much faster than a single random walk.",
+        "Its shape settles to a convex set inside the diamond |x| <= t; more frogs per site "
+        "push its edges out to the diamond's sides, and heavy tails fill the whole diamond.",
+    ]
+
+
+HOW["frog"] = _fr_how
+WATCH["frog"] = _fr_watch
+
+
+# ------------------------------------------------------------------ PM-566 inclusion process
+def _ip_how(spec: ModelSpec, rule: Any) -> list[str]:
+    where = {"ring": "a ring, hopping to either neighbour",
+             "chain": f"a closed line, to the right at rate {sym(spec, rule.p_param)} and to "
+                      f"the left at rate {sym(spec, rule.q_param)}",
+             "complete": "a complete graph, to any other site"}[rule.walk]
+    return [
+        f"{sym(spec, rule.density_param)} particles per site on {sym(spec, rule.sites_param)} "
+        f"sites; particles move on {where}.",
+        f"A particle jumps to a site at a rate proportional to {sym(spec, rule.m_param)}/2 plus "
+        "the number of particles already there: diffusion plus attraction (inclusion).",
+    ]
+
+
+def _ip_watch(spec: ModelSpec, rule: Any) -> list[str]:
+    return [
+        f"For small {sym(spec, rule.m_param)} the particles gather in one large pile that "
+        "wanders slowly; for large values they spread evenly.",
+        "On the closed line with a drift almost all particles pile up on the last site.",
+    ]
+
+
+HOW["inclusion"] = _ip_how
+WATCH["inclusion"] = _ip_watch
