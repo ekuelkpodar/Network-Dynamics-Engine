@@ -19322,8 +19322,12 @@ as blocked yet.
   (SSRN 241055). SSRN's download page answered a plain request with an
   HTML page, not the paper.
 - No open copy listed: PM-373 (ACM), PM-382 (INFORMS), PM-482 (IEEE),
-  PM-486 (APS), PM-520 (IEEE), PM-532 (SIAM). Author or course copies
-  have not been searched for yet.
+  PM-486 (APS), PM-520 (IEEE), PM-532 (SIAM). Author and course copies
+  were found for 373, 382, 482 and 520, and Ekue approved reading them
+  on 2026-12-29; 373, 382 and 482 are built (40.B.5-40.B.7). PM-520
+  (Baran 1964): the Duke course copy dropped the connection on every
+  download attempt and RAND's PDF answered 403, so it is not built yet.
+  No copy was found for 486 or 532.
 
 ### 40.B.1 PM-565, sample-space-reducing process
 
@@ -19385,6 +19389,51 @@ relocation time does not depend on k. The coth argument of (A13) is
 garbled in the text and read as a/(V tau2 beta), the only reading that
 gives (A14); the simulations confirm it. Gaps: the diffusive and ballistic
 detection modes, two and three dimensions, and Section V are not built.
+
+### 40.B.5 PM-373, randomized work stealing
+
+Built from the University of Texas course copy of Blumofe and Leiserson,
+J. ACM 46 (1999) 720-748 (the published typeset text). The engine runs the
+Work-Stealing Algorithm of Section 4 on fork-join trees (balanced, and
+Fibonacci-shaped), which are fully strict. Reproduced: every instruction
+runs once and one processor takes exactly T_1 steps; the time stays below
+T_1/P + 2 T_inf for P up to 64 (Theorem 13 gives T_1/P + O(T_inf) with no
+constant); steal attempts stay below 3 P T_inf (the proof of Theorem 14);
+the live threads never exceed S_1 P (Theorem 5); Lemma 4 holds at every
+step. Simplification: when several thieves pick the same victim in one
+step, one random thief is served, in place of the queued atomic access of
+Section 5. Gaps: general (non-tree) fully strict dags, activation frames
+of different sizes, and the communication bound are not checked.
+
+### 40.B.6 PM-482, store-carry-forward messaging on a highway
+
+Built from the authors' Boston University technical report of 14 August
+2011, whose footnote names the IEEE T-ITS article (13(1), 2012). The
+simulation is continuous (no cells), as the source's Section 5 simulator.
+Reproduced: the bounds of Theorems 4.3 and 4.4, summed term by term from
+their series, enclose the simulated speed with instantaneous radio in
+regime III; regime I gives no gain over the vehicle speed; speeds rise
+from v below about 6 vehicles/km to v_radio by 50 vehicles/km (Fig. 5);
+about 200 m/s at 10 m/s and 15 vehicles/km (Fig. 8); Eqs. 18, 23 and 33.
+Source typos: Eq. 8 prints R(1 - e^{lambda_e R}) where the series gives
+R(1 - e^{-lambda_e R}); Eq. 38 prints 1 - e^{-lambda_w (n+1) R/2} where
+Eqs. 29 and 31 use (1 - e^{-lambda_w R/2})^n. Simplification: a chain is
+taken to hold during the hops it serves. Gaps: the approximation of
+Section 4.6 (Eqs. 39-40, derived in a thesis; Eq. 40 mixes R and kR) and
+the path-establishing comparison of Fig. 7 are not built.
+
+### 40.B.7 PM-382, bucket brigade
+
+Built from the scan of the published Operations Research article on
+Bartholdi's Georgia Tech bucket-brigade page. Reproduced exactly: Fig. 5
+(v = (1, 2, 3) settles at (1/6, 1/2) with rate 6), Theorem 3's fixed point
+for other teams, Theorem 2 with velocities that vary by station, the
+Fig. 6 four-point cycle for v = (3, 1, 2) and its rate 60/11 (to within a
+station length on 600 stations), the 4 -> 8/3 drop of Section 4, the
+epsilon example of Section 5 and Theorem 4 on random lines. Reading: a
+worker waiting at the end of station k for station k + 1 counts as
+occupying k + 1; the other reading (she still occupies k) gives 0.9
+instead of 1 in the Section 5 example. Gap: the field data of Section 6.
 
 ### 40.C PM-356, fashion cycle model (registry batch B16)
 
