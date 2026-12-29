@@ -6712,6 +6712,26 @@ class RetryStormRule(_Frozen):
     horizon_param: str
 
 
+class KnowledgeHierarchyRule(_Frozen):
+    """Problem escalation in a knowledge-based hierarchy (Garicano, J. Polit.
+    Econ. 108 (2000) 874-904, Sections II-III; engine E9, no substrate).
+    Problems drawn from an exponential density are solved on the production
+    floor when they fall in the workers' knowledge interval, and otherwise
+    passed up one layer of problem solvers at a time until someone knows the
+    answer.  Knowledge intervals are the closed-form optimum of Section III.A
+    (``knowledge="optimal"``) or given as parameters."""
+
+    kind: Literal["knowledge-hierarchy"] = "knowledge-hierarchy"
+    lam_param: str
+    cost_param: str
+    helping_param: str
+    layers_param: str
+    problems_param: str
+    worker_knowledge_param: str
+    solver_knowledge_param: str
+    knowledge: Literal["optimal", "given"] = "optimal"
+
+
 class BucketBrigadeRule(_Frozen):
     """Bucket-brigade (TSS) production line (Bartholdi and Eisenstein, Oper.
     Res. 44 (1996) 21-34, Sections 1-5; engine E9, no substrate).  Workers
@@ -6954,6 +6974,7 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | VehicularMessageRule
            | BucketBrigadeRule
            | RetryStormRule
+           | KnowledgeHierarchyRule
            | NetworkBargainingRule
            | DoomLoopRule
            | CacheNetworkRule

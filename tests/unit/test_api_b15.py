@@ -58,19 +58,23 @@ CASES: list[tuple[str, str, dict[str, Any], dict[str, Any], str]] = [
     ("PM-382", "none", {}, {}, "absorbed"),
     ("PM-382", "none", {}, {"variant": "figure_6", "params": {"items": 50}}, "absorbed"),
     ("PM-326", "none", {}, {"params": {"horizon": 120}}, "absorbed"),
+    ("PM-559", "none", {}, {"params": {"problems": 2000}}, "absorbed"),
+    ("PM-559", "none", {}, {"variant": "given_knowledge", "params": {"problems": 500}},
+     "absorbed"),
 ]
 TIME: dict[str, str] = {"PM-565": "Restarts", "PM-508": "Time", "PM-398": "Displacements",
                         "PM-462": "Phases", "PM-356": "Time",
                         "PM-442": "Generations", "PM-373": "Steps",
                         "PM-482": "Vehicles reached", "PM-382": "Items",
-                        "PM-326": "Seconds"}
+                        "PM-326": "Seconds", "PM-559": "Problems"}
 KINDS: dict[str, str] = {"PM-565": "sample-space-reducing", "PM-508": "activated-random-walk",
                          "PM-398": "container-mobility", "PM-462": "intermittent-search",
                          "PM-356": "fashion-preference", "PM-442": "model-collapse",
                          "PM-373": "work-stealing",
                          "PM-482": "vehicular-message",
                          "PM-382": "bucket-brigade",
-                         "PM-326": "retry-storm"}
+                         "PM-326": "retry-storm",
+                         "PM-559": "knowledge-hierarchy"}
 
 
 @pytest.mark.parametrize(

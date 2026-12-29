@@ -326,3 +326,36 @@ def _rs_watch(spec: ModelSpec, rule: Any) -> list[str]:
 
 HOW["retry-storm"] = _rs_how
 WATCH["retry-storm"] = _rs_watch
+
+
+# ------------------------------------------------------------------ PM-559 knowledge hierarchy
+def _kh_how(spec: ModelSpec, rule: Any) -> list[str]:
+    lam, c, h = (sym(spec, k) for k in (rule.lam_param, rule.cost_param, rule.helping_param))
+    know = ("Each level learns the stretch of problems that maximizes output per head, given "
+            f"the learning cost {c} and the helping cost {h}."
+            if rule.knowledge == "optimal" else
+            f"Production workers know the {sym(spec, rule.worker_knowledge_param)} most common "
+            f"problems and each layer of solvers the next {sym(spec, rule.solver_knowledge_param)}.")
+    return [
+        f"Problems arrive one at a time, common ones far more often than rare ones "
+        f"(an exponential density with parameter {lam}).",
+        know,
+        "A production worker solves a problem she knows; otherwise she asks the first layer "
+        "of problem solvers, who pass it to the second layer if they do not know it, and so "
+        "on up.",
+    ]
+
+
+def _kh_watch(spec: ModelSpec, rule: Any) -> list[str]:
+    return [
+        "Most problems never leave the production floor; each higher layer sees a smaller "
+        "share of them.",
+        "The layers form a pyramid: each is smaller than the one below by the span of "
+        "control, and every problem solver spends all her time answering questions.",
+        "Cheaper communication makes workers ask more often; cheaper learning makes them ask "
+        "less. Both widen the span of control.",
+    ]
+
+
+HOW["knowledge-hierarchy"] = _kh_how
+WATCH["knowledge-hierarchy"] = _kh_watch

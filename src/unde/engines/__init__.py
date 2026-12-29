@@ -811,6 +811,10 @@ from .e9_retry_storm import RetryStormEngine  # noqa: E402
 
 RULE_ENGINES[("E9", "retry-storm")] = RetryStormEngine()
 
+from .e9_knowledge_hierarchy import KnowledgeHierarchyEngine  # noqa: E402
+
+RULE_ENGINES[("E9", "knowledge-hierarchy")] = KnowledgeHierarchyEngine()
+
 def engine_for(code: str, rule: object) -> Engine:
     """The implementation of engine ``code`` that executes ``rule``."""
     return RULE_ENGINES.get((code, getattr(rule, "kind", "")), ENGINES[code])
