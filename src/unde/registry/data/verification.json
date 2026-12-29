@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-28",
+  "generated": "2026-12-29",
   "outcomes": {
     "tests/verification/test_b01_balance.py::test_constrained_dynamics_follows_eq_24_and_ends_balanced": "passed",
     "tests/verification/test_b01_balance.py::test_friendly_density_follows_eq_10_and_11": "passed",
