@@ -337,3 +337,37 @@ def _rt_watch(spec: ModelSpec, rule: Any) -> list[str]:
 
 HOW["run-and-tumble"] = _rt_how
 WATCH["run-and-tumble"] = _rt_watch
+
+
+# ------------------------------------------------------------------ PM-344 recommender loop
+def _rl_how(spec: ModelSpec, rule: Any) -> list[str]:
+    n, new, start = (sym(spec, getattr(rule, f"{x}_param")) for x in ("users", "new", "startup"))
+    names = {"popularity": "the most taken items first", "content": "items whose tags match "
+             "what each user took", "mf": "a matrix factorisation of who took what",
+             "social": "what each user's friends took", "random": "a random order",
+             "ideal": "each user's true utility"}
+    retrain = ("retrained every round on everything seen so far" if rule.schedule == "repeated"
+               else "trained once")
+    return [
+        f"{n} users with hidden tastes; each round {new} new items appear and every user "
+        "takes exactly one item they have not taken before.",
+        "Users know most of how much they would like each item, but are drawn to the top "
+        "of the list they are shown: they pick the item with the best liking times "
+        "rank^-0.8.",
+        f"For the first {start} rounds the list shows the newest items first. After that "
+        f"the platform ranks items by {names[rule.recommender]}, {retrain}, and mixes the "
+        "newest items in.",
+    ]
+
+
+def _rl_watch(spec: ModelSpec, rule: Any) -> list[str]:
+    return [
+        "Global Jaccard: how alike two random users' choices are. Compare with the ideal "
+        "variant: repeated training pushes it up.",
+        "Mean utility: no recommender beats the ideal one.",
+        "Gini coefficient: how unequally the items are taken.",
+    ]
+
+
+HOW["recommender-loop"] = _rl_how
+WATCH["recommender-loop"] = _rl_watch

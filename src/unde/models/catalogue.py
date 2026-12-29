@@ -5126,3 +5126,7 @@ SPECS = (*SPECS, *GARBAGE_CAN_SPECS)
 from .catalogue_mips import MIPS_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *MIPS_SPECS)
+
+from .catalogue_recommender import RECOMMENDER_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *RECOMMENDER_SPECS)

@@ -807,6 +807,10 @@ from .e12_mips import RunTumbleEngine  # noqa: E402
 
 RULE_ENGINES[("E12", "run-and-tumble")] = RunTumbleEngine()
 
+from .e12_recommender import RecommenderLoopEngine  # noqa: E402
+
+RULE_ENGINES[("E12", "recommender-loop")] = RecommenderLoopEngine()
+
 from .e12_model_collapse import ModelCollapseEngine  # noqa: E402
 
 RULE_ENGINES[("E12", "model-collapse")] = ModelCollapseEngine()

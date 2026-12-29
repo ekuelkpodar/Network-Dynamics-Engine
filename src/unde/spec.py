@@ -6707,6 +6707,28 @@ class RunTumbleRule(_Frozen):
     start: Literal["uniform", "separated"] = "uniform"
 
 
+class RecommenderLoopRule(_Frozen):
+    """The recommendation feedback loop (Chaney, Stewart and Engelhardt, RecSys
+    2018, arXiv:1710.11214v2; engine E12, no substrate).  ``users_param`` users
+    with Dirichlet preferences in ``dimensions_param`` dimensions; each iteration
+    ``new_param`` items with Dirichlet attributes arrive and each user takes one
+    unseen item maximising rank^-``exponent_param`` times the known utility (share
+    ``known_param`` of the true one).  After ``startup_param`` iterations of
+    newest-first lists, ``recommender`` (popularity, content, mf, social,
+    random, ideal) ranks the items, retrained every iteration
+    (``schedule`` "repeated") or once ("single")."""
+
+    kind: Literal["recommender-loop"] = "recommender-loop"
+    users_param: str
+    new_param: str
+    dimensions_param: str
+    startup_param: str
+    known_param: str
+    exponent_param: str
+    recommender: Literal["popularity", "content", "mf", "social", "random", "ideal"] = "mf"
+    schedule: Literal["repeated", "single"] = "repeated"
+
+
 class ModelCollapseRule(_Frozen):
     """Model collapse under recursive training (Shumailov et al., Nature 631
     (2024) 755-759, 'Theoretical intuition'; engine E12, no substrate).  Each
@@ -6944,6 +6966,7 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | IssuePolarizationRule
            | GarbageCanRule
            | RunTumbleRule
+           | RecommenderLoopRule
            | ModelCollapseRule
            | NetworkBargainingRule
            | DoomLoopRule
