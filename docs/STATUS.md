@@ -6,10 +6,10 @@ A model counts as implemented-and-verified only if every verification test liste
 
 | State | Models |
 |---|---|
-| implemented-and-verified | 353 |
+| implemented-and-verified | 356 |
 | implemented-unverified | 0 |
 | blocked | 199 |
-| not started | 27 |
+| not started | 24 |
 | total | 579 |
 
 ## Implemented or blocked
@@ -384,6 +384,7 @@ A model counts as implemented-and-verified only if every verification test liste
 | PM-370 | Epithelial vertex model | E13 | implemented-and-verified | `test_relaxed_honeycomb_is_the_hexagonal_ground_state` (passed)<br>`test_soft_network_cells_take_their_preferred_area_and_perimeter` (passed)<br>`test_case_i_packing_matches_table_s1` (passed)<br>`test_case_v_packing_matches_table_s1` (passed)<br>`test_contractility_without_tension_broadens_the_distribution` (passed) | 5 verification test(s) passed. |
 | PM-371 | Self-stabilizing token ring | E1 | implemented-and-verified | `test_every_solution_stabilizes_for_every_daemon_choice` (passed)<br>`test_random_daemon_reaches_one_token_and_keeps_it` (passed)<br>`test_the_token_visits_every_machine` (passed)<br>`test_engine_moves_match_the_rules` (passed) | 4 verification test(s) passed. |
 | PM-372 | Diffusing computation | E1 | implemented-and-verified | `test_signals_return_the_environment_to_neutral_after_termination` (passed)<br>`test_neutral_environment_means_the_computation_has_ended` (passed)<br>`test_engagement_edges_form_a_tree` (passed)<br>`test_plain_bags_can_report_termination_too_early` (passed) | 4 verification test(s) passed. |
+| PM-373 | Work stealing | E9 | implemented-and-verified | `test_every_instruction_runs_once_and_one_processor_is_serial` (passed)<br>`test_time_bound_theorem_13` (passed)<br>`test_steal_attempts_are_order_p_times_critical_path` (passed)<br>`test_space_at_most_s1_p_theorem_5` (passed)<br>`test_deques_hold_chains_of_parents_lemma_4` (passed)<br>`test_greedy_lower_bounds` (passed) | 6 verification test(s) passed. |
 | PM-374 | Neural cellular automata | E4 | implemented-and-verified | `test_the_perception_step_is_the_state_and_its_two_gradients` (passed)<br>`test_the_update_rule_has_about_eight_thousand_parameters_and_starts_idle` (passed)<br>`test_alive_masking_keeps_the_empty_grid_empty` (passed)<br>`test_the_automaton_grows_the_pattern_from_one_cell` (passed)<br>`test_the_pattern_is_an_attractor_but_drifts_in_the_long_run` (passed)<br>`test_the_perception_kernels_can_be_turned` (passed) | 6 verification test(s) passed. |
 | PM-375 | Random sequential adsorption | E10 | implemented-and-verified | `test_nearest_neighbour_exclusion_follows_the_dimer_mapping` (passed)<br>`test_dimer_filling_jams_at_flory_and_nord` (passed)<br>`test_square_lattice_exclusion_jams_at_0_364` (passed)<br>`test_longer_exclusion_approaches_car_parking` (passed) | 4 verification test(s) passed. |
 | PM-377 | Facilitation vegetation automaton | E1 | implemented-and-verified | `test_well_mixed_limit_matches_the_rate_equations` (passed)<br>`test_strong_facilitation_gives_a_power_law` (passed)<br>`test_grazing_removes_the_large_patches` (passed)<br>`test_deviation_appears_just_before_the_desert` (passed) | 4 verification test(s) passed. |
@@ -391,6 +392,7 @@ A model counts as implemented-and-verified only if every verification test liste
 | PM-379 | Coherent-noise model | E1 | implemented-and-verified | `test_full_renewal_gives_the_exact_mean_avalanche` (passed)<br>`test_threshold_density_matches_the_balance_of_eq_5` (passed)<br>`test_avalanches_follow_the_power_law_of_figure_1` (passed)<br>`test_more_types_of_stress_act_independently` (passed) | 4 verification test(s) passed. |
 | PM-380 | Geomorphologic unit hydrograph | E3 | implemented-and-verified | `test_initial_and_transition_probabilities` (passed)<br>`test_partial_fractions_match_the_exponential` (passed)<br>`test_engine_follows_the_iuh` (passed)<br>`test_peak_scales_with_velocity` (passed)<br>`test_peak_regressions` (passed)<br>`test_figure_5_curves` (passed) | 6 verification test(s) passed. |
 | PM-381 | Hierarchical gravity diffusion | E1 | blocked |  | Hierarchical gravity diffusion: the registry's source (Trudgill, 'Linguistic change and diffusion: description and explanation in sociolinguistic dialect geography', Language in Society (1974), doi 10.1017/S0047404500004358) could not be read. The DOI gave no text of the paper to a request without sign-in. OpenAlex lists no open copy. Later texts that restate the model are different texts and were not used. Nothing was implemented; see REGISTRY_ISSUES 27.A. |
+| PM-382 | Bucket brigade | E9 | implemented-and-verified | `test_theorem_3_fixed_point_and_rate` (passed)<br>`test_unique_fixed_point_with_station_dependent_skills_theorem_2` (passed)<br>`test_figure_6_limit_cycle_and_rate` (passed)<br>`test_faster_worker_can_slow_an_unordered_line` (passed)<br>`test_order_of_workers_section_5` (passed)<br>`test_adding_or_speeding_never_hurts_theorem_4` (passed)<br>`test_slow_worker_added_at_the_end` (passed) | 7 verification test(s) passed. |
 | PM-383 | Rigidity percolation | E10 | blocked |  | Rigidity percolation: the registry's source (APS, doi 10.1103/physrevlett.75.4051) could not be read. The DOI gave no text of the paper to a request without sign-in, and no open copy of the same text was found. Other texts by the same or other authors are different texts and were not used. Nothing was implemented; see REGISTRY_ISSUES 36.A. |
 | PM-384 | Synergistic contagion | E1 | implemented-and-verified | `test_without_synergy_each_pair_transmits_with_one_minus_exp` (passed)<br>`test_recipient_synergy_rate_scales_with_attackers` (passed)<br>`test_donor_synergy_rate_scales_with_infected_neighbours_of_the_donor` (passed)<br>`test_strong_interfering_donor_synergy_gives_self_avoiding_walks` (passed)<br>`test_invasion_on_the_square_lattice_follows_the_phase_diagram` (passed)<br>`test_simple_model_thresholds_of_appendix_f` (passed) | 6 verification test(s) passed. |
 | PM-385 | Hoax and fact-check model | E1 | blocked |  | Hoax and fact-check model: the registry's source (Tambuscio et al., 'Fact-checking Effect on Viral Hoaxes: A Model of Misinformation Spread in Social Networks', WWW '15 Companion (2015), doi 10.1145/2740908.2742572) could not be read. The DOI answered a direct request with HTTP 403. OpenAlex lists a copy in the University of Turin repository; its landing page names a PDF, but the PDF address answered with an HTML page, not the paper. Later texts that restate the model are different texts and were not used. Nothing was implemented; see REGISTRY_ISSUES 26.A. |
@@ -483,6 +485,7 @@ A model counts as implemented-and-verified only if every verification test liste
 | PM-479 | Gradual information diffusion | E3 | implemented-and-verified | `test_newswatchers_only` (passed)<br>`test_table_ai` (passed)<br>`test_table_aii` (passed)<br>`test_propositions_1_and_2` (passed)<br>`test_simulated_market` (passed) | 5 verification test(s) passed. |
 | PM-480 | Stop-loss price cascade | E2 | implemented-and-verified | `test_clustering_shares_of_section_one` (passed)<br>`test_appendix_net_order_flow` (passed)<br>`test_stop_losses_speed_trends_after_round_numbers` (passed)<br>`test_take_profits_stop_trends_at_round_numbers` (passed)<br>`test_stop_losses_fatten_the_tails` (passed) | 5 verification test(s) passed. |
 | PM-481 | Vidale-Wolfe sales response | E4 | blocked |  | Vidale-Wolfe sales response: the registry's source (INFORMS, doi 10.1287/opre.5.3.370) could not be read. The DOI gave no text of the paper to a request without sign-in, and no open copy of the same text was found. Other texts by the same or other authors are different texts and were not used. Nothing was implemented; see REGISTRY_ISSUES 32.A. |
+| PM-482 | Store-carry-forward message propagation | E9 | implemented-and-verified | `test_bounds_enclose_the_simulated_speed` (passed)<br>`test_regime_one_gives_no_gain` (passed)<br>`test_dense_traffic_reaches_radio_speed` (passed)<br>`test_speed_rises_with_density_figure_5` (passed)<br>`test_more_mobility_helps_figure_8` (passed)<br>`test_disconnect_probability_closed_forms` (passed) | 6 verification test(s) passed. |
 | PM-483 | Day-to-day traffic dynamics | E4 | blocked |  | Day-to-day traffic dynamics: the registry's source (INFORMS, doi 10.1287/trsc.18.3.245) could not be read. The DOI gave no text of the paper to a request without sign-in, and no open copy of the same text was found. Other texts by the same or other authors are different texts and were not used. Nothing was implemented; see REGISTRY_ISSUES 35.A. |
 | PM-484 | Idiotypic immune network | E4 | implemented-and-verified | `test_the_activation_function_is_bell_shaped` (passed)<br>`test_the_virgin_state_sits_where_the_source_says` (passed)<br>`test_two_clones_oscillate_and_die_at_high_complex_decay` (passed)<br>`test_the_matching_probabilities_match_the_source` (passed)<br>`test_the_network_settles_at_a_size_of_its_own` (passed)<br>`test_connectivity_stays_below_what_chance_would_give` (passed) | 6 verification test(s) passed. |
 | PM-485 | Interdependency model of ageing | E1 | implemented-and-verified | `test_grown_networks_have_the_source_degree_statistics` (passed)<br>`test_vitality_first_falls_at_the_rate_of_eq_6` (passed)<br>`test_collapse_comes_near_the_critical_vitality_of_eq_7` (passed)<br>`test_lifetimes_sharpen_with_size_and_repair_prolongs_life` (passed) | 4 verification test(s) passed. |
@@ -576,7 +579,7 @@ No model is left without a reason. A model is only built from a source that was 
 | Source access | Models |
 |---|---|
 | open copy listed, not yet read | 11 |
-| no open copy listed | 16 |
+| no open copy listed | 13 |
 | no DOI or not found | 0 |
 
 | ID | Model | Engine | Priority | Why not started |
@@ -585,16 +588,13 @@ No model is left without a reason. A model is only built from a source that was 
 | PM-441 | Queueing network with blocking | E9 | 57 | An open copy is listed online (a copy); it has not been read yet. |
 | PM-532 | Fork-join queueing network | E9 | 57 | No open copy of the source is listed: unless one is found, building it needs the paper from the owner or an approved substitute. |
 | PM-559 | Problem escalation in a knowledge hierarchy | E9 | 57 | An open copy is listed online (a copy); it has not been read yet. |
-| PM-373 | Work stealing | E9 | 46 | No open copy of the source is listed: unless one is found, building it needs the paper from the owner or an approved substitute. |
 | PM-401 | Coagulation process | E9 | 46 | An open copy is listed online (a copy); it has not been read yet. |
-| PM-482 | Store-carry-forward message propagation | E9 | 46 | No open copy of the source is listed: unless one is found, building it needs the paper from the owner or an approved substitute. |
 | PM-507 | Frog model | E9 | 46 | An open copy is listed online (a copy); it has not been read yet. |
 | PM-520 | Deflection routing | E9 | 46 | No open copy of the source is listed: unless one is found, building it needs the paper from the owner or an approved substitute. |
 | PM-566 | Inclusion process | E9 | 46 | An open copy is listed online (a copy); it has not been read yet. |
 | PM-333 | Iterated learning | E12 | 44 | No open copy of the source is listed: unless one is found, building it needs the paper from the owner or an approved substitute. |
 | PM-335 | Combinatorial technology evolution | E12 | 44 | No open copy of the source is listed: unless one is found, building it needs the paper from the owner or an approved substitute. |
 | PM-376 | Networked exploration and exploitation | E12 | 44 | No open copy of the source is listed: unless one is found, building it needs the paper from the owner or an approved substitute. |
-| PM-382 | Bucket brigade | E9 | 35 | No open copy of the source is listed: unless one is found, building it needs the paper from the owner or an approved substitute. |
 | PM-486 | Branching annihilating random walk | E9 | 35 | No open copy of the source is listed: unless one is found, building it needs the paper from the owner or an approved substitute. |
 | PM-506 | Internal diffusion-limited aggregation | E9 | 35 | An open copy is listed online (a copy); it has not been read yet. |
 | PM-551 | Hot-potato inventory passing | E9 | 35 | An open copy is listed online (a copy); it has not been read yet. |
@@ -985,7 +985,7 @@ No model is left without a reason. A model is only built from a source that was 
 | PM-370 | Epithelial vertex model | L Biological and neural signalling | E13 | implemented-and-verified |
 | PM-371 | Self-stabilizing token ring | Z Distributed algorithms and multi-agent protocols | E1 | implemented-and-verified |
 | PM-372 | Diffusing computation | Z Distributed algorithms and multi-agent protocols | E1 | implemented-and-verified |
-| PM-373 | Work stealing | Z Distributed algorithms and multi-agent protocols | E9 | not started |
+| PM-373 | Work stealing | Z Distributed algorithms and multi-agent protocols | E9 | implemented-and-verified |
 | PM-374 | Neural cellular automata | X Spin and cellular automaton models | E4 | implemented-and-verified |
 | PM-375 | Random sequential adsorption | X Spin and cellular automaton models | E10 | implemented-and-verified |
 | PM-376 | Networked exploration and exploitation | Y Complex adaptive systems | E12 | not started |
@@ -994,7 +994,7 @@ No model is left without a reason. A model is only built from a source that was 
 | PM-379 | Coherent-noise model | O Branching and avalanches | E1 | implemented-and-verified |
 | PM-380 | Geomorphologic unit hydrograph | R Physical flow | E3 | implemented-and-verified |
 | PM-381 | Hierarchical gravity diffusion | U Mobility and metapopulation | E1 | blocked |
-| PM-382 | Bucket brigade | F Flow and queueing | E9 | not started |
+| PM-382 | Bucket brigade | F Flow and queueing | E9 | implemented-and-verified |
 | PM-383 | Rigidity percolation | M Percolation | E10 | blocked |
 | PM-384 | Synergistic contagion | A Compartmental contagion | E1 | implemented-and-verified |
 | PM-385 | Hoax and fact-check model | A Compartmental contagion | E1 | blocked |
@@ -1094,7 +1094,7 @@ No model is left without a reason. A model is only built from a source that was 
 | PM-479 | Gradual information diffusion | P Financial and economic contagion | E3 | implemented-and-verified |
 | PM-480 | Stop-loss price cascade | P Financial and economic contagion | E2 | implemented-and-verified |
 | PM-481 | Vidale-Wolfe sales response | C Aggregate adoption curves | E4 | blocked |
-| PM-482 | Store-carry-forward message propagation | T Routing and congestion | E9 | not started |
+| PM-482 | Store-carry-forward message propagation | T Routing and congestion | E9 | implemented-and-verified |
 | PM-483 | Day-to-day traffic dynamics | S Vehicular traffic | E4 | blocked |
 | PM-484 | Idiotypic immune network | L Biological and neural signalling | E4 | implemented-and-verified |
 | PM-485 | Interdependency model of ageing | L Biological and neural signalling | E1 | implemented-and-verified |

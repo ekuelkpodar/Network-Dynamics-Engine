@@ -5110,3 +5110,15 @@ SPECS = (*SPECS, *FASHION_SPECS)
 from .catalogue_model_collapse import MODEL_COLLAPSE_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *MODEL_COLLAPSE_SPECS)
+
+from .catalogue_work_stealing import WORK_STEALING_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *WORK_STEALING_SPECS)
+
+from .catalogue_dtn import DTN_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *DTN_SPECS)
+
+from .catalogue_bucket_brigade import BUCKET_BRIGADE_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *BUCKET_BRIGADE_SPECS)
