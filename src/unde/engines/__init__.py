@@ -791,6 +791,10 @@ from .e12_fashion import FashionPreferenceEngine  # noqa: E402
 
 RULE_ENGINES[("E12", "fashion-preference")] = FashionPreferenceEngine()
 
+from .e12_exploration import NetworkExplorationEngine  # noqa: E402
+
+RULE_ENGINES[("E12", "network-exploration")] = NetworkExplorationEngine()
+
 from .e12_model_collapse import ModelCollapseEngine  # noqa: E402
 
 RULE_ENGINES[("E12", "model-collapse")] = ModelCollapseEngine()

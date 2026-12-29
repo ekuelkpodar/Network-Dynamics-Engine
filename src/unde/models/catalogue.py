@@ -5110,3 +5110,7 @@ SPECS = (*SPECS, *FASHION_SPECS)
 from .catalogue_model_collapse import MODEL_COLLAPSE_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *MODEL_COLLAPSE_SPECS)
+
+from .catalogue_exploration import EXPLORATION_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *EXPLORATION_SPECS)

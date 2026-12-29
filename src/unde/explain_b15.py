@@ -210,3 +210,34 @@ def _mc_watch(spec: ModelSpec, rule: Any) -> list[str]:
 
 HOW["model-collapse"] = _mc_how
 WATCH["model-collapse"] = _mc_watch
+
+
+# ------------------------------------------------------------------ PM-376 exploration
+def _ex_how(spec: ModelSpec, rule: Any) -> list[str]:
+    n, k, vel, e = (sym(spec, getattr(rule, f"{x}_param")) for x in
+                    ("bits", "epistasis", "velocity", "error"))
+    return [
+        f"Each person on the network holds an answer: {n} yes-or-no choices. How good an "
+        f"answer is depends on how the choices combine, each one's value hanging on {k} "
+        "others, so the problem has many good-but-not-best answers.",
+        f"Every round, with chance {vel}, each person looks at their contacts and copies "
+        "the best answer among them if it beats their own.",
+        f"Copying can be imperfect: each choice that differs is left uncopied with chance "
+        f"{e}, and a person keeps their old answer if the result is worse.",
+        "Someone who does not copy changes one of their choices at random and keeps the "
+        "change only if it helps.",
+        "Scores are shown as the share of the best possible answer, raised to the power 8.",
+    ]
+
+
+def _ex_watch(spec: ModelSpec, rule: Any) -> list[str]:
+    return [
+        "On a well-connected network everyone quickly agrees on one decent answer and stops "
+        "improving.",
+        "On a sparse network variety lasts longer: scores rise more slowly but end higher.",
+        "Slower or less exact copying also keeps variety and helps in the long run.",
+    ]
+
+
+HOW["network-exploration"] = _ex_how
+WATCH["network-exploration"] = _ex_watch

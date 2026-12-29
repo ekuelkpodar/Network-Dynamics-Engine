@@ -6624,6 +6624,25 @@ class FashionPreferenceRule(_Frozen):
     solver: Literal["agents", "ode"] = "agents"
 
 
+class NetworkExplorationRule(_Frozen):
+    """Parallel problem solving on a network (Lazer and Friedman, Administrative
+    Science Quarterly 52 (2007) 667-694; engine E12, on a static network).  Each
+    node is an actor with a solution of ``bits_param`` (N) bits on an NK landscape
+    with ``epistasis_param`` (K) partners per bit.  Each round, with probability
+    ``velocity_param``, an actor looks at its contacts and copies the best one if
+    it is better (each differing bit copied with probability 1 -
+    ``error_param``, the result kept unless worse); otherwise it flips one random
+    bit and keeps the change if it scores higher.  Scores are reported as the
+    share of the global maximum raised to ``exponent_param`` (8 in the paper)."""
+
+    kind: Literal["network-exploration"] = "network-exploration"
+    bits_param: str
+    epistasis_param: str
+    velocity_param: str
+    error_param: str
+    exponent_param: str
+
+
 class ModelCollapseRule(_Frozen):
     """Model collapse under recursive training (Shumailov et al., Nature 631
     (2024) 755-759, 'Theoretical intuition'; engine E12, no substrate).  Each
@@ -6857,6 +6876,7 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | ContainerMobilityRule
            | IntermittentSearchRule
            | FashionPreferenceRule
+           | NetworkExplorationRule
            | ModelCollapseRule
            | NetworkBargainingRule
            | DoomLoopRule
