@@ -5118,3 +5118,7 @@ SPECS = (*SPECS, *EXPLORATION_SPECS)
 from .catalogue_polarization import POLARIZATION_SPECS  # noqa: E402
 
 SPECS = (*SPECS, *POLARIZATION_SPECS)
+
+from .catalogue_garbage_can import GARBAGE_CAN_SPECS  # noqa: E402
+
+SPECS = (*SPECS, *GARBAGE_CAN_SPECS)

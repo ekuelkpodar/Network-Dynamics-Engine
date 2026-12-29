@@ -24,7 +24,7 @@ POLARIZATION = ModelSpec(
     params=(
         p("actors", "N", "number of actors", 100.0, "100, the source's Table 1",
           origin="source", lower=2.0, upper=5000.0),
-        p("issues", "issues", "number of independent issues", 4.0,
+        p("issues", "M", "number of independent issues", 4.0,
           "four, the source's Table 1", origin="source", lower=2.0, upper=50.0),
         p("spread", "sigma", "standard deviation of the initial interest (mean 0, cut to "
           "[-100, 100])", 33.3, "33.3, the source's Table 1", origin="source", lower=1e-6,

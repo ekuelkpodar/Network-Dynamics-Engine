@@ -273,3 +273,33 @@ def _po_watch(spec: ModelSpec, rule: Any) -> list[str]:
 
 HOW["issue-polarization"] = _po_how
 WATCH["issue-polarization"] = _po_watch
+
+
+# ------------------------------------------------------------------ PM-524 garbage can
+def _gc_how(spec: ModelSpec, rule: Any) -> list[str]:
+    return [
+        "Ten choices to be made, twenty problems and ten decision makers, over twenty "
+        "periods. Choices arrive one per period and problems two per period, during the "
+        "first ten.",
+        "Each period every problem moves to the open choice it may use that looks closest "
+        "to being made, and so does every decision maker.",
+        "A choice needs as much energy as its problems need together; the decision makers "
+        "working on it add their energy each period, scaled by the solution coefficient.",
+        "Once enough energy has been spent the choice is made and the problems still "
+        "attached are solved. A choice with no problems attached is made at once.",
+        "The structures say which problems may use which choices (access) and which people "
+        "may work on which choices (decisions): open to all, by rank, or one each.",
+    ]
+
+
+def _gc_watch(spec: ModelSpec, rule: Any) -> list[str]:
+    return [
+        "Most choices are made by oversight (before problems arrive) or flight (after they "
+        "leave), not by solving problems.",
+        "Problems and decision makers move from choice to choice together.",
+        "Heavier loads mean more unsolved problems, more movement and slower decisions.",
+    ]
+
+
+HOW["garbage-can"] = _gc_how
+WATCH["garbage-can"] = _gc_watch

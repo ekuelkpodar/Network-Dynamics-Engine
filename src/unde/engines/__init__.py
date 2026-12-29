@@ -799,6 +799,10 @@ from .e12_polarization import IssuePolarizationEngine  # noqa: E402
 
 RULE_ENGINES[("E12", "issue-polarization")] = IssuePolarizationEngine()
 
+from .e12_garbage_can import GarbageCanEngine  # noqa: E402
+
+RULE_ENGINES[("E12", "garbage-can")] = GarbageCanEngine()
+
 from .e12_model_collapse import ModelCollapseEngine  # noqa: E402
 
 RULE_ENGINES[("E12", "model-collapse")] = ModelCollapseEngine()

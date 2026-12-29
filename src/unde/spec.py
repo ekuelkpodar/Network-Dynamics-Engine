@@ -6662,6 +6662,27 @@ class IssuePolarizationRule(_Frozen):
     scale_param: str
 
 
+class GarbageCanRule(_Frozen):
+    """The garbage can model of organizational choice (Cohen, March and Olsen,
+    Administrative Science Quarterly 17 (1972) 1-25, Fortran version five; engine
+    E12, no substrate).  Ten choices, twenty problems and ten decision makers over
+    twenty periods.  ``load_param`` (0-2) sets each problem's energy requirement
+    to 1.1, 2.2 or 3.3; ``access_param`` and ``decision_param`` (0-2) pick the
+    unsegmented, hierarchical or specialized access and decision structures;
+    ``energy_param`` (0-2) the energy distributions E0-E2;
+    ``choice_order_param`` and ``problem_order_param`` (0, 1) the entry
+    sequences; ``coefficient_param`` the solution coefficient."""
+
+    kind: Literal["garbage-can"] = "garbage-can"
+    load_param: str
+    access_param: str
+    decision_param: str
+    energy_param: str
+    choice_order_param: str
+    problem_order_param: str
+    coefficient_param: str
+
+
 class ModelCollapseRule(_Frozen):
     """Model collapse under recursive training (Shumailov et al., Nature 631
     (2024) 755-759, 'Theoretical intuition'; engine E12, no substrate).  Each
@@ -6897,6 +6918,7 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | FashionPreferenceRule
            | NetworkExplorationRule
            | IssuePolarizationRule
+           | GarbageCanRule
            | ModelCollapseRule
            | NetworkBargainingRule
            | DoomLoopRule
