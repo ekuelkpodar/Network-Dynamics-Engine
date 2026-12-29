@@ -210,3 +210,31 @@ def _mc_watch(spec: ModelSpec, rule: Any) -> list[str]:
 
 HOW["model-collapse"] = _mc_how
 WATCH["model-collapse"] = _mc_watch
+
+
+# ------------------------------------------------------------------ PM-373 work stealing
+def _ws_how(spec: ModelSpec, rule: Any) -> list[str]:
+    P = sym(spec, rule.processors_param)
+    tree = ("each task of size n splits into tasks of sizes n-1 and n-2"
+            if rule.shape == "fibonacci" else "each task splits into two smaller ones")
+    return [
+        f"A program is a tree of tasks: {tree}, then waits for both to finish.",
+        f"{P} processors share the work. Each keeps a stack of tasks; when its task splits "
+        "it saves the task on its stack and carries on with one of the new pieces.",
+        "When a processor has nothing to do and its stack is empty, it picks another "
+        "processor at random and takes the oldest task waiting on that one's stack.",
+    ]
+
+
+def _ws_watch(spec: ModelSpec, rule: Any) -> list[str]:
+    return [
+        "Most of the time every processor is busy, and the steals cluster at the start "
+        "and the end.",
+        "The run takes about the total work divided by the number of processors, plus a "
+        "small multiple of the longest chain of dependent steps.",
+        "The number of live tasks never exceeds the processors times the depth of the tree.",
+    ]
+
+
+HOW["work-stealing"] = _ws_how
+WATCH["work-stealing"] = _ws_watch

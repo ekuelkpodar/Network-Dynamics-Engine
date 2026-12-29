@@ -6645,6 +6645,26 @@ class ModelCollapseRule(_Frozen):
     family: Literal["gaussian", "discrete"] = "gaussian"
 
 
+class WorkStealingRule(_Frozen):
+    """Randomized work stealing (Blumofe and Leiserson, J. ACM 46 (1999)
+    720-748, Section 4; engine E9, no substrate).  ``processors_param`` (P)
+    processors execute a fully strict fork-join computation: a binary spawn tree
+    of depth ``depth_param`` whose internal threads do ``work_param`` unit
+    instructions, spawn two children and join them, and whose leaves do
+    ``leaf_param`` instructions (``shape`` "balanced"), or a Fibonacci-style
+    tree in which a thread of size n spawns threads of sizes n-1 and n-2
+    (``shape`` "fibonacci", n = depth).  Each processor keeps a ready deque; an
+    idle processor with an empty deque steals the top thread of a random
+    victim's deque, one successful thief per victim per step."""
+
+    kind: Literal["work-stealing"] = "work-stealing"
+    processors_param: str
+    depth_param: str
+    work_param: str
+    leaf_param: str
+    shape: Literal["balanced", "fibonacci"] = "balanced"
+
+
 class HughesCrowdRule(_Frozen):
     """Hughes' continuum theory of pedestrian flow (Transp. Res. B 36 (2002)
     507-535; engine E13, on a floor grid).  Pedestrians walk at the speed of
@@ -6858,6 +6878,7 @@ AnyRule = (CompartmentalRule | ActivationRule | LinearRule | OdeRule | PointProc
            | IntermittentSearchRule
            | FashionPreferenceRule
            | ModelCollapseRule
+           | WorkStealingRule
            | NetworkBargainingRule
            | DoomLoopRule
            | CacheNetworkRule
