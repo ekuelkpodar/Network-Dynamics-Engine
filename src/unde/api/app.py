@@ -592,6 +592,11 @@ def create_app(web_dist: str | Path | None = None, data_dir: str | Path | None =
             "indicators": {k: v.tolist() for k, v in ew.indicators.items()},
         })
 
+    # -------------------------------------------------------------- lab (expansion toolkit)
+    from .lab import router as lab_router
+
+    app.include_router(lab_router)
+
     # -------------------------------------------------------------- explain
     @app.post("/api/explain")
     def explain_model(req: ExplainRequest) -> dict[str, Any]:

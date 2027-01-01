@@ -89,6 +89,21 @@ staffing effort (sum of |ΔC| over steps) and completions.
 A sample exported run is in [`data/expansion/sample_freight_run.json`](../data/expansion/sample_freight_run.json);
 `unde lab rerun` on it reproduces it exactly.
 
+## HTTP API and web page
+
+`unde serve` exposes the freight experiment under `/api/lab` (synchronous, at most 200,000
+steps per request):
+
+* `GET /api/lab/freight/policies` - the four transfer policies;
+* `GET /api/lab/freight/compare?capacity2=90&dt=0.125` - the policy table;
+* `POST /api/lab/freight` with `{"policy": "transfers-2h", "config": {...}, "keep_series": false}` -
+  one run as a `ToolResult`; invalid configurations and conservation violations answer 422;
+* `POST /api/lab/freight/replay` with `{"result": <a saved ToolResult>}` - reruns and reports
+  whether the values are identical.
+
+The web app's **Freight lab** step shows the policy table for a chosen hub-2 capacity and
+the outstanding work (queues plus transit) over time for every policy.
+
 ## Limitations
 
 * The freight model is a deterministic fluid model integrated by explicit Euler with the
@@ -132,7 +147,9 @@ Nothing was implemented for these, and the registry rows stay blocked.
 | `unde lab` CLI (list, freight, compare, rerun) | implemented and tested |
 | Stale 221-model counts in `ARCHITECTURE.md` and `USDE_STATUS.md` | updated from the generated report |
 | D1–D3 | blocked pending source review |
-| API jobs and web views for the toolkit | deferred: no existing job or view fits yet |
+| `/api/lab` endpoints (freight run, policy comparison, replay) | implemented and tested (`tests/toolkit/test_tk_api.py`) |
+| Freight lab page in the web app (step 8) | implemented; browser check `web/e2e/flow-lab.cjs` passed in Chromium |
+| API or web views for the other packages | deferred: they are library benchmarks with no interactive use yet |
 | D27 arena option `windows` (expanding windows; default 1 = the single split) | implemented and tested (`test_usde_arena.py`) |
 | A new spatial generator family in D16 | deferred: adding it would change D16's benchmark numbers |
 | Cancellation hooks for long toolkit runs | deferred: inputs are bounded instead (`max_steps`, `MAX_EXACT`, `MAX_EXHAUSTIVE`) |
