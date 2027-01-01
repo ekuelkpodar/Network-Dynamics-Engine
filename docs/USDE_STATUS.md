@@ -2,8 +2,8 @@
 
 What is built in the USDE discovery layer, with the evidence for each claim. Every
 equation or model USDE produces is a **candidate (not a verified UNDE model)**. The
-UNDE catalogue is unchanged by USDE: 323 registry rows, 221 implemented-and-verified,
-102 blocked, no new `PM-` models.
+UNDE catalogue is unchanged by USDE: 579 registry rows, 368 implemented-and-verified,
+208 blocked and 3 not started in the `STATUS.md` generated on 2026-12-29, no new `PM-` models.
 
 Statuses: **implemented** (built and tested here), **experimental** (built, but a part
 could not be run or tested here; the reason is given), **proposed** (designed, not

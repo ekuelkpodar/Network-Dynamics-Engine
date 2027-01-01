@@ -43,13 +43,14 @@ nav:
       - Problems on top of models: problems.md
   - Models:
       - Implemented models: models.md
-      - Status of all 323: STATUS.md
+      - Status of all 579: STATUS.md
       - Registry issues: REGISTRY_ISSUES.md
   - Reference:
       - Python API: api.md
       - Architecture: ARCHITECTURE.md
       - Decisions: DECISIONS.md
       - Benchmarks: BENCHMARKS.md
+      - Expansion toolkit: EXPANSION.md
   - USDE (discovery):
       - Status: USDE_STATUS.md
       - Architecture: USDE_ARCHITECTURE.md
