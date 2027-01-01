@@ -96,11 +96,11 @@ def test_changing_future_values_leaves_past_predictions_unchanged():
     f = {"ar": temporal.ar_forecaster(3), "persistence": temporal.persistence}
     base = temporal.evaluate(t, y, f, split=0.8, n_windows=3)
     y2 = y.copy()
-    y2[90:] += 100.0                                        # only the last window's test block
+    y2[96:] += 100.0                                        # only the last window's test block
     moved = temporal.evaluate(t, y2, f, split=0.8, n_windows=3)
     for k in f:
-        assert base[k][0] == moved[k][0]                    # window 1 (train < 48, test < 72)
-        assert base[k][1]["rmse"] != moved[k][1]["rmse"] or True
+        assert base[k][0] == moved[k][0]                    # window 1: train < 48, test < 72
+        assert base[k][1] == moved[k][1]                    # window 2: train < 72, test < 96
         assert base[k][-1]["rmse"] != moved[k][-1]["rmse"]
 
 

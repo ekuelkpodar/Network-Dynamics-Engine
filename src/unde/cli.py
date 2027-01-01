@@ -12,10 +12,13 @@ from typing import Annotated, Any
 
 import typer
 
+from .toolkit.cli import app as lab_app
+
 app = typer.Typer(no_args_is_help=True, add_completion=False,
                   help="UNDE: dynamics and extreme events on complex networks.")
 models_app = typer.Typer(no_args_is_help=True, help="Browse the model registry.")
 app.add_typer(models_app, name="models")
+app.add_typer(lab_app, name="lab")
 
 
 def _pairs(items: list[str] | None) -> dict[str, Any]:
