@@ -88,7 +88,7 @@ class LabelledGraph:
     def from_adjacency(cls, labels: Sequence[Hashable], matrix: Any, *, directed: bool | None = None,
                        name: str = "") -> LabelledGraph:
         """Entry (i, j) != 0 is an edge i -> j. A symmetric matrix is undirected unless ``directed``."""
-        dense: Any = matrix.toarray() if sp.issparse(matrix) else matrix
+        dense: Any = getattr(matrix, "toarray", lambda: matrix)()
         a = np.asarray(dense, dtype=np.float64)
         n = len(labels)
         if a.shape != (n, n):
