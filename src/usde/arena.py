@@ -60,6 +60,7 @@ TIE = 0.05
 DEFAULT_CONTESTANTS = ("d11", "d12", "reference:km-sir", "unde:PM-003")
 CALIBRATED_PREFIXES = ("reference:", "unde:", "candidate:")
 MIN_HELD_OUT = 3
+MAX_WINDOWS = 10
 
 RANKING_RULE = (
     "Blocked split by time: every contestant is fitted on observations up to t_split (the first `split` "
@@ -77,6 +78,9 @@ OPTIONS: dict[str, str] = {
                    "n_realisations, ...)",
     "d12_states": "states for the D12 contestant (default: the target alone)",
     "d12_options": "options passed to D12 (default: none, i.e. D12's default configuration)",
+    "windows": "number of expanding windows (default 1: the single split). With W > 1 the ranking is still made "
+               "on the single split; W - 1 earlier windows, each stepping back by one held-out block, are added "
+               "with every contestant refitted on its own fitting block and its RMSE reported per window",
 }
 
 
@@ -85,6 +89,18 @@ def _split_time(t: FloatArray, split: float) -> float:
     tu = np.unique(t[np.isfinite(t)])
     n = max(2, int(np.ceil(split * tu.size)))
     return float(tu[min(n, tu.size) - 1])
+
+
+def _window_cuts(t: FloatArray, split: float, n_windows: int) -> list[tuple[int, int]]:
+    """Expanding windows as (fit count, fit + test count) of distinct times. The last window is the
+    single split; each earlier one steps back by the length of its held-out block."""
+    tu = np.unique(t[np.isfinite(t)])
+    first = max(2, int(np.ceil(split * tu.size)))
+    block = tu.size - first
+    cuts = [first - block * (n_windows - 1 - k) for k in range(n_windows)]
+    if block < MIN_HELD_OUT or cuts[0] < 3:
+        raise ValueError(f"{n_windows} windows of {block} held-out times do not fit {tu.size} distinct times")
+    return [(c, c + block) for c in cuts]
 
 
 def _subset(data: LoadedData, mask: NDArray[np.bool_]) -> LoadedData:
@@ -140,7 +156,11 @@ class ModelArenaEngine:
         st = o.get("d12_states")
         if st is not None and (not isinstance(st, list) or not all(isinstance(s, str) for s in st)):
             raise ValueError("option 'd12_states' must be a list of column names")
-        return {"contestants": cont, "split": split, "calibration": cal, "d12_options": d12o, "d12_states": st}
+        w = o.get("windows", 1)
+        if not isinstance(w, int) or isinstance(w, bool) or not 1 <= w <= MAX_WINDOWS:
+            raise ValueError(f"option 'windows' must be an integer from 1 to {MAX_WINDOWS}")
+        return {"contestants": cont, "split": split, "calibration": cal, "d12_options": d12o, "d12_states": st,
+                "windows": w}
 
     def check_compatibility(self, data: LoadedData, config: DiscoveryConfiguration) -> Compatibility:
         reasons: list[str] = []
@@ -164,6 +184,8 @@ class ModelArenaEngine:
                 n_out = int(np.sum(t > _split_time(t, o["split"])))
                 if n_out < MIN_HELD_OUT:
                     reasons.append(f"only {n_out} held-out observations (need {MIN_HELD_OUT})")
+                elif o["windows"] > 1:
+                    _window_cuts(t, o["split"], o["windows"])
         except ValueError as e:
             reasons.append(str(e))
         return Compatibility(engine_id=ENGINE_ID, compatible=not reasons, reasons=reasons)
@@ -273,6 +295,53 @@ class ModelArenaEngine:
                 "note": (approach.get("approach", "") if isinstance(approach, dict) else str(approach or "")),
                 "fit_rmse_from_engine": col.get("error", {})}
 
+    def _predict(self, name: str, data: LoadedData, config: DiscoveryConfiguration, tcol: str, target: str,
+                 fit_mask: NDArray[np.bool_], split: float, o: dict[str, Any], ctx: RunContext) -> dict[str, Any]:
+        if name == "d11":
+            return self._d11(data, config, tcol, target, fit_mask, ctx)
+        if name == "d12":
+            return self._d12(data, config, tcol, target, fit_mask, o["d12_states"] or [target],
+                             o["d12_options"], ctx)
+        return self._d22(name, data, config, tcol, target, split, o["calibration"], ctx)
+
+    def _earlier_windows(self, data: LoadedData, config: DiscoveryConfiguration, tcol: str, target: str,
+                         t: FloatArray, y: FloatArray, o: dict[str, Any], ctx: RunContext) -> list[dict[str, Any]]:
+        """Per-window held-out RMSE of every contestant on the windows before the single split."""
+        tu = np.unique(t[np.isfinite(t)])
+        out: list[dict[str, Any]] = []
+        cuts = _window_cuts(t, o["split"], o["windows"])
+        for k, (fit_n, end_n) in enumerate(cuts[:-1]):
+            t_fit, t_end = float(tu[fit_n - 1]), float(tu[end_n - 1])
+            fit_mask = t <= t_fit
+            test_mask = (t > t_fit) & (t <= t_end)
+            # D22 applies its own split rule to the data it is given: give it the rows up to the
+            # window's end and the fraction whose ceil gives exactly fit_n of those end_n times
+            split_k = (fit_n - 0.5) / end_n
+            upto = t <= t_end
+            rows = []
+            for name in o["contestants"]:
+                ctx.check()
+                try:
+                    if name.startswith(CALIBRATED_PREFIXES):
+                        if not 0.3 <= split_k <= 0.95:
+                            raise ValueError(f"window split {split_k:.3f} is outside D22's range 0.3 to 0.95")
+                        part = self._predict(name, _subset(data, upto), config, tcol, target, fit_mask[upto],
+                                             split_k, o, ctx)["pred"]
+                        pred = np.full(t.shape, np.nan)
+                        pred[upto] = part
+                    else:
+                        pred = self._predict(name, data, config, tcol, target, fit_mask, o["split"], o, ctx)["pred"]
+                    rmse = _rmse(pred[test_mask], y[test_mask])
+                    rows.append({"contestant": name, "status": "ok" if rmse is not None else "failed",
+                                 "rmse_held_out": rmse})
+                except Cancelled:
+                    raise
+                except Exception as e:  # listed with its reason, like the single split
+                    rows.append({"contestant": name, "status": "failed", "error": f"{type(e).__name__}: {e}"})
+            out.append({"window": k + 1, "t_fit_end": t_fit, "t_test_end": t_end,
+                        "n_fit": int(fit_mask.sum()), "n_held_out": int(test_mask.sum()), "rows": rows})
+        return out
+
     # ------------------------------------------------------------- run
     def run(self, data: LoadedData, config: DiscoveryConfiguration, ctx: RunContext) -> DiscoveryResult:
         comp = self.check_compatibility(data, config)
@@ -296,13 +365,7 @@ class ModelArenaEngine:
             ctx.report(k / len(conts), f"contestant {name}")
             t0 = time.monotonic()
             try:
-                if name == "d11":
-                    out = self._d11(data, config, tcol, target, fit_mask, ctx)
-                elif name == "d12":
-                    out = self._d12(data, config, tcol, target, fit_mask, o["d12_states"] or [target],
-                                    o["d12_options"], ctx)
-                else:
-                    out = self._d22(name, data, config, tcol, target, o["split"], o["calibration"], ctx)
+                out = self._predict(name, data, config, tcol, target, fit_mask, o["split"], o, ctx)
                 pred = out.pop("pred")
                 row = {"contestant": name, "status": "ok", **out,
                        "rmse_held_out": _rmse(pred[test_mask], y[test_mask]),
@@ -343,6 +406,20 @@ class ModelArenaEngine:
         warnings.append(DiscoveryWarning(code="one-dataset", severity="info",
                                          message="A ranking on one held-out block of one dataset is not evidence "
                                                  "that a model is correct."))
+        extra: dict[str, Any] = {}
+        if o["windows"] > 1:
+            tu = np.unique(t[np.isfinite(t)])
+            ctx.report(0.99, "earlier windows")
+            windows = self._earlier_windows(data, config, tcol, target, t, y, o, ctx)
+            windows.append({"window": o["windows"], "t_fit_end": t_split, "t_test_end": float(tu[-1]),
+                            "n_fit": int(fit_mask.sum()), "n_held_out": int(test_mask.sum()),
+                            "rows": [{"contestant": r["contestant"], "status": r["status"],
+                                      **({"rmse_held_out": r["rmse_held_out"]} if r["status"] == "ok"
+                                         else {"error": r.get("error", "")})} for r in rows]})
+            extra["windows"] = windows
+            warnings.append(DiscoveryWarning(code="windows-not-ranked", severity="info",
+                                             message="The ranking uses the single split (the last window); "
+                                                     "earlier windows are reported per window and not combined."))
         ctx.report(1.0, "done")
         return DiscoveryResult(
             engine_id=ENGINE_ID, configuration=config, ranking_rule=RANKING_RULE, backends=runs, warnings=warnings,
@@ -352,4 +429,4 @@ class ModelArenaEngine:
                                "block", "t_split": t_split, "tie": TIE, "rows": rows,
                                "observed": {"t": t[test_mask].tolist(),
                                             "y": [None if not np.isfinite(v) else float(v) for v in y[test_mask]]},
-                               "winner": ranked[0]["contestant"] if ranked else None}})
+                               "winner": ranked[0]["contestant"] if ranked else None, **extra}})

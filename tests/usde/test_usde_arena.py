@@ -82,6 +82,8 @@ def test_usde_arena_ties_reported() -> None:
     ({"colour": 1}, "I", "unknown option"),
     ({}, None, "target"),
     ({"split": 0.99}, "I", "split"),
+    ({"windows": 0}, "I", "windows"),
+    ({"windows": 50}, "I", "windows"),
 ])
 def test_usde_arena_refusals(arena: dict[str, Any], options: dict[str, Any], target: str | None, needle: str) -> None:
     data = arena["store"].datasets.load("arena-sir")
@@ -103,3 +105,47 @@ def test_usde_arena_needs_held_out_points(tmp_path: Path) -> None:
     ds.import_bytes(("t,I\n" + rows).encode(), "s.csv", dataset_id="arena-sir")
     comp = ModelArenaEngine().check_compatibility(ds.load("arena-sir"), _cfg({}))
     assert not comp.compatible and any("held-out" in r for r in comp.reasons)
+
+
+def test_usde_arena_single_split_is_still_the_default(arena: dict[str, Any]) -> None:
+    a = arena["result"].details["arena"]
+    assert "windows" not in a
+    assert "windows-not-ranked" not in {w.code for w in arena["result"].warnings}
+
+
+def test_usde_arena_expanding_windows(arena: dict[str, Any]) -> None:
+    data = arena["store"].datasets.load("arena-sir")
+    t = data.frame["t"].to_numpy(dtype=float)
+    opts = {"calibration": CAL, "contestants": ["d11", "reference:km-sir"], "windows": 3}
+    res = ModelArenaEngine().run(data, _cfg(opts), RunContext())
+    a = res.details["arena"]
+    ws = a["windows"]
+    assert [w["window"] for w in ws] == [1, 2, 3]
+    # the last window is the single split, and the ranking is made there
+    assert ws[-1]["t_fit_end"] == a["t_split"] == _split_time(t, 0.75)
+    assert [r["contestant"] for r in ws[-1]["rows"]] == ["d11", "reference:km-sir"]
+    # test blocks are contiguous and of equal length in distinct times
+    assert ws[0]["t_test_end"] == ws[1]["t_fit_end"] and ws[1]["t_test_end"] == ws[2]["t_fit_end"]
+    tu = np.unique(t)
+    lens = [int(np.sum((tu > w["t_fit_end"]) & (tu <= w["t_test_end"]))) for w in ws]
+    assert len(set(lens)) == 1
+    # a contestant that cannot fit a short early window is listed with its reason, not dropped
+    first = {r["contestant"]: r for r in ws[0]["rows"]}
+    assert first["d11"]["status"] == "failed" and "rows" in first["d11"]["error"]
+    assert first["reference:km-sir"]["status"] == "ok"
+    assert all(r["status"] == "ok" for r in ws[1]["rows"])
+    assert "windows-not-ranked" in {w.code for w in res.warnings}
+
+
+def test_usde_arena_earlier_windows_never_see_later_values(arena: dict[str, Any]) -> None:
+    data = arena["store"].datasets.load("arena-sir")
+    opts = {"contestants": ["d11"], "windows": 3}
+    base = ModelArenaEngine().run(data, _cfg(opts), RunContext()).details["arena"]["windows"]
+    frame = data.frame.copy()
+    later = frame["t"] > base[1]["t_test_end"]
+    frame.loc[later, "I"] = frame.loc[later, "I"] * 3 + 50
+    moved_data = type(data)(kind=data.kind, frame=frame, schema=data.schema)
+    moved = ModelArenaEngine().run(moved_data, _cfg(opts), RunContext()).details["arena"]["windows"]
+    assert base[1]["rows"][0]["status"] == "ok"
+    assert moved[:2] == base[:2]                      # windows 1 and 2 end before the change
+    assert moved[-1]["rows"] != base[-1]["rows"]

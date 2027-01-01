@@ -99,8 +99,9 @@ A sample exported run is in [`data/expansion/sample_freight_run.json`](../data/e
 * A1 uses D16's quick settings (12 members, 2 bootstrap refits, 40 ABC references) and two
   held-out seeds per family. It shows that a spatial family is rejected, not how often; the
   existing D16 baseline (28 of 30 noise-free cases) is for its own suite only.
-* B5 is a standalone evaluator. Its default single split reproduces D27's rule, but the D27
-  arena itself was not changed to run expanding windows.
+* B5's standalone evaluator and the D27 arena's `windows` option use the same window rule.
+  In the arena the ranking is still made on the single split (the last window); earlier
+  windows are reported per window and never combined into a score.
 * Intervals in B4 are checked for coverage only on the synthetic generators in the tests.
 
 ## Source questions (D1–D3: research records only)
@@ -132,7 +133,7 @@ Nothing was implemented for these, and the registry rows stay blocked.
 | Stale 221-model counts in `ARCHITECTURE.md` and `USDE_STATUS.md` | updated from the generated report |
 | D1–D3 | blocked pending source review |
 | API jobs and web views for the toolkit | deferred: no existing job or view fits yet |
-| D27 arena option for expanding windows | deferred: B5 stands alone and keeps D27 unchanged |
+| D27 arena option `windows` (expanding windows; default 1 = the single split) | implemented and tested (`test_usde_arena.py`) |
 | A new spatial generator family in D16 | deferred: adding it would change D16's benchmark numbers |
 | Cancellation hooks for long toolkit runs | deferred: inputs are bounded instead (`max_steps`, `MAX_EXACT`, `MAX_EXHAUSTIVE`) |
 | Review of the Wolfram source pages | not done; all correspondences unresolved |
