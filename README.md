@@ -398,5 +398,6 @@ uv run --group docs mkdocs serve   # the documentation site
 - `docs/models.md` every implemented model: rule, parameters, source, tests (generated)
 - `docs/problems.md` influence maximization, immunization, source detection
 - `docs/USDE_STATUS.md`, `docs/USDE_ARCHITECTURE.md`, `docs/USDE_DECISIONS.md` the USDE discovery layer
+- `docs/EXPANSION.md` the expansion toolkit (`unde lab`): topology fixtures, walks, Markov chains, reliability, queues, stock-flow, events, graph transport, evaluation benchmarks and the freight-hub experiment
 
 No licence has been chosen yet.

@@ -10,10 +10,11 @@ import { ExplainPanel } from "./components/Explain";
 import { Compare } from "./pages/Compare";
 import { Results } from "./pages/Results";
 import { Discover } from "./pages/Discover";
+import { Lab } from "./pages/Lab";
 import { Check, Compass, Logo, Moon, Sun } from "./components/icons";
 import { Ctx, type AppState, type ExplainFor, type Page, type Theme } from "./state";
 
-const PAGES: Page[] = ["models", "network", "experiment", "run", "results", "compare", "discover"];
+const PAGES: Page[] = ["models", "network", "experiment", "run", "results", "compare", "discover", "lab"];
 
 /** The sections in workflow order (Discover, the USDE layer, last), with a one-line hint shown under each until it holds a choice. */
 const STEPS: { id: Page; title: string; hint: string }[] = [
@@ -24,6 +25,7 @@ const STEPS: { id: Page; title: string; hint: string }[] = [
   { id: "results", title: "Results", hint: "Saved runs, summarised" },
   { id: "compare", title: "Compare", hint: "Runs side by side" },
   { id: "discover", title: "Discover", hint: "Equations and models from your data" },
+  { id: "lab", title: "Freight lab", hint: "Two hubs, transfers and transit" },
 ];
 
 function readHash(): { page: Page; arg: string | null } {
@@ -251,6 +253,7 @@ export function App() {
           <TabPanel id="results"><Results /></TabPanel>
           <TabPanel id="compare"><Compare /></TabPanel>
           <TabPanel id="discover"><Discover /></TabPanel>
+          <TabPanel id="lab"><Lab /></TabPanel>
         </main>
       </Tabs>
       <ExplainPanel what={explainFor} open={explainOpen} onClose={() => setExplainOpen(false)} />

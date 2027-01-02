@@ -2,8 +2,8 @@
 
 What is built in the USDE discovery layer, with the evidence for each claim. Every
 equation or model USDE produces is a **candidate (not a verified UNDE model)**. The
-UNDE catalogue is unchanged by USDE: 323 registry rows, 221 implemented-and-verified,
-102 blocked, no new `PM-` models.
+UNDE catalogue is unchanged by USDE: 579 registry rows, 368 implemented-and-verified,
+208 blocked and 3 not started in the `STATUS.md` generated on 2026-12-29, no new `PM-` models.
 
 Statuses: **implemented** (built and tested here), **experimental** (built, but a part
 could not be run or tested here; the reason is given), **proposed** (designed, not
@@ -40,7 +40,7 @@ built), **blocked** (needs something unavailable).
 | D21 compatibility (`inference/compatibility.py`; which models a dataset can be compared with) | implemented | `test_usde_compatibility.py` |
 | D22 calibration (`inference/calibration/`; km-sir, km-seir, ODE candidates, UNDE PM-003/PM-005; known network, mean-field or graph family; profiles and identifiability report) | implemented | `test_usde_calibration_ode.py`, `test_usde_calibration_ident.py` (early-epidemic beta/gamma confound: the growth rate is identified, beta and gamma are not), `test_usde_calibration_engine.py`, `test_usde_calibration_network.py` (PM-003 on a known Erdős–Rényi graph within the tolerances stated in the test), `test_usde_calibration_family.py` (unknown network: the report states the approach and identifiability) |
 | Bayesian and simulation-based inference (`inference/sbi.py`) | proposed (interface only) | [SIMULATION_BASED_INFERENCE.md](SIMULATION_BASED_INFERENCE.md) |
-| D27 model arena (`arena.py`, `usde arena`, `POST /api/usde/model-selection/jobs`, Arena mode on the Discover page) | implemented | `test_usde_arena.py` (one blocked split for every contestant, ranking by held-out RMSE, ties within 5 %, failed contestants listed and not ranked, refusals, cancellation); `web/e2e/flow-arena.cjs` run in Chromium against `unde serve` |
+| D27 model arena (`arena.py`, `usde arena`, `POST /api/usde/model-selection/jobs`, Arena mode on the Discover page) | implemented | `test_usde_arena.py` (one blocked split for every contestant, ranking by held-out RMSE, ties within 5 %, failed contestants listed and not ranked, refusals, cancellation; option `windows` adds expanding windows reported per window, the single split stays the default and the ranking, and earlier windows never see later values); `web/e2e/flow-arena.cjs` run in Chromium against `unde serve` |
 | data root of engines (`RunContext.data_root`) | implemented | `test_usde_data_root.py` (an engine reads datasets only under the experiment store's root; an option pointing elsewhere is refused) |
 | ND2 adapter (`discovery/network/nd2.py`) | proposed (interface only) | reports `unavailable` without a checkpoint (`USDE_ND2_CHECKPOINT`); no checkpoint was downloaded (needs the owner's approval); test checks it never downloads |
 | `usde discover dynamics`, `usde bench --dynamics`, Dynamics mode on the Discover page | implemented | browser flow above; the benchmark file was produced by `usde bench --dynamics` |

@@ -1,0 +1,107 @@
+{
+  "errors": {
+    "max_ledger_error": 1.2505552149377763e-12
+  },
+  "format_version": 1,
+  "input_digest": "7661c8f43108b3b9",
+  "method": "freight-hubs/euler",
+  "parameters": {
+    "arrivals": [
+      120.0,
+      80.0
+    ],
+    "capacity": [
+      100.0,
+      90.0
+    ],
+    "dt": 0.125,
+    "horizon": 48.0,
+    "hubs": [
+      "hub1",
+      "hub2"
+    ],
+    "initial_queue": [
+      60.0,
+      60.0
+    ],
+    "lanes": [
+      [
+        "hub1",
+        "hub2"
+      ]
+    ],
+    "max_steps": 2000000,
+    "staffing": {
+      "L": 8.0,
+      "T": 4.0,
+      "enabled": false,
+      "forecast_includes_transfers": false,
+      "target": 60.0
+    },
+    "transfer": {
+      "adjust": 1.0,
+      "delay": 2.0,
+      "enabled": true,
+      "max_rate": 30.0,
+      "threshold": 60.0,
+      "transit": "exponential"
+    }
+  },
+  "provenance": {
+    "git_commit": "3c232aeef75241927b90e81a913bfce7e06ba3e6",
+    "igraph": "1.0.0",
+    "machine": "x86_64",
+    "numba": "0.68.1",
+    "numpy": "2.5.5",
+    "platform": "Linux-6.18.44-fc-v5796-x86_64-with-glibc2.39",
+    "python": "3.13.18",
+    "scipy": "1.18.1",
+    "threads": 4,
+    "unde": "0.1.0"
+  },
+  "runtime_s": 0.006522700999994413,
+  "seed": null,
+  "solver": {
+    "dt": 0.125,
+    "horizon": 48.0,
+    "method": "explicit-euler"
+  },
+  "termination": "time-limit",
+  "units": {
+    "rate": "load/hour",
+    "time": "hour",
+    "work": "load"
+  },
+  "values": {
+    "arrived": 9600.0,
+    "completed": 9120.0,
+    "final_capacity": {
+      "hub1": 100.0,
+      "hub2": 90.0
+    },
+    "final_queue": {
+      "hub1": 79.99999999999994,
+      "hub2": 480.0000000013796
+    },
+    "final_transit": 39.9999999986193,
+    "hub_empty_at_hour": {
+      "hub1": null,
+      "hub2": null
+    },
+    "max_ledger_error": 1.2505552149377763e-12,
+    "outstanding": 599.9999999999987,
+    "peak_queue": {
+      "hub1": 79.99999999999994,
+      "hub2": 480.0000000013796
+    },
+    "peak_transit": 39.9999999986193,
+    "queue_load_hours": {
+      "hub1": 3820.0000000000027,
+      "hub2": 11629.99999999723
+    },
+    "staffing_effort": 0.0,
+    "total_load_hours": 17249.999999999993,
+    "transit_load_hours": 1800.0000000027594
+  },
+  "warnings": []
+}

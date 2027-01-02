@@ -1,7 +1,8 @@
 # UNDE architecture
 
 Status: **built**. The design below was approved and implemented; what is built
-and verified is listed in `STATUS.md` (579 registry rows, 221 implemented and verified).
+and verified is listed in `STATUS.md` (579 registry rows; the report generated on 2026-12-29
+lists 368 implemented and verified, 208 blocked and 3 not started).
 Written 2026-12-11 after reading all eleven tabs of the registry workbook and the
 literature survey. Library versions are the ones checked on that date
 (see `DECISIONS.md`).
