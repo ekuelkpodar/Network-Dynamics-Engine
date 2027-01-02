@@ -69,6 +69,7 @@ PRIORS: dict[str, str] = {
     "stochastic_block_model": "K ~ uniform in {2, 3, 4} equal blocks, mean degree ~ U(0.7, 1.3) x observed, "
                               "p_in / p_out ~ log-uniform on [2, 30]",
     "directed_random": "mean out-degree ~ U(0.7, 1.3) x observed",
+    "random_geometric": "mean degree ~ U(0.7, 1.3) x observed, converted to a unit-square radius",
 }
 
 
@@ -94,6 +95,10 @@ def draw_spec(name: str, n: int, k: float, rng: np.random.Generator) -> dict[str
         return {"n": n, "mean_degree": float(min(n - 1, k * rng.uniform(0.7, 1.3)))}
     if name == "directed_random":
         return {"n": n, "mean_degree": float(min(n - 1, k * rng.uniform(0.7, 1.3)))}
+    if name == "random_geometric":
+        from .generators import rgg_radius
+
+        return {"n": n, "radius": rgg_radius(n, float(min(n - 1, k * rng.uniform(0.7, 1.3))))}
     if name == "barabasi_albert":
         c = max(1, round(k / 2))
         return {"n": n, "m": min(n - 1, int(rng.integers(max(1, c - 1), c + 2)))}

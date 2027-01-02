@@ -62,7 +62,7 @@ def failure_threshold(n_patterns: int, n_members: int) -> int:
 def n_free_parameters(fit: GeneratorFit) -> int:
     """Free parameters of a fitted generator (n is given by the data and not counted)."""
     g = fit.generator
-    if g in ("erdos_renyi", "barabasi_albert", "random_regular", "directed_random"):
+    if g in ("erdos_renyi", "barabasi_albert", "random_regular", "directed_random", "random_geometric"):
         return 1
     if g in ("watts_strogatz", "power_law_configuration_es"):
         return 2

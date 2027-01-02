@@ -16,6 +16,7 @@ export const GENERATORS: { id: string; alias: string; name: string; what: string
   { id: "stochastic_block_model", alias: "sbm", name: "Communities", what: "Stochastic block model: groups of nodes, densely linked inside and sparsely between" },
   { id: "random_regular", alias: "rr", name: "Random regular", what: "Every node has the same number of links, placed at random" },
   { id: "directed_random", alias: "dr", name: "Directed random links", what: "Directed links placed at random (directed networks only)" },
+  { id: "random_geometric", alias: "rgg", name: "Spatial (random geometric)", what: "Nodes at random places in a square, linked when they are closer than a fixed distance" },
 ];
 const GEN = Object.fromEntries(GENERATORS.map((g) => [g.id, g]));
 const genName = (id: string | null | undefined) => (id ? GEN[id]?.name ?? id : "–");
