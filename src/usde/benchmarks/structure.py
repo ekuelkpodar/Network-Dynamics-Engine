@@ -54,7 +54,8 @@ TRUTHS: tuple[tuple[str, str], ...] = (
     ("random_regular", "random regular"), ("power_law_configuration_es", "power-law configuration"),
     ("stochastic_block_model", "SBM, 2 blocks"))
 SHORT = {"erdos_renyi": "ER", "barabasi_albert": "BA", "watts_strogatz": "WS", "random_regular": "RR",
-         "power_law_configuration_es": "PL", "stochastic_block_model": "SBM", "directed_random": "DR", None: "none"}
+         "power_law_configuration_es": "PL", "stochastic_block_model": "SBM", "directed_random": "DR",
+         "random_geometric": "RGG", None: "none"}
 
 
 def make(generator: str, n: int, seed: int) -> StaticGraph:

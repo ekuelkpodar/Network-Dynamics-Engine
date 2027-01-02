@@ -43,7 +43,7 @@ benchmark.
 
 | Package | Module | Acceptance check and where it is tested |
 |---|---|---|
-| A1 Graph generators | `usde.evaluation.generators` | Giant-component fraction, clustering and D16 outcome on held-out seeds 101–102; D16 recommends ER for ER truth and rejects every candidate for the random geometric graph (rejection rate 1.0). `test_usde_evaluation.py::test_d16_accepts_er_and_rejects_the_spatial_family_on_held_out_seeds` (marker `slow`), `test_graph_measures_separate_random_from_spatial` |
+| A1 Graph generators | `usde.evaluation.generators` | Giant-component fraction, clustering and D16 outcome on held-out seeds 101–102; D16 recommends ER for ER truth and `random_geometric` for the random geometric graph; with the spatial family left out it rejects every candidate for that graph (rejection rate 1.0). `test_usde_evaluation.py::test_d16_recognises_random_and_spatial_graphs_on_held_out_seeds`, `test_without_the_spatial_family_d16_rejects_spatial_graphs` (marker `slow`), `test_graph_measures_separate_random_from_spatial` |
 | A2 Topology fixtures | `unde.toolkit.topology` | JSON round trip of an undirected graph with an isolate keeps labels, order, components and digest; weak and strong components of a directed fixture; self-loops, missing endpoints, duplicate edges and non-finite adjacency are refused. `tests/toolkit/test_tk_topology.py` |
 | A3 Lattice walks | `unde.toolkit.walks` | E\|X_t\|² = t for t ≤ 40 with the boundary farther than the horizon (max \|z\| < 4.5 over 6,000 walkers); absorbed walkers excluded after contact; track fit recovers slope 1 and noise σ = 0.7 separately. `test_tk_walks_coverage.py` |
 | A4 Spatial coverage | `unde.toolkit.coverage` (reuses `unde.analytic_coverage` of PM-464) | One site on the unit square converges to (0.5, 0.5) with cost 1/6; Lloyd cost never increases and matches the continuous PM-464 flow; coverage fraction reported separately from cost. `test_tk_walks_coverage.py` |
@@ -112,8 +112,9 @@ the outstanding work (queues plus transit) over time for every policy.
   discretisation argument, which is not made here; no mesh solver was added.
 * C2's plants are generic toys and make no claim about any aircraft, drone or vehicle.
 * A1 uses D16's quick settings (12 members, 2 bootstrap refits, 40 ABC references) and two
-  held-out seeds per family. It shows that a spatial family is rejected, not how often; the
-  existing D16 baseline (28 of 30 noise-free cases) is for its own suite only.
+  held-out seeds per family. It shows what D16 picks on those seeds, not how often; the
+  existing D16 baseline (28 of 30 noise-free cases) is for its own suite only, and its
+  six truth generators do not include the random geometric family.
 * B5's standalone evaluator and the D27 arena's `windows` option use the same window rule.
   In the arena the ranking is still made on the single split (the last window); earlier
   windows are reported per window and never combined into a score.
@@ -151,6 +152,6 @@ Nothing was implemented for these, and the registry rows stay blocked.
 | Freight lab page in the web app (step 8) | implemented; browser check `web/e2e/flow-lab.cjs` passed in Chromium |
 | API or web views for the other packages | deferred: they are library benchmarks with no interactive use yet |
 | D27 arena option `windows` (expanding windows; default 1 = the single split) | implemented and tested (`test_usde_arena.py`) |
-| A new spatial generator family in D16 | deferred: adding it would change D16's benchmark numbers |
+| A spatial generator family in D16 (`random_geometric`, alias `rgg`) | implemented and tested on its own branch (`test_usde_rgg_family.py`); it is a D16 candidate, so it can change D16's benchmark results. Quick structure bench before and after: all seven recommendations and ABC choices unchanged; the full 2.5 h bench was not rerun |
 | Cancellation hooks for long toolkit runs | deferred: inputs are bounded instead (`max_steps`, `MAX_EXACT`, `MAX_EXHAUSTIVE`) |
 | Review of the Wolfram source pages | not done; all correspondences unresolved |

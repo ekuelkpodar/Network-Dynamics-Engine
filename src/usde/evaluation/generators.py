@@ -1,15 +1,15 @@
 """A1 graph generators: random against spatial connectivity, judged by D16 on held-out seeds.
 
-Truth graphs come from two families: Erdős–Rényi (inside D16's candidate set) and the random
-geometric graph (points uniform in the unit square, edges within radius ``rho``), which is
-*outside* it. The RGG has high clustering that none of D16's generators reproduces at the
-same density, so the correct D16 outcome for it is *no recommendation* (rejection). Each case
+Truth graphs come from two families: Erdős–Rényi and the random geometric graph (points
+uniform in the unit square, edges within radius ``rho``). D16's candidate set includes the
+spatial family ``random_geometric``, so the correct outcome for an RGG is that family; with
+the family left out (option ``generators``) none of the other generators reproduces the
+RGG's clustering at the same density, and the correct outcome is *no recommendation*. Each case
 reports the giant component fraction and clustering of the observed graph, and the D16
 outcome; :func:`confusion` tabulates truth against recommendation with ``none`` as a column.
 
 Fitting and evaluation seeds are separate: D16 fits with its own ``seed`` option while the
-truth graphs use ``held_out_seeds`` that the generators never saw. This does not add a new
-family to D16 and does not change D16's benchmark numbers.
+truth graphs use held-out seeds that the fits never saw.
 """
 
 from __future__ import annotations

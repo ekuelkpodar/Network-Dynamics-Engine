@@ -177,8 +177,16 @@ def test_graph_measures_separate_random_from_spatial():
 
 
 @pytest.mark.slow
-def test_d16_accepts_er_and_rejects_the_spatial_family_on_held_out_seeds():
+def test_d16_recognises_random_and_spatial_graphs_on_held_out_seeds():
     rows = [gen.run_case(t, s, n=150) for t in ("erdos_renyi", "random_geometric") for s in (101, 102)]
     cm = gen.confusion(rows)
-    assert cm["erdos_renyi"].get("erdos_renyi", 0) >= 1
+    assert cm["erdos_renyi"] == {"erdos_renyi": 2}
+    assert cm["random_geometric"] == {"random_geometric": 2}
+
+
+@pytest.mark.slow
+def test_without_the_spatial_family_d16_rejects_spatial_graphs():
+    opts = {**gen.QUICK, "generators": ["erdos_renyi", "barabasi_albert", "watts_strogatz", "random_regular",
+                                        "power_law_configuration_es", "stochastic_block_model"]}
+    rows = [gen.run_case("random_geometric", s, n=150, options=opts) for s in (101, 102)]
     assert gen.rejection_rate(rows, "random_geometric") == 1.0

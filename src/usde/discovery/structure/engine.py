@@ -47,7 +47,7 @@ FEW_NODES = 50
 LARGE_NODES = 5000
 
 OPTIONS: dict[str, str] = {
-    "generators": "generators to compare (names or short names er, ba, ws, rr, pl, sbm, dr); default all that apply",
+    "generators": "generators to compare (names or short names er, ba, ws, rr, pl, sbm, dr, rgg); default all that apply",
     "n_boot": "parametric-bootstrap graphs per generator fit (default 10, 0 to 200)",
     "n_members": "ensemble graphs simulated from each fit (default 30, 5 to 200)",
     "n_null": "degree-preserving rewirings for the significance profiles and rich club (default 10, 0 to 100)",

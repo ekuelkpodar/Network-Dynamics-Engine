@@ -21,6 +21,12 @@ Estimators (closed forms where the generator has them):
   likelihood with xmin = k_min (Hurwitz zeta normaliser).
 * ``stochastic_block_model``: :mod:`usde.structure.sbm` (spectral start, refinement, ICL).
 * ``directed_random``: mean degree m/n (binomial maximum likelihood).
+* ``random_geometric``: n points uniform in the unit square, an edge between two points
+  closer than ``radius`` (no wrap-around). The expected degree of a point is
+  (n - 1) A(r) with A(r) = pi r^2 - 8 r^3 / 3 + r^4 / 2, the probability that two uniform
+  points of the unit square lie within r (r <= 1); the estimate solves (n - 1) A(r) = 2m/n.
+  The family is spatial: its clustering stays near 1 - 3 sqrt(3) / (4 pi) = 0.587 at any
+  density, which none of the other generators reproduces at low mean degree.
 """
 
 from __future__ import annotations
@@ -45,11 +51,15 @@ from . import sbm
 from ._graph import seeded_igraph, to_igraph
 from .netlsd import undirected_adjacency
 
+# appended at the end: the position of each name seeds its bootstrap and ABC streams, so the
+# earlier generators keep their seeds
 GENERATORS: tuple[str, ...] = ("erdos_renyi", "barabasi_albert", "watts_strogatz", "random_regular",
-                               "power_law_configuration_es", "stochastic_block_model", "directed_random")
+                               "power_law_configuration_es", "stochastic_block_model", "directed_random",
+                               "random_geometric")
 #: short names accepted by the CLI and API
 ALIASES = {"er": "erdos_renyi", "ba": "barabasi_albert", "ws": "watts_strogatz", "rr": "random_regular",
-           "pl": "power_law_configuration_es", "sbm": "stochastic_block_model", "dr": "directed_random"}
+           "pl": "power_law_configuration_es", "sbm": "stochastic_block_model", "dr": "directed_random",
+           "rgg": "random_geometric"}
 N_BOOT = 30
 FEW_NODES = 50
 #: WS calibration grid: half-width, points and graphs per point
@@ -97,10 +107,45 @@ def power_law_configuration_es(n: int, gamma: float, k_min: int = 1, giant_only:
     return StaticGraph.from_edges(g.vcount(), edges[:, 0], edges[:, 1], spec=spec)
 
 
+# ------------------------------------------------------------------ the USDE spatial generator
+def rgg_pair_probability(r: float) -> float:
+    """P(two independent uniform points of the unit square are within distance r), 0 <= r <= 1."""
+    if not 0.0 <= r <= 1.0:
+        raise ValueError("radius must be in [0, 1]")
+    return math.pi * r * r - 8.0 * r ** 3 / 3.0 + r ** 4 / 2.0
+
+
+def random_geometric(n: int, radius: float, seed: int | None = None) -> StaticGraph:
+    """Random geometric graph: n uniform points in [0, 1]^2, edges between points closer than ``radius``."""
+    from scipy.spatial import cKDTree
+
+    if n < 3 or not 0.0 < radius <= 1.0:
+        raise ValueError("random_geometric needs n >= 3 and 0 < radius <= 1")
+    pts = np.random.default_rng(seed).uniform(0.0, 1.0, size=(n, 2))
+    pairs = cKDTree(pts).query_pairs(radius, output_type="ndarray")
+    pairs = pairs.reshape(-1, 2).astype(np.int64)
+    spec = GraphSpec("random_geometric", {"n": n, "radius": radius}, seed)
+    return StaticGraph.from_edges(n, pairs[:, 0], pairs[:, 1], spec=spec)
+
+
+def rgg_radius(n: int, mean_degree: float) -> float:
+    """The radius whose expected mean degree on the unit square is ``mean_degree``."""
+    if n < 3 or not 0.0 <= mean_degree <= n - 1:
+        raise ValueError("need n >= 3 and 0 <= mean_degree <= n - 1")
+    if mean_degree == 0:
+        return 1e-12
+    target = mean_degree / (n - 1)
+    if target >= rgg_pair_probability(1.0):
+        return 1.0
+    return float(optimize.brentq(lambda r: rgg_pair_probability(r) - target, 1e-12, 1.0, xtol=1e-14))
+
+
 def build_from_spec(spec: dict[str, Any]) -> StaticGraph:
     """Rebuild a graph from a fit's ``spec`` (USDE generator, else UNDE's ``from_spec``)."""
     if spec.get("generator") == "power_law_configuration_es":
         return power_law_configuration_es(**dict(spec.get("args", {})), seed=spec.get("seed"))
+    if spec.get("generator") == "random_geometric":
+        return random_geometric(**dict(spec.get("args", {})), seed=spec.get("seed"))
     g = unde_gen.from_spec(spec)
     if not isinstance(g, StaticGraph):
         raise ValueError(f"generator {spec.get('generator')!r} does not produce a single graph")
@@ -111,7 +156,8 @@ def build_from_spec(spec: dict[str, Any]) -> StaticGraph:
 SPEC_ARGS: dict[str, tuple[str, ...]] = {
     "erdos_renyi": ("n", "mean_degree"), "barabasi_albert": ("n", "m"), "watts_strogatz": ("n", "k", "p"),
     "random_regular": ("n", "k"), "power_law_configuration_es": ("n", "gamma", "k_min"),
-    "stochastic_block_model": ("sizes", "p"), "directed_random": ("n", "mean_degree")}
+    "stochastic_block_model": ("sizes", "p"), "directed_random": ("n", "mean_degree"),
+    "random_geometric": ("n", "radius")}
 MAX_SPEC_NODES = 1_000_000
 
 
@@ -167,6 +213,10 @@ def check_spec(spec: Any) -> None:
     elif name == "watts_strogatz":
         num("k", 2, n - 1, integer=True)
         num("p", 0, 1)
+    elif name == "random_geometric":
+        r = num("radius", 0, 1)
+        if r <= 0:
+            raise ValueError("random_geometric: radius must be > 0")
     elif name == "random_regular":
         kk = num("k", 1, n - 1, integer=True)
         if (n * kk) % 2:
@@ -325,9 +375,23 @@ def _est_dr(g: StaticGraph, seed: int) -> Estimate:
                     "mean degree m/n (binomial maximum likelihood of the arc probability m / (n(n-1)))")
 
 
+def _est_rgg(g: StaticGraph, seed: int) -> Estimate:
+    n, m = g.n_nodes, g.n_edges
+    k = 2 * m / n
+    r = rgg_radius(n, k)
+    warns = []
+    if r >= 1.0:
+        warns.append(_warn("not-exact", "the graph is too dense for a radius <= 1 in the unit square"))
+    return Estimate({"n": n, "radius": r}, {"radius": (r, "real")}, None,
+                    "radius solving (n - 1) A(r) = 2m/n, A(r) = pi r^2 - 8 r^3/3 + r^4/2 the chance that two "
+                    "uniform points of the unit square are within r", ["points uniform in the unit square, no "
+                    "wrap-around; positions are not observed, only the graph"], warns)
+
+
 ESTIMATORS: dict[str, Callable[[StaticGraph, int], Estimate]] = {
     "erdos_renyi": _est_er, "barabasi_albert": _est_ba, "watts_strogatz": _est_ws, "random_regular": _est_rr,
-    "power_law_configuration_es": _est_pl, "stochastic_block_model": _est_sbm, "directed_random": _est_dr}
+    "power_law_configuration_es": _est_pl, "stochastic_block_model": _est_sbm, "directed_random": _est_dr,
+    "random_geometric": _est_rgg}
 
 
 def estimate(g: StaticGraph, name: str, seed: int = 0) -> Estimate:

@@ -452,7 +452,8 @@ class StructureFingerprint(Record):
 # ------------------------------------------------------------ generator fits (WP-S2)
 
 GeneratorName = Literal["erdos_renyi", "barabasi_albert", "watts_strogatz", "random_regular",
-                        "power_law_configuration_es", "stochastic_block_model", "directed_random"]
+                        "power_law_configuration_es", "stochastic_block_model", "directed_random",
+                        "random_geometric"]
 
 
 class FittedParameter(Record):
